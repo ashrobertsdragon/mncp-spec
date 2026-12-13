@@ -1,0 +1,26 @@
+{
+  "skills": {
+    "designing-hardware-products": {
+      "commit": "2544577cf03a67522466450000731e52c64a5184",
+      "computedHash": "294de3e1b40bcb7756dbd5f3efabd439ee32d9f2f55e0b05b2d01d8c268b019b",
+      "skillPath": "skills/designing-hardware-products/SKILL.md",
+      "source": "telagod/code-abyss",
+      "sourceType": "github"
+    },
+    "fpga": {
+      "commit": "7682ca77710e0971eab4e0ae5dddfa281aea0ba5",
+      "computedHash": "4c22afd87d182126315a861eb784912a4984139aba951234f14e090f67d159aa",
+      "skillPath": "fpga/SKILL.md",
+      "source": "Mindrally/skills",
+      "sourceType": "github"
+    },
+    "physics-simulation": {
+      "commit": "e8dcf4e8737921a10088bd5c9eb65e81f74c051f",
+      "computedHash": "237bb78a48610a0c1d353cfaf657dd86bee0b705088a130849ab245954eda978",
+      "skillPath": "skills/physics-simulation/SKILL.md",
+      "source": "omer-metin/skills-for-antigravity",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

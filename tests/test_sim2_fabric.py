@@ -1,0 +1,62 @@
+"""Strict verification, pipelined vs. barrier dispatch, calibration & held-out validation tests for Sim 2 (Rev 2.2)."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from sims.common import load_toml
+from sims.sim_fabric import effective_dma_bw_gbs, required_bridge_sram_mb, run_sim, simulate_decode_stream
+
+CONFIG_PATH = Path(__file__).resolve().parent.parent / "sims" / "configs" / "fabric_params.toml"
+
+
+def test_sim2_fabric_monotonicity_and_bridge_sram() -> None:
+    bw_x16 = effective_dma_bw_gbs(64.0, 0.9846, 512, 24, 0.87)
+    bw_tb4 = effective_dma_bw_gbs(5.0, 0.9688, 256, 28, 0.73)
+    assert bw_x16 > bw_tb4
+
+    # Pipelined OP_GRAPH_EXEC > Per-Layer > Per-Op > Synchronous Per-Layer-Sync-Barrier
+    g = simulate_decode_stream(50, 94, 30.0, bw_tb4, 15.0, 55.0, 1.5, True, 1, 64, 16, 4096, 7.5, 140.0, 2.2, 0.5, 1, True, 0.05)
+    lay = simulate_decode_stream(50, 94, 30.0, bw_tb4, 15.0, 55.0, 1.5, True, 94, 64, 16, 4096, 7.5, 140.0, 2.2, 0.5, 1, True, 0.05)
+    op = simulate_decode_stream(50, 94, 30.0, bw_tb4, 15.0, 55.0, 1.5, True, 94 * 7, 64, 16, 4096, 7.5, 140.0, 2.2, 0.5, 1, True, 0.05)
+    sync_b = simulate_decode_stream(50, 94, 30.0, bw_tb4, 15.0, 55.0, 1.5, True, 94, 64, 16, 4096, 7.5, 140.0, 2.2, 0.5, 94, False, 0.05)
+    assert g["effective_tok_s"] >= lay["effective_tok_s"] >= op["effective_tok_s"] > sync_b["effective_tok_s"]
+
+    # No-Bridge counterfactual requires 0.0 Bridge SRAM and beats discrete Bridge
+    assert required_bridge_sram_mb(bw_x16, 1000.0, 1.5, has_discrete_bridge=False) == 0.0
+    assert required_bridge_sram_mb(bw_x16, 55.0, 1.5, has_discrete_bridge=True) > 0.0
+    nb = simulate_decode_stream(50, 94, 30.0, bw_x16, 1.5, 1000.0, 0.0, False, 1, 64, 16, 4096, 1.0, 140.0, 2.2, 0.0, 1, True, 0.05)
+    br = simulate_decode_stream(50, 94, 30.0, bw_x16, 1.5, 55.0, 1.5, True, 1, 64, 16, 4096, 1.0, 140.0, 2.2, 0.0, 1, True, 0.05)
+    assert nb["effective_tok_s"] >= br["effective_tok_s"]
+
+
+def test_sim2_calibration_and_zero_unused_configs(tmp_path: Path) -> None:
+    raw = load_toml(CONFIG_PATH)
+    res = run_sim(CONFIG_PATH, tmp_path)
+
+    # Disjoint calibration & validation benchmark sets
+    assert set(raw["calibration_benchmarks"].keys()).isdisjoint(set(raw["validation_benchmarks"].keys()))
+    assert len(res["calibration_results"]) == len(raw["calibration_benchmarks"])
+    assert len(res["validation_results"]) == len(raw["validation_benchmarks"])
+    for c in res["calibration_results"]:
+        assert c["within_tolerance"], f"Calibration failed on {c['benchmark']}: {c['rel_err_pct']}%"
+    for v in res["validation_results"]:
+        assert v["within_tolerance"], f"Held-out validation failed on {v['benchmark']}: {v['rel_err_pct']}%"
+
+    # Verify full matrix coverage & internal x8 bottleneck on CopprLink x16
+    hx = res["link_transfers"]["host_x_internal"]
+    assert len(hx) == len(raw["host_links"]) * len(raw["internal_fabrics"])
+    t_x16 = hx["CopprLink-PCIe5-x16___Internal-PCIe5-x16"]["ColdLoad-150GB-MoE235B_s"]["p50"]
+    t_x8 = hx["CopprLink-PCIe5-x16___Internal-PCIe5-x8"]["ColdLoad-150GB-MoE235B_s"]["p50"]
+    assert t_x8 > 1.7 * t_x16
+
+    assert set(res["link_transfers"]["local_p2p_storage"].keys()) == set(raw["storage_links"].keys())
+    expected_rows = len([w for w in raw["workloads"].values() if w["kind"] == "decode_stream"]) * len(raw["host_links"]) * len(raw["internal_fabrics"]) * len(raw["submission_modes"]) * 2
+    assert len(res["decode_matrix"]) == expected_rows
+
+    # No zero-swing OAT rows
+    for oat_list in res["oat_sensitivity"].values():
+        assert all(r["abs_swing"] > 0.0 for r in oat_list)
+
+    assert json.loads((tmp_path / "sim2_results.json").read_text())["decode_matrix"]

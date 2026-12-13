@@ -1,0 +1,633 @@
+# Externalized Parameters for Sim 1 (Rev 2.3): LLM Inference Performance (Calibration vs. Held-Out Validation)
+# Categories: physical_law | manufacturer_spec | empirical_measurement | engineering_assumption | product_requirement
+
+[simulation]
+mc_samples = 500
+seed = 42
+prompt_lengths = [512, 2048, 8192, 32768]
+context_lengths = [4096, 16384, 65536, 131072]
+batch_sizes = [1, 4, 16]
+
+# --- Shared Execution Profiles (Separates Architecture/Backend Overhead from Model Physics) ---
+[execution_profiles.gpu_unified_runtime]
+dense_dram_eff = 0.82
+sparse_moe_bw_factor = 0.65
+dense_layer_sync_us = 25.0
+moe_layer_sync_us = 80.0
+prefill_matrix_util = 0.50
+decode_matrix_util = 0.65
+provenance = "CUDA/Vulkan/Metal-MLX GPU and unified-memory runtime STREAM + kernel-launch overhead"
+
+[execution_profiles.cpu_llamacpp_generic]
+dense_dram_eff = 0.75
+sparse_moe_bw_factor = 0.40
+dense_layer_sync_us = 180.0
+moe_layer_sync_us = 450.0
+prefill_matrix_util = 0.55
+decode_matrix_util = 0.55
+provenance = "Multi-core x86 llama.cpp thread-pool barrier + fragmented MoE DRAM access penalty"
+
+[execution_profiles.cpu_tuned_amx_sglang]
+dense_dram_eff = 0.80
+sparse_moe_bw_factor = 0.72
+dense_layer_sync_us = 120.0
+moe_layer_sync_us = 450.0
+prefill_matrix_util = 0.60
+decode_matrix_util = 0.60
+provenance = "LMSYS/Intel SGLang native CPU AMX + fused MoE kernels"
+
+[execution_profiles.mncp_dedicated_npu]
+dense_dram_eff = 0.80
+sparse_moe_bw_factor = 0.70
+dense_layer_sync_us = 10.0
+moe_layer_sync_us = 20.0
+prefill_matrix_util = 0.62
+decode_matrix_util = 0.62
+provenance = "Nominal MNCP NPU target (varied over credible uncertainty bounds below)"
+
+# --- Uncertainty Parameters (All consumed in Monte Carlo & OAT Sensitivity) ---
+[uncertainty_params.dram_eff_ddr5]
+value = 0.78
+low = 0.65
+high = 0.88
+units = "fraction"
+category = "empirical_measurement"
+provenance = "Measured DDR5 STREAM & inference bus utilization (65-88%)"
+dist = "triangular"
+
+[uncertainty_params.dram_eff_lpddr5x]
+value = 0.82
+low = 0.72
+high = 0.92
+units = "fraction"
+category = "empirical_measurement"
+provenance = "Measured LPDDR5X/SOCAMM2 bus efficiency on Apple/Grace/Positron systems"
+dist = "triangular"
+
+[uncertainty_params.sparse_moe_bw_factor_npu]
+value = 0.70
+low = 0.50
+high = 0.88
+units = "fraction"
+category = "engineering_assumption"
+provenance = "MoE expert gather/scatter DRAM row-miss factor vs dense streaming"
+dist = "triangular"
+
+[uncertainty_params.layer_sync_us_npu]
+value = 20.0
+low = 5.0
+high = 60.0
+units = "microseconds/layer"
+category = "engineering_assumption"
+provenance = "Per-layer synchronization/dispatch latency on MNCP NPU"
+dist = "triangular"
+
+[uncertainty_params.matrix_util_fpga]
+value = 0.55
+low = 0.40
+high = 0.72
+units = "fraction"
+category = "engineering_assumption"
+provenance = "Estimated DSP/LUT systolic utilization for GEMM on Agilex/Versal class FPGAs"
+dist = "triangular"
+
+[uncertainty_params.matrix_util_npu]
+value = 0.62
+low = 0.45
+high = 0.78
+units = "fraction"
+category = "engineering_assumption"
+provenance = "Estimated NPU tensor core utilization across varying sequence/batch shapes"
+dist = "triangular"
+
+[uncertainty_params.activation_traffic_overhead_frac]
+value = 0.05
+low = 0.02
+high = 0.12
+units = "fraction"
+category = "engineering_assumption"
+provenance = "Intermediate activation/residual/norm DRAM read-write traffic overhead (applied to prefill and decode)"
+dist = "triangular"
+
+# --- Reference Models ---
+[models.Dense-8B]
+params_total_b = 8.0
+params_active_b = 8.0
+n_layers = 32
+n_kv_heads = 8
+head_dim = 128
+d_attn = 4096
+is_moe = false
+mixed_prec_active_frac = 0.08
+provenance = "Llama-3.1-8B / Qwen-8B GQA-8 architecture"
+
+[models.Dense-32B]
+params_total_b = 32.5
+params_active_b = 32.5
+n_layers = 64
+n_kv_heads = 8
+head_dim = 128
+d_attn = 5120
+is_moe = false
+mixed_prec_active_frac = 0.05
+provenance = "Qwen2.5-32B / dense 32B transformer architecture"
+
+[models.Dense-70B]
+params_total_b = 70.6
+params_active_b = 70.6
+n_layers = 80
+n_kv_heads = 8
+head_dim = 128
+d_attn = 8192
+is_moe = false
+mixed_prec_active_frac = 0.05
+provenance = "Llama-3.1/3.3-70B GQA-8 architecture"
+
+[models.MoE-120B-A15B]
+params_total_b = 120.0
+params_active_b = 15.0
+n_layers = 36
+n_kv_heads = 8
+head_dim = 128
+d_attn = 4096
+is_moe = true
+mixed_prec_active_frac = 0.06
+provenance = "120B-class sparse MoE (~15B active params/tok)"
+
+[models.MoE-235B-A22B]
+params_total_b = 235.0
+params_active_b = 22.0
+n_layers = 94
+n_kv_heads = 4
+head_dim = 128
+d_attn = 5120
+is_moe = true
+mixed_prec_active_frac = 0.06
+provenance = "Qwen3-235B-A22B sparse MoE architecture"
+
+[models.MoE-671B-A37B-MLA]
+params_total_b = 671.0
+params_active_b = 37.0
+n_layers = 61
+n_kv_heads = 1
+head_dim = 128
+d_attn = 7168
+mla_kv_elems_per_layer = 576
+is_moe = true
+mixed_prec_active_frac = 0.06
+provenance = "DeepSeek-V3 / R1 671B MLA architecture"
+
+# --- Quantization Formats ---
+[quants.Q4_K_M]
+bytes_per_param = 0.58
+high_prec_bytes_per_param = 0.85
+kv_bytes_per_elem = 2.0
+dequant_ops_per_param = 4.0
+provenance = "GGUF Q4_K_M (~4.64 bpw bulk + Q6_K/Q8_0 attention/output tensors) + FP16 KV"
+
+[quants.MXFP4]
+bytes_per_param = 0.53
+high_prec_bytes_per_param = 0.53
+kv_bytes_per_elem = 1.0
+dequant_ops_per_param = 2.0
+provenance = "OCP MXFP4 (4-bit + shared E8M0 scale) + FP8 KV"
+
+[quants.FP8]
+bytes_per_param = 1.05
+high_prec_bytes_per_param = 1.05
+kv_bytes_per_elem = 1.0
+dequant_ops_per_param = 1.0
+provenance = "FP8 E4M3 weights + FP8 KV"
+
+[quants.INT8]
+bytes_per_param = 1.05
+high_prec_bytes_per_param = 1.05
+kv_bytes_per_elem = 2.0
+dequant_ops_per_param = 2.0
+provenance = "W8A8 INT8 weights + BF16/FP16 KV"
+
+# --- Memory Tiers (Typed, Matched Bus Widths & Capacities) ---
+[memory_tiers.8ch-DDR5-6400]
+peak_bw_gbs = 409.6
+mem_family = "ddr5"
+bus_width_bits = 512
+max_capacity_gb = 1024.0
+provenance = "8x 64-bit DDR5-6400 RDIMM theoretical peak"
+
+[memory_tiers.12ch-DDR5-6400]
+peak_bw_gbs = 614.4
+mem_family = "ddr5"
+bus_width_bits = 768
+max_capacity_gb = 1536.0
+provenance = "12x 64-bit DDR5-6400 RDIMM theoretical peak"
+
+[memory_tiers.12ch-MRDIMM-8800]
+peak_bw_gbs = 844.8
+mem_family = "ddr5"
+bus_width_bits = 768
+max_capacity_gb = 1536.0
+provenance = "12x 64-bit Gen1 MRDIMM-8800 theoretical peak"
+
+[memory_tiers.4x-SOCAMM2-LP5X-9600]
+peak_bw_gbs = 614.4
+mem_family = "lpddr5x"
+bus_width_bits = 512
+max_capacity_gb = 1024.0
+provenance = "4x 128-bit SOCAMM2 LPDDR5X-9600 (512-bit bus, matched peak BW to 12ch-DDR5-6400)"
+
+[memory_tiers.6x-SOCAMM2-LP5X-9600]
+peak_bw_gbs = 921.6
+mem_family = "lpddr5x"
+bus_width_bits = 768
+max_capacity_gb = 1536.0
+provenance = "6x 128-bit SOCAMM2 LPDDR5X-9600 (768-bit bus, matched width to 12ch-DDR5/MRDIMM)"
+
+[memory_tiers.8x-SOCAMM2-LP5X-9600]
+peak_bw_gbs = 1228.8
+mem_family = "lpddr5x"
+bus_width_bits = 1024
+max_capacity_gb = 2048.0
+provenance = "8x 128-bit SOCAMM2 LPDDR5X-9600 theoretical peak"
+
+# --- Compute Tiers (Specific/Hypothetical FPGA & NPU Envelopes) ---
+[compute_tiers.Agilex7-M-FPGA-Est]
+kind = "fpga"
+peak_matrix_tops = 45.0
+vector_gops = 4000.0
+sram_mb = 32.0
+provenance = "Hypothetical Altera Agilex 7 M-series INT8/MXFP4 DSP+AI Tensor Block envelope"
+
+[compute_tiers.High-Versal-FPGA-Est]
+kind = "fpga"
+peak_matrix_tops = 110.0
+vector_gops = 8000.0
+sram_mb = 64.0
+provenance = "Hypothetical top-bin AMD Versal AI Edge/Premium Gen2 envelope"
+
+[compute_tiers.High-SRAM-FPGA-Counterfactual]
+kind = "fpga"
+peak_matrix_tops = 110.0
+vector_gops = 8000.0
+sram_mb = 256.0
+provenance = "Counterfactual high-SRAM/HBM-tile FPGA (identical compute to High-Versal, isolating 256MB SRAM)"
+
+[compute_tiers.Entry-Partner-NPU]
+kind = "npu"
+peak_matrix_tops = 250.0
+vector_gops = 20000.0
+sram_mb = 64.0
+provenance = "Hypothetical 250 TOPS FP8/INT4 partner NPU module (Tenstorrent-class)"
+
+[compute_tiers.High-NPU-ASIC]
+kind = "npu"
+peak_matrix_tops = 600.0
+vector_gops = 45000.0
+sram_mb = 128.0
+provenance = "Hypothetical 600 TOPS dedicated inference ASIC"
+
+# --- Disjoint Calibration Benchmarks (7 In-Sample Fit References; no per-benchmark matrix_util) ---
+[calibration_benchmarks.Strix-Halo-Dense-70B-Q4-Decode]
+model = "Dense-70B"
+quant = "Q4_K_M"
+execution_profile = "gpu_unified_runtime"
+metric = "decode_tok_s"
+prompt_len = 512
+context_len = 1024
+batch_size = 1
+memory_population = "128GB LPDDR5X-8000 (256-bit, 256 GB/s)"
+backend = "llama.cpp Vulkan/ROCm"
+processor_config = "AMD Ryzen AI Max+ 395 (gfx1151)"
+software_version = "llama.cpp b4800+ (gfx1151 Vulkan/hipBLASLt)"
+peak_bw_gbs = 256.0
+peak_matrix_tops = 60.0
+vector_gops = 4000.0
+sram_mb = 32.0
+measured_tok_s = 5.3
+measured_range_tok_s = [4.8, 5.8]
+max_rel_err = 0.18
+provenance = "Published Ryzen AI Max+ 395 Llama 3.3 70B Q4_K_M tg128 benchmark (~5.3 tok/s)"
+
+[calibration_benchmarks.Strix-Halo-Dense-70B-Q4-Prefill]
+model = "Dense-70B"
+quant = "Q4_K_M"
+execution_profile = "gpu_unified_runtime"
+metric = "prefill_tok_s"
+prompt_len = 512
+context_len = 1024
+batch_size = 1
+memory_population = "128GB LPDDR5X-8000 (256-bit, 256 GB/s)"
+backend = "llama.cpp Vulkan/ROCm"
+processor_config = "AMD Ryzen AI Max+ 395 (gfx1151)"
+software_version = "llama.cpp b4800+ (gfx1151 Vulkan/hipBLASLt)"
+peak_bw_gbs = 256.0
+peak_matrix_tops = 60.0
+vector_gops = 4000.0
+sram_mb = 32.0
+measured_tok_s = 155.0
+measured_range_tok_s = [135.0, 185.0]
+max_rel_err = 0.18
+provenance = "Published Ryzen AI Max+ 395 Llama 3.3 70B Q4_K_M pp512 benchmark (~150+ tok/s)"
+
+[calibration_benchmarks.RTX-5090-Dense-32B-Q4-Decode]
+model = "Dense-32B"
+quant = "Q4_K_M"
+execution_profile = "gpu_unified_runtime"
+metric = "decode_tok_s"
+prompt_len = 512
+context_len = 4096
+batch_size = 1
+memory_population = "32GB GDDR7 (512-bit, 1792 GB/s)"
+backend = "llama.cpp CUDA FlashAttention"
+processor_config = "NVIDIA GeForce RTX 5090"
+software_version = "CUDA 12.8 / llama.cpp b4800+"
+peak_bw_gbs = 1792.0
+peak_matrix_tops = 838.0
+vector_gops = 40000.0
+sram_mb = 96.0
+measured_tok_s = 66.0
+measured_range_tok_s = [60.0, 75.0]
+max_rel_err = 0.18
+provenance = "Published RTX 5090 Qwen-32B Q4_K_M tg128 benchmark (~61-70 tok/s; 838 TFLOPS FP16-accum)"
+
+[calibration_benchmarks.RTX-5090-Dense-8B-Q4-Decode]
+model = "Dense-8B"
+quant = "Q4_K_M"
+execution_profile = "gpu_unified_runtime"
+metric = "decode_tok_s"
+prompt_len = 512
+context_len = 4096
+batch_size = 1
+memory_population = "32GB GDDR7 (512-bit, 1792 GB/s)"
+backend = "llama.cpp CUDA FlashAttention"
+processor_config = "NVIDIA GeForce RTX 5090"
+software_version = "CUDA 12.8 / llama.cpp b4800+"
+peak_bw_gbs = 1792.0
+peak_matrix_tops = 838.0
+vector_gops = 40000.0
+sram_mb = 96.0
+measured_tok_s = 200.4
+measured_range_tok_s = [180.0, 220.0]
+max_rel_err = 0.18
+provenance = "Published RTX 5090 8B Q4_K_M tg128 benchmark (~200.4 tok/s avg)"
+
+[calibration_benchmarks.M3-Ultra-DeepSeek-R1-Q4-Decode]
+model = "MoE-671B-A37B-MLA"
+quant = "Q4_K_M"
+execution_profile = "gpu_unified_runtime"
+metric = "decode_tok_s"
+prompt_len = 512
+context_len = 2048
+batch_size = 1
+memory_population = "512GB Unified (819 GB/s)"
+backend = "MLX / llama.cpp Metal"
+processor_config = "Apple M3 Ultra (80-core GPU)"
+software_version = "mlx-lm 0.22 / Metal"
+peak_bw_gbs = 819.0
+peak_matrix_tops = 108.0
+vector_gops = 12000.0
+sram_mb = 96.0
+measured_tok_s = 16.0
+measured_range_tok_s = [14.0, 18.0]
+max_rel_err = 0.18
+provenance = "Published M3 Ultra 512GB DeepSeek-R1 671B Q4_K_M MLX short-context (~14-18 tok/s)"
+
+[calibration_benchmarks.EPYC-Turin-1S-DeepSeek-R1-Q4-llamacpp]
+model = "MoE-671B-A37B-MLA"
+quant = "Q4_K_M"
+execution_profile = "cpu_llamacpp_generic"
+metric = "decode_tok_s"
+prompt_len = 512
+context_len = 2048
+batch_size = 1
+memory_population = "12x DDR5-6400 RDIMM (768 GB, NPS1)"
+backend = "llama.cpp CPU AVX-512"
+processor_config = "1S AMD EPYC Turin (9005)"
+software_version = "llama.cpp b4600+"
+peak_bw_gbs = 614.4
+peak_matrix_tops = 45.0
+vector_gops = 4000.0
+sram_mb = 512.0
+measured_tok_s = 6.5
+measured_range_tok_s = [5.0, 8.0]
+max_rel_err = 0.18
+provenance = "Published 1S EPYC Turin 12-ch DDR5-6400 NPS1 DeepSeek-R1 Q4_K_M (~5-8 tok/s)"
+
+[calibration_benchmarks.Xeon6-2S-MRDIMM-DeepSeek-R1-INT8-SGLang]
+model = "MoE-671B-A37B-MLA"
+quant = "INT8"
+execution_profile = "cpu_tuned_amx_sglang"
+metric = "decode_tok_s"
+prompt_len = 512
+context_len = 2048
+batch_size = 1
+memory_population = "24x MRDIMM-8800 (2S, 1689.6 GB/s)"
+backend = "SGLang Native CPU AMX"
+processor_config = "2S Intel Xeon 6 6980P (256 cores)"
+software_version = "SGLang v0.4 CPU-AMX"
+peak_bw_gbs = 1689.6
+peak_matrix_tops = 360.0
+vector_gops = 10000.0
+sram_mb = 1008.0
+measured_tok_s = 14.5
+measured_range_tok_s = [13.5, 16.0]
+max_rel_err = 0.18
+provenance = "Published LMSYS/Intel SGLang 2S Xeon 6980P MRDIMM-8800 DeepSeek-R1 INT8 (<70ms TPOT)"
+
+# --- Held-Out Validation Benchmarks (7 Out-of-Sample Checks Evaluated with Frozen Profiles) ---
+[validation_benchmarks.DGX-Spark-Dense-70B-Q4-Decode]
+model = "Dense-70B"
+quant = "Q4_K_M"
+execution_profile = "gpu_unified_runtime"
+metric = "decode_tok_s"
+prompt_len = 512
+context_len = 1024
+batch_size = 1
+memory_population = "128GB LPDDR5X (256-bit, 273 GB/s)"
+backend = "llama.cpp CUDA / TensorRT-LLM"
+processor_config = "NVIDIA GB10 Grace Blackwell"
+software_version = "CUDA 12.8 / llama.cpp sm_121"
+peak_bw_gbs = 273.0
+peak_matrix_tops = 500.0
+vector_gops = 12000.0
+sram_mb = 48.0
+measured_tok_s = 5.5
+measured_range_tok_s = [5.0, 6.2]
+max_rel_err = 0.18
+provenance = "Held-out DGX Spark GB10 70B Q4 benchmark (~5.5 tok/s)"
+
+[validation_benchmarks.Strix-Halo-Dense-8B-Q4-Decode]
+model = "Dense-8B"
+quant = "Q4_K_M"
+execution_profile = "gpu_unified_runtime"
+metric = "decode_tok_s"
+prompt_len = 512
+context_len = 1024
+batch_size = 1
+memory_population = "128GB LPDDR5X-8000 (256-bit, 256 GB/s)"
+backend = "llama.cpp Vulkan/ROCm"
+processor_config = "AMD Ryzen AI Max+ 395 (gfx1151)"
+software_version = "llama.cpp b4800+ (gfx1151 Vulkan)"
+peak_bw_gbs = 256.0
+peak_matrix_tops = 60.0
+vector_gops = 4000.0
+sram_mb = 32.0
+measured_tok_s = 41.5
+measured_range_tok_s = [37.0, 46.0]
+max_rel_err = 0.18
+provenance = "Held-out Strix Halo 8B Q4_K_M tg128 benchmark (~37-46 tok/s)"
+
+[validation_benchmarks.RTX-5090-Dense-32B-Q4-Prefill]
+model = "Dense-32B"
+quant = "Q4_K_M"
+execution_profile = "gpu_unified_runtime"
+metric = "prefill_tok_s"
+prompt_len = 2048
+context_len = 4096
+batch_size = 1
+memory_population = "32GB GDDR7 (512-bit, 1792 GB/s)"
+backend = "llama.cpp CUDA FlashAttention"
+processor_config = "NVIDIA GeForce RTX 5090"
+software_version = "CUDA 12.8 / llama.cpp b4800+"
+peak_bw_gbs = 1792.0
+peak_matrix_tops = 838.0
+vector_gops = 40000.0
+sram_mb = 96.0
+measured_tok_s = 3600.0
+measured_range_tok_s = [2900.0, 4500.0]
+max_rel_err = 0.20
+provenance = "Held-out RTX 5090 32B Q4_K_M pp2048 benchmark (~2900-4500 tok/s; 838 TFLOPS FP16-accum)"
+
+[validation_benchmarks.Xeon6-1S-MRDIMM-DeepSeek-R1-Q4-llamacpp]
+model = "MoE-671B-A37B-MLA"
+quant = "Q4_K_M"
+execution_profile = "cpu_llamacpp_generic"
+metric = "decode_tok_s"
+prompt_len = 512
+context_len = 2048
+batch_size = 1
+memory_population = "12x MRDIMM-8800 (768 GB, SNC off)"
+backend = "llama.cpp CPU"
+processor_config = "1S Intel Xeon 6 Granite Rapids"
+software_version = "llama.cpp b4600+"
+peak_bw_gbs = 844.8
+peak_matrix_tops = 180.0
+vector_gops = 5000.0
+sram_mb = 504.0
+measured_tok_s = 7.7
+measured_range_tok_s = [6.5, 9.0]
+max_rel_err = 0.18
+provenance = "Held-out 1S Xeon 6 MRDIMM-8800 llama.cpp DeepSeek-R1 Q4 (~7.7 tok/s)"
+
+[validation_benchmarks.Xeon6-2S-MRDIMM-DeepSeek-R1-INT8-SGLang-Batch4]
+model = "MoE-671B-A37B-MLA"
+quant = "INT8"
+execution_profile = "cpu_tuned_amx_sglang"
+metric = "decode_tok_s"
+prompt_len = 512
+context_len = 2048
+batch_size = 4
+memory_population = "24x MRDIMM-8800 (2S, 1689.6 GB/s)"
+backend = "SGLang Native CPU AMX"
+processor_config = "2S Intel Xeon 6 6980P (256 cores)"
+software_version = "SGLang v0.4 CPU-AMX"
+peak_bw_gbs = 1689.6
+peak_matrix_tops = 360.0
+vector_gops = 10000.0
+sram_mb = 1008.0
+measured_tok_s = 36.0
+measured_range_tok_s = [30.0, 44.0]
+max_rel_err = 0.18
+provenance = "Held-out SGLang 2S Xeon 6980P batch=4 MoE decode scaling (~2.3-2.6x batch=1)"
+
+[validation_benchmarks.M4-Max-128GB-Dense-70B-Q4-Decode]
+model = "Dense-70B"
+quant = "Q4_K_M"
+execution_profile = "gpu_unified_runtime"
+metric = "decode_tok_s"
+prompt_len = 512
+context_len = 1024
+batch_size = 1
+memory_population = "128GB Unified LPDDR5X (546 GB/s)"
+backend = "MLX / llama.cpp Metal"
+processor_config = "Apple M4 Max (40-core GPU)"
+software_version = "mlx-lm 0.22 / Metal"
+peak_bw_gbs = 546.0
+peak_matrix_tops = 54.0
+vector_gops = 8000.0
+sram_mb = 48.0
+measured_tok_s = 10.5
+measured_range_tok_s = [9.5, 11.8]
+max_rel_err = 0.18
+provenance = "Held-out Apple M4 Max 128GB Llama 3.3 70B Q4_K_M (~9.5-11.8 tok/s)"
+
+[validation_benchmarks.RTX-4090-Dense-8B-Q4-Decode]
+model = "Dense-8B"
+quant = "Q4_K_M"
+execution_profile = "gpu_unified_runtime"
+metric = "decode_tok_s"
+prompt_len = 512
+context_len = 4096
+batch_size = 1
+memory_population = "24GB GDDR6X (384-bit, 1008 GB/s)"
+backend = "llama.cpp CUDA FlashAttention"
+processor_config = "NVIDIA GeForce RTX 4090"
+software_version = "CUDA 12.6 / llama.cpp b4800+"
+peak_bw_gbs = 1008.0
+peak_matrix_tops = 330.0
+vector_gops = 25000.0
+sram_mb = 72.0
+measured_tok_s = 135.0
+measured_range_tok_s = [120.0, 150.0]
+max_rel_err = 0.18
+provenance = "Held-out RTX 4090 8B Q4_K_M tg128 benchmark (~120-150 tok/s)"
+
+# --- Workload-Specific Acceptance Profiles ---
+[workloads.Interactive-Chat]
+model = "MoE-235B-A22B"
+quant = "Q4_K_M"
+prompt_len = 2048
+context_len = 8192
+batch_size = 1
+max_ttft_s = 1.5
+min_decode_tok_s = 20.0
+provenance = "Product requirement: responsive single-user interactive chat"
+
+[workloads.Interactive-Chat-FP8]
+model = "MoE-235B-A22B"
+quant = "FP8"
+prompt_len = 2048
+context_len = 8192
+batch_size = 1
+max_ttft_s = 2.0
+min_decode_tok_s = 15.0
+provenance = "Precision comparison: FP8 weights + FP8 KV on MoE-235B"
+
+[workloads.Long-Context-RAG-Agent]
+model = "MoE-235B-A22B"
+quant = "Q4_K_M"
+prompt_len = 32768
+context_len = 65536
+batch_size = 1
+max_ttft_s = 8.0
+min_decode_tok_s = 12.0
+provenance = "Product requirement: 32K-prompt coding/RAG agent workflow"
+
+[workloads.Batch-Throughput]
+model = "MoE-235B-A22B"
+quant = "Q4_K_M"
+prompt_len = 2048
+context_len = 8192
+batch_size = 16
+max_ttft_s = 20.0
+min_decode_tok_s = 60.0
+provenance = "Product requirement: aggregate batch=16 background document processing"
+
+[workloads.Counterfactual-Short-Prompt-Edge]
+model = "MoE-120B-A15B"
+quant = "MXFP4"
+prompt_len = 512
+context_len = 4096
+batch_size = 1
+max_ttft_s = 2.0
+min_decode_tok_s = 20.0
+provenance = "Counterfactual workload: short-prompt MXFP4 interactive inference where High-FPGA passes"

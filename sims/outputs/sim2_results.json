@@ -1,0 +1,5722 @@
+{
+  "metadata": {
+    "config": "/home/ashlynn/projects/research/aipliance/sims/configs/fabric_params.toml",
+    "mc_samples": 300,
+    "decode_stream_tokens": 100,
+    "graph_compile_ms_nom": 12.0,
+    "calibration_mape_pct": 2.55,
+    "validation_mape_pct": 13.42
+  },
+  "calibration_results": [
+    {
+      "benchmark": "PCIe-5.0-x16-DMA",
+      "kind": "dma_bw",
+      "measured": 53.0,
+      "predicted": 52.368,
+      "rel_err_pct": -1.19,
+      "within_tolerance": true
+    },
+    {
+      "benchmark": "USB4-40G-TB4-DMA",
+      "kind": "dma_bw",
+      "measured": 3.15,
+      "predicted": 3.187,
+      "rel_err_pct": 1.19,
+      "within_tolerance": true
+    },
+    {
+      "benchmark": "TB4-eGPU-Resident-Decode-70B-25toks",
+      "kind": "decode_overhead_pct",
+      "measured": 5.0,
+      "predicted": 5.263,
+      "rel_err_pct": 5.26,
+      "within_tolerance": true
+    }
+  ],
+  "validation_results": [
+    {
+      "benchmark": "PCIe-4.0-x16-DMA",
+      "kind": "dma_bw",
+      "measured": 26.5,
+      "predicted": 26.184,
+      "rel_err_pct": -1.19,
+      "within_tolerance": true
+    },
+    {
+      "benchmark": "USB4-80G-TB5-DMA",
+      "kind": "dma_bw",
+      "measured": 6.4,
+      "predicted": 6.462,
+      "rel_err_pct": 0.97,
+      "within_tolerance": true
+    },
+    {
+      "benchmark": "TB4-eGPU-Fast-8B-Decode-80toks",
+      "kind": "decode_overhead_pct",
+      "measured": 12.0,
+      "predicted": 7.319,
+      "rel_err_pct": -39.01,
+      "within_tolerance": true
+    },
+    {
+      "benchmark": "Native-PCIe-Eager-Sync-8B-100toks",
+      "kind": "decode_overhead_pct",
+      "measured": 5.5,
+      "predicted": 4.812,
+      "rel_err_pct": -12.52,
+      "within_tolerance": true
+    }
+  ],
+  "link_transfers": {
+    "host_x_internal": {
+      "CopprLink-PCIe5-x16___Internal-PCIe5-x16": {
+        "e2e_bw_gbs": {
+          "mean": 52.224,
+          "p10": 50.867,
+          "p50": 52.204,
+          "p90": 53.54,
+          "min": 49.623,
+          "max": 54.652
+        },
+        "is_tunneled": false,
+        "ColdLoad-50GB-Dense70B_s": {
+          "mean": 0.958,
+          "p10": 0.934,
+          "p50": 0.958,
+          "p90": 0.983,
+          "min": 0.915,
+          "max": 1.008
+        },
+        "ColdLoad-150GB-MoE235B_s": {
+          "mean": 2.873,
+          "p10": 2.802,
+          "p50": 2.873,
+          "p90": 2.949,
+          "min": 2.745,
+          "max": 3.023
+        },
+        "ColdLoad-400GB-MoE671B_s": {
+          "mean": 7.662,
+          "p10": 7.471,
+          "p50": 7.662,
+          "p90": 7.864,
+          "min": 7.319,
+          "max": 8.061
+        },
+        "RAG-32K-Prompt-Ingest_s": {
+          "mean": 0.002,
+          "p10": 0.002,
+          "p50": 0.002,
+          "p90": 0.003,
+          "min": 0.002,
+          "max": 0.003
+        }
+      },
+      "CopprLink-PCIe5-x16___Internal-PCIe5-x8": {
+        "e2e_bw_gbs": {
+          "mean": 27.591,
+          "p10": 26.971,
+          "p50": 27.589,
+          "p90": 28.279,
+          "min": 26.326,
+          "max": 28.955
+        },
+        "is_tunneled": false,
+        "ColdLoad-50GB-Dense70B_s": {
+          "mean": 1.813,
+          "p10": 1.768,
+          "p50": 1.812,
+          "p90": 1.854,
+          "min": 1.727,
+          "max": 1.899
+        },
+        "ColdLoad-150GB-MoE235B_s": {
+          "mean": 5.439,
+          "p10": 5.304,
+          "p50": 5.437,
+          "p90": 5.561,
+          "min": 5.181,
+          "max": 5.698
+        },
+        "ColdLoad-400GB-MoE671B_s": {
+          "mean": 14.503,
+          "p10": 14.145,
+          "p50": 14.499,
+          "p90": 14.831,
+          "min": 13.815,
+          "max": 15.194
+        },
+        "RAG-32K-Prompt-Ingest_s": {
+          "mean": 0.005,
+          "p10": 0.005,
+          "p50": 0.005,
+          "p90": 0.005,
+          "min": 0.004,
+          "max": 0.005
+        }
+      },
+      "CopprLink-PCIe5-x16___No-Bridge-Direct-Counterfactual": {
+        "e2e_bw_gbs": {
+          "mean": 52.244,
+          "p10": 50.867,
+          "p50": 52.204,
+          "p90": 53.608,
+          "min": 49.623,
+          "max": 54.652
+        },
+        "is_tunneled": false,
+        "ColdLoad-50GB-Dense70B_s": {
+          "mean": 0.957,
+          "p10": 0.933,
+          "p50": 0.958,
+          "p90": 0.983,
+          "min": 0.915,
+          "max": 1.008
+        },
+        "ColdLoad-150GB-MoE235B_s": {
+          "mean": 2.872,
+          "p10": 2.798,
+          "p50": 2.873,
+          "p90": 2.949,
+          "min": 2.745,
+          "max": 3.023
+        },
+        "ColdLoad-400GB-MoE671B_s": {
+          "mean": 7.66,
+          "p10": 7.462,
+          "p50": 7.662,
+          "p90": 7.864,
+          "min": 7.319,
+          "max": 8.061
+        },
+        "RAG-32K-Prompt-Ingest_s": {
+          "mean": 0.002,
+          "p10": 0.002,
+          "p50": 0.002,
+          "p90": 0.003,
+          "min": 0.002,
+          "max": 0.003
+        }
+      },
+      "CopprLink-PCIe5-x8___Internal-PCIe5-x16": {
+        "e2e_bw_gbs": {
+          "mean": 26.047,
+          "p10": 25.251,
+          "p50": 26.034,
+          "p90": 26.802,
+          "min": 24.82,
+          "max": 27.36
+        },
+        "is_tunneled": false,
+        "ColdLoad-50GB-Dense70B_s": {
+          "mean": 1.921,
+          "p10": 1.866,
+          "p50": 1.921,
+          "p90": 1.98,
+          "min": 1.827,
+          "max": 2.015
+        },
+        "ColdLoad-150GB-MoE235B_s": {
+          "mean": 5.762,
+          "p10": 5.597,
+          "p50": 5.762,
+          "p90": 5.94,
+          "min": 5.482,
+          "max": 6.044
+        },
+        "ColdLoad-400GB-MoE671B_s": {
+          "mean": 15.364,
+          "p10": 14.924,
+          "p50": 15.365,
+          "p90": 15.841,
+          "min": 14.62,
+          "max": 16.116
+        },
+        "RAG-32K-Prompt-Ingest_s": {
+          "mean": 0.005,
+          "p10": 0.005,
+          "p50": 0.005,
+          "p90": 0.005,
+          "min": 0.005,
+          "max": 0.005
+        }
+      },
+      "CopprLink-PCIe5-x8___Internal-PCIe5-x8": {
+        "e2e_bw_gbs": {
+          "mean": 26.04,
+          "p10": 25.251,
+          "p50": 26.034,
+          "p90": 26.785,
+          "min": 24.82,
+          "max": 27.251
+        },
+        "is_tunneled": false,
+        "ColdLoad-50GB-Dense70B_s": {
+          "mean": 1.921,
+          "p10": 1.867,
+          "p50": 1.921,
+          "p90": 1.98,
+          "min": 1.835,
+          "max": 2.015
+        },
+        "ColdLoad-150GB-MoE235B_s": {
+          "mean": 5.763,
+          "p10": 5.6,
+          "p50": 5.762,
+          "p90": 5.94,
+          "min": 5.504,
+          "max": 6.044
+        },
+        "ColdLoad-400GB-MoE671B_s": {
+          "mean": 15.368,
+          "p10": 14.934,
+          "p50": 15.365,
+          "p90": 15.841,
+          "min": 14.678,
+          "max": 16.116
+        },
+        "RAG-32K-Prompt-Ingest_s": {
+          "mean": 0.005,
+          "p10": 0.005,
+          "p50": 0.005,
+          "p90": 0.005,
+          "min": 0.005,
+          "max": 0.005
+        }
+      },
+      "CopprLink-PCIe5-x8___No-Bridge-Direct-Counterfactual": {
+        "e2e_bw_gbs": {
+          "mean": 26.047,
+          "p10": 25.251,
+          "p50": 26.034,
+          "p90": 26.802,
+          "min": 24.82,
+          "max": 27.36
+        },
+        "is_tunneled": false,
+        "ColdLoad-50GB-Dense70B_s": {
+          "mean": 1.921,
+          "p10": 1.866,
+          "p50": 1.921,
+          "p90": 1.98,
+          "min": 1.827,
+          "max": 2.015
+        },
+        "ColdLoad-150GB-MoE235B_s": {
+          "mean": 5.762,
+          "p10": 5.597,
+          "p50": 5.762,
+          "p90": 5.94,
+          "min": 5.482,
+          "max": 6.044
+        },
+        "ColdLoad-400GB-MoE671B_s": {
+          "mean": 15.364,
+          "p10": 14.924,
+          "p50": 15.365,
+          "p90": 15.841,
+          "min": 14.62,
+          "max": 16.116
+        },
+        "RAG-32K-Prompt-Ingest_s": {
+          "mean": 0.005,
+          "p10": 0.005,
+          "p50": 0.005,
+          "p90": 0.005,
+          "min": 0.005,
+          "max": 0.005
+        }
+      },
+      "USB4-80G-TB5___Internal-PCIe5-x16": {
+        "e2e_bw_gbs": {
+          "mean": 6.418,
+          "p10": 6.014,
+          "p50": 6.427,
+          "p90": 6.827,
+          "min": 5.71,
+          "max": 7.136
+        },
+        "is_tunneled": true,
+        "ColdLoad-50GB-Dense70B_s": {
+          "mean": 7.809,
+          "p10": 7.324,
+          "p50": 7.78,
+          "p90": 8.314,
+          "min": 7.007,
+          "max": 8.756
+        },
+        "ColdLoad-150GB-MoE235B_s": {
+          "mean": 23.428,
+          "p10": 21.971,
+          "p50": 23.34,
+          "p90": 24.942,
+          "min": 21.021,
+          "max": 26.268
+        },
+        "ColdLoad-400GB-MoE671B_s": {
+          "mean": 62.475,
+          "p10": 58.59,
+          "p50": 62.24,
+          "p90": 66.513,
+          "min": 56.056,
+          "max": 70.048
+        },
+        "RAG-32K-Prompt-Ingest_s": {
+          "mean": 0.02,
+          "p10": 0.019,
+          "p50": 0.02,
+          "p90": 0.021,
+          "min": 0.018,
+          "max": 0.022
+        }
+      },
+      "USB4-80G-TB5___Internal-PCIe5-x8": {
+        "e2e_bw_gbs": {
+          "mean": 6.418,
+          "p10": 6.014,
+          "p50": 6.427,
+          "p90": 6.827,
+          "min": 5.71,
+          "max": 7.136
+        },
+        "is_tunneled": true,
+        "ColdLoad-50GB-Dense70B_s": {
+          "mean": 7.809,
+          "p10": 7.324,
+          "p50": 7.78,
+          "p90": 8.314,
+          "min": 7.007,
+          "max": 8.756
+        },
+        "ColdLoad-150GB-MoE235B_s": {
+          "mean": 23.428,
+          "p10": 21.971,
+          "p50": 23.34,
+          "p90": 24.942,
+          "min": 21.021,
+          "max": 26.268
+        },
+        "ColdLoad-400GB-MoE671B_s": {
+          "mean": 62.475,
+          "p10": 58.59,
+          "p50": 62.24,
+          "p90": 66.513,
+          "min": 56.056,
+          "max": 70.048
+        },
+        "RAG-32K-Prompt-Ingest_s": {
+          "mean": 0.02,
+          "p10": 0.019,
+          "p50": 0.02,
+          "p90": 0.021,
+          "min": 0.018,
+          "max": 0.022
+        }
+      },
+      "USB4-80G-TB5___No-Bridge-Direct-Counterfactual": {
+        "e2e_bw_gbs": {
+          "mean": 6.418,
+          "p10": 6.014,
+          "p50": 6.427,
+          "p90": 6.827,
+          "min": 5.71,
+          "max": 7.136
+        },
+        "is_tunneled": true,
+        "ColdLoad-50GB-Dense70B_s": {
+          "mean": 7.809,
+          "p10": 7.324,
+          "p50": 7.78,
+          "p90": 8.314,
+          "min": 7.007,
+          "max": 8.756
+        },
+        "ColdLoad-150GB-MoE235B_s": {
+          "mean": 23.428,
+          "p10": 21.971,
+          "p50": 23.34,
+          "p90": 24.942,
+          "min": 21.021,
+          "max": 26.268
+        },
+        "ColdLoad-400GB-MoE671B_s": {
+          "mean": 62.475,
+          "p10": 58.59,
+          "p50": 62.24,
+          "p90": 66.513,
+          "min": 56.056,
+          "max": 70.048
+        },
+        "RAG-32K-Prompt-Ingest_s": {
+          "mean": 0.02,
+          "p10": 0.019,
+          "p50": 0.02,
+          "p90": 0.021,
+          "min": 0.018,
+          "max": 0.022
+        }
+      },
+      "USB4-40G-TB4___Internal-PCIe5-x16": {
+        "e2e_bw_gbs": {
+          "mean": 3.138,
+          "p10": 2.888,
+          "p50": 3.153,
+          "p90": 3.34,
+          "min": 2.723,
+          "max": 3.481
+        },
+        "is_tunneled": true,
+        "ColdLoad-50GB-Dense70B_s": {
+          "mean": 15.977,
+          "p10": 14.97,
+          "p50": 15.858,
+          "p90": 17.315,
+          "min": 14.363,
+          "max": 18.364
+        },
+        "ColdLoad-150GB-MoE235B_s": {
+          "mean": 47.931,
+          "p10": 44.909,
+          "p50": 47.573,
+          "p90": 51.945,
+          "min": 43.088,
+          "max": 55.091
+        },
+        "ColdLoad-400GB-MoE671B_s": {
+          "mean": 127.816,
+          "p10": 119.756,
+          "p50": 126.861,
+          "p90": 138.521,
+          "min": 114.902,
+          "max": 146.91
+        },
+        "RAG-32K-Prompt-Ingest_s": {
+          "mean": 0.041,
+          "p10": 0.038,
+          "p50": 0.041,
+          "p90": 0.044,
+          "min": 0.037,
+          "max": 0.047
+        }
+      },
+      "USB4-40G-TB4___Internal-PCIe5-x8": {
+        "e2e_bw_gbs": {
+          "mean": 3.138,
+          "p10": 2.888,
+          "p50": 3.153,
+          "p90": 3.34,
+          "min": 2.723,
+          "max": 3.481
+        },
+        "is_tunneled": true,
+        "ColdLoad-50GB-Dense70B_s": {
+          "mean": 15.977,
+          "p10": 14.97,
+          "p50": 15.858,
+          "p90": 17.315,
+          "min": 14.363,
+          "max": 18.364
+        },
+        "ColdLoad-150GB-MoE235B_s": {
+          "mean": 47.931,
+          "p10": 44.909,
+          "p50": 47.573,
+          "p90": 51.945,
+          "min": 43.088,
+          "max": 55.091
+        },
+        "ColdLoad-400GB-MoE671B_s": {
+          "mean": 127.816,
+          "p10": 119.756,
+          "p50": 126.861,
+          "p90": 138.521,
+          "min": 114.902,
+          "max": 146.91
+        },
+        "RAG-32K-Prompt-Ingest_s": {
+          "mean": 0.041,
+          "p10": 0.038,
+          "p50": 0.041,
+          "p90": 0.044,
+          "min": 0.037,
+          "max": 0.047
+        }
+      },
+      "USB4-40G-TB4___No-Bridge-Direct-Counterfactual": {
+        "e2e_bw_gbs": {
+          "mean": 3.138,
+          "p10": 2.888,
+          "p50": 3.153,
+          "p90": 3.34,
+          "min": 2.723,
+          "max": 3.481
+        },
+        "is_tunneled": true,
+        "ColdLoad-50GB-Dense70B_s": {
+          "mean": 15.977,
+          "p10": 14.97,
+          "p50": 15.858,
+          "p90": 17.315,
+          "min": 14.363,
+          "max": 18.364
+        },
+        "ColdLoad-150GB-MoE235B_s": {
+          "mean": 47.931,
+          "p10": 44.909,
+          "p50": 47.573,
+          "p90": 51.945,
+          "min": 43.088,
+          "max": 55.091
+        },
+        "ColdLoad-400GB-MoE671B_s": {
+          "mean": 127.816,
+          "p10": 119.756,
+          "p50": 126.861,
+          "p90": 138.521,
+          "min": 114.902,
+          "max": 146.91
+        },
+        "RAG-32K-Prompt-Ingest_s": {
+          "mean": 0.041,
+          "p10": 0.038,
+          "p50": 0.041,
+          "p90": 0.044,
+          "min": 0.037,
+          "max": 0.047
+        }
+      }
+    },
+    "local_p2p_storage": {
+      "Local-P2P-NVMe-Gen5-x4": {
+        "eff_bw_gbs": {
+          "mean": 12.832,
+          "p10": 12.281,
+          "p50": 12.851,
+          "p90": 13.414,
+          "min": 11.864,
+          "max": 13.763
+        },
+        "ColdLoad-50GB-Dense70B_s": {
+          "mean": 3.9,
+          "p10": 3.727,
+          "p50": 3.891,
+          "p90": 4.071,
+          "min": 3.633,
+          "max": 4.214
+        },
+        "ColdLoad-150GB-MoE235B_s": {
+          "mean": 11.701,
+          "p10": 11.182,
+          "p50": 11.672,
+          "p90": 12.214,
+          "min": 10.899,
+          "max": 12.643
+        },
+        "ColdLoad-400GB-MoE671B_s": {
+          "mean": 31.204,
+          "p10": 29.819,
+          "p50": 31.126,
+          "p90": 32.571,
+          "min": 29.064,
+          "max": 33.715
+        },
+        "RAG-32K-Prompt-Ingest_s": {
+          "mean": 0.01,
+          "p10": 0.01,
+          "p50": 0.01,
+          "p90": 0.01,
+          "min": 0.009,
+          "max": 0.011
+        }
+      }
+    }
+  },
+  "decode_matrix": [
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "CopprLink-PCIe5-x16",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "OP_GRAPH_EXEC",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.496,
+        "p10": 99.074,
+        "p50": 99.503,
+        "p90": 99.901,
+        "min": 98.63,
+        "max": 100.498
+      },
+      "p99_token_ms": {
+        "mean": 35.69,
+        "p10": 35.299,
+        "p50": 35.665,
+        "p90": 36.095,
+        "min": 34.958,
+        "max": 36.658
+      },
+      "bridge_sram_req_mb": 4.18
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "CopprLink-PCIe5-x16",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "OP_GRAPH_EXEC",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.517,
+        "p10": 99.093,
+        "p50": 99.525,
+        "p90": 99.917,
+        "min": 98.656,
+        "max": 100.526
+      },
+      "p99_token_ms": {
+        "mean": 35.682,
+        "p10": 35.292,
+        "p50": 35.656,
+        "p90": 36.087,
+        "min": 34.951,
+        "max": 36.651
+      },
+      "bridge_sram_req_mb": 4.18
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "CopprLink-PCIe5-x16",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.496,
+        "p10": 99.074,
+        "p50": 99.503,
+        "p90": 99.901,
+        "min": 98.63,
+        "max": 100.498
+      },
+      "p99_token_ms": {
+        "mean": 35.69,
+        "p10": 35.299,
+        "p50": 35.665,
+        "p90": 36.095,
+        "min": 34.958,
+        "max": 36.658
+      },
+      "bridge_sram_req_mb": 4.18
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "CopprLink-PCIe5-x16",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.517,
+        "p10": 99.093,
+        "p50": 99.525,
+        "p90": 99.917,
+        "min": 98.656,
+        "max": 100.526
+      },
+      "p99_token_ms": {
+        "mean": 35.682,
+        "p10": 35.292,
+        "p50": 35.656,
+        "p90": 36.087,
+        "min": 34.951,
+        "max": 36.651
+      },
+      "bridge_sram_req_mb": 4.18
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "CopprLink-PCIe5-x16",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Op-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.495,
+        "p10": 99.074,
+        "p50": 99.502,
+        "p90": 99.9,
+        "min": 98.629,
+        "max": 100.498
+      },
+      "p99_token_ms": {
+        "mean": 35.69,
+        "p10": 35.299,
+        "p50": 35.665,
+        "p90": 36.095,
+        "min": 34.958,
+        "max": 36.658
+      },
+      "bridge_sram_req_mb": 4.18
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "CopprLink-PCIe5-x16",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Op-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.516,
+        "p10": 99.093,
+        "p50": 99.524,
+        "p90": 99.916,
+        "min": 98.656,
+        "max": 100.525
+      },
+      "p99_token_ms": {
+        "mean": 35.683,
+        "p10": 35.292,
+        "p50": 35.657,
+        "p90": 36.087,
+        "min": 34.951,
+        "max": 36.651
+      },
+      "bridge_sram_req_mb": 4.18
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "CopprLink-PCIe5-x16",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Sync-Barrier",
+      "is_pipelined": false,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 95.453,
+        "p10": 94.693,
+        "p50": 95.413,
+        "p90": 96.224,
+        "min": 93.586,
+        "max": 97.041
+      },
+      "p99_token_ms": {
+        "mean": 37.109,
+        "p10": 36.68,
+        "p50": 37.088,
+        "p90": 37.604,
+        "min": 36.133,
+        "max": 38.34
+      },
+      "bridge_sram_req_mb": 4.18
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "CopprLink-PCIe5-x16",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Sync-Barrier",
+      "is_pipelined": false,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 97.315,
+        "p10": 96.743,
+        "p50": 97.331,
+        "p90": 97.856,
+        "min": 95.798,
+        "max": 98.343
+      },
+      "p99_token_ms": {
+        "mean": 36.441,
+        "p10": 36.042,
+        "p50": 36.407,
+        "p90": 36.869,
+        "min": 35.691,
+        "max": 37.517
+      },
+      "bridge_sram_req_mb": 4.18
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "CopprLink-PCIe5-x16",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "OP_GRAPH_EXEC",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.496,
+        "p10": 99.073,
+        "p50": 99.503,
+        "p90": 99.908,
+        "min": 98.635,
+        "max": 100.508
+      },
+      "p99_token_ms": {
+        "mean": 35.69,
+        "p10": 35.299,
+        "p50": 35.666,
+        "p90": 36.094,
+        "min": 34.956,
+        "max": 36.657
+      },
+      "bridge_sram_req_mb": 4.17
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "CopprLink-PCIe5-x16",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "OP_GRAPH_EXEC",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.517,
+        "p10": 99.092,
+        "p50": 99.525,
+        "p90": 99.924,
+        "min": 98.661,
+        "max": 100.535
+      },
+      "p99_token_ms": {
+        "mean": 35.682,
+        "p10": 35.292,
+        "p50": 35.658,
+        "p90": 36.085,
+        "min": 34.949,
+        "max": 36.65
+      },
+      "bridge_sram_req_mb": 4.17
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "CopprLink-PCIe5-x16",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.496,
+        "p10": 99.073,
+        "p50": 99.503,
+        "p90": 99.907,
+        "min": 98.635,
+        "max": 100.508
+      },
+      "p99_token_ms": {
+        "mean": 35.69,
+        "p10": 35.299,
+        "p50": 35.666,
+        "p90": 36.094,
+        "min": 34.956,
+        "max": 36.657
+      },
+      "bridge_sram_req_mb": 4.17
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "CopprLink-PCIe5-x16",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.517,
+        "p10": 99.092,
+        "p50": 99.525,
+        "p90": 99.924,
+        "min": 98.661,
+        "max": 100.535
+      },
+      "p99_token_ms": {
+        "mean": 35.682,
+        "p10": 35.292,
+        "p50": 35.658,
+        "p90": 36.085,
+        "min": 34.949,
+        "max": 36.65
+      },
+      "bridge_sram_req_mb": 4.17
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "CopprLink-PCIe5-x16",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Op-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.495,
+        "p10": 99.072,
+        "p50": 99.502,
+        "p90": 99.907,
+        "min": 98.634,
+        "max": 100.507
+      },
+      "p99_token_ms": {
+        "mean": 35.69,
+        "p10": 35.299,
+        "p50": 35.666,
+        "p90": 36.094,
+        "min": 34.956,
+        "max": 36.657
+      },
+      "bridge_sram_req_mb": 4.17
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "CopprLink-PCIe5-x16",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Op-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.516,
+        "p10": 99.091,
+        "p50": 99.525,
+        "p90": 99.923,
+        "min": 98.661,
+        "max": 100.535
+      },
+      "p99_token_ms": {
+        "mean": 35.683,
+        "p10": 35.292,
+        "p50": 35.658,
+        "p90": 36.086,
+        "min": 34.95,
+        "max": 36.65
+      },
+      "bridge_sram_req_mb": 4.17
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "CopprLink-PCIe5-x16",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Sync-Barrier",
+      "is_pipelined": false,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 95.453,
+        "p10": 94.671,
+        "p50": 95.471,
+        "p90": 96.131,
+        "min": 93.846,
+        "max": 97.209
+      },
+      "p99_token_ms": {
+        "mean": 37.109,
+        "p10": 36.692,
+        "p50": 37.07,
+        "p90": 37.577,
+        "min": 36.183,
+        "max": 38.072
+      },
+      "bridge_sram_req_mb": 4.17
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "CopprLink-PCIe5-x16",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Sync-Barrier",
+      "is_pipelined": false,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 97.315,
+        "p10": 96.751,
+        "p50": 97.294,
+        "p90": 97.899,
+        "min": 96.109,
+        "max": 98.477
+      },
+      "p99_token_ms": {
+        "mean": 36.441,
+        "p10": 36.042,
+        "p50": 36.413,
+        "p90": 36.822,
+        "min": 35.666,
+        "max": 37.321
+      },
+      "bridge_sram_req_mb": 4.17
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "CopprLink-PCIe5-x16",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "OP_GRAPH_EXEC",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.506,
+        "p10": 99.082,
+        "p50": 99.517,
+        "p90": 99.915,
+        "min": 98.641,
+        "max": 100.515
+      },
+      "p99_token_ms": {
+        "mean": 35.686,
+        "p10": 35.294,
+        "p50": 35.662,
+        "p90": 36.09,
+        "min": 34.954,
+        "max": 36.653
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "CopprLink-PCIe5-x16",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "OP_GRAPH_EXEC",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.528,
+        "p10": 99.101,
+        "p50": 99.538,
+        "p90": 99.933,
+        "min": 98.668,
+        "max": 100.543
+      },
+      "p99_token_ms": {
+        "mean": 35.679,
+        "p10": 35.287,
+        "p50": 35.653,
+        "p90": 36.082,
+        "min": 34.947,
+        "max": 36.646
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "CopprLink-PCIe5-x16",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "Per-Layer-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.506,
+        "p10": 99.082,
+        "p50": 99.517,
+        "p90": 99.915,
+        "min": 98.641,
+        "max": 100.515
+      },
+      "p99_token_ms": {
+        "mean": 35.686,
+        "p10": 35.294,
+        "p50": 35.662,
+        "p90": 36.09,
+        "min": 34.954,
+        "max": 36.653
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "CopprLink-PCIe5-x16",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "Per-Layer-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.527,
+        "p10": 99.101,
+        "p50": 99.538,
+        "p90": 99.933,
+        "min": 98.667,
+        "max": 100.543
+      },
+      "p99_token_ms": {
+        "mean": 35.679,
+        "p10": 35.287,
+        "p50": 35.653,
+        "p90": 36.082,
+        "min": 34.947,
+        "max": 36.646
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "CopprLink-PCIe5-x16",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "Per-Op-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.506,
+        "p10": 99.082,
+        "p50": 99.516,
+        "p90": 99.915,
+        "min": 98.64,
+        "max": 100.514
+      },
+      "p99_token_ms": {
+        "mean": 35.686,
+        "p10": 35.294,
+        "p50": 35.662,
+        "p90": 36.091,
+        "min": 34.954,
+        "max": 36.653
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "CopprLink-PCIe5-x16",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "Per-Op-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.527,
+        "p10": 99.101,
+        "p50": 99.537,
+        "p90": 99.933,
+        "min": 98.667,
+        "max": 100.542
+      },
+      "p99_token_ms": {
+        "mean": 35.679,
+        "p10": 35.288,
+        "p50": 35.654,
+        "p90": 36.082,
+        "min": 34.947,
+        "max": 36.646
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "CopprLink-PCIe5-x16",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "Per-Layer-Sync-Barrier",
+      "is_pipelined": false,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 96.353,
+        "p10": 95.644,
+        "p50": 96.368,
+        "p90": 97.051,
+        "min": 94.892,
+        "max": 97.775
+      },
+      "p99_token_ms": {
+        "mean": 36.783,
+        "p10": 36.38,
+        "p50": 36.752,
+        "p90": 37.266,
+        "min": 35.834,
+        "max": 37.794
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "CopprLink-PCIe5-x16",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "Per-Layer-Sync-Barrier",
+      "is_pipelined": false,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 98.251,
+        "p10": 97.804,
+        "p50": 98.254,
+        "p90": 98.728,
+        "min": 97.323,
+        "max": 99.293
+      },
+      "p99_token_ms": {
+        "mean": 36.114,
+        "p10": 35.722,
+        "p50": 36.087,
+        "p90": 36.541,
+        "min": 35.434,
+        "max": 36.972
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "CopprLink-PCIe5-x8",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "OP_GRAPH_EXEC",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.491,
+        "p10": 99.069,
+        "p50": 99.5,
+        "p90": 99.896,
+        "min": 98.624,
+        "max": 100.495
+      },
+      "p99_token_ms": {
+        "mean": 35.692,
+        "p10": 35.299,
+        "p50": 35.666,
+        "p90": 36.098,
+        "min": 34.958,
+        "max": 36.658
+      },
+      "bridge_sram_req_mb": 4.18
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "CopprLink-PCIe5-x8",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "OP_GRAPH_EXEC",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.512,
+        "p10": 99.088,
+        "p50": 99.518,
+        "p90": 99.912,
+        "min": 98.651,
+        "max": 100.514
+      },
+      "p99_token_ms": {
+        "mean": 35.685,
+        "p10": 35.292,
+        "p50": 35.658,
+        "p90": 36.089,
+        "min": 34.951,
+        "max": 36.651
+      },
+      "bridge_sram_req_mb": 4.18
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "CopprLink-PCIe5-x8",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.491,
+        "p10": 99.068,
+        "p50": 99.5,
+        "p90": 99.896,
+        "min": 98.624,
+        "max": 100.495
+      },
+      "p99_token_ms": {
+        "mean": 35.692,
+        "p10": 35.299,
+        "p50": 35.666,
+        "p90": 36.098,
+        "min": 34.958,
+        "max": 36.658
+      },
+      "bridge_sram_req_mb": 4.18
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "CopprLink-PCIe5-x8",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.512,
+        "p10": 99.088,
+        "p50": 99.518,
+        "p90": 99.912,
+        "min": 98.651,
+        "max": 100.514
+      },
+      "p99_token_ms": {
+        "mean": 35.685,
+        "p10": 35.292,
+        "p50": 35.658,
+        "p90": 36.089,
+        "min": 34.951,
+        "max": 36.651
+      },
+      "bridge_sram_req_mb": 4.18
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "CopprLink-PCIe5-x8",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Op-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.49,
+        "p10": 99.067,
+        "p50": 99.499,
+        "p90": 99.895,
+        "min": 98.623,
+        "max": 100.494
+      },
+      "p99_token_ms": {
+        "mean": 35.692,
+        "p10": 35.3,
+        "p50": 35.666,
+        "p90": 36.098,
+        "min": 34.958,
+        "max": 36.659
+      },
+      "bridge_sram_req_mb": 4.18
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "CopprLink-PCIe5-x8",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Op-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.511,
+        "p10": 99.087,
+        "p50": 99.517,
+        "p90": 99.911,
+        "min": 98.65,
+        "max": 100.513
+      },
+      "p99_token_ms": {
+        "mean": 35.685,
+        "p10": 35.293,
+        "p50": 35.658,
+        "p90": 36.089,
+        "min": 34.951,
+        "max": 36.652
+      },
+      "bridge_sram_req_mb": 4.18
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "CopprLink-PCIe5-x8",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Sync-Barrier",
+      "is_pipelined": false,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 95.442,
+        "p10": 94.722,
+        "p50": 95.4,
+        "p90": 96.17,
+        "min": 93.696,
+        "max": 97.066
+      },
+      "p99_token_ms": {
+        "mean": 37.114,
+        "p10": 36.677,
+        "p50": 37.091,
+        "p90": 37.586,
+        "min": 36.131,
+        "max": 38.294
+      },
+      "bridge_sram_req_mb": 4.18
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "CopprLink-PCIe5-x8",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Sync-Barrier",
+      "is_pipelined": false,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 97.304,
+        "p10": 96.736,
+        "p50": 97.278,
+        "p90": 97.841,
+        "min": 95.913,
+        "max": 98.37
+      },
+      "p99_token_ms": {
+        "mean": 36.445,
+        "p10": 36.048,
+        "p50": 36.404,
+        "p90": 36.887,
+        "min": 35.689,
+        "max": 37.472
+      },
+      "bridge_sram_req_mb": 4.18
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "CopprLink-PCIe5-x8",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "OP_GRAPH_EXEC",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.491,
+        "p10": 99.068,
+        "p50": 99.5,
+        "p90": 99.903,
+        "min": 98.629,
+        "max": 100.496
+      },
+      "p99_token_ms": {
+        "mean": 35.692,
+        "p10": 35.299,
+        "p50": 35.667,
+        "p90": 36.098,
+        "min": 34.956,
+        "max": 36.657
+      },
+      "bridge_sram_req_mb": 4.09
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "CopprLink-PCIe5-x8",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "OP_GRAPH_EXEC",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.512,
+        "p10": 99.087,
+        "p50": 99.521,
+        "p90": 99.918,
+        "min": 98.656,
+        "max": 100.524
+      },
+      "p99_token_ms": {
+        "mean": 35.685,
+        "p10": 35.292,
+        "p50": 35.659,
+        "p90": 36.088,
+        "min": 34.949,
+        "max": 36.65
+      },
+      "bridge_sram_req_mb": 4.09
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "CopprLink-PCIe5-x8",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.491,
+        "p10": 99.068,
+        "p50": 99.499,
+        "p90": 99.902,
+        "min": 98.629,
+        "max": 100.496
+      },
+      "p99_token_ms": {
+        "mean": 35.692,
+        "p10": 35.299,
+        "p50": 35.667,
+        "p90": 36.098,
+        "min": 34.956,
+        "max": 36.657
+      },
+      "bridge_sram_req_mb": 4.09
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "CopprLink-PCIe5-x8",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.512,
+        "p10": 99.087,
+        "p50": 99.521,
+        "p90": 99.918,
+        "min": 98.656,
+        "max": 100.523
+      },
+      "p99_token_ms": {
+        "mean": 35.685,
+        "p10": 35.292,
+        "p50": 35.659,
+        "p90": 36.089,
+        "min": 34.949,
+        "max": 36.65
+      },
+      "bridge_sram_req_mb": 4.09
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "CopprLink-PCIe5-x8",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Op-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.49,
+        "p10": 99.067,
+        "p50": 99.498,
+        "p90": 99.901,
+        "min": 98.628,
+        "max": 100.495
+      },
+      "p99_token_ms": {
+        "mean": 35.692,
+        "p10": 35.299,
+        "p50": 35.667,
+        "p90": 36.098,
+        "min": 34.956,
+        "max": 36.658
+      },
+      "bridge_sram_req_mb": 4.09
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "CopprLink-PCIe5-x8",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Op-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.511,
+        "p10": 99.086,
+        "p50": 99.52,
+        "p90": 99.917,
+        "min": 98.655,
+        "max": 100.522
+      },
+      "p99_token_ms": {
+        "mean": 35.685,
+        "p10": 35.293,
+        "p50": 35.659,
+        "p90": 36.089,
+        "min": 34.949,
+        "max": 36.651
+      },
+      "bridge_sram_req_mb": 4.09
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "CopprLink-PCIe5-x8",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Sync-Barrier",
+      "is_pipelined": false,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 95.442,
+        "p10": 94.706,
+        "p50": 95.452,
+        "p90": 96.166,
+        "min": 93.802,
+        "max": 97.234
+      },
+      "p99_token_ms": {
+        "mean": 37.114,
+        "p10": 36.7,
+        "p50": 37.089,
+        "p90": 37.577,
+        "min": 36.167,
+        "max": 38.104
+      },
+      "bridge_sram_req_mb": 4.09
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "CopprLink-PCIe5-x8",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Sync-Barrier",
+      "is_pipelined": false,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 97.304,
+        "p10": 96.721,
+        "p50": 97.295,
+        "p90": 97.89,
+        "min": 96.062,
+        "max": 98.522
+      },
+      "p99_token_ms": {
+        "mean": 36.445,
+        "p10": 36.064,
+        "p50": 36.425,
+        "p90": 36.82,
+        "min": 35.635,
+        "max": 37.349
+      },
+      "bridge_sram_req_mb": 4.09
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "CopprLink-PCIe5-x8",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "OP_GRAPH_EXEC",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.502,
+        "p10": 99.076,
+        "p50": 99.513,
+        "p90": 99.912,
+        "min": 98.636,
+        "max": 100.507
+      },
+      "p99_token_ms": {
+        "mean": 35.688,
+        "p10": 35.295,
+        "p50": 35.663,
+        "p90": 36.094,
+        "min": 34.953,
+        "max": 36.653
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "CopprLink-PCIe5-x8",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "OP_GRAPH_EXEC",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.523,
+        "p10": 99.095,
+        "p50": 99.533,
+        "p90": 99.928,
+        "min": 98.662,
+        "max": 100.531
+      },
+      "p99_token_ms": {
+        "mean": 35.681,
+        "p10": 35.288,
+        "p50": 35.655,
+        "p90": 36.085,
+        "min": 34.946,
+        "max": 36.646
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "CopprLink-PCIe5-x8",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "Per-Layer-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.501,
+        "p10": 99.076,
+        "p50": 99.513,
+        "p90": 99.912,
+        "min": 98.635,
+        "max": 100.507
+      },
+      "p99_token_ms": {
+        "mean": 35.688,
+        "p10": 35.295,
+        "p50": 35.663,
+        "p90": 36.094,
+        "min": 34.953,
+        "max": 36.653
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "CopprLink-PCIe5-x8",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "Per-Layer-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.523,
+        "p10": 99.095,
+        "p50": 99.533,
+        "p90": 99.928,
+        "min": 98.662,
+        "max": 100.531
+      },
+      "p99_token_ms": {
+        "mean": 35.681,
+        "p10": 35.288,
+        "p50": 35.655,
+        "p90": 36.085,
+        "min": 34.947,
+        "max": 36.647
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "CopprLink-PCIe5-x8",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "Per-Op-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.5,
+        "p10": 99.075,
+        "p50": 99.512,
+        "p90": 99.911,
+        "min": 98.634,
+        "max": 100.505
+      },
+      "p99_token_ms": {
+        "mean": 35.689,
+        "p10": 35.295,
+        "p50": 35.663,
+        "p90": 36.095,
+        "min": 34.954,
+        "max": 36.654
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "CopprLink-PCIe5-x8",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "Per-Op-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.522,
+        "p10": 99.094,
+        "p50": 99.532,
+        "p90": 99.927,
+        "min": 98.661,
+        "max": 100.53
+      },
+      "p99_token_ms": {
+        "mean": 35.682,
+        "p10": 35.288,
+        "p50": 35.656,
+        "p90": 36.086,
+        "min": 34.947,
+        "max": 36.647
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "CopprLink-PCIe5-x8",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "Per-Layer-Sync-Barrier",
+      "is_pipelined": false,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 96.342,
+        "p10": 95.627,
+        "p50": 96.324,
+        "p90": 97.044,
+        "min": 94.843,
+        "max": 97.872
+      },
+      "p99_token_ms": {
+        "mean": 36.788,
+        "p10": 36.377,
+        "p50": 36.757,
+        "p90": 37.268,
+        "min": 35.818,
+        "max": 37.749
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "CopprLink-PCIe5-x8",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "Per-Layer-Sync-Barrier",
+      "is_pipelined": false,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 98.239,
+        "p10": 97.775,
+        "p50": 98.235,
+        "p90": 98.715,
+        "min": 97.276,
+        "max": 99.428
+      },
+      "p99_token_ms": {
+        "mean": 36.119,
+        "p10": 35.729,
+        "p50": 36.086,
+        "p90": 36.536,
+        "min": 35.402,
+        "max": 36.994
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "USB4-80G-TB5",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "OP_GRAPH_EXEC",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.42,
+        "p10": 98.998,
+        "p50": 99.433,
+        "p90": 99.817,
+        "min": 98.561,
+        "max": 100.44
+      },
+      "p99_token_ms": {
+        "mean": 35.719,
+        "p10": 35.322,
+        "p50": 35.702,
+        "p90": 36.137,
+        "min": 34.976,
+        "max": 36.678
+      },
+      "bridge_sram_req_mb": 5.14
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "USB4-80G-TB5",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "OP_GRAPH_EXEC",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.441,
+        "p10": 99.019,
+        "p50": 99.452,
+        "p90": 99.834,
+        "min": 98.588,
+        "max": 100.458
+      },
+      "p99_token_ms": {
+        "mean": 35.712,
+        "p10": 35.314,
+        "p50": 35.693,
+        "p90": 36.129,
+        "min": 34.969,
+        "max": 36.671
+      },
+      "bridge_sram_req_mb": 5.14
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "USB4-80G-TB5",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.42,
+        "p10": 98.997,
+        "p50": 99.432,
+        "p90": 99.817,
+        "min": 98.56,
+        "max": 100.44
+      },
+      "p99_token_ms": {
+        "mean": 35.719,
+        "p10": 35.322,
+        "p50": 35.702,
+        "p90": 36.137,
+        "min": 34.976,
+        "max": 36.678
+      },
+      "bridge_sram_req_mb": 5.14
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "USB4-80G-TB5",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.441,
+        "p10": 99.018,
+        "p50": 99.451,
+        "p90": 99.833,
+        "min": 98.587,
+        "max": 100.457
+      },
+      "p99_token_ms": {
+        "mean": 35.712,
+        "p10": 35.314,
+        "p50": 35.693,
+        "p90": 36.129,
+        "min": 34.969,
+        "max": 36.671
+      },
+      "bridge_sram_req_mb": 5.14
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "USB4-80G-TB5",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Op-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.416,
+        "p10": 98.993,
+        "p50": 99.428,
+        "p90": 99.812,
+        "min": 98.556,
+        "max": 100.436
+      },
+      "p99_token_ms": {
+        "mean": 35.721,
+        "p10": 35.323,
+        "p50": 35.703,
+        "p90": 36.138,
+        "min": 34.977,
+        "max": 36.679
+      },
+      "bridge_sram_req_mb": 5.14
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "USB4-80G-TB5",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Op-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.437,
+        "p10": 99.014,
+        "p50": 99.447,
+        "p90": 99.828,
+        "min": 98.583,
+        "max": 100.453
+      },
+      "p99_token_ms": {
+        "mean": 35.714,
+        "p10": 35.315,
+        "p50": 35.695,
+        "p90": 36.13,
+        "min": 34.97,
+        "max": 36.672
+      },
+      "bridge_sram_req_mb": 5.14
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "USB4-80G-TB5",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Sync-Barrier",
+      "is_pipelined": false,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 93.206,
+        "p10": 92.231,
+        "p50": 93.247,
+        "p90": 94.159,
+        "min": 91.385,
+        "max": 95.15
+      },
+      "p99_token_ms": {
+        "mean": 37.956,
+        "p10": 37.468,
+        "p50": 37.933,
+        "p90": 38.497,
+        "min": 36.781,
+        "max": 39.214
+      },
+      "bridge_sram_req_mb": 5.14
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "USB4-80G-TB5",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Sync-Barrier",
+      "is_pipelined": false,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 94.98,
+        "p10": 94.145,
+        "p50": 95.023,
+        "p90": 95.73,
+        "min": 93.355,
+        "max": 96.331
+      },
+      "p99_token_ms": {
+        "mean": 37.287,
+        "p10": 36.854,
+        "p50": 37.265,
+        "p90": 37.768,
+        "min": 36.351,
+        "max": 38.571
+      },
+      "bridge_sram_req_mb": 5.14
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "USB4-80G-TB5",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "OP_GRAPH_EXEC",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.42,
+        "p10": 98.996,
+        "p50": 99.431,
+        "p90": 99.818,
+        "min": 98.566,
+        "max": 100.437
+      },
+      "p99_token_ms": {
+        "mean": 35.719,
+        "p10": 35.321,
+        "p50": 35.701,
+        "p90": 36.137,
+        "min": 34.974,
+        "max": 36.677
+      },
+      "bridge_sram_req_mb": 4.57
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "USB4-80G-TB5",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "OP_GRAPH_EXEC",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.441,
+        "p10": 99.016,
+        "p50": 99.45,
+        "p90": 99.836,
+        "min": 98.593,
+        "max": 100.454
+      },
+      "p99_token_ms": {
+        "mean": 35.712,
+        "p10": 35.314,
+        "p50": 35.692,
+        "p90": 36.129,
+        "min": 34.967,
+        "max": 36.67
+      },
+      "bridge_sram_req_mb": 4.57
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "USB4-80G-TB5",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.419,
+        "p10": 98.995,
+        "p50": 99.43,
+        "p90": 99.817,
+        "min": 98.565,
+        "max": 100.437
+      },
+      "p99_token_ms": {
+        "mean": 35.719,
+        "p10": 35.322,
+        "p50": 35.701,
+        "p90": 36.137,
+        "min": 34.974,
+        "max": 36.677
+      },
+      "bridge_sram_req_mb": 4.57
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "USB4-80G-TB5",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.441,
+        "p10": 99.015,
+        "p50": 99.449,
+        "p90": 99.835,
+        "min": 98.592,
+        "max": 100.454
+      },
+      "p99_token_ms": {
+        "mean": 35.712,
+        "p10": 35.315,
+        "p50": 35.692,
+        "p90": 36.129,
+        "min": 34.967,
+        "max": 36.67
+      },
+      "bridge_sram_req_mb": 4.57
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "USB4-80G-TB5",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Op-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.415,
+        "p10": 98.99,
+        "p50": 99.426,
+        "p90": 99.813,
+        "min": 98.561,
+        "max": 100.433
+      },
+      "p99_token_ms": {
+        "mean": 35.721,
+        "p10": 35.323,
+        "p50": 35.702,
+        "p90": 36.139,
+        "min": 34.976,
+        "max": 36.678
+      },
+      "bridge_sram_req_mb": 4.57
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "USB4-80G-TB5",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Op-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.436,
+        "p10": 99.011,
+        "p50": 99.445,
+        "p90": 99.83,
+        "min": 98.588,
+        "max": 100.45
+      },
+      "p99_token_ms": {
+        "mean": 35.714,
+        "p10": 35.316,
+        "p50": 35.693,
+        "p90": 36.131,
+        "min": 34.969,
+        "max": 36.671
+      },
+      "bridge_sram_req_mb": 4.57
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "USB4-80G-TB5",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Sync-Barrier",
+      "is_pipelined": false,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 93.206,
+        "p10": 92.223,
+        "p50": 93.19,
+        "p90": 94.164,
+        "min": 91.293,
+        "max": 94.781
+      },
+      "p99_token_ms": {
+        "mean": 37.956,
+        "p10": 37.462,
+        "p50": 37.957,
+        "p90": 38.491,
+        "min": 36.938,
+        "max": 39.126
+      },
+      "bridge_sram_req_mb": 4.57
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "USB4-80G-TB5",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Sync-Barrier",
+      "is_pipelined": false,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 94.981,
+        "p10": 94.178,
+        "p50": 95.009,
+        "p90": 95.692,
+        "min": 93.236,
+        "max": 96.34
+      },
+      "p99_token_ms": {
+        "mean": 37.287,
+        "p10": 36.872,
+        "p50": 37.256,
+        "p90": 37.733,
+        "min": 36.486,
+        "max": 38.482
+      },
+      "bridge_sram_req_mb": 4.57
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "USB4-80G-TB5",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "OP_GRAPH_EXEC",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.431,
+        "p10": 99.008,
+        "p50": 99.442,
+        "p90": 99.829,
+        "min": 98.572,
+        "max": 100.452
+      },
+      "p99_token_ms": {
+        "mean": 35.715,
+        "p10": 35.318,
+        "p50": 35.698,
+        "p90": 36.134,
+        "min": 34.971,
+        "max": 36.673
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "USB4-80G-TB5",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "OP_GRAPH_EXEC",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.452,
+        "p10": 99.028,
+        "p50": 99.461,
+        "p90": 99.844,
+        "min": 98.599,
+        "max": 100.469
+      },
+      "p99_token_ms": {
+        "mean": 35.708,
+        "p10": 35.31,
+        "p50": 35.69,
+        "p90": 36.126,
+        "min": 34.964,
+        "max": 36.666
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "USB4-80G-TB5",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "Per-Layer-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.43,
+        "p10": 99.007,
+        "p50": 99.442,
+        "p90": 99.828,
+        "min": 98.572,
+        "max": 100.452
+      },
+      "p99_token_ms": {
+        "mean": 35.716,
+        "p10": 35.318,
+        "p50": 35.698,
+        "p90": 36.134,
+        "min": 34.972,
+        "max": 36.673
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "USB4-80G-TB5",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "Per-Layer-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.451,
+        "p10": 99.028,
+        "p50": 99.461,
+        "p90": 99.843,
+        "min": 98.598,
+        "max": 100.469
+      },
+      "p99_token_ms": {
+        "mean": 35.709,
+        "p10": 35.311,
+        "p50": 35.69,
+        "p90": 36.126,
+        "min": 34.965,
+        "max": 36.666
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "USB4-80G-TB5",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "Per-Op-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.426,
+        "p10": 99.003,
+        "p50": 99.437,
+        "p90": 99.823,
+        "min": 98.567,
+        "max": 100.448
+      },
+      "p99_token_ms": {
+        "mean": 35.717,
+        "p10": 35.319,
+        "p50": 35.7,
+        "p90": 36.136,
+        "min": 34.973,
+        "max": 36.674
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "USB4-80G-TB5",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "Per-Op-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.447,
+        "p10": 99.023,
+        "p50": 99.456,
+        "p90": 99.838,
+        "min": 98.594,
+        "max": 100.465
+      },
+      "p99_token_ms": {
+        "mean": 35.71,
+        "p10": 35.312,
+        "p50": 35.691,
+        "p90": 36.128,
+        "min": 34.966,
+        "max": 36.667
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "USB4-80G-TB5",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "Per-Layer-Sync-Barrier",
+      "is_pipelined": false,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 94.064,
+        "p10": 93.19,
+        "p50": 94.075,
+        "p90": 94.933,
+        "min": 92.187,
+        "max": 95.803
+      },
+      "p99_token_ms": {
+        "mean": 37.63,
+        "p10": 37.14,
+        "p50": 37.608,
+        "p90": 38.166,
+        "min": 36.542,
+        "max": 38.77
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "USB4-80G-TB5",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "Per-Layer-Sync-Barrier",
+      "is_pipelined": false,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 95.871,
+        "p10": 95.11,
+        "p50": 95.893,
+        "p90": 96.572,
+        "min": 94.308,
+        "max": 97.047
+      },
+      "p99_token_ms": {
+        "mean": 36.961,
+        "p10": 36.544,
+        "p50": 36.925,
+        "p90": 37.397,
+        "min": 36.113,
+        "max": 38.127
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "USB4-40G-TB4",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "OP_GRAPH_EXEC",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.353,
+        "p10": 98.931,
+        "p50": 99.356,
+        "p90": 99.752,
+        "min": 98.487,
+        "max": 100.392
+      },
+      "p99_token_ms": {
+        "mean": 35.751,
+        "p10": 35.36,
+        "p50": 35.724,
+        "p90": 36.155,
+        "min": 35.023,
+        "max": 36.751
+      },
+      "bridge_sram_req_mb": 5.81
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "USB4-40G-TB4",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "OP_GRAPH_EXEC",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.374,
+        "p10": 98.947,
+        "p50": 99.378,
+        "p90": 99.77,
+        "min": 98.508,
+        "max": 100.409
+      },
+      "p99_token_ms": {
+        "mean": 35.744,
+        "p10": 35.354,
+        "p50": 35.718,
+        "p90": 36.149,
+        "min": 35.019,
+        "max": 36.744
+      },
+      "bridge_sram_req_mb": 5.81
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "USB4-40G-TB4",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.351,
+        "p10": 98.929,
+        "p50": 99.354,
+        "p90": 99.75,
+        "min": 98.486,
+        "max": 100.39
+      },
+      "p99_token_ms": {
+        "mean": 35.752,
+        "p10": 35.361,
+        "p50": 35.724,
+        "p90": 36.156,
+        "min": 35.024,
+        "max": 36.751
+      },
+      "bridge_sram_req_mb": 5.81
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "USB4-40G-TB4",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.372,
+        "p10": 98.945,
+        "p50": 99.377,
+        "p90": 99.769,
+        "min": 98.507,
+        "max": 100.408
+      },
+      "p99_token_ms": {
+        "mean": 35.745,
+        "p10": 35.354,
+        "p50": 35.719,
+        "p90": 36.149,
+        "min": 35.02,
+        "max": 36.744
+      },
+      "bridge_sram_req_mb": 5.81
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "USB4-40G-TB4",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Op-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.343,
+        "p10": 98.92,
+        "p50": 99.346,
+        "p90": 99.741,
+        "min": 98.477,
+        "max": 100.382
+      },
+      "p99_token_ms": {
+        "mean": 35.755,
+        "p10": 35.364,
+        "p50": 35.727,
+        "p90": 36.159,
+        "min": 35.027,
+        "max": 36.754
+      },
+      "bridge_sram_req_mb": 5.81
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "USB4-40G-TB4",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Op-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.364,
+        "p10": 98.936,
+        "p50": 99.369,
+        "p90": 99.759,
+        "min": 98.498,
+        "max": 100.399
+      },
+      "p99_token_ms": {
+        "mean": 35.748,
+        "p10": 35.357,
+        "p50": 35.722,
+        "p90": 36.152,
+        "min": 35.023,
+        "max": 36.747
+      },
+      "bridge_sram_req_mb": 5.81
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "USB4-40G-TB4",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Sync-Barrier",
+      "is_pipelined": false,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 91.659,
+        "p10": 90.606,
+        "p50": 91.682,
+        "p90": 92.672,
+        "min": 89.521,
+        "max": 94.281
+      },
+      "p99_token_ms": {
+        "mean": 38.57,
+        "p10": 38.067,
+        "p50": 38.544,
+        "p90": 39.128,
+        "min": 37.49,
+        "max": 39.946
+      },
+      "bridge_sram_req_mb": 5.81
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "USB4-40G-TB4",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Sync-Barrier",
+      "is_pipelined": false,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 93.374,
+        "p10": 92.352,
+        "p50": 93.385,
+        "p90": 94.323,
+        "min": 91.387,
+        "max": 95.292
+      },
+      "p99_token_ms": {
+        "mean": 37.901,
+        "p10": 37.427,
+        "p50": 37.884,
+        "p90": 38.432,
+        "min": 36.982,
+        "max": 39.314
+      },
+      "bridge_sram_req_mb": 5.81
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "USB4-40G-TB4",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "OP_GRAPH_EXEC",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.352,
+        "p10": 98.93,
+        "p50": 99.356,
+        "p90": 99.749,
+        "min": 98.487,
+        "max": 100.389
+      },
+      "p99_token_ms": {
+        "mean": 35.751,
+        "p10": 35.359,
+        "p50": 35.724,
+        "p90": 36.155,
+        "min": 35.023,
+        "max": 36.75
+      },
+      "bridge_sram_req_mb": 4.9
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "USB4-40G-TB4",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "OP_GRAPH_EXEC",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.373,
+        "p10": 98.949,
+        "p50": 99.379,
+        "p90": 99.769,
+        "min": 98.509,
+        "max": 100.406
+      },
+      "p99_token_ms": {
+        "mean": 35.744,
+        "p10": 35.353,
+        "p50": 35.719,
+        "p90": 36.149,
+        "min": 35.019,
+        "max": 36.743
+      },
+      "bridge_sram_req_mb": 4.9
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "USB4-40G-TB4",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.351,
+        "p10": 98.929,
+        "p50": 99.354,
+        "p90": 99.748,
+        "min": 98.486,
+        "max": 100.387
+      },
+      "p99_token_ms": {
+        "mean": 35.752,
+        "p10": 35.36,
+        "p50": 35.724,
+        "p90": 36.156,
+        "min": 35.023,
+        "max": 36.75
+      },
+      "bridge_sram_req_mb": 4.9
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "USB4-40G-TB4",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.372,
+        "p10": 98.947,
+        "p50": 99.378,
+        "p90": 99.767,
+        "min": 98.507,
+        "max": 100.404
+      },
+      "p99_token_ms": {
+        "mean": 35.745,
+        "p10": 35.354,
+        "p50": 35.719,
+        "p90": 36.149,
+        "min": 35.019,
+        "max": 36.743
+      },
+      "bridge_sram_req_mb": 4.9
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "USB4-40G-TB4",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Op-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.342,
+        "p10": 98.921,
+        "p50": 99.346,
+        "p90": 99.739,
+        "min": 98.477,
+        "max": 100.378
+      },
+      "p99_token_ms": {
+        "mean": 35.755,
+        "p10": 35.363,
+        "p50": 35.727,
+        "p90": 36.159,
+        "min": 35.026,
+        "max": 36.753
+      },
+      "bridge_sram_req_mb": 4.9
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "USB4-40G-TB4",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Op-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.363,
+        "p10": 98.939,
+        "p50": 99.369,
+        "p90": 99.759,
+        "min": 98.499,
+        "max": 100.396
+      },
+      "p99_token_ms": {
+        "mean": 35.748,
+        "p10": 35.356,
+        "p50": 35.722,
+        "p90": 36.152,
+        "min": 35.022,
+        "max": 36.746
+      },
+      "bridge_sram_req_mb": 4.9
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "USB4-40G-TB4",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Sync-Barrier",
+      "is_pipelined": false,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 91.659,
+        "p10": 90.515,
+        "p50": 91.664,
+        "p90": 92.664,
+        "min": 89.318,
+        "max": 94.439
+      },
+      "p99_token_ms": {
+        "mean": 38.57,
+        "p10": 38.043,
+        "p50": 38.548,
+        "p90": 39.158,
+        "min": 37.426,
+        "max": 39.813
+      },
+      "bridge_sram_req_mb": 4.9
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "USB4-40G-TB4",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Sync-Barrier",
+      "is_pipelined": false,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 93.375,
+        "p10": 92.329,
+        "p50": 93.421,
+        "p90": 94.316,
+        "min": 91.36,
+        "max": 95.454
+      },
+      "p99_token_ms": {
+        "mean": 37.901,
+        "p10": 37.394,
+        "p50": 37.873,
+        "p90": 38.431,
+        "min": 36.844,
+        "max": 39.219
+      },
+      "bridge_sram_req_mb": 4.9
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "USB4-40G-TB4",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "OP_GRAPH_EXEC",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.363,
+        "p10": 98.939,
+        "p50": 99.366,
+        "p90": 99.761,
+        "min": 98.496,
+        "max": 100.404
+      },
+      "p99_token_ms": {
+        "mean": 35.748,
+        "p10": 35.357,
+        "p50": 35.72,
+        "p90": 36.151,
+        "min": 35.019,
+        "max": 36.746
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "USB4-40G-TB4",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "OP_GRAPH_EXEC",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.384,
+        "p10": 98.957,
+        "p50": 99.39,
+        "p90": 99.778,
+        "min": 98.518,
+        "max": 100.421
+      },
+      "p99_token_ms": {
+        "mean": 35.741,
+        "p10": 35.349,
+        "p50": 35.715,
+        "p90": 36.145,
+        "min": 35.015,
+        "max": 36.74
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "USB4-40G-TB4",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "Per-Layer-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.362,
+        "p10": 98.937,
+        "p50": 99.365,
+        "p90": 99.759,
+        "min": 98.495,
+        "max": 100.402
+      },
+      "p99_token_ms": {
+        "mean": 35.748,
+        "p10": 35.357,
+        "p50": 35.721,
+        "p90": 36.152,
+        "min": 35.019,
+        "max": 36.747
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "USB4-40G-TB4",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "Per-Layer-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.383,
+        "p10": 98.956,
+        "p50": 99.389,
+        "p90": 99.776,
+        "min": 98.516,
+        "max": 100.419
+      },
+      "p99_token_ms": {
+        "mean": 35.741,
+        "p10": 35.349,
+        "p50": 35.715,
+        "p90": 36.146,
+        "min": 35.015,
+        "max": 36.74
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "USB4-40G-TB4",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "Per-Op-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.353,
+        "p10": 98.929,
+        "p50": 99.356,
+        "p90": 99.75,
+        "min": 98.486,
+        "max": 100.393
+      },
+      "p99_token_ms": {
+        "mean": 35.751,
+        "p10": 35.36,
+        "p50": 35.724,
+        "p90": 36.155,
+        "min": 35.022,
+        "max": 36.75
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "USB4-40G-TB4",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "Per-Op-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.374,
+        "p10": 98.948,
+        "p50": 99.38,
+        "p90": 99.768,
+        "min": 98.507,
+        "max": 100.411
+      },
+      "p99_token_ms": {
+        "mean": 35.744,
+        "p10": 35.352,
+        "p50": 35.718,
+        "p90": 36.149,
+        "min": 35.019,
+        "max": 36.743
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "USB4-40G-TB4",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "Per-Layer-Sync-Barrier",
+      "is_pipelined": false,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 92.488,
+        "p10": 91.302,
+        "p50": 92.484,
+        "p90": 93.514,
+        "min": 90.265,
+        "max": 94.914
+      },
+      "p99_token_ms": {
+        "mean": 38.244,
+        "p10": 37.75,
+        "p50": 38.226,
+        "p90": 38.836,
+        "min": 37.077,
+        "max": 39.482
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-MoE235B-30toks",
+      "host_link": "USB4-40G-TB4",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "Per-Layer-Sync-Barrier",
+      "is_pipelined": false,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 94.236,
+        "p10": 93.193,
+        "p50": 94.316,
+        "p90": 95.182,
+        "min": 92.26,
+        "max": 95.961
+      },
+      "p99_token_ms": {
+        "mean": 37.575,
+        "p10": 37.071,
+        "p50": 37.539,
+        "p90": 38.095,
+        "min": 36.611,
+        "max": 38.856
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "CopprLink-PCIe5-x16",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "OP_GRAPH_EXEC",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.744,
+        "p10": 99.328,
+        "p50": 99.73,
+        "p90": 100.125,
+        "min": 98.903,
+        "max": 100.783
+      },
+      "p99_token_ms": {
+        "mean": 71.212,
+        "p10": 70.419,
+        "p50": 71.158,
+        "p90": 72.024,
+        "min": 69.761,
+        "max": 73.131
+      },
+      "bridge_sram_req_mb": 4.18
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "CopprLink-PCIe5-x16",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "OP_GRAPH_EXEC",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.754,
+        "p10": 99.335,
+        "p50": 99.743,
+        "p90": 100.134,
+        "min": 98.913,
+        "max": 100.792
+      },
+      "p99_token_ms": {
+        "mean": 71.205,
+        "p10": 70.411,
+        "p50": 71.152,
+        "p90": 72.017,
+        "min": 69.754,
+        "max": 73.124
+      },
+      "bridge_sram_req_mb": 4.18
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "CopprLink-PCIe5-x16",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.744,
+        "p10": 99.328,
+        "p50": 99.73,
+        "p90": 100.125,
+        "min": 98.903,
+        "max": 100.783
+      },
+      "p99_token_ms": {
+        "mean": 71.212,
+        "p10": 70.419,
+        "p50": 71.158,
+        "p90": 72.024,
+        "min": 69.761,
+        "max": 73.131
+      },
+      "bridge_sram_req_mb": 4.18
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "CopprLink-PCIe5-x16",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.754,
+        "p10": 99.335,
+        "p50": 99.743,
+        "p90": 100.134,
+        "min": 98.913,
+        "max": 100.792
+      },
+      "p99_token_ms": {
+        "mean": 71.205,
+        "p10": 70.411,
+        "p50": 71.152,
+        "p90": 72.017,
+        "min": 69.754,
+        "max": 73.124
+      },
+      "bridge_sram_req_mb": 4.18
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "CopprLink-PCIe5-x16",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Op-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.743,
+        "p10": 99.327,
+        "p50": 99.73,
+        "p90": 100.125,
+        "min": 98.903,
+        "max": 100.783
+      },
+      "p99_token_ms": {
+        "mean": 71.212,
+        "p10": 70.419,
+        "p50": 71.159,
+        "p90": 72.024,
+        "min": 69.761,
+        "max": 73.131
+      },
+      "bridge_sram_req_mb": 4.18
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "CopprLink-PCIe5-x16",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Op-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.754,
+        "p10": 99.335,
+        "p50": 99.743,
+        "p90": 100.134,
+        "min": 98.913,
+        "max": 100.792
+      },
+      "p99_token_ms": {
+        "mean": 71.205,
+        "p10": 70.412,
+        "p50": 71.152,
+        "p90": 72.018,
+        "min": 69.754,
+        "max": 73.124
+      },
+      "bridge_sram_req_mb": 4.18
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "CopprLink-PCIe5-x16",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Sync-Barrier",
+      "is_pipelined": false,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 97.976,
+        "p10": 97.48,
+        "p50": 97.972,
+        "p90": 98.473,
+        "min": 96.873,
+        "max": 99.135
+      },
+      "p99_token_ms": {
+        "mean": 72.418,
+        "p10": 71.654,
+        "p50": 72.342,
+        "p90": 73.251,
+        "min": 70.903,
+        "max": 74.317
+      },
+      "bridge_sram_req_mb": 4.18
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "CopprLink-PCIe5-x16",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Sync-Barrier",
+      "is_pipelined": false,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 98.802,
+        "p10": 98.361,
+        "p50": 98.796,
+        "p90": 99.216,
+        "min": 97.869,
+        "max": 99.808
+      },
+      "p99_token_ms": {
+        "mean": 71.849,
+        "p10": 71.063,
+        "p50": 71.768,
+        "p90": 72.664,
+        "min": 70.493,
+        "max": 73.769
+      },
+      "bridge_sram_req_mb": 4.18
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "CopprLink-PCIe5-x16",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "OP_GRAPH_EXEC",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.744,
+        "p10": 99.329,
+        "p50": 99.73,
+        "p90": 100.124,
+        "min": 98.905,
+        "max": 100.782
+      },
+      "p99_token_ms": {
+        "mean": 71.212,
+        "p10": 70.42,
+        "p50": 71.159,
+        "p90": 72.023,
+        "min": 69.76,
+        "max": 73.13
+      },
+      "bridge_sram_req_mb": 4.17
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "CopprLink-PCIe5-x16",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "OP_GRAPH_EXEC",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.754,
+        "p10": 99.336,
+        "p50": 99.744,
+        "p90": 100.133,
+        "min": 98.915,
+        "max": 100.79
+      },
+      "p99_token_ms": {
+        "mean": 71.205,
+        "p10": 70.413,
+        "p50": 71.153,
+        "p90": 72.016,
+        "min": 69.753,
+        "max": 73.123
+      },
+      "bridge_sram_req_mb": 4.17
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "CopprLink-PCIe5-x16",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.744,
+        "p10": 99.329,
+        "p50": 99.73,
+        "p90": 100.124,
+        "min": 98.905,
+        "max": 100.782
+      },
+      "p99_token_ms": {
+        "mean": 71.212,
+        "p10": 70.42,
+        "p50": 71.159,
+        "p90": 72.023,
+        "min": 69.76,
+        "max": 73.13
+      },
+      "bridge_sram_req_mb": 4.17
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "CopprLink-PCIe5-x16",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.754,
+        "p10": 99.336,
+        "p50": 99.744,
+        "p90": 100.133,
+        "min": 98.915,
+        "max": 100.79
+      },
+      "p99_token_ms": {
+        "mean": 71.205,
+        "p10": 70.413,
+        "p50": 71.153,
+        "p90": 72.016,
+        "min": 69.753,
+        "max": 73.123
+      },
+      "bridge_sram_req_mb": 4.17
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "CopprLink-PCIe5-x16",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Op-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.743,
+        "p10": 99.329,
+        "p50": 99.729,
+        "p90": 100.124,
+        "min": 98.904,
+        "max": 100.782
+      },
+      "p99_token_ms": {
+        "mean": 71.212,
+        "p10": 70.42,
+        "p50": 71.159,
+        "p90": 72.023,
+        "min": 69.76,
+        "max": 73.13
+      },
+      "bridge_sram_req_mb": 4.17
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "CopprLink-PCIe5-x16",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Op-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.754,
+        "p10": 99.336,
+        "p50": 99.743,
+        "p90": 100.133,
+        "min": 98.914,
+        "max": 100.79
+      },
+      "p99_token_ms": {
+        "mean": 71.205,
+        "p10": 70.413,
+        "p50": 71.153,
+        "p90": 72.017,
+        "min": 69.753,
+        "max": 73.124
+      },
+      "bridge_sram_req_mb": 4.17
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "CopprLink-PCIe5-x16",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Sync-Barrier",
+      "is_pipelined": false,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 97.976,
+        "p10": 97.469,
+        "p50": 97.971,
+        "p90": 98.441,
+        "min": 97.063,
+        "max": 99.024
+      },
+      "p99_token_ms": {
+        "mean": 72.418,
+        "p10": 71.663,
+        "p50": 72.349,
+        "p90": 73.216,
+        "min": 70.848,
+        "max": 74.241
+      },
+      "bridge_sram_req_mb": 4.17
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "CopprLink-PCIe5-x16",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Sync-Barrier",
+      "is_pipelined": false,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 98.802,
+        "p10": 98.358,
+        "p50": 98.803,
+        "p90": 99.241,
+        "min": 98.047,
+        "max": 99.882
+      },
+      "p99_token_ms": {
+        "mean": 71.849,
+        "p10": 71.066,
+        "p50": 71.805,
+        "p90": 72.607,
+        "min": 70.362,
+        "max": 73.694
+      },
+      "bridge_sram_req_mb": 4.17
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "CopprLink-PCIe5-x16",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "OP_GRAPH_EXEC",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.749,
+        "p10": 99.333,
+        "p50": 99.736,
+        "p90": 100.131,
+        "min": 98.91,
+        "max": 100.789
+      },
+      "p99_token_ms": {
+        "mean": 71.209,
+        "p10": 70.416,
+        "p50": 71.155,
+        "p90": 72.02,
+        "min": 69.757,
+        "max": 73.126
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "CopprLink-PCIe5-x16",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "OP_GRAPH_EXEC",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.76,
+        "p10": 99.341,
+        "p50": 99.749,
+        "p90": 100.14,
+        "min": 98.92,
+        "max": 100.798
+      },
+      "p99_token_ms": {
+        "mean": 71.201,
+        "p10": 70.409,
+        "p50": 71.149,
+        "p90": 72.013,
+        "min": 69.75,
+        "max": 73.119
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "CopprLink-PCIe5-x16",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "Per-Layer-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.749,
+        "p10": 99.333,
+        "p50": 99.736,
+        "p90": 100.131,
+        "min": 98.91,
+        "max": 100.789
+      },
+      "p99_token_ms": {
+        "mean": 71.209,
+        "p10": 70.416,
+        "p50": 71.155,
+        "p90": 72.02,
+        "min": 69.757,
+        "max": 73.126
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "CopprLink-PCIe5-x16",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "Per-Layer-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.76,
+        "p10": 99.341,
+        "p50": 99.749,
+        "p90": 100.14,
+        "min": 98.92,
+        "max": 100.798
+      },
+      "p99_token_ms": {
+        "mean": 71.201,
+        "p10": 70.409,
+        "p50": 71.149,
+        "p90": 72.013,
+        "min": 69.75,
+        "max": 73.12
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "CopprLink-PCIe5-x16",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "Per-Op-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.749,
+        "p10": 99.333,
+        "p50": 99.735,
+        "p90": 100.13,
+        "min": 98.91,
+        "max": 100.789
+      },
+      "p99_token_ms": {
+        "mean": 71.209,
+        "p10": 70.416,
+        "p50": 71.155,
+        "p90": 72.02,
+        "min": 69.757,
+        "max": 73.127
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "CopprLink-PCIe5-x16",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "Per-Op-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.759,
+        "p10": 99.34,
+        "p50": 99.749,
+        "p90": 100.139,
+        "min": 98.92,
+        "max": 100.798
+      },
+      "p99_token_ms": {
+        "mean": 71.202,
+        "p10": 70.409,
+        "p50": 71.149,
+        "p90": 72.013,
+        "min": 69.75,
+        "max": 73.12
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "CopprLink-PCIe5-x16",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "Per-Layer-Sync-Barrier",
+      "is_pipelined": false,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 98.378,
+        "p10": 97.941,
+        "p50": 98.369,
+        "p90": 98.846,
+        "min": 97.482,
+        "max": 99.59
+      },
+      "p99_token_ms": {
+        "mean": 72.14,
+        "p10": 71.346,
+        "p50": 72.055,
+        "p90": 72.959,
+        "min": 70.551,
+        "max": 73.939
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "CopprLink-PCIe5-x16",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "Per-Layer-Sync-Barrier",
+      "is_pipelined": false,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.211,
+        "p10": 98.812,
+        "p50": 99.202,
+        "p90": 99.606,
+        "min": 98.453,
+        "max": 100.269
+      },
+      "p99_token_ms": {
+        "mean": 71.571,
+        "p10": 70.789,
+        "p50": 71.513,
+        "p90": 72.381,
+        "min": 70.164,
+        "max": 73.391
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "CopprLink-PCIe5-x8",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "OP_GRAPH_EXEC",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.741,
+        "p10": 99.325,
+        "p50": 99.727,
+        "p90": 100.124,
+        "min": 98.902,
+        "max": 100.783
+      },
+      "p99_token_ms": {
+        "mean": 71.214,
+        "p10": 70.419,
+        "p50": 71.161,
+        "p90": 72.024,
+        "min": 69.761,
+        "max": 73.132
+      },
+      "bridge_sram_req_mb": 4.18
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "CopprLink-PCIe5-x8",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "OP_GRAPH_EXEC",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.752,
+        "p10": 99.332,
+        "p50": 99.741,
+        "p90": 100.133,
+        "min": 98.912,
+        "max": 100.792
+      },
+      "p99_token_ms": {
+        "mean": 71.207,
+        "p10": 70.412,
+        "p50": 71.153,
+        "p90": 72.018,
+        "min": 69.754,
+        "max": 73.125
+      },
+      "bridge_sram_req_mb": 4.18
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "CopprLink-PCIe5-x8",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.741,
+        "p10": 99.325,
+        "p50": 99.727,
+        "p90": 100.124,
+        "min": 98.902,
+        "max": 100.783
+      },
+      "p99_token_ms": {
+        "mean": 71.214,
+        "p10": 70.419,
+        "p50": 71.161,
+        "p90": 72.024,
+        "min": 69.761,
+        "max": 73.132
+      },
+      "bridge_sram_req_mb": 4.18
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "CopprLink-PCIe5-x8",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.752,
+        "p10": 99.332,
+        "p50": 99.741,
+        "p90": 100.133,
+        "min": 98.912,
+        "max": 100.792
+      },
+      "p99_token_ms": {
+        "mean": 71.207,
+        "p10": 70.412,
+        "p50": 71.153,
+        "p90": 72.018,
+        "min": 69.754,
+        "max": 73.125
+      },
+      "bridge_sram_req_mb": 4.18
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "CopprLink-PCIe5-x8",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Op-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.741,
+        "p10": 99.325,
+        "p50": 99.727,
+        "p90": 100.123,
+        "min": 98.901,
+        "max": 100.783
+      },
+      "p99_token_ms": {
+        "mean": 71.215,
+        "p10": 70.42,
+        "p50": 71.161,
+        "p90": 72.024,
+        "min": 69.761,
+        "max": 73.132
+      },
+      "bridge_sram_req_mb": 4.18
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "CopprLink-PCIe5-x8",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Op-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.751,
+        "p10": 99.332,
+        "p50": 99.74,
+        "p90": 100.132,
+        "min": 98.911,
+        "max": 100.791
+      },
+      "p99_token_ms": {
+        "mean": 71.208,
+        "p10": 70.413,
+        "p50": 71.154,
+        "p90": 72.018,
+        "min": 69.754,
+        "max": 73.125
+      },
+      "bridge_sram_req_mb": 4.18
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "CopprLink-PCIe5-x8",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Sync-Barrier",
+      "is_pipelined": false,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 97.971,
+        "p10": 97.501,
+        "p50": 97.972,
+        "p90": 98.451,
+        "min": 96.923,
+        "max": 99.192
+      },
+      "p99_token_ms": {
+        "mean": 72.422,
+        "p10": 71.64,
+        "p50": 72.339,
+        "p90": 73.241,
+        "min": 70.889,
+        "max": 74.34
+      },
+      "bridge_sram_req_mb": 4.18
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "CopprLink-PCIe5-x8",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Sync-Barrier",
+      "is_pipelined": false,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 98.797,
+        "p10": 98.358,
+        "p50": 98.79,
+        "p90": 99.221,
+        "min": 97.913,
+        "max": 99.866
+      },
+      "p99_token_ms": {
+        "mean": 71.853,
+        "p10": 71.068,
+        "p50": 71.787,
+        "p90": 72.69,
+        "min": 70.466,
+        "max": 73.793
+      },
+      "bridge_sram_req_mb": 4.18
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "CopprLink-PCIe5-x8",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "OP_GRAPH_EXEC",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.741,
+        "p10": 99.326,
+        "p50": 99.727,
+        "p90": 100.123,
+        "min": 98.903,
+        "max": 100.782
+      },
+      "p99_token_ms": {
+        "mean": 71.214,
+        "p10": 70.421,
+        "p50": 71.162,
+        "p90": 72.023,
+        "min": 69.759,
+        "max": 73.131
+      },
+      "bridge_sram_req_mb": 4.09
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "CopprLink-PCIe5-x8",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "OP_GRAPH_EXEC",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.752,
+        "p10": 99.334,
+        "p50": 99.74,
+        "p90": 100.132,
+        "min": 98.913,
+        "max": 100.79
+      },
+      "p99_token_ms": {
+        "mean": 71.207,
+        "p10": 70.414,
+        "p50": 71.154,
+        "p90": 72.016,
+        "min": 69.752,
+        "max": 73.124
+      },
+      "bridge_sram_req_mb": 4.09
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "CopprLink-PCIe5-x8",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.741,
+        "p10": 99.326,
+        "p50": 99.727,
+        "p90": 100.123,
+        "min": 98.903,
+        "max": 100.782
+      },
+      "p99_token_ms": {
+        "mean": 71.214,
+        "p10": 70.421,
+        "p50": 71.162,
+        "p90": 72.023,
+        "min": 69.759,
+        "max": 73.131
+      },
+      "bridge_sram_req_mb": 4.09
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "CopprLink-PCIe5-x8",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.752,
+        "p10": 99.333,
+        "p50": 99.74,
+        "p90": 100.132,
+        "min": 98.913,
+        "max": 100.79
+      },
+      "p99_token_ms": {
+        "mean": 71.207,
+        "p10": 70.414,
+        "p50": 71.154,
+        "p90": 72.017,
+        "min": 69.752,
+        "max": 73.124
+      },
+      "bridge_sram_req_mb": 4.09
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "CopprLink-PCIe5-x8",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Op-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.741,
+        "p10": 99.326,
+        "p50": 99.726,
+        "p90": 100.122,
+        "min": 98.903,
+        "max": 100.781
+      },
+      "p99_token_ms": {
+        "mean": 71.215,
+        "p10": 70.421,
+        "p50": 71.162,
+        "p90": 72.023,
+        "min": 69.76,
+        "max": 73.131
+      },
+      "bridge_sram_req_mb": 4.09
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "CopprLink-PCIe5-x8",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Op-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.751,
+        "p10": 99.333,
+        "p50": 99.739,
+        "p90": 100.131,
+        "min": 98.913,
+        "max": 100.79
+      },
+      "p99_token_ms": {
+        "mean": 71.208,
+        "p10": 70.414,
+        "p50": 71.154,
+        "p90": 72.017,
+        "min": 69.753,
+        "max": 73.124
+      },
+      "bridge_sram_req_mb": 4.09
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "CopprLink-PCIe5-x8",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Sync-Barrier",
+      "is_pipelined": false,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 97.971,
+        "p10": 97.499,
+        "p50": 97.971,
+        "p90": 98.424,
+        "min": 97.042,
+        "max": 99.075
+      },
+      "p99_token_ms": {
+        "mean": 72.422,
+        "p10": 71.667,
+        "p50": 72.342,
+        "p90": 73.22,
+        "min": 70.834,
+        "max": 74.265
+      },
+      "bridge_sram_req_mb": 4.09
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "CopprLink-PCIe5-x8",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Sync-Barrier",
+      "is_pipelined": false,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 98.797,
+        "p10": 98.345,
+        "p50": 98.8,
+        "p90": 99.228,
+        "min": 98.05,
+        "max": 99.901
+      },
+      "p99_token_ms": {
+        "mean": 71.853,
+        "p10": 71.073,
+        "p50": 71.799,
+        "p90": 72.58,
+        "min": 70.335,
+        "max": 73.717
+      },
+      "bridge_sram_req_mb": 4.09
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "CopprLink-PCIe5-x8",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "OP_GRAPH_EXEC",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.747,
+        "p10": 99.331,
+        "p50": 99.733,
+        "p90": 100.129,
+        "min": 98.909,
+        "max": 100.789
+      },
+      "p99_token_ms": {
+        "mean": 71.211,
+        "p10": 70.417,
+        "p50": 71.158,
+        "p90": 72.02,
+        "min": 69.757,
+        "max": 73.127
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "CopprLink-PCIe5-x8",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "OP_GRAPH_EXEC",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.757,
+        "p10": 99.338,
+        "p50": 99.745,
+        "p90": 100.138,
+        "min": 98.919,
+        "max": 100.798
+      },
+      "p99_token_ms": {
+        "mean": 71.204,
+        "p10": 70.41,
+        "p50": 71.15,
+        "p90": 72.013,
+        "min": 69.75,
+        "max": 73.12
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "CopprLink-PCIe5-x8",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "Per-Layer-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.747,
+        "p10": 99.331,
+        "p50": 99.733,
+        "p90": 100.129,
+        "min": 98.909,
+        "max": 100.789
+      },
+      "p99_token_ms": {
+        "mean": 71.211,
+        "p10": 70.417,
+        "p50": 71.158,
+        "p90": 72.02,
+        "min": 69.757,
+        "max": 73.127
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "CopprLink-PCIe5-x8",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "Per-Layer-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.757,
+        "p10": 99.338,
+        "p50": 99.745,
+        "p90": 100.138,
+        "min": 98.919,
+        "max": 100.798
+      },
+      "p99_token_ms": {
+        "mean": 71.204,
+        "p10": 70.41,
+        "p50": 71.15,
+        "p90": 72.013,
+        "min": 69.75,
+        "max": 73.12
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "CopprLink-PCIe5-x8",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "Per-Op-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.746,
+        "p10": 99.33,
+        "p50": 99.732,
+        "p90": 100.129,
+        "min": 98.908,
+        "max": 100.789
+      },
+      "p99_token_ms": {
+        "mean": 71.211,
+        "p10": 70.417,
+        "p50": 71.158,
+        "p90": 72.02,
+        "min": 69.757,
+        "max": 73.127
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "CopprLink-PCIe5-x8",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "Per-Op-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.757,
+        "p10": 99.338,
+        "p50": 99.745,
+        "p90": 100.138,
+        "min": 98.918,
+        "max": 100.797
+      },
+      "p99_token_ms": {
+        "mean": 71.204,
+        "p10": 70.41,
+        "p50": 71.15,
+        "p90": 72.014,
+        "min": 69.75,
+        "max": 73.12
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "CopprLink-PCIe5-x8",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "Per-Layer-Sync-Barrier",
+      "is_pipelined": false,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 98.372,
+        "p10": 97.925,
+        "p50": 98.361,
+        "p90": 98.839,
+        "min": 97.459,
+        "max": 99.647
+      },
+      "p99_token_ms": {
+        "mean": 72.145,
+        "p10": 71.341,
+        "p50": 72.059,
+        "p90": 72.962,
+        "min": 70.537,
+        "max": 73.962
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "CopprLink-PCIe5-x8",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "Per-Layer-Sync-Barrier",
+      "is_pipelined": false,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.205,
+        "p10": 98.799,
+        "p50": 99.201,
+        "p90": 99.609,
+        "min": 98.449,
+        "max": 100.327
+      },
+      "p99_token_ms": {
+        "mean": 71.575,
+        "p10": 70.786,
+        "p50": 71.533,
+        "p90": 72.375,
+        "min": 70.137,
+        "max": 73.415
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "USB4-80G-TB5",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "OP_GRAPH_EXEC",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.706,
+        "p10": 99.286,
+        "p50": 99.695,
+        "p90": 100.086,
+        "min": 98.868,
+        "max": 100.756
+      },
+      "p99_token_ms": {
+        "mean": 71.243,
+        "p10": 70.434,
+        "p50": 71.198,
+        "p90": 72.049,
+        "min": 69.779,
+        "max": 73.151
+      },
+      "bridge_sram_req_mb": 5.14
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "USB4-80G-TB5",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "OP_GRAPH_EXEC",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.716,
+        "p10": 99.296,
+        "p50": 99.708,
+        "p90": 100.097,
+        "min": 98.878,
+        "max": 100.764
+      },
+      "p99_token_ms": {
+        "mean": 71.236,
+        "p10": 70.428,
+        "p50": 71.191,
+        "p90": 72.04,
+        "min": 69.772,
+        "max": 73.144
+      },
+      "bridge_sram_req_mb": 5.14
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "USB4-80G-TB5",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.705,
+        "p10": 99.285,
+        "p50": 99.694,
+        "p90": 100.086,
+        "min": 98.868,
+        "max": 100.756
+      },
+      "p99_token_ms": {
+        "mean": 71.243,
+        "p10": 70.434,
+        "p50": 71.198,
+        "p90": 72.049,
+        "min": 69.779,
+        "max": 73.151
+      },
+      "bridge_sram_req_mb": 5.14
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "USB4-80G-TB5",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.716,
+        "p10": 99.296,
+        "p50": 99.708,
+        "p90": 100.096,
+        "min": 98.878,
+        "max": 100.764
+      },
+      "p99_token_ms": {
+        "mean": 71.236,
+        "p10": 70.428,
+        "p50": 71.191,
+        "p90": 72.04,
+        "min": 69.772,
+        "max": 73.144
+      },
+      "bridge_sram_req_mb": 5.14
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "USB4-80G-TB5",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Op-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.704,
+        "p10": 99.283,
+        "p50": 99.692,
+        "p90": 100.084,
+        "min": 98.866,
+        "max": 100.754
+      },
+      "p99_token_ms": {
+        "mean": 71.244,
+        "p10": 70.435,
+        "p50": 71.199,
+        "p90": 72.05,
+        "min": 69.78,
+        "max": 73.152
+      },
+      "bridge_sram_req_mb": 5.14
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "USB4-80G-TB5",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Op-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.714,
+        "p10": 99.294,
+        "p50": 99.706,
+        "p90": 100.095,
+        "min": 98.876,
+        "max": 100.763
+      },
+      "p99_token_ms": {
+        "mean": 71.237,
+        "p10": 70.429,
+        "p50": 71.192,
+        "p90": 72.041,
+        "min": 69.773,
+        "max": 73.145
+      },
+      "bridge_sram_req_mb": 5.14
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "USB4-80G-TB5",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Sync-Barrier",
+      "is_pipelined": false,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 96.952,
+        "p10": 96.369,
+        "p50": 96.973,
+        "p90": 97.485,
+        "min": 95.808,
+        "max": 98.107
+      },
+      "p99_token_ms": {
+        "mean": 73.142,
+        "p10": 72.345,
+        "p50": 73.073,
+        "p90": 73.952,
+        "min": 71.513,
+        "max": 75.305
+      },
+      "bridge_sram_req_mb": 5.14
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "USB4-80G-TB5",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Sync-Barrier",
+      "is_pipelined": false,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 97.761,
+        "p10": 97.223,
+        "p50": 97.789,
+        "p90": 98.224,
+        "min": 96.568,
+        "max": 98.766
+      },
+      "p99_token_ms": {
+        "mean": 72.573,
+        "p10": 71.747,
+        "p50": 72.521,
+        "p90": 73.389,
+        "min": 71.147,
+        "max": 74.757
+      },
+      "bridge_sram_req_mb": 5.14
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "USB4-80G-TB5",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "OP_GRAPH_EXEC",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.706,
+        "p10": 99.283,
+        "p50": 99.694,
+        "p90": 100.086,
+        "min": 98.87,
+        "max": 100.754
+      },
+      "p99_token_ms": {
+        "mean": 71.243,
+        "p10": 70.434,
+        "p50": 71.197,
+        "p90": 72.047,
+        "min": 69.777,
+        "max": 73.15
+      },
+      "bridge_sram_req_mb": 4.57
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "USB4-80G-TB5",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "OP_GRAPH_EXEC",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.716,
+        "p10": 99.293,
+        "p50": 99.707,
+        "p90": 100.098,
+        "min": 98.88,
+        "max": 100.763
+      },
+      "p99_token_ms": {
+        "mean": 71.236,
+        "p10": 70.428,
+        "p50": 71.191,
+        "p90": 72.04,
+        "min": 69.77,
+        "max": 73.143
+      },
+      "bridge_sram_req_mb": 4.57
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "USB4-80G-TB5",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.705,
+        "p10": 99.283,
+        "p50": 99.694,
+        "p90": 100.086,
+        "min": 98.869,
+        "max": 100.754
+      },
+      "p99_token_ms": {
+        "mean": 71.243,
+        "p10": 70.435,
+        "p50": 71.198,
+        "p90": 72.048,
+        "min": 69.777,
+        "max": 73.15
+      },
+      "bridge_sram_req_mb": 4.57
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "USB4-80G-TB5",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.716,
+        "p10": 99.292,
+        "p50": 99.706,
+        "p90": 100.097,
+        "min": 98.879,
+        "max": 100.763
+      },
+      "p99_token_ms": {
+        "mean": 71.236,
+        "p10": 70.428,
+        "p50": 71.191,
+        "p90": 72.04,
+        "min": 69.771,
+        "max": 73.143
+      },
+      "bridge_sram_req_mb": 4.57
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "USB4-80G-TB5",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Op-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.704,
+        "p10": 99.281,
+        "p50": 99.692,
+        "p90": 100.084,
+        "min": 98.868,
+        "max": 100.752
+      },
+      "p99_token_ms": {
+        "mean": 71.244,
+        "p10": 70.436,
+        "p50": 71.199,
+        "p90": 72.049,
+        "min": 69.779,
+        "max": 73.151
+      },
+      "bridge_sram_req_mb": 4.57
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "USB4-80G-TB5",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Op-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.714,
+        "p10": 99.291,
+        "p50": 99.705,
+        "p90": 100.095,
+        "min": 98.878,
+        "max": 100.761
+      },
+      "p99_token_ms": {
+        "mean": 71.237,
+        "p10": 70.429,
+        "p50": 71.192,
+        "p90": 72.041,
+        "min": 69.772,
+        "max": 73.145
+      },
+      "bridge_sram_req_mb": 4.57
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "USB4-80G-TB5",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Sync-Barrier",
+      "is_pipelined": false,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 96.952,
+        "p10": 96.405,
+        "p50": 96.946,
+        "p90": 97.494,
+        "min": 95.776,
+        "max": 97.993
+      },
+      "p99_token_ms": {
+        "mean": 73.142,
+        "p10": 72.337,
+        "p50": 73.076,
+        "p90": 73.925,
+        "min": 71.61,
+        "max": 75.229
+      },
+      "bridge_sram_req_mb": 4.57
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "USB4-80G-TB5",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Sync-Barrier",
+      "is_pipelined": false,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 97.761,
+        "p10": 97.261,
+        "p50": 97.77,
+        "p90": 98.235,
+        "min": 96.674,
+        "max": 98.65
+      },
+      "p99_token_ms": {
+        "mean": 72.573,
+        "p10": 71.765,
+        "p50": 72.52,
+        "p90": 73.331,
+        "min": 71.237,
+        "max": 74.682
+      },
+      "bridge_sram_req_mb": 4.57
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "USB4-80G-TB5",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "OP_GRAPH_EXEC",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.711,
+        "p10": 99.29,
+        "p50": 99.7,
+        "p90": 100.092,
+        "min": 98.875,
+        "max": 100.762
+      },
+      "p99_token_ms": {
+        "mean": 71.239,
+        "p10": 70.431,
+        "p50": 71.195,
+        "p90": 72.044,
+        "min": 69.775,
+        "max": 73.146
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "USB4-80G-TB5",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "OP_GRAPH_EXEC",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.722,
+        "p10": 99.3,
+        "p50": 99.713,
+        "p90": 100.104,
+        "min": 98.885,
+        "max": 100.77
+      },
+      "p99_token_ms": {
+        "mean": 71.232,
+        "p10": 70.424,
+        "p50": 71.188,
+        "p90": 72.035,
+        "min": 69.768,
+        "max": 73.139
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "USB4-80G-TB5",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "Per-Layer-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.711,
+        "p10": 99.29,
+        "p50": 99.699,
+        "p90": 100.092,
+        "min": 98.875,
+        "max": 100.762
+      },
+      "p99_token_ms": {
+        "mean": 71.24,
+        "p10": 70.431,
+        "p50": 71.195,
+        "p90": 72.045,
+        "min": 69.775,
+        "max": 73.146
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "USB4-80G-TB5",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "Per-Layer-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.721,
+        "p10": 99.299,
+        "p50": 99.713,
+        "p90": 100.104,
+        "min": 98.885,
+        "max": 100.77
+      },
+      "p99_token_ms": {
+        "mean": 71.232,
+        "p10": 70.425,
+        "p50": 71.188,
+        "p90": 72.036,
+        "min": 69.768,
+        "max": 73.14
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "USB4-80G-TB5",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "Per-Op-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.709,
+        "p10": 99.288,
+        "p50": 99.697,
+        "p90": 100.09,
+        "min": 98.873,
+        "max": 100.76
+      },
+      "p99_token_ms": {
+        "mean": 71.241,
+        "p10": 70.432,
+        "p50": 71.196,
+        "p90": 72.046,
+        "min": 69.776,
+        "max": 73.147
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "USB4-80G-TB5",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "Per-Op-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.72,
+        "p10": 99.298,
+        "p50": 99.711,
+        "p90": 100.102,
+        "min": 98.883,
+        "max": 100.768
+      },
+      "p99_token_ms": {
+        "mean": 71.234,
+        "p10": 70.426,
+        "p50": 71.19,
+        "p90": 72.037,
+        "min": 69.769,
+        "max": 73.141
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "USB4-80G-TB5",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "Per-Layer-Sync-Barrier",
+      "is_pipelined": false,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 97.345,
+        "p10": 96.801,
+        "p50": 97.342,
+        "p90": 97.885,
+        "min": 96.174,
+        "max": 98.552
+      },
+      "p99_token_ms": {
+        "mean": 72.865,
+        "p10": 72.069,
+        "p50": 72.786,
+        "p90": 73.651,
+        "min": 71.31,
+        "max": 74.927
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "USB4-80G-TB5",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "Per-Layer-Sync-Barrier",
+      "is_pipelined": false,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 98.161,
+        "p10": 97.663,
+        "p50": 98.17,
+        "p90": 98.577,
+        "min": 97.078,
+        "max": 99.217
+      },
+      "p99_token_ms": {
+        "mean": 72.296,
+        "p10": 71.503,
+        "p50": 72.237,
+        "p90": 73.087,
+        "min": 70.942,
+        "max": 74.379
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "USB4-40G-TB4",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "OP_GRAPH_EXEC",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.672,
+        "p10": 99.254,
+        "p50": 99.674,
+        "p90": 100.044,
+        "min": 98.85,
+        "max": 100.731
+      },
+      "p99_token_ms": {
+        "mean": 71.269,
+        "p10": 70.478,
+        "p50": 71.238,
+        "p90": 72.079,
+        "min": 69.78,
+        "max": 73.157
+      },
+      "bridge_sram_req_mb": 5.81
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "USB4-40G-TB4",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "OP_GRAPH_EXEC",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.682,
+        "p10": 99.264,
+        "p50": 99.687,
+        "p90": 100.054,
+        "min": 98.86,
+        "max": 100.74
+      },
+      "p99_token_ms": {
+        "mean": 71.262,
+        "p10": 70.471,
+        "p50": 71.231,
+        "p90": 72.072,
+        "min": 69.774,
+        "max": 73.15
+      },
+      "bridge_sram_req_mb": 5.81
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "USB4-40G-TB4",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.671,
+        "p10": 99.253,
+        "p50": 99.674,
+        "p90": 100.044,
+        "min": 98.849,
+        "max": 100.731
+      },
+      "p99_token_ms": {
+        "mean": 71.27,
+        "p10": 70.478,
+        "p50": 71.238,
+        "p90": 72.079,
+        "min": 69.781,
+        "max": 73.158
+      },
+      "bridge_sram_req_mb": 5.81
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "USB4-40G-TB4",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.682,
+        "p10": 99.263,
+        "p50": 99.687,
+        "p90": 100.053,
+        "min": 98.859,
+        "max": 100.739
+      },
+      "p99_token_ms": {
+        "mean": 71.263,
+        "p10": 70.472,
+        "p50": 71.231,
+        "p90": 72.072,
+        "min": 69.774,
+        "max": 73.151
+      },
+      "bridge_sram_req_mb": 5.81
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "USB4-40G-TB4",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Op-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.667,
+        "p10": 99.25,
+        "p50": 99.67,
+        "p90": 100.04,
+        "min": 98.845,
+        "max": 100.727
+      },
+      "p99_token_ms": {
+        "mean": 71.272,
+        "p10": 70.481,
+        "p50": 71.241,
+        "p90": 72.082,
+        "min": 69.783,
+        "max": 73.16
+      },
+      "bridge_sram_req_mb": 5.81
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "USB4-40G-TB4",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Op-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.678,
+        "p10": 99.259,
+        "p50": 99.683,
+        "p90": 100.049,
+        "min": 98.855,
+        "max": 100.736
+      },
+      "p99_token_ms": {
+        "mean": 71.265,
+        "p10": 70.474,
+        "p50": 71.233,
+        "p90": 72.074,
+        "min": 69.776,
+        "max": 73.153
+      },
+      "bridge_sram_req_mb": 5.81
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "USB4-40G-TB4",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Sync-Barrier",
+      "is_pipelined": false,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 96.23,
+        "p10": 95.583,
+        "p50": 96.235,
+        "p90": 96.837,
+        "min": 94.988,
+        "max": 97.545
+      },
+      "p99_token_ms": {
+        "mean": 73.663,
+        "p10": 72.916,
+        "p50": 73.597,
+        "p90": 74.587,
+        "min": 71.961,
+        "max": 75.806
+      },
+      "bridge_sram_req_mb": 5.81
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "USB4-40G-TB4",
+      "internal_fabric": "Internal-PCIe5-x16",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Sync-Barrier",
+      "is_pipelined": false,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 97.027,
+        "p10": 96.368,
+        "p50": 97.051,
+        "p90": 97.569,
+        "min": 95.906,
+        "max": 98.12
+      },
+      "p99_token_ms": {
+        "mean": 73.093,
+        "p10": 72.321,
+        "p50": 73.032,
+        "p90": 73.982,
+        "min": 71.425,
+        "max": 75.269
+      },
+      "bridge_sram_req_mb": 5.81
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "USB4-40G-TB4",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "OP_GRAPH_EXEC",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.672,
+        "p10": 99.255,
+        "p50": 99.674,
+        "p90": 100.045,
+        "min": 98.851,
+        "max": 100.73
+      },
+      "p99_token_ms": {
+        "mean": 71.269,
+        "p10": 70.477,
+        "p50": 71.238,
+        "p90": 72.079,
+        "min": 69.779,
+        "max": 73.156
+      },
+      "bridge_sram_req_mb": 4.9
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "USB4-40G-TB4",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "OP_GRAPH_EXEC",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.682,
+        "p10": 99.265,
+        "p50": 99.687,
+        "p90": 100.053,
+        "min": 98.861,
+        "max": 100.738
+      },
+      "p99_token_ms": {
+        "mean": 71.262,
+        "p10": 70.471,
+        "p50": 71.231,
+        "p90": 72.071,
+        "min": 69.772,
+        "max": 73.149
+      },
+      "bridge_sram_req_mb": 4.9
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "USB4-40G-TB4",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.671,
+        "p10": 99.255,
+        "p50": 99.674,
+        "p90": 100.044,
+        "min": 98.851,
+        "max": 100.729
+      },
+      "p99_token_ms": {
+        "mean": 71.27,
+        "p10": 70.478,
+        "p50": 71.239,
+        "p90": 72.079,
+        "min": 69.779,
+        "max": 73.157
+      },
+      "bridge_sram_req_mb": 4.9
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "USB4-40G-TB4",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.682,
+        "p10": 99.264,
+        "p50": 99.687,
+        "p90": 100.053,
+        "min": 98.861,
+        "max": 100.738
+      },
+      "p99_token_ms": {
+        "mean": 71.263,
+        "p10": 70.471,
+        "p50": 71.231,
+        "p90": 72.072,
+        "min": 69.772,
+        "max": 73.15
+      },
+      "bridge_sram_req_mb": 4.9
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "USB4-40G-TB4",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Op-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.667,
+        "p10": 99.251,
+        "p50": 99.67,
+        "p90": 100.04,
+        "min": 98.847,
+        "max": 100.725
+      },
+      "p99_token_ms": {
+        "mean": 71.272,
+        "p10": 70.48,
+        "p50": 71.241,
+        "p90": 72.081,
+        "min": 69.782,
+        "max": 73.159
+      },
+      "bridge_sram_req_mb": 4.9
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "USB4-40G-TB4",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Op-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.678,
+        "p10": 99.261,
+        "p50": 99.683,
+        "p90": 100.049,
+        "min": 98.857,
+        "max": 100.734
+      },
+      "p99_token_ms": {
+        "mean": 71.265,
+        "p10": 70.474,
+        "p50": 71.234,
+        "p90": 72.074,
+        "min": 69.775,
+        "max": 73.153
+      },
+      "bridge_sram_req_mb": 4.9
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "USB4-40G-TB4",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Sync-Barrier",
+      "is_pipelined": false,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 96.23,
+        "p10": 95.572,
+        "p50": 96.246,
+        "p90": 96.816,
+        "min": 94.941,
+        "max": 97.617
+      },
+      "p99_token_ms": {
+        "mean": 73.663,
+        "p10": 72.892,
+        "p50": 73.614,
+        "p90": 74.549,
+        "min": 71.844,
+        "max": 75.693
+      },
+      "bridge_sram_req_mb": 4.9
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "USB4-40G-TB4",
+      "internal_fabric": "Internal-PCIe5-x8",
+      "has_discrete_bridge": true,
+      "submission_mode": "Per-Layer-Sync-Barrier",
+      "is_pipelined": false,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 97.027,
+        "p10": 96.43,
+        "p50": 97.069,
+        "p90": 97.586,
+        "min": 95.747,
+        "max": 98.28
+      },
+      "p99_token_ms": {
+        "mean": 73.093,
+        "p10": 72.312,
+        "p50": 73.058,
+        "p90": 73.918,
+        "min": 71.294,
+        "max": 75.156
+      },
+      "bridge_sram_req_mb": 4.9
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "USB4-40G-TB4",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "OP_GRAPH_EXEC",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.677,
+        "p10": 99.259,
+        "p50": 99.679,
+        "p90": 100.05,
+        "min": 98.857,
+        "max": 100.737
+      },
+      "p99_token_ms": {
+        "mean": 71.266,
+        "p10": 70.473,
+        "p50": 71.235,
+        "p90": 72.076,
+        "min": 69.776,
+        "max": 73.152
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "USB4-40G-TB4",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "OP_GRAPH_EXEC",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.688,
+        "p10": 99.27,
+        "p50": 99.693,
+        "p90": 100.057,
+        "min": 98.867,
+        "max": 100.746
+      },
+      "p99_token_ms": {
+        "mean": 71.259,
+        "p10": 70.467,
+        "p50": 71.228,
+        "p90": 72.068,
+        "min": 69.769,
+        "max": 73.145
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "USB4-40G-TB4",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "Per-Layer-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.676,
+        "p10": 99.259,
+        "p50": 99.679,
+        "p90": 100.049,
+        "min": 98.856,
+        "max": 100.737
+      },
+      "p99_token_ms": {
+        "mean": 71.266,
+        "p10": 70.473,
+        "p50": 71.236,
+        "p90": 72.076,
+        "min": 69.777,
+        "max": 73.153
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "USB4-40G-TB4",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "Per-Layer-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.687,
+        "p10": 99.269,
+        "p50": 99.692,
+        "p90": 100.057,
+        "min": 98.866,
+        "max": 100.745
+      },
+      "p99_token_ms": {
+        "mean": 71.259,
+        "p10": 70.467,
+        "p50": 71.228,
+        "p90": 72.069,
+        "min": 69.77,
+        "max": 73.146
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "USB4-40G-TB4",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "Per-Op-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 99.673,
+        "p10": 99.255,
+        "p50": 99.675,
+        "p90": 100.046,
+        "min": 98.852,
+        "max": 100.733
+      },
+      "p99_token_ms": {
+        "mean": 71.269,
+        "p10": 70.476,
+        "p50": 71.238,
+        "p90": 72.078,
+        "min": 69.779,
+        "max": 73.155
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "USB4-40G-TB4",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "Per-Op-Dispatch",
+      "is_pipelined": true,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 99.683,
+        "p10": 99.265,
+        "p50": 99.688,
+        "p90": 100.053,
+        "min": 98.862,
+        "max": 100.742
+      },
+      "p99_token_ms": {
+        "mean": 71.262,
+        "p10": 70.469,
+        "p50": 71.231,
+        "p90": 72.071,
+        "min": 69.772,
+        "max": 73.149
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "USB4-40G-TB4",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "Per-Layer-Sync-Barrier",
+      "is_pipelined": false,
+      "wake_mode": "msix",
+      "retention_pct": {
+        "mean": 96.617,
+        "p10": 95.996,
+        "p50": 96.622,
+        "p90": 97.212,
+        "min": 95.415,
+        "max": 97.832
+      },
+      "p99_token_ms": {
+        "mean": 73.385,
+        "p10": 72.573,
+        "p50": 73.343,
+        "p90": 74.27,
+        "min": 71.609,
+        "max": 75.412
+      },
+      "bridge_sram_req_mb": 0.0
+    },
+    {
+      "workload": "Decode-Dense70B-15toks",
+      "host_link": "USB4-40G-TB4",
+      "internal_fabric": "No-Bridge-Direct-Counterfactual",
+      "has_discrete_bridge": false,
+      "submission_mode": "Per-Layer-Sync-Barrier",
+      "is_pipelined": false,
+      "wake_mode": "poll",
+      "retention_pct": {
+        "mean": 97.421,
+        "p10": 96.805,
+        "p50": 97.446,
+        "p90": 97.95,
+        "min": 96.165,
+        "max": 98.585
+      },
+      "p99_token_ms": {
+        "mean": 72.816,
+        "p10": 72.039,
+        "p50": 72.769,
+        "p90": 73.686,
+        "min": 71.096,
+        "max": 74.874
+      },
+      "bridge_sram_req_mb": 0.0
+    }
+  ],
+  "oat_sensitivity": {
+    "usb4_msix_retention": [
+      {
+        "param": "host_token_overhead_us",
+        "category": "empirical_measurement",
+        "units": "microseconds",
+        "low_param": 70.0,
+        "high_param": 240.0,
+        "out_at_low": 99.566,
+        "out_at_base": 99.358,
+        "out_at_high": 99.062,
+        "abs_swing": 0.504
+      },
+      {
+        "param": "bg_contention_prob",
+        "category": "engineering_assumption",
+        "units": "probability",
+        "low_param": 0.01,
+        "high_param": 0.12,
+        "out_at_low": 99.414,
+        "out_at_base": 99.358,
+        "out_at_high": 99.324,
+        "abs_swing": 0.09
+      },
+      {
+        "param": "msix_wake_us",
+        "category": "empirical_measurement",
+        "units": "microseconds",
+        "low_param": 4.0,
+        "high_param": 12.0,
+        "out_at_low": 99.368,
+        "out_at_base": 99.358,
+        "out_at_high": 99.345,
+        "abs_swing": 0.024
+      },
+      {
+        "param": "driver_doorbell_us",
+        "category": "empirical_measurement",
+        "units": "microseconds/sync",
+        "low_param": 1.0,
+        "high_param": 4.0,
+        "out_at_low": 99.361,
+        "out_at_base": 99.358,
+        "out_at_high": 99.353,
+        "abs_swing": 0.009
+      }
+    ],
+    "usb4_poll_retention": [
+      {
+        "param": "host_token_overhead_us",
+        "category": "empirical_measurement",
+        "units": "microseconds",
+        "low_param": 70.0,
+        "high_param": 240.0,
+        "out_at_low": 99.587,
+        "out_at_base": 99.378,
+        "out_at_high": 99.082,
+        "abs_swing": 0.504
+      },
+      {
+        "param": "bg_contention_prob",
+        "category": "engineering_assumption",
+        "units": "probability",
+        "low_param": 0.01,
+        "high_param": 0.12,
+        "out_at_low": 99.435,
+        "out_at_base": 99.378,
+        "out_at_high": 99.345,
+        "abs_swing": 0.09
+      },
+      {
+        "param": "driver_doorbell_us",
+        "category": "empirical_measurement",
+        "units": "microseconds/sync",
+        "low_param": 1.0,
+        "high_param": 4.0,
+        "out_at_low": 99.382,
+        "out_at_base": 99.378,
+        "out_at_high": 99.373,
+        "abs_swing": 0.009
+      },
+      {
+        "param": "poll_wake_us",
+        "category": "empirical_measurement",
+        "units": "microseconds",
+        "low_param": 0.3,
+        "high_param": 1.0,
+        "out_at_low": 99.379,
+        "out_at_base": 99.378,
+        "out_at_high": 99.377,
+        "abs_swing": 0.002
+      }
+    ]
+  }
+}

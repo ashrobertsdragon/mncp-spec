@@ -1,0 +1,284 @@
+# Externalized Parameters for Sim 5 (Rev 2.2): Multi-Rail ATX Power Delivery & di/dt Transient
+# Categories: physical_law | manufacturer_spec | empirical_measurement | engineering_assumption | product_requirement
+
+[simulation]
+mc_samples = 200
+seed = 42
+transient_window_us = 80.0
+n_steps = 1600
+pre_step_us = 2.0
+load_release_us = 40.0
+idle_current_frac = 0.15
+decode_current_frac = 0.45
+fans_pump_w = 25.0
+bridge_power_w = 18.0
+vrm_phase_tiers = [12, 16, 20]
+
+[atx_connectors]
+atx24_12v_pins = 2
+atx24_12v_max_a_per_pin = 8.0
+atx24_5vsb_max_a = 3.0
+eps8pin_12v_max_a_derated = 24.0
+aux_pcie8pin_12v_max_a_derated = 24.0
+provenance = "ATX 3.1 / Molex Mini-Fit Jr & HCS continuous derated current limits"
+
+[psu_tiers]
+wattages = [650.0, 850.0, 1000.0, 1200.0]
+optimal_load_frac_low = 0.45
+optimal_load_frac_high = 0.80
+provenance = "Standard ATX 3.1 PSU tiers targeting 45-80% peak-efficiency load window"
+
+[standby_5vsb]
+bridge_mcu_w = 0.6
+host_link_wake_detect_w = 1.2
+spi_eeprom_leds_w = 0.4
+retimer_standby_w = 0.8
+margin_mult = 1.25
+provenance = "5VSB standby power budget for host-link wake & ATX PS_ON# supervision"
+
+[vrm_params]
+v_core_nom_v = 0.80
+v_tol_pct = 5.0
+drmos_continuous_a = 40.0
+ref_phases = 16
+f_sw_khz = 600.0
+vrm_ctrl_kp = 60.0
+vrm_aux_eff = 0.91
+provenance = "Intel VR14 / AMD SVI3 class 0.80V core rail (±5% = ±40 mV tolerance, 600 kHz DrMOS)"
+
+# --- Multi-Rail Domains (Aligned with Sim 3; VDDQ_MEM_IO derived per memory config) ---
+[rail_domains.VDD_CORE]
+voltage_v = 0.80
+tdp_share_frac = 0.66
+vrm_eff = 0.89
+connector_group = "npu_eps"
+
+[rail_domains.VDD_SRAM]
+voltage_v = 0.85
+tdp_share_frac = 0.12
+vrm_eff = 0.90
+connector_group = "npu_eps"
+
+[rail_domains.VDD_SOC_IO]
+voltage_v = 0.90
+tdp_share_frac = 0.14
+vrm_eff = 0.91
+connector_group = "board_aux"
+
+# --- PDN RLC Uncertainty Parameters ---
+[pdn_params.l_ph_nh]
+value = 150.0
+low = 120.0
+high = 185.0
+units = "nH"
+category = "manufacturer_spec"
+provenance = "Per-phase power inductor value (120-185 nH)"
+dist = "triangular"
+
+[pdn_params.r_dcr_mohm]
+value = 0.35
+low = 0.25
+high = 0.50
+units = "mOhm"
+category = "manufacturer_spec"
+provenance = "Per-phase inductor DCR"
+dist = "triangular"
+
+[pdn_params.c_bulk_uf]
+value = 4700.0
+low = 3300.0
+high = 6800.0
+units = "uF"
+category = "engineering_assumption"
+provenance = "Board polymer/tantalum bulk capacitance bank"
+dist = "triangular"
+
+[pdn_params.r_esr_bulk_mohm]
+value = 1.2
+low = 0.8
+high = 1.8
+units = "mOhm"
+category = "manufacturer_spec"
+provenance = "Parallel ESR of bulk polymer capacitor bank"
+dist = "triangular"
+
+[pdn_params.c_mlcc_uf]
+value = 2400.0
+low = 1600.0
+high = 3200.0
+units = "uF"
+category = "engineering_assumption"
+provenance = "Socket cavity + under-socket MLCC array (~80-120x 22uF/47uF MLCCs)"
+dist = "triangular"
+
+[pdn_params.r_esr_mlcc_mohm]
+value = 0.06
+low = 0.04
+high = 0.10
+units = "mOhm"
+category = "manufacturer_spec"
+provenance = "Parallel ESR of ~100x under-socket MLCC decoupling array"
+dist = "triangular"
+
+[pdn_params.l_pkg_nh]
+value = 0.020
+low = 0.012
+high = 0.032
+units = "nH"
+category = "engineering_assumption"
+provenance = "Effective multi-thousand-pin LGA socket + package power-plane loop inductance"
+dist = "triangular"
+
+[pdn_params.r_pkg_mohm]
+value = 0.04
+low = 0.025
+high = 0.065
+units = "mOhm"
+category = "engineering_assumption"
+provenance = "Effective LGA socket + package power resistance"
+dist = "triangular"
+
+[pdn_params.c_die_uf]
+value = 25.0
+low = 15.0
+high = 40.0
+units = "uF"
+category = "engineering_assumption"
+provenance = "On-die + on-package MIM/SiCap high-frequency decoupling"
+dist = "triangular"
+
+[pdn_params.r_loadline_mohm]
+value = 0.06
+low = 0.04
+high = 0.09
+units = "mOhm"
+category = "engineering_assumption"
+provenance = "Adaptive Voltage Positioning (AVP) load-line slope"
+dist = "triangular"
+
+[pdn_params.t_rise_us]
+value = 2.5
+low = 1.5
+high = 6.0
+units = "microseconds"
+category = "engineering_assumption"
+provenance = "Idle-to-prefill & prefill-to-decode current ramp time (1.5-6.0 us)"
+dist = "triangular"
+
+# --- Calibration Benchmark ---
+[calibration_benchmarks.VR14-SVI3-200A-Step]
+n_phases = 16
+i_idle_a = 30.0
+i_step_a = 200.0
+t_rise_us = 2.0
+measured_droop_mv = 32.0
+min_droop_mv = 20.0
+max_droop_mv = 45.0
+provenance = "Published 16-phase 0.80V VR14/SVI3 200A @ 100 A/us load-step transient droop (20-45 mV)"
+
+# --- Held-Out Multi-Point Physical Validation Benchmarks ---
+[validation_benchmarks.VR14-SVI3-100A-Step]
+n_phases = 16
+i_idle_a = 20.0
+i_step_a = 100.0
+t_rise_us = 1.5
+metric = "peak_droop_mv"
+min_mv = 12.0
+max_mv = 28.0
+provenance = "Held-out 16-phase 0.80V VR14/SVI3 100A step transient droop envelope"
+
+[validation_benchmarks.VR14-SVI3-300A-Step-20ph]
+n_phases = 20
+i_idle_a = 40.0
+i_step_a = 300.0
+t_rise_us = 2.5
+metric = "peak_droop_mv"
+min_mv = 30.0
+max_mv = 58.0
+provenance = "Held-out 20-phase 0.80V VR14/SVI3 300A step transient droop envelope"
+
+[validation_benchmarks.VR14-SVI3-200A-LoadRelease]
+n_phases = 16
+i_idle_a = 30.0
+i_step_a = 200.0
+i_decode_a = 50.0
+t_rise_us = 2.0
+metric = "peak_overshoot_mv"
+min_mv = 1.0
+max_mv = 28.0
+provenance = "Held-out 16-phase 0.80V VR14/SVI3 200A->50A load-release overshoot above post-release steady state"
+
+# --- NPU TDP Tiers (Experiment A & B) ---
+[npu_tdp_tiers."250W"]
+npu_tdp_w = 250.0
+eps_connectors = 1
+provenance = "Mid-tier 250W NPU compute/SoC TDP class (1x EPS 8-pin)"
+
+[npu_tdp_tiers."350W"]
+npu_tdp_w = 350.0
+eps_connectors = 2
+provenance = "Flagship 350W NPU compute/SoC TDP class (2x EPS 8-pin)"
+
+# --- Matched Memory Configurations (Experiment A; aligned with Sim 4 per-module power) ---
+[memory_configs.8ch-DDR5-RDIMM]
+mem_family = "ddr5"
+bus_width_bits = 512
+n_modules = 8
+w_per_module_nom = 11.0
+vddq_v = 1.1
+vddq_phy_w_per_mod = 2.0
+provenance = "512-bit 8-ch DDR5-6400 RDIMM (11W/DIMM, 1.1V VDDQ PHY)"
+
+[memory_configs.8ch-MRDIMM-8800]
+mem_family = "ddr5"
+bus_width_bits = 512
+n_modules = 8
+w_per_module_nom = 19.5
+vddq_v = 1.1
+vddq_phy_w_per_mod = 2.4
+provenance = "512-bit 8-ch MRDIMM-8800 (19.5W/DIMM, 1.1V VDDQ PHY)"
+
+[memory_configs.4x-SOCAMM2-LP5X]
+mem_family = "lpddr5x"
+bus_width_bits = 512
+n_modules = 4
+w_per_module_nom = 7.0
+vddq_v = 0.5
+vddq_phy_w_per_mod = 1.8
+provenance = "512-bit 4x SOCAMM2 LPDDR5X-9600 (7W/mod, 0.5V VDDQ PHY)"
+
+[memory_configs.12ch-DDR5-RDIMM]
+mem_family = "ddr5"
+bus_width_bits = 768
+n_modules = 12
+w_per_module_nom = 11.0
+vddq_v = 1.1
+vddq_phy_w_per_mod = 2.0
+provenance = "768-bit 12-ch DDR5-6400 RDIMM (11W/DIMM, 1.1V VDDQ PHY)"
+
+[memory_configs.12ch-MRDIMM-8800]
+mem_family = "ddr5"
+bus_width_bits = 768
+n_modules = 12
+w_per_module_nom = 19.5
+vddq_v = 1.1
+vddq_phy_w_per_mod = 2.4
+provenance = "768-bit 12-ch MRDIMM-8800 (19.5W/DIMM, 1.1V VDDQ PHY)"
+
+[memory_configs.6x-SOCAMM2-LP5X]
+mem_family = "lpddr5x"
+bus_width_bits = 768
+n_modules = 6
+w_per_module_nom = 7.0
+vddq_v = 0.5
+vddq_phy_w_per_mod = 1.8
+provenance = "768-bit 6x SOCAMM2 LPDDR5X-9600 (7W/mod, 0.5V VDDQ PHY)"
+
+[memory_configs.8x-SOCAMM2-LP5X]
+mem_family = "lpddr5x"
+bus_width_bits = 1024
+n_modules = 8
+w_per_module_nom = 7.0
+vddq_v = 0.5
+vddq_phy_w_per_mod = 1.8
+provenance = "1024-bit 8x SOCAMM2 LPDDR5X-9600 higher-BW tier (7W/mod, 0.5V VDDQ PHY)"

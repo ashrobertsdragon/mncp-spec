@@ -1,0 +1,373 @@
+# Externalized Parameters for Sim 6 (Rev 2.2): Calibrated Competitive Economics, Bridge Counterfactual & Multi-Gen TCO
+# Categories: physical_law | manufacturer_spec | empirical_measurement | engineering_assumption | product_requirement
+
+[simulation]
+mc_samples = 500
+seed = 42
+volumes = [100, 1000, 10000, 25000]
+ref_volume = 1000
+capacities_gb = [256.0, 512.0]
+entry_capacity_gb = 128.0
+frontier_capacity_gb = 512.0
+
+[volume_scaling]
+ref_vol = 100.0
+board_slope = 0.08
+board_floor = 0.55
+compute_slope = 0.06
+compute_floor = 0.65
+asic_ref_vol = 10000.0
+asic_slope = 0.05
+asic_floor = 0.85
+provenance = "Wright's-law volume discount for PCB/bridge/socket/compute; commodity DRAM and OTS ATX parts held at 1.0x"
+
+[opex_and_tco]
+tco_years = 5.0
+active_hours_per_day = 6.0
+electricity_usd_per_kwh = 0.18
+monolithic_resale_frac = 0.45
+dimm_resale_frac_ddr5 = 0.50
+dimm_resale_frac_socamm2 = 0.40
+gen2_compute_price_mult = 1.0
+mac_studio_256gb_street_usd = 6699.0
+provenance = "5-yr / 2-gen TCO assumptions: 6 hr/day active + 18 hr/day idle at $0.18/kWh; 45% monolithic resale; 50% DDR5/MRDIMM & 40% SOCAMM2 kit resale on 1DPC swaps"
+
+[bom_params.pcb_cost_per_layer_usd_100u]
+value = 18.0
+low = 14.0
+high = 26.0
+units = "USD/layer"
+category = "engineering_assumption"
+provenance = "Low-volume (100u) 10-22L mid-loss/Megtron PCB fabrication + backdrill cost scaling"
+dist = "triangular"
+
+[bom_params.bridge_fpga_usd_100u]
+value = 320.0
+low = 220.0
+high = 480.0
+units = "USD"
+category = "manufacturer_spec"
+provenance = "Mid-range PCIe Gen5 FPGA (Agilex 5 / Kintex UltraScale+ / Versal) low-volume pricing"
+dist = "triangular"
+
+[bom_params.bridge_asic_usd_10k]
+value = 45.0
+low = 30.0
+high = 70.0
+units = "USD"
+category = "engineering_assumption"
+provenance = "Gen-2 mature-node (12/16/22nm) hardened Bridge Controller ASIC unit cost at 10k volume"
+dist = "triangular"
+
+[bom_params.bridge_integrated_mux_usd_100u]
+value = 25.0
+low = 15.0
+high = 40.0
+units = "USD"
+category = "engineering_assumption"
+provenance = "Passive CopprLink/USB4 mux/connector overhead when NPU integrates host-link controller (no discrete Bridge)"
+dist = "triangular"
+
+[bom_params.platform_baseboard_nre_usd]
+value = 850000.0
+low = 550000.0
+high = 1400000.0
+units = "USD"
+category = "engineering_assumption"
+provenance = "Baseboard schematic/layout, SI/PI, firmware, FCC/CE certification NRE"
+dist = "triangular"
+
+[bom_params.bridge_fpga_nre_usd]
+value = 350000.0
+low = 200000.0
+high = 600000.0
+units = "USD"
+category = "engineering_assumption"
+provenance = "Bridge FPGA RTL/IP/bring-up NRE"
+dist = "triangular"
+
+[bom_params.bridge_asic_nre_usd]
+value = 6000000.0
+low = 3500000.0
+high = 10000000.0
+units = "USD"
+category = "engineering_assumption"
+provenance = "Mature-node Bridge Controller ASIC mask + verification NRE (excluding NPU silicon)"
+dist = "triangular"
+
+[bom_params.bridge_integrated_nre_usd]
+value = 250000.0
+low = 150000.0
+high = 450000.0
+units = "USD"
+category = "engineering_assumption"
+provenance = "Host-link bring-up/firmware NRE without discrete Bridge silicon"
+dist = "triangular"
+
+[bom_params.socket_mezzanine_usd_100u]
+value = 65.0
+low = 35.0
+high = 120.0
+units = "USD"
+category = "manufacturer_spec"
+provenance = "High-density mezzanine / semi-custom LGA socket assembly at low volume"
+dist = "triangular"
+
+[bom_params.dram_ddr5_rdimm_usd_per_gb]
+value = 6.5
+low = 4.0
+high = 9.5
+units = "USD/GB"
+category = "empirical_measurement"
+provenance = "2026 DDR5 RDIMM street/OEM pricing range"
+dist = "triangular"
+
+[bom_params.dram_mrdimm_usd_per_gb]
+value = 11.0
+low = 8.0
+high = 15.0
+units = "USD/GB"
+category = "empirical_measurement"
+provenance = "2026 Gen1 MRDIMM-8800 early-adopter pricing range"
+dist = "triangular"
+
+[bom_params.dram_socamm2_usd_per_gb]
+value = 8.0
+low = 5.0
+high = 12.0
+units = "USD/GB"
+category = "empirical_measurement"
+provenance = "2026 SOCAMM2 LPDDR5X module OEM/channel range (includes supply-tightness upside)"
+dist = "triangular"
+
+[bom_params.compute_high_fpga_usd]
+value = 1800.0
+low = 1200.0
+high = 2800.0
+units = "USD"
+category = "manufacturer_spec"
+provenance = "High-bandwidth FPGA compute module (Agilex 7 / Versal class) BOM"
+dist = "triangular"
+
+[bom_params.compute_partner_npu_usd]
+value = 950.0
+low = 650.0
+high = 1500.0
+units = "USD"
+category = "engineering_assumption"
+provenance = "Partnered 250-TOPS NPU module BOM (without custom $50M-$150M ASIC NRE)"
+dist = "triangular"
+
+[bom_params.ots_case_psu_cooler_usd]
+value = 340.0
+low = 240.0
+high = 480.0
+units = "USD"
+category = "empirical_measurement"
+provenance = "Off-the-shelf ATX case + 850-1000W ATX PSU + PC cooler/fans"
+dist = "triangular"
+
+[bom_params.copprlink_hba_cable_usd]
+value = 180.0
+low = 120.0
+high = 260.0
+units = "USD"
+category = "engineering_assumption"
+provenance = "Desktop PCIe 5.0 CopprLink HBA + 1-2m external copper cable"
+dist = "triangular"
+
+[bom_params.board_misc_vrm_retimers_usd]
+value = 210.0
+low = 140.0
+high = 320.0
+units = "USD"
+category = "engineering_assumption"
+provenance = "VRMs, passives, CopprLink/USB4 connectors, optional retimers, SMT assembly"
+dist = "triangular"
+
+[bom_params.gross_margin_frac]
+value = 0.28
+low = 0.20
+high = 0.38
+units = "fraction"
+category = "product_requirement"
+provenance = "Hardware platform target gross margin"
+dist = "triangular"
+
+# --- Typed MNCP Candidate Architectures (Aligned with Sims 1, 3, 4, 5) ---
+[mncp_architectures.8ch-DDR5-HighFPGA]
+mem_tier_key = "8ch-DDR5-6400"
+compute_tier_key = "High-Versal-FPGA-Est"
+mem_family = "ddr5"
+dram_price_key = "dram_ddr5_rdimm_usd_per_gb"
+compute_price_key = "compute_high_fpga_usd"
+bus_width_bits = 512
+pcb_layers_low = 12
+pcb_layers_high = 16
+cooling_extra_usd = 0.0
+active_system_w = 416.3
+idle_system_w = 65.0
+bridge_mode = "discrete_fpga"
+can_reuse_existing_dimms = true
+provenance = "512-bit 8ch DDR5 RDIMM + High-Versal FPGA compute + discrete Bridge FPGA"
+
+[mncp_architectures.8ch-DDR5-PartnerNPU]
+mem_tier_key = "8ch-DDR5-6400"
+compute_tier_key = "Entry-Partner-NPU"
+mem_family = "ddr5"
+dram_price_key = "dram_ddr5_rdimm_usd_per_gb"
+compute_price_key = "compute_partner_npu_usd"
+bus_width_bits = 512
+pcb_layers_low = 12
+pcb_layers_high = 16
+cooling_extra_usd = 0.0
+active_system_w = 416.3
+idle_system_w = 65.0
+bridge_mode = "discrete_fpga"
+can_reuse_existing_dimms = true
+provenance = "512-bit 8ch DDR5 RDIMM + Partner NPU + discrete Bridge FPGA"
+
+[mncp_architectures.4x-SOCAMM2-PartnerNPU]
+mem_tier_key = "4x-SOCAMM2-LP5X-9600"
+compute_tier_key = "Entry-Partner-NPU"
+mem_family = "lpddr5x"
+dram_price_key = "dram_socamm2_usd_per_gb"
+compute_price_key = "compute_partner_npu_usd"
+bus_width_bits = 512
+pcb_layers_low = 10
+pcb_layers_high = 14
+cooling_extra_usd = 40.0
+active_system_w = 340.6
+idle_system_w = 50.0
+bridge_mode = "discrete_fpga"
+can_reuse_existing_dimms = false
+provenance = "512-bit 4x SOCAMM2 LPDDR5X + Partner NPU + discrete Bridge FPGA"
+
+[mncp_architectures.12ch-DDR5-PartnerNPU]
+mem_tier_key = "12ch-DDR5-6400"
+compute_tier_key = "Entry-Partner-NPU"
+mem_family = "ddr5"
+dram_price_key = "dram_ddr5_rdimm_usd_per_gb"
+compute_price_key = "compute_partner_npu_usd"
+bus_width_bits = 768
+pcb_layers_low = 14
+pcb_layers_high = 20
+cooling_extra_usd = 50.0
+active_system_w = 576.3
+idle_system_w = 80.0
+bridge_mode = "discrete_fpga"
+can_reuse_existing_dimms = true
+provenance = "768-bit 12ch DDR5 RDIMM + Partner NPU + discrete Bridge FPGA"
+
+[mncp_architectures.12ch-MRDIMM-PartnerNPU]
+mem_tier_key = "12ch-MRDIMM-8800"
+compute_tier_key = "Entry-Partner-NPU"
+mem_family = "ddr5"
+dram_price_key = "dram_mrdimm_usd_per_gb"
+compute_price_key = "compute_partner_npu_usd"
+bus_width_bits = 768
+pcb_layers_low = 16
+pcb_layers_high = 22
+cooling_extra_usd = 80.0
+active_system_w = 693.6
+idle_system_w = 95.0
+bridge_mode = "discrete_fpga"
+can_reuse_existing_dimms = true
+provenance = "768-bit 12ch MRDIMM-8800 + Partner NPU + discrete Bridge FPGA"
+
+[mncp_architectures.6x-SOCAMM2-PartnerNPU]
+mem_tier_key = "6x-SOCAMM2-LP5X-9600"
+compute_tier_key = "Entry-Partner-NPU"
+mem_family = "lpddr5x"
+dram_price_key = "dram_socamm2_usd_per_gb"
+compute_price_key = "compute_partner_npu_usd"
+bus_width_bits = 768
+pcb_layers_low = 12
+pcb_layers_high = 16
+cooling_extra_usd = 50.0
+active_system_w = 462.9
+idle_system_w = 60.0
+bridge_mode = "discrete_fpga"
+can_reuse_existing_dimms = false
+provenance = "768-bit 6x SOCAMM2 LPDDR5X + Partner NPU + discrete Bridge FPGA"
+
+[mncp_architectures.8x-SOCAMM2-PartnerNPU]
+mem_tier_key = "8x-SOCAMM2-LP5X-9600"
+compute_tier_key = "Entry-Partner-NPU"
+mem_family = "lpddr5x"
+dram_price_key = "dram_socamm2_usd_per_gb"
+compute_price_key = "compute_partner_npu_usd"
+bus_width_bits = 1024
+pcb_layers_low = 12
+pcb_layers_high = 16
+cooling_extra_usd = 60.0
+active_system_w = 482.2
+idle_system_w = 65.0
+bridge_mode = "discrete_fpga"
+can_reuse_existing_dimms = false
+provenance = "1024-bit 8x SOCAMM2 LPDDR5X + Partner NPU + discrete Bridge FPGA"
+
+# --- Bridge Architecture Counterfactual ---
+[bridge_counterfactual]
+base_architecture = "6x-SOCAMM2-PartnerNPU"
+capacity_gb = 512.0
+modes = ["discrete_fpga", "discrete_asic", "integrated_no_bridge"]
+
+# --- Off-the-Shelf 2026 Competitor Reference Systems (Linked to Sim 1 Calibrated Benchmarks) ---
+[competitors.Mac-Studio-M3-Ultra-512GB]
+street_price_usd = 9499.0
+capacity_gb = 512.0
+track = "frontier_671b"
+cal_benchmark_key = "M3-Ultra-DeepSeek-R1-Q4-Decode"
+active_system_w = 240.0
+idle_system_w = 25.0
+upgrade_type = "monolithic"
+dram_price_key = "none"
+gen2_cpu_upgrade_usd = 0.0
+provenance = "Apple Mac Studio M3 Ultra 512GB (~819 GB/s); measured DeepSeek-R1 Q4 MLX 16.0 [14-18] tok/s"
+
+[competitors.EPYC-Turin-1S-12ch-DDR5-512GB]
+street_price_usd = 10200.0
+capacity_gb = 512.0
+track = "frontier_671b"
+cal_benchmark_key = "EPYC-Turin-1S-DeepSeek-R1-Q4-llamacpp"
+active_system_w = 520.0
+idle_system_w = 110.0
+upgrade_type = "socketed_cpu"
+dram_price_key = "dram_ddr5_rdimm_usd_per_gb"
+gen2_cpu_upgrade_usd = 4200.0
+provenance = "1S AMD EPYC Turin + 12ch DDR5-6400 512GB; measured DeepSeek-R1 Q4 llama.cpp 6.5 [5-8] tok/s"
+
+[competitors.Xeon6-1S-12ch-MRDIMM-512GB]
+street_price_usd = 12500.0
+capacity_gb = 512.0
+track = "frontier_671b"
+cal_benchmark_key = "Xeon6-1S-MRDIMM-DeepSeek-R1-Q4-llamacpp"
+active_system_w = 640.0
+idle_system_w = 130.0
+upgrade_type = "socketed_cpu"
+dram_price_key = "dram_mrdimm_usd_per_gb"
+gen2_cpu_upgrade_usd = 4800.0
+provenance = "1S Intel Xeon 6900P + 12ch MRDIMM-8800 512GB; measured DeepSeek-R1 Q4 llama.cpp 7.7 [6.5-9] tok/s"
+
+[competitors.AMD-Strix-Halo-128GB]
+street_price_usd = 2199.0
+capacity_gb = 128.0
+track = "entry_70b"
+cal_benchmark_key = "Strix-Halo-Dense-70B-Q4-Decode"
+active_system_w = 140.0
+idle_system_w = 18.0
+upgrade_type = "monolithic"
+gen2_cpu_upgrade_usd = 0.0
+provenance = "AMD Ryzen AI Max+ 395 128GB; measured Dense-70B Q4 5.3 [4.8-5.8] tok/s"
+
+[competitors.NVIDIA-DGX-Spark-128GB]
+street_price_usd = 3999.0
+capacity_gb = 128.0
+track = "entry_70b"
+cal_benchmark_key = "DGX-Spark-Dense-70B-Q4-Decode"
+active_system_w = 170.0
+idle_system_w = 22.0
+upgrade_type = "monolithic"
+gen2_cpu_upgrade_usd = 0.0
+provenance = "NVIDIA DGX Spark GB10 128GB; measured Dense-70B Q4 5.5 [5.0-6.2] tok/s"

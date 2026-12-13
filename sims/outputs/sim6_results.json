@@ -1,0 +1,3054 @@
+{
+  "metadata": {
+    "econ_config": "/home/ashlynn/projects/research/aipliance/sims/configs/economics_params.toml",
+    "inf_config": "/home/ashlynn/projects/research/aipliance/sims/configs/inference_params.toml",
+    "mc_samples": 500,
+    "ref_volume": 1000
+  },
+  "volume_sweep": [
+    {
+      "architecture": "8ch-DDR5-HighFPGA",
+      "mem_family": "ddr5",
+      "bus_width_bits": 512,
+      "can_reuse_existing_dimms": true,
+      "volume": 100,
+      "capacity_gb": 512.0,
+      "barebones_platform_street_usd": {
+        "mean": 2032.455,
+        "p10": 1809.473,
+        "p50": 2028.467,
+        "p90": 2240.546,
+        "min": 1547.854,
+        "max": 2622.591
+      },
+      "byo_ram_street_usd": {
+        "mean": 4727.142,
+        "p10": 4060.526,
+        "p50": 4705.305,
+        "p90": 5466.751,
+        "min": 3436.442,
+        "max": 6727.792
+      },
+      "turnkey_recurring_street_usd": {
+        "mean": 9456.383,
+        "p10": 8208.351,
+        "p50": 9406.189,
+        "p90": 10790.572,
+        "min": 6443.934,
+        "max": 12168.087
+      },
+      "nre_per_unit_usd": {
+        "mean": 13092.324,
+        "p10": 10616.724,
+        "p50": 12861.274,
+        "p90": 15959.353,
+        "min": 9079.674,
+        "max": 19366.056
+      },
+      "fully_loaded_street_usd": {
+        "mean": 22548.707,
+        "p10": 19826.592,
+        "p50": 22349.576,
+        "p90": 25503.862,
+        "min": 17437.346,
+        "max": 29336.226
+      },
+      "opex_5yr_usd": 1205.7
+    },
+    {
+      "architecture": "8ch-DDR5-HighFPGA",
+      "mem_family": "ddr5",
+      "bus_width_bits": 512,
+      "can_reuse_existing_dimms": true,
+      "volume": 1000,
+      "capacity_gb": 512.0,
+      "barebones_platform_street_usd": {
+        "mean": 1818.063,
+        "p10": 1620.323,
+        "p50": 1813.363,
+        "p90": 2014.789,
+        "min": 1377.99,
+        "max": 2334.812
+      },
+      "byo_ram_street_usd": {
+        "mean": 4165.038,
+        "p10": 3579.816,
+        "p50": 4152.21,
+        "p90": 4809.17,
+        "min": 3024.978,
+        "max": 5908.95
+      },
+      "turnkey_recurring_street_usd": {
+        "mean": 8894.279,
+        "p10": 7682.525,
+        "p50": 8848.819,
+        "p90": 10225.722,
+        "min": 6032.47,
+        "max": 11493.074
+      },
+      "nre_per_unit_usd": {
+        "mean": 1309.232,
+        "p10": 1061.672,
+        "p50": 1286.127,
+        "p90": 1595.935,
+        "min": 907.967,
+        "max": 1936.606
+      },
+      "fully_loaded_street_usd": {
+        "mean": 10203.511,
+        "p10": 8982.494,
+        "p50": 10136.883,
+        "p90": 11547.227,
+        "min": 7480.044,
+        "max": 12975.409
+      },
+      "opex_5yr_usd": 1205.7
+    },
+    {
+      "architecture": "8ch-DDR5-HighFPGA",
+      "mem_family": "ddr5",
+      "bus_width_bits": 512,
+      "can_reuse_existing_dimms": true,
+      "volume": 10000,
+      "capacity_gb": 512.0,
+      "barebones_platform_street_usd": {
+        "mean": 1639.74,
+        "p10": 1459.973,
+        "p50": 1634.981,
+        "p90": 1819.583,
+        "min": 1236.703,
+        "max": 2098.908
+      },
+      "byo_ram_street_usd": {
+        "mean": 3683.87,
+        "p10": 3173.793,
+        "p50": 3675.618,
+        "p90": 4247.788,
+        "min": 2674.58,
+        "max": 5206.367
+      },
+      "turnkey_recurring_street_usd": {
+        "mean": 8413.111,
+        "p10": 7254.927,
+        "p50": 8338.359,
+        "p90": 9684.951,
+        "min": 5682.072,
+        "max": 10914.826
+      },
+      "nre_per_unit_usd": {
+        "mean": 130.923,
+        "p10": 106.167,
+        "p50": 128.613,
+        "p90": 159.594,
+        "min": 90.797,
+        "max": 193.661
+      },
+      "fully_loaded_street_usd": {
+        "mean": 8544.034,
+        "p10": 7380.916,
+        "p50": 8480.451,
+        "p90": 9808.904,
+        "min": 5826.829,
+        "max": 11045.882
+      },
+      "opex_5yr_usd": 1205.7
+    },
+    {
+      "architecture": "8ch-DDR5-HighFPGA",
+      "mem_family": "ddr5",
+      "bus_width_bits": 512,
+      "can_reuse_existing_dimms": true,
+      "volume": 25000,
+      "capacity_gb": 512.0,
+      "barebones_platform_street_usd": {
+        "mean": 1577.426,
+        "p10": 1404.112,
+        "p50": 1572.624,
+        "p90": 1753.637,
+        "min": 1187.33,
+        "max": 2019.309
+      },
+      "byo_ram_street_usd": {
+        "mean": 3512.208,
+        "p10": 3025.679,
+        "p50": 3501.685,
+        "p90": 4054.47,
+        "min": 2550.028,
+        "max": 4955.299
+      },
+      "turnkey_recurring_street_usd": {
+        "mean": 8241.448,
+        "p10": 7089.386,
+        "p50": 8168.576,
+        "p90": 9488.45,
+        "min": 5557.52,
+        "max": 10710.008
+      },
+      "nre_per_unit_usd": {
+        "mean": 52.369,
+        "p10": 42.467,
+        "p50": 51.445,
+        "p90": 63.837,
+        "min": 36.319,
+        "max": 77.464
+      },
+      "fully_loaded_street_usd": {
+        "mean": 8293.818,
+        "p10": 7138.537,
+        "p50": 8220.846,
+        "p90": 9540.948,
+        "min": 5615.423,
+        "max": 10773.76
+      },
+      "opex_5yr_usd": 1205.7
+    },
+    {
+      "architecture": "8ch-DDR5-PartnerNPU",
+      "mem_family": "ddr5",
+      "bus_width_bits": 512,
+      "can_reuse_existing_dimms": true,
+      "volume": 100,
+      "capacity_gb": 512.0,
+      "barebones_platform_street_usd": {
+        "mean": 2030.62,
+        "p10": 1811.269,
+        "p50": 2018.563,
+        "p90": 2244.106,
+        "min": 1540.235,
+        "max": 2678.581
+      },
+      "byo_ram_street_usd": {
+        "mean": 3480.922,
+        "p10": 3075.732,
+        "p50": 3472.345,
+        "p90": 3911.647,
+        "min": 2693.166,
+        "max": 4663.759
+      },
+      "turnkey_recurring_street_usd": {
+        "mean": 8210.163,
+        "p10": 7084.619,
+        "p50": 8115.732,
+        "p90": 9386.205,
+        "min": 5962.801,
+        "max": 10985.706
+      },
+      "nre_per_unit_usd": {
+        "mean": 13092.324,
+        "p10": 10616.724,
+        "p50": 12861.274,
+        "p90": 15959.353,
+        "min": 9079.674,
+        "max": 19366.056
+      },
+      "fully_loaded_street_usd": {
+        "mean": 21302.487,
+        "p10": 18619.928,
+        "p50": 21099.098,
+        "p90": 24256.477,
+        "min": 16627.384,
+        "max": 28580.516
+      },
+      "opex_5yr_usd": 1205.7
+    },
+    {
+      "architecture": "8ch-DDR5-PartnerNPU",
+      "mem_family": "ddr5",
+      "bus_width_bits": 512,
+      "can_reuse_existing_dimms": true,
+      "volume": 1000,
+      "capacity_gb": 512.0,
+      "barebones_platform_street_usd": {
+        "mean": 1816.538,
+        "p10": 1620.492,
+        "p50": 1809.721,
+        "p90": 2003.866,
+        "min": 1371.653,
+        "max": 2391.595
+      },
+      "byo_ram_street_usd": {
+        "mean": 3079.698,
+        "p10": 2729.73,
+        "p50": 3070.623,
+        "p90": 3459.635,
+        "min": 2382.884,
+        "max": 4107.246
+      },
+      "turnkey_recurring_street_usd": {
+        "mean": 7808.939,
+        "p10": 6712.942,
+        "p50": 7713.455,
+        "p90": 8957.623,
+        "min": 5613.788,
+        "max": 10532.437
+      },
+      "nre_per_unit_usd": {
+        "mean": 1309.232,
+        "p10": 1061.672,
+        "p50": 1286.127,
+        "p90": 1595.935,
+        "min": 907.967,
+        "max": 1936.606
+      },
+      "fully_loaded_street_usd": {
+        "mean": 9118.171,
+        "p10": 7968.529,
+        "p50": 9048.304,
+        "p90": 10341.237,
+        "min": 7061.363,
+        "max": 12126.22
+      },
+      "opex_5yr_usd": 1205.7
+    },
+    {
+      "architecture": "8ch-DDR5-PartnerNPU",
+      "mem_family": "ddr5",
+      "bus_width_bits": 512,
+      "can_reuse_existing_dimms": true,
+      "volume": 10000,
+      "capacity_gb": 512.0,
+      "barebones_platform_street_usd": {
+        "mean": 1638.472,
+        "p10": 1457.488,
+        "p50": 1627.907,
+        "p90": 1808.548,
+        "min": 1231.432,
+        "max": 2152.89
+      },
+      "byo_ram_street_usd": {
+        "mean": 2738.638,
+        "p10": 2431.56,
+        "p50": 2727.963,
+        "p90": 3069.625,
+        "min": 2120.343,
+        "max": 3633.245
+      },
+      "turnkey_recurring_street_usd": {
+        "mean": 7467.879,
+        "p10": 6377.601,
+        "p50": 7359.812,
+        "p90": 8603.317,
+        "min": 5317.721,
+        "max": 10146.891
+      },
+      "nre_per_unit_usd": {
+        "mean": 130.923,
+        "p10": 106.167,
+        "p50": 128.613,
+        "p90": 159.594,
+        "min": 90.797,
+        "max": 193.661
+      },
+      "fully_loaded_street_usd": {
+        "mean": 7598.802,
+        "p10": 6494.786,
+        "p50": 7499.721,
+        "p90": 8726.8,
+        "min": 5462.479,
+        "max": 10306.27
+      },
+      "opex_5yr_usd": 1205.7
+    },
+    {
+      "architecture": "8ch-DDR5-PartnerNPU",
+      "mem_family": "ddr5",
+      "bus_width_bits": 512,
+      "can_reuse_existing_dimms": true,
+      "volume": 25000,
+      "capacity_gb": 512.0,
+      "barebones_platform_street_usd": {
+        "mean": 1576.247,
+        "p10": 1404.837,
+        "p50": 1563.413,
+        "p90": 1741.844,
+        "min": 1182.432,
+        "max": 2069.475
+      },
+      "byo_ram_street_usd": {
+        "mean": 2617.561,
+        "p10": 2329.273,
+        "p50": 2607.53,
+        "p90": 2930.943,
+        "min": 2027.448,
+        "max": 3464.737
+      },
+      "turnkey_recurring_street_usd": {
+        "mean": 7346.802,
+        "p10": 6262.34,
+        "p50": 7238.066,
+        "p90": 8464.329,
+        "min": 5212.772,
+        "max": 10009.96
+      },
+      "nre_per_unit_usd": {
+        "mean": 52.369,
+        "p10": 42.467,
+        "p50": 51.445,
+        "p90": 63.837,
+        "min": 36.319,
+        "max": 77.464
+      },
+      "fully_loaded_street_usd": {
+        "mean": 7399.171,
+        "p10": 6311.632,
+        "p50": 7292.914,
+        "p90": 8513.499,
+        "min": 5270.675,
+        "max": 10073.712
+      },
+      "opex_5yr_usd": 1205.7
+    },
+    {
+      "architecture": "4x-SOCAMM2-PartnerNPU",
+      "mem_family": "lpddr5x",
+      "bus_width_bits": 512,
+      "can_reuse_existing_dimms": false,
+      "volume": 100,
+      "capacity_gb": 512.0,
+      "barebones_platform_street_usd": {
+        "mean": 2036.922,
+        "p10": 1815.748,
+        "p50": 2036.022,
+        "p90": 2251.145,
+        "min": 1533.89,
+        "max": 2615.798
+      },
+      "byo_ram_street_usd": {
+        "mean": 3487.224,
+        "p10": 3098.668,
+        "p50": 3471.26,
+        "p90": 3929.072,
+        "min": 2725.983,
+        "max": 4583.235
+      },
+      "turnkey_recurring_street_usd": {
+        "mean": 9469.573,
+        "p10": 7924.474,
+        "p50": 9464.36,
+        "p90": 10990.095,
+        "min": 6931.488,
+        "max": 12372.014
+      },
+      "nre_per_unit_usd": {
+        "mean": 13092.324,
+        "p10": 10616.724,
+        "p50": 12861.274,
+        "p90": 15959.353,
+        "min": 9079.674,
+        "max": 19366.056
+      },
+      "fully_loaded_street_usd": {
+        "mean": 22561.898,
+        "p10": 19839.756,
+        "p50": 22349.092,
+        "p90": 25687.504,
+        "min": 17166.096,
+        "max": 29864.763
+      },
+      "opex_5yr_usd": 967.63
+    },
+    {
+      "architecture": "4x-SOCAMM2-PartnerNPU",
+      "mem_family": "lpddr5x",
+      "bus_width_bits": 512,
+      "can_reuse_existing_dimms": false,
+      "volume": 1000,
+      "capacity_gb": 512.0,
+      "barebones_platform_street_usd": {
+        "mean": 1831.222,
+        "p10": 1631.827,
+        "p50": 1830.322,
+        "p90": 2028.631,
+        "min": 1374.999,
+        "max": 2349.952
+      },
+      "byo_ram_street_usd": {
+        "mean": 3094.382,
+        "p10": 2751.37,
+        "p50": 3078.921,
+        "p90": 3480.628,
+        "min": 2418.823,
+        "max": 4050.617
+      },
+      "turnkey_recurring_street_usd": {
+        "mean": 9076.731,
+        "p10": 7539.607,
+        "p50": 9061.015,
+        "p90": 10595.497,
+        "min": 6573.82,
+        "max": 11863.562
+      },
+      "nre_per_unit_usd": {
+        "mean": 1309.232,
+        "p10": 1061.672,
+        "p50": 1286.127,
+        "p90": 1595.935,
+        "min": 907.967,
+        "max": 1936.606
+      },
+      "fully_loaded_street_usd": {
+        "mean": 10385.963,
+        "p10": 8890.437,
+        "p50": 10408.078,
+        "p90": 11867.974,
+        "min": 7827.773,
+        "max": 13527.474
+      },
+      "opex_5yr_usd": 967.63
+    },
+    {
+      "architecture": "4x-SOCAMM2-PartnerNPU",
+      "mem_family": "lpddr5x",
+      "bus_width_bits": 512,
+      "can_reuse_existing_dimms": false,
+      "volume": 10000,
+      "capacity_gb": 512.0,
+      "barebones_platform_street_usd": {
+        "mean": 1660.128,
+        "p10": 1478.032,
+        "p50": 1658.126,
+        "p90": 1838.821,
+        "min": 1242.838,
+        "max": 2128.831
+      },
+      "byo_ram_street_usd": {
+        "mean": 2760.294,
+        "p10": 2453.093,
+        "p50": 2744.755,
+        "p90": 3095.362,
+        "min": 2158.88,
+        "max": 3596.49
+      },
+      "turnkey_recurring_street_usd": {
+        "mean": 8742.643,
+        "p10": 7225.441,
+        "p50": 8724.616,
+        "p90": 10240.94,
+        "min": 6271.427,
+        "max": 11430.821
+      },
+      "nre_per_unit_usd": {
+        "mean": 130.923,
+        "p10": 106.167,
+        "p50": 128.613,
+        "p90": 159.594,
+        "min": 90.797,
+        "max": 193.661
+      },
+      "fully_loaded_street_usd": {
+        "mean": 8873.566,
+        "p10": 7357.68,
+        "p50": 8859.315,
+        "p90": 10374.689,
+        "min": 6396.823,
+        "max": 11597.212
+      },
+      "opex_5yr_usd": 967.63
+    },
+    {
+      "architecture": "4x-SOCAMM2-PartnerNPU",
+      "mem_family": "lpddr5x",
+      "bus_width_bits": 512,
+      "can_reuse_existing_dimms": false,
+      "volume": 25000,
+      "capacity_gb": 512.0,
+      "barebones_platform_street_usd": {
+        "mean": 1600.339,
+        "p10": 1425.544,
+        "p50": 1593.988,
+        "p90": 1770.603,
+        "min": 1196.655,
+        "max": 2051.561
+      },
+      "byo_ram_street_usd": {
+        "mean": 2641.653,
+        "p10": 2349.981,
+        "p50": 2625.564,
+        "p90": 2958.899,
+        "min": 2066.891,
+        "max": 3434.927
+      },
+      "turnkey_recurring_street_usd": {
+        "mean": 8624.003,
+        "p10": 7118.873,
+        "p50": 8605.549,
+        "p90": 10114.256,
+        "min": 6164.492,
+        "max": 11277.062
+      },
+      "nre_per_unit_usd": {
+        "mean": 52.369,
+        "p10": 42.467,
+        "p50": 51.445,
+        "p90": 63.837,
+        "min": 36.319,
+        "max": 77.464
+      },
+      "fully_loaded_street_usd": {
+        "mean": 8676.372,
+        "p10": 7169.097,
+        "p50": 8655.419,
+        "p90": 10168.329,
+        "min": 6214.651,
+        "max": 11343.619
+      },
+      "opex_5yr_usd": 967.63
+    },
+    {
+      "architecture": "12ch-DDR5-PartnerNPU",
+      "mem_family": "ddr5",
+      "bus_width_bits": 768,
+      "can_reuse_existing_dimms": true,
+      "volume": 100,
+      "capacity_gb": 512.0,
+      "barebones_platform_street_usd": {
+        "mean": 2189.253,
+        "p10": 1956.213,
+        "p50": 2179.995,
+        "p90": 2430.028,
+        "min": 1689.75,
+        "max": 2972.86
+      },
+      "byo_ram_street_usd": {
+        "mean": 3639.555,
+        "p10": 3241.048,
+        "p50": 3613.266,
+        "p90": 4091.284,
+        "min": 2802.138,
+        "max": 4795.777
+      },
+      "turnkey_recurring_street_usd": {
+        "mean": 8368.795,
+        "p10": 7262.198,
+        "p50": 8282.201,
+        "p90": 9561.513,
+        "min": 6168.042,
+        "max": 11149.787
+      },
+      "nre_per_unit_usd": {
+        "mean": 13092.324,
+        "p10": 10616.724,
+        "p50": 12861.274,
+        "p90": 15959.353,
+        "min": 9079.674,
+        "max": 19366.056
+      },
+      "fully_loaded_street_usd": {
+        "mean": 21461.12,
+        "p10": 18830.419,
+        "p50": 21267.393,
+        "p90": 24401.055,
+        "min": 16752.144,
+        "max": 28767.717
+      },
+      "opex_5yr_usd": 1610.03
+    },
+    {
+      "architecture": "12ch-DDR5-PartnerNPU",
+      "mem_family": "ddr5",
+      "bus_width_bits": 768,
+      "can_reuse_existing_dimms": true,
+      "volume": 1000,
+      "capacity_gb": 512.0,
+      "barebones_platform_street_usd": {
+        "mean": 1960.285,
+        "p10": 1752.553,
+        "p50": 1952.306,
+        "p90": 2167.953,
+        "min": 1506.793,
+        "max": 2639.08
+      },
+      "byo_ram_street_usd": {
+        "mean": 3223.445,
+        "p10": 2861.664,
+        "p50": 3203.379,
+        "p90": 3623.724,
+        "min": 2484.327,
+        "max": 4229.988
+      },
+      "turnkey_recurring_street_usd": {
+        "mean": 7952.686,
+        "p10": 6819.833,
+        "p50": 7870.412,
+        "p90": 9084.009,
+        "min": 5795.153,
+        "max": 10681.988
+      },
+      "nre_per_unit_usd": {
+        "mean": 1309.232,
+        "p10": 1061.672,
+        "p50": 1286.127,
+        "p90": 1595.935,
+        "min": 907.967,
+        "max": 1936.606
+      },
+      "fully_loaded_street_usd": {
+        "mean": 9261.919,
+        "p10": 8086.272,
+        "p50": 9202.894,
+        "p90": 10490.747,
+        "min": 7196.031,
+        "max": 12275.772
+      },
+      "opex_5yr_usd": 1610.03
+    },
+    {
+      "architecture": "12ch-DDR5-PartnerNPU",
+      "mem_family": "ddr5",
+      "bus_width_bits": 768,
+      "can_reuse_existing_dimms": true,
+      "volume": 10000,
+      "capacity_gb": 512.0,
+      "barebones_platform_street_usd": {
+        "mean": 1769.838,
+        "p10": 1579.816,
+        "p50": 1762.501,
+        "p90": 1962.409,
+        "min": 1354.616,
+        "max": 2361.454
+      },
+      "byo_ram_street_usd": {
+        "mean": 2870.005,
+        "p10": 2546.216,
+        "p50": 2853.144,
+        "p90": 3221.31,
+        "min": 2215.525,
+        "max": 3748.271
+      },
+      "turnkey_recurring_street_usd": {
+        "mean": 7599.246,
+        "p10": 6477.52,
+        "p50": 7510.72,
+        "p90": 8723.151,
+        "min": 5479.226,
+        "max": 10284.358
+      },
+      "nre_per_unit_usd": {
+        "mean": 130.923,
+        "p10": 106.167,
+        "p50": 128.613,
+        "p90": 159.594,
+        "min": 90.797,
+        "max": 193.661
+      },
+      "fully_loaded_street_usd": {
+        "mean": 7730.169,
+        "p10": 6640.923,
+        "p50": 7634.862,
+        "p90": 8850.332,
+        "min": 5623.984,
+        "max": 10443.737
+      },
+      "opex_5yr_usd": 1610.03
+    },
+    {
+      "architecture": "12ch-DDR5-PartnerNPU",
+      "mem_family": "ddr5",
+      "bus_width_bits": 768,
+      "can_reuse_existing_dimms": true,
+      "volume": 25000,
+      "capacity_gb": 512.0,
+      "barebones_platform_street_usd": {
+        "mean": 1703.287,
+        "p10": 1520.704,
+        "p50": 1696.284,
+        "p90": 1887.742,
+        "min": 1301.438,
+        "max": 2264.438
+      },
+      "byo_ram_street_usd": {
+        "mean": 2744.602,
+        "p10": 2430.063,
+        "p50": 2728.773,
+        "p90": 3077.072,
+        "min": 2120.441,
+        "max": 3577.067
+      },
+      "turnkey_recurring_street_usd": {
+        "mean": 7473.842,
+        "p10": 6358.195,
+        "p50": 7375.813,
+        "p90": 8587.846,
+        "min": 5367.337,
+        "max": 10143.204
+      },
+      "nre_per_unit_usd": {
+        "mean": 52.369,
+        "p10": 42.467,
+        "p50": 51.445,
+        "p90": 63.837,
+        "min": 36.319,
+        "max": 77.464
+      },
+      "fully_loaded_street_usd": {
+        "mean": 7526.212,
+        "p10": 6426.97,
+        "p50": 7437.143,
+        "p90": 8647.911,
+        "min": 5425.24,
+        "max": 10206.956
+      },
+      "opex_5yr_usd": 1610.03
+    },
+    {
+      "architecture": "12ch-MRDIMM-PartnerNPU",
+      "mem_family": "ddr5",
+      "bus_width_bits": 768,
+      "can_reuse_existing_dimms": true,
+      "volume": 100,
+      "capacity_gb": 512.0,
+      "barebones_platform_street_usd": {
+        "mean": 2282.6,
+        "p10": 2053.898,
+        "p50": 2271.171,
+        "p90": 2504.945,
+        "min": 1737.532,
+        "max": 2960.709
+      },
+      "byo_ram_street_usd": {
+        "mean": 3732.902,
+        "p10": 3311.972,
+        "p50": 3715.036,
+        "p90": 4180.344,
+        "min": 2915.569,
+        "max": 4841.115
+      },
+      "turnkey_recurring_street_usd": {
+        "mean": 11806.761,
+        "p10": 10227.322,
+        "p50": 11781.909,
+        "p90": 13394.393,
+        "min": 8861.636,
+        "max": 15385.673
+      },
+      "nre_per_unit_usd": {
+        "mean": 13092.324,
+        "p10": 10616.724,
+        "p50": 12861.274,
+        "p90": 15959.353,
+        "min": 9079.674,
+        "max": 19366.056
+      },
+      "fully_loaded_street_usd": {
+        "mean": 24899.085,
+        "p10": 21820.836,
+        "p50": 24895.716,
+        "p90": 27997.242,
+        "min": 18737.197,
+        "max": 32110.372
+      },
+      "opex_5yr_usd": 1930.14
+    },
+    {
+      "architecture": "12ch-MRDIMM-PartnerNPU",
+      "mem_family": "ddr5",
+      "bus_width_bits": 768,
+      "can_reuse_existing_dimms": true,
+      "volume": 1000,
+      "capacity_gb": 512.0,
+      "barebones_platform_street_usd": {
+        "mean": 2045.01,
+        "p10": 1841.873,
+        "p50": 2036.201,
+        "p90": 2245.457,
+        "min": 1553.004,
+        "max": 2636.73
+      },
+      "byo_ram_street_usd": {
+        "mean": 3308.17,
+        "p10": 2940.913,
+        "p50": 3290.592,
+        "p90": 3699.693,
+        "min": 2585.157,
+        "max": 4275.459
+      },
+      "turnkey_recurring_street_usd": {
+        "mean": 11382.029,
+        "p10": 9798.423,
+        "p50": 11355.767,
+        "p90": 12910.009,
+        "min": 8520.628,
+        "max": 14922.755
+      },
+      "nre_per_unit_usd": {
+        "mean": 1309.232,
+        "p10": 1061.672,
+        "p50": 1286.127,
+        "p90": 1595.935,
+        "min": 907.967,
+        "max": 1936.606
+      },
+      "fully_loaded_street_usd": {
+        "mean": 12691.261,
+        "p10": 11093.618,
+        "p50": 12718.005,
+        "p90": 14258.179,
+        "min": 9593.719,
+        "max": 16176.462
+      },
+      "opex_5yr_usd": 1930.14
+    },
+    {
+      "architecture": "12ch-MRDIMM-PartnerNPU",
+      "mem_family": "ddr5",
+      "bus_width_bits": 768,
+      "can_reuse_existing_dimms": true,
+      "volume": 10000,
+      "capacity_gb": 512.0,
+      "barebones_platform_street_usd": {
+        "mean": 1847.391,
+        "p10": 1664.947,
+        "p50": 1839.965,
+        "p90": 2035.618,
+        "min": 1399.52,
+        "max": 2367.256
+      },
+      "byo_ram_street_usd": {
+        "mean": 2947.558,
+        "p10": 2627.893,
+        "p50": 2930.925,
+        "p90": 3283.214,
+        "min": 2305.874,
+        "max": 3793.853
+      },
+      "turnkey_recurring_street_usd": {
+        "mean": 11021.416,
+        "p10": 9477.339,
+        "p50": 11001.954,
+        "p90": 12513.938,
+        "min": 8231.497,
+        "max": 14529.303
+      },
+      "nre_per_unit_usd": {
+        "mean": 130.923,
+        "p10": 106.167,
+        "p50": 128.613,
+        "p90": 159.594,
+        "min": 90.797,
+        "max": 193.661
+      },
+      "fully_loaded_street_usd": {
+        "mean": 11152.34,
+        "p10": 9601.253,
+        "p50": 11133.774,
+        "p90": 12657.025,
+        "min": 8338.806,
+        "max": 14654.674
+      },
+      "opex_5yr_usd": 1930.14
+    },
+    {
+      "architecture": "12ch-MRDIMM-PartnerNPU",
+      "mem_family": "ddr5",
+      "bus_width_bits": 768,
+      "can_reuse_existing_dimms": true,
+      "volume": 25000,
+      "capacity_gb": 512.0,
+      "barebones_platform_street_usd": {
+        "mean": 1778.333,
+        "p10": 1601.876,
+        "p50": 1766.425,
+        "p90": 1960.405,
+        "min": 1345.886,
+        "max": 2273.088
+      },
+      "byo_ram_street_usd": {
+        "mean": 2819.648,
+        "p10": 2517.0,
+        "p50": 2802.972,
+        "p90": 3140.832,
+        "min": 2207.127,
+        "max": 3622.687
+      },
+      "turnkey_recurring_street_usd": {
+        "mean": 10893.507,
+        "p10": 9356.637,
+        "p50": 10884.385,
+        "p90": 12386.346,
+        "min": 8129.043,
+        "max": 14389.64
+      },
+      "nre_per_unit_usd": {
+        "mean": 52.369,
+        "p10": 42.467,
+        "p50": 51.445,
+        "p90": 63.837,
+        "min": 36.319,
+        "max": 77.464
+      },
+      "fully_loaded_street_usd": {
+        "mean": 10945.876,
+        "p10": 9409.162,
+        "p50": 10934.504,
+        "p90": 12436.936,
+        "min": 8171.966,
+        "max": 14439.788
+      },
+      "opex_5yr_usd": 1930.14
+    },
+    {
+      "architecture": "6x-SOCAMM2-PartnerNPU",
+      "mem_family": "lpddr5x",
+      "bus_width_bits": 768,
+      "can_reuse_existing_dimms": false,
+      "volume": 100,
+      "capacity_gb": 512.0,
+      "barebones_platform_street_usd": {
+        "mean": 2103.084,
+        "p10": 1879.731,
+        "p50": 2100.346,
+        "p90": 2327.781,
+        "min": 1632.738,
+        "max": 2763.578
+      },
+      "byo_ram_street_usd": {
+        "mean": 3553.385,
+        "p10": 3158.849,
+        "p50": 3532.509,
+        "p90": 3988.524,
+        "min": 2740.211,
+        "max": 4769.323
+      },
+      "turnkey_recurring_street_usd": {
+        "mean": 9535.734,
+        "p10": 7986.22,
+        "p50": 9523.259,
+        "p90": 11063.127,
+        "min": 7024.977,
+        "max": 12455.89
+      },
+      "nre_per_unit_usd": {
+        "mean": 13092.324,
+        "p10": 10616.724,
+        "p50": 12861.274,
+        "p90": 15959.353,
+        "min": 9079.674,
+        "max": 19366.056
+      },
+      "fully_loaded_street_usd": {
+        "mean": 22628.059,
+        "p10": 19955.595,
+        "p50": 22426.405,
+        "p90": 25733.617,
+        "min": 17232.705,
+        "max": 30004.384
+      },
+      "opex_5yr_usd": 1268.02
+    },
+    {
+      "architecture": "6x-SOCAMM2-PartnerNPU",
+      "mem_family": "lpddr5x",
+      "bus_width_bits": 768,
+      "can_reuse_existing_dimms": false,
+      "volume": 1000,
+      "capacity_gb": 512.0,
+      "barebones_platform_street_usd": {
+        "mean": 1888.613,
+        "p10": 1688.022,
+        "p50": 1884.231,
+        "p90": 2087.117,
+        "min": 1459.372,
+        "max": 2465.007
+      },
+      "byo_ram_street_usd": {
+        "mean": 3151.773,
+        "p10": 2807.887,
+        "p50": 3133.077,
+        "p90": 3527.986,
+        "min": 2432.818,
+        "max": 4207.985
+      },
+      "turnkey_recurring_street_usd": {
+        "mean": 9134.122,
+        "p10": 7591.774,
+        "p50": 9107.439,
+        "p90": 10653.796,
+        "min": 6653.887,
+        "max": 11935.947
+      },
+      "nre_per_unit_usd": {
+        "mean": 1309.232,
+        "p10": 1061.672,
+        "p50": 1286.127,
+        "p90": 1595.935,
+        "min": 907.967,
+        "max": 1936.606
+      },
+      "fully_loaded_street_usd": {
+        "mean": 10443.354,
+        "p10": 8955.315,
+        "p50": 10461.558,
+        "p90": 11934.502,
+        "min": 7859.04,
+        "max": 13599.859
+      },
+      "opex_5yr_usd": 1268.02
+    },
+    {
+      "architecture": "6x-SOCAMM2-PartnerNPU",
+      "mem_family": "lpddr5x",
+      "bus_width_bits": 768,
+      "can_reuse_existing_dimms": false,
+      "volume": 10000,
+      "capacity_gb": 512.0,
+      "barebones_platform_street_usd": {
+        "mean": 1710.224,
+        "p10": 1526.315,
+        "p50": 1700.786,
+        "p90": 1883.111,
+        "min": 1315.173,
+        "max": 2216.666
+      },
+      "byo_ram_street_usd": {
+        "mean": 2810.39,
+        "p10": 2503.421,
+        "p50": 2799.308,
+        "p90": 3144.908,
+        "min": 2172.681,
+        "max": 3729.97
+      },
+      "turnkey_recurring_street_usd": {
+        "mean": 8792.739,
+        "p10": 7253.813,
+        "p50": 8768.446,
+        "p90": 10306.832,
+        "min": 6340.33,
+        "max": 11493.648
+      },
+      "nre_per_unit_usd": {
+        "mean": 130.923,
+        "p10": 106.167,
+        "p50": 128.613,
+        "p90": 159.594,
+        "min": 90.797,
+        "max": 193.661
+      },
+      "fully_loaded_street_usd": {
+        "mean": 8923.663,
+        "p10": 7407.153,
+        "p50": 8895.683,
+        "p90": 10424.394,
+        "min": 6465.725,
+        "max": 11660.039
+      },
+      "opex_5yr_usd": 1268.02
+    },
+    {
+      "architecture": "6x-SOCAMM2-PartnerNPU",
+      "mem_family": "lpddr5x",
+      "bus_width_bits": 768,
+      "can_reuse_existing_dimms": false,
+      "volume": 25000,
+      "capacity_gb": 512.0,
+      "barebones_platform_street_usd": {
+        "mean": 1647.886,
+        "p10": 1468.589,
+        "p50": 1637.225,
+        "p90": 1816.216,
+        "min": 1264.783,
+        "max": 2129.884
+      },
+      "byo_ram_street_usd": {
+        "mean": 2689.201,
+        "p10": 2393.327,
+        "p50": 2672.808,
+        "p90": 3005.772,
+        "min": 2080.625,
+        "max": 3560.059
+      },
+      "turnkey_recurring_street_usd": {
+        "mean": 8671.55,
+        "p10": 7150.198,
+        "p50": 8649.345,
+        "p90": 10179.736,
+        "min": 6229.493,
+        "max": 11336.55
+      },
+      "nre_per_unit_usd": {
+        "mean": 52.369,
+        "p10": 42.467,
+        "p50": 51.445,
+        "p90": 63.837,
+        "min": 36.319,
+        "max": 77.464
+      },
+      "fully_loaded_street_usd": {
+        "mean": 8723.919,
+        "p10": 7210.985,
+        "p50": 8701.554,
+        "p90": 10230.326,
+        "min": 6279.651,
+        "max": 11403.106
+      },
+      "opex_5yr_usd": 1268.02
+    },
+    {
+      "architecture": "8x-SOCAMM2-PartnerNPU",
+      "mem_family": "lpddr5x",
+      "bus_width_bits": 1024,
+      "can_reuse_existing_dimms": false,
+      "volume": 100,
+      "capacity_gb": 512.0,
+      "barebones_platform_street_usd": {
+        "mean": 2118.601,
+        "p10": 1894.43,
+        "p50": 2099.081,
+        "p90": 2340.825,
+        "min": 1629.431,
+        "max": 2820.39
+      },
+      "byo_ram_street_usd": {
+        "mean": 3568.903,
+        "p10": 3164.661,
+        "p50": 3554.597,
+        "p90": 4007.485,
+        "min": 2724.11,
+        "max": 4753.327
+      },
+      "turnkey_recurring_street_usd": {
+        "mean": 9551.252,
+        "p10": 7992.934,
+        "p50": 9551.523,
+        "p90": 11094.49,
+        "min": 7000.389,
+        "max": 12516.407
+      },
+      "nre_per_unit_usd": {
+        "mean": 13092.324,
+        "p10": 10616.724,
+        "p50": 12861.274,
+        "p90": 15959.353,
+        "min": 9079.674,
+        "max": 19366.056
+      },
+      "fully_loaded_street_usd": {
+        "mean": 22643.576,
+        "p10": 19938.73,
+        "p50": 22410.175,
+        "p90": 25774.246,
+        "min": 17242.931,
+        "max": 30045.63
+      },
+      "opex_5yr_usd": 1335.68
+    },
+    {
+      "architecture": "8x-SOCAMM2-PartnerNPU",
+      "mem_family": "lpddr5x",
+      "bus_width_bits": 1024,
+      "can_reuse_existing_dimms": false,
+      "volume": 1000,
+      "capacity_gb": 512.0,
+      "barebones_platform_street_usd": {
+        "mean": 1903.88,
+        "p10": 1694.765,
+        "p50": 1888.804,
+        "p90": 2098.953,
+        "min": 1458.777,
+        "max": 2514.847
+      },
+      "byo_ram_street_usd": {
+        "mean": 3167.04,
+        "p10": 2816.224,
+        "p50": 3151.381,
+        "p90": 3551.679,
+        "min": 2421.587,
+        "max": 4197.267
+      },
+      "turnkey_recurring_street_usd": {
+        "mean": 9149.389,
+        "p10": 7621.685,
+        "p50": 9122.852,
+        "p90": 10649.556,
+        "min": 6635.741,
+        "max": 11988.903
+      },
+      "nre_per_unit_usd": {
+        "mean": 1309.232,
+        "p10": 1061.672,
+        "p50": 1286.127,
+        "p90": 1595.935,
+        "min": 907.967,
+        "max": 1936.606
+      },
+      "fully_loaded_street_usd": {
+        "mean": 10458.622,
+        "p10": 8971.117,
+        "p50": 10478.779,
+        "p90": 11945.363,
+        "min": 7871.507,
+        "max": 13652.815
+      },
+      "opex_5yr_usd": 1335.68
+    },
+    {
+      "architecture": "8x-SOCAMM2-PartnerNPU",
+      "mem_family": "lpddr5x",
+      "bus_width_bits": 1024,
+      "can_reuse_existing_dimms": false,
+      "volume": 10000,
+      "capacity_gb": 512.0,
+      "barebones_platform_street_usd": {
+        "mean": 1725.283,
+        "p10": 1535.362,
+        "p50": 1711.686,
+        "p90": 1900.017,
+        "min": 1316.834,
+        "max": 2260.707
+      },
+      "byo_ram_street_usd": {
+        "mean": 2825.45,
+        "p10": 2516.928,
+        "p50": 2813.799,
+        "p90": 3163.136,
+        "min": 2165.501,
+        "max": 3723.642
+      },
+      "turnkey_recurring_street_usd": {
+        "mean": 8807.799,
+        "p10": 7269.388,
+        "p50": 8781.946,
+        "p90": 10306.197,
+        "min": 6327.542,
+        "max": 11540.315
+      },
+      "nre_per_unit_usd": {
+        "mean": 130.923,
+        "p10": 106.167,
+        "p50": 128.613,
+        "p90": 159.594,
+        "min": 90.797,
+        "max": 193.661
+      },
+      "fully_loaded_street_usd": {
+        "mean": 8938.722,
+        "p10": 7412.88,
+        "p50": 8924.212,
+        "p90": 10440.696,
+        "min": 6452.937,
+        "max": 11706.706
+      },
+      "opex_5yr_usd": 1335.68
+    },
+    {
+      "architecture": "8x-SOCAMM2-PartnerNPU",
+      "mem_family": "lpddr5x",
+      "bus_width_bits": 1024,
+      "can_reuse_existing_dimms": false,
+      "volume": 25000,
+      "capacity_gb": 512.0,
+      "barebones_platform_street_usd": {
+        "mean": 1662.873,
+        "p10": 1482.44,
+        "p50": 1650.324,
+        "p90": 1836.103,
+        "min": 1267.232,
+        "max": 2171.898
+      },
+      "byo_ram_street_usd": {
+        "mean": 2704.187,
+        "p10": 2410.394,
+        "p50": 2695.026,
+        "p90": 3023.133,
+        "min": 2074.86,
+        "max": 3555.265
+      },
+      "turnkey_recurring_street_usd": {
+        "mean": 8686.537,
+        "p10": 7165.33,
+        "p50": 8662.676,
+        "p90": 10193.807,
+        "min": 6218.578,
+        "max": 11381.019
+      },
+      "nre_per_unit_usd": {
+        "mean": 52.369,
+        "p10": 42.467,
+        "p50": 51.445,
+        "p90": 63.837,
+        "min": 36.319,
+        "max": 77.464
+      },
+      "fully_loaded_street_usd": {
+        "mean": 8738.906,
+        "p10": 7220.545,
+        "p50": 8720.424,
+        "p90": 10232.854,
+        "min": 6268.736,
+        "max": 11447.575
+      },
+      "opex_5yr_usd": 1335.68
+    }
+  ],
+  "competitive_tracks": {
+    "track1_frontier_671b_512gb": [
+      {
+        "name": "8ch-DDR5-HighFPGA",
+        "kind": "mncp",
+        "perf_source": "analytical_sim1_calibrated",
+        "model": "MoE-671B-A37B-MLA",
+        "quant": "Q4_K_M",
+        "capacity_gb": 512.0,
+        "bus_width_bits": 512,
+        "street_price_usd": {
+          "mean": 8894.279,
+          "p10": 7682.525,
+          "p50": 8848.819,
+          "p90": 10225.722,
+          "min": 6032.47,
+          "max": 11493.074
+        },
+        "fully_loaded_street_usd": {
+          "mean": 10203.511,
+          "p10": 8982.494,
+          "p50": 10136.883,
+          "p90": 11547.227,
+          "min": 7480.044,
+          "max": 12975.409
+        },
+        "decode_tok_s": {
+          "mean": 9.114,
+          "p10": 7.55,
+          "p50": 9.054,
+          "p90": 10.811,
+          "min": 6.112,
+          "max": 12.205
+        },
+        "usd_per_tok_s": {
+          "mean": 992.761,
+          "p10": 796.066,
+          "p50": 965.477,
+          "p90": 1232.209,
+          "min": 611.19,
+          "max": 1599.075
+        }
+      },
+      {
+        "name": "8ch-DDR5-PartnerNPU",
+        "kind": "mncp",
+        "perf_source": "analytical_sim1_calibrated",
+        "model": "MoE-671B-A37B-MLA",
+        "quant": "Q4_K_M",
+        "capacity_gb": 512.0,
+        "bus_width_bits": 512,
+        "street_price_usd": {
+          "mean": 7808.939,
+          "p10": 6712.942,
+          "p50": 7713.455,
+          "p90": 8957.623,
+          "min": 5613.788,
+          "max": 10532.437
+        },
+        "fully_loaded_street_usd": {
+          "mean": 9118.171,
+          "p10": 7968.529,
+          "p50": 9048.304,
+          "p90": 10341.237,
+          "min": 7061.363,
+          "max": 12126.22
+        },
+        "decode_tok_s": {
+          "mean": 9.114,
+          "p10": 7.55,
+          "p50": 9.054,
+          "p90": 10.811,
+          "min": 6.112,
+          "max": 12.205
+        },
+        "usd_per_tok_s": {
+          "mean": 872.193,
+          "p10": 683.25,
+          "p50": 856.049,
+          "p90": 1091.732,
+          "min": 516.95,
+          "max": 1339.805
+        }
+      },
+      {
+        "name": "4x-SOCAMM2-PartnerNPU",
+        "kind": "mncp",
+        "perf_source": "analytical_sim1_calibrated",
+        "model": "MoE-671B-A37B-MLA",
+        "quant": "Q4_K_M",
+        "capacity_gb": 512.0,
+        "bus_width_bits": 512,
+        "street_price_usd": {
+          "mean": 9076.731,
+          "p10": 7539.607,
+          "p50": 9061.015,
+          "p90": 10595.497,
+          "min": 6573.82,
+          "max": 11863.562
+        },
+        "fully_loaded_street_usd": {
+          "mean": 10385.963,
+          "p10": 8890.437,
+          "p50": 10408.078,
+          "p90": 11867.974,
+          "min": 7827.773,
+          "max": 13527.474
+        },
+        "decode_tok_s": {
+          "mean": 14.333,
+          "p10": 11.828,
+          "p50": 14.353,
+          "p90": 16.794,
+          "min": 9.813,
+          "max": 19.84
+        },
+        "usd_per_tok_s": {
+          "mean": 644.068,
+          "p10": 502.52,
+          "p50": 632.915,
+          "p90": 806.714,
+          "min": 395.066,
+          "max": 1109.931
+        }
+      },
+      {
+        "name": "12ch-DDR5-PartnerNPU",
+        "kind": "mncp",
+        "perf_source": "analytical_sim1_calibrated",
+        "model": "MoE-671B-A37B-MLA",
+        "quant": "Q4_K_M",
+        "capacity_gb": 512.0,
+        "bus_width_bits": 768,
+        "street_price_usd": {
+          "mean": 7952.686,
+          "p10": 6819.833,
+          "p50": 7870.412,
+          "p90": 9084.009,
+          "min": 5795.153,
+          "max": 10681.988
+        },
+        "fully_loaded_street_usd": {
+          "mean": 9261.919,
+          "p10": 8086.272,
+          "p50": 9202.894,
+          "p90": 10490.747,
+          "min": 7196.031,
+          "max": 12275.772
+        },
+        "decode_tok_s": {
+          "mean": 13.559,
+          "p10": 11.221,
+          "p50": 13.481,
+          "p90": 16.047,
+          "min": 9.088,
+          "max": 18.114
+        },
+        "usd_per_tok_s": {
+          "mean": 596.925,
+          "p10": 467.515,
+          "p50": 586.744,
+          "p90": 744.11,
+          "min": 351.741,
+          "max": 910.323
+        }
+      },
+      {
+        "name": "12ch-MRDIMM-PartnerNPU",
+        "kind": "mncp",
+        "perf_source": "analytical_sim1_calibrated",
+        "model": "MoE-671B-A37B-MLA",
+        "quant": "Q4_K_M",
+        "capacity_gb": 512.0,
+        "bus_width_bits": 768,
+        "street_price_usd": {
+          "mean": 11382.029,
+          "p10": 9798.423,
+          "p50": 11355.767,
+          "p90": 12910.009,
+          "min": 8520.628,
+          "max": 14922.755
+        },
+        "fully_loaded_street_usd": {
+          "mean": 12691.261,
+          "p10": 11093.618,
+          "p50": 12718.005,
+          "p90": 14258.179,
+          "min": 9593.719,
+          "max": 16176.462
+        },
+        "decode_tok_s": {
+          "mean": 18.473,
+          "p10": 15.313,
+          "p50": 18.394,
+          "p90": 21.832,
+          "min": 12.375,
+          "max": 24.671
+        },
+        "usd_per_tok_s": {
+          "mean": 627.397,
+          "p10": 493.887,
+          "p50": 614.806,
+          "p90": 776.414,
+          "min": 396.444,
+          "max": 1090.52
+        }
+      },
+      {
+        "name": "6x-SOCAMM2-PartnerNPU",
+        "kind": "mncp",
+        "perf_source": "analytical_sim1_calibrated",
+        "model": "MoE-671B-A37B-MLA",
+        "quant": "Q4_K_M",
+        "capacity_gb": 512.0,
+        "bus_width_bits": 768,
+        "street_price_usd": {
+          "mean": 9134.122,
+          "p10": 7591.774,
+          "p50": 9107.439,
+          "p90": 10653.796,
+          "min": 6653.887,
+          "max": 11935.947
+        },
+        "fully_loaded_street_usd": {
+          "mean": 10443.354,
+          "p10": 8955.315,
+          "p50": 10461.558,
+          "p90": 11934.502,
+          "min": 7859.04,
+          "max": 13599.859
+        },
+        "decode_tok_s": {
+          "mean": 21.224,
+          "p10": 17.579,
+          "p50": 21.259,
+          "p90": 24.934,
+          "min": 14.556,
+          "max": 29.468
+        },
+        "usd_per_tok_s": {
+          "mean": 437.6,
+          "p10": 341.721,
+          "p50": 430.897,
+          "p90": 547.805,
+          "min": 267.285,
+          "max": 748.617
+        }
+      },
+      {
+        "name": "8x-SOCAMM2-PartnerNPU",
+        "kind": "mncp",
+        "perf_source": "analytical_sim1_calibrated",
+        "model": "MoE-671B-A37B-MLA",
+        "quant": "Q4_K_M",
+        "capacity_gb": 512.0,
+        "bus_width_bits": 1024,
+        "street_price_usd": {
+          "mean": 9149.389,
+          "p10": 7621.685,
+          "p50": 9122.852,
+          "p90": 10649.556,
+          "min": 6635.741,
+          "max": 11988.903
+        },
+        "fully_loaded_street_usd": {
+          "mean": 10458.622,
+          "p10": 8971.117,
+          "p50": 10478.779,
+          "p90": 11945.363,
+          "min": 7871.507,
+          "max": 13652.815
+        },
+        "decode_tok_s": {
+          "mean": 27.943,
+          "p10": 23.171,
+          "p50": 27.955,
+          "p90": 32.604,
+          "min": 19.196,
+          "max": 38.909
+        },
+        "usd_per_tok_s": {
+          "mean": 332.863,
+          "p10": 260.437,
+          "p50": 328.135,
+          "p90": 414.223,
+          "min": 202.982,
+          "max": 565.941
+        }
+      },
+      {
+        "name": "Mac-Studio-M3-Ultra-512GB",
+        "kind": "competitor",
+        "perf_source": "empirical_measured",
+        "model": "MoE-671B-A37B-MLA",
+        "quant": "Q4_K_M",
+        "capacity_gb": 512.0,
+        "street_price_usd": {
+          "mean": 9499.0,
+          "p10": 9499.0,
+          "p50": 9499.0,
+          "p90": 9499.0,
+          "min": 9499.0,
+          "max": 9499.0
+        },
+        "decode_tok_s": {
+          "mean": 16.0,
+          "p10": 14.0,
+          "p50": 16.0,
+          "p90": 18.0,
+          "min": 14.0,
+          "max": 18.0
+        },
+        "usd_per_tok_s": {
+          "p50": 593.69
+        }
+      },
+      {
+        "name": "EPYC-Turin-1S-12ch-DDR5-512GB",
+        "kind": "competitor",
+        "perf_source": "empirical_measured",
+        "model": "MoE-671B-A37B-MLA",
+        "quant": "Q4_K_M",
+        "capacity_gb": 512.0,
+        "street_price_usd": {
+          "mean": 10200.0,
+          "p10": 10200.0,
+          "p50": 10200.0,
+          "p90": 10200.0,
+          "min": 10200.0,
+          "max": 10200.0
+        },
+        "decode_tok_s": {
+          "mean": 6.5,
+          "p10": 5.0,
+          "p50": 6.5,
+          "p90": 8.0,
+          "min": 5.0,
+          "max": 8.0
+        },
+        "usd_per_tok_s": {
+          "p50": 1569.23
+        }
+      },
+      {
+        "name": "Xeon6-1S-12ch-MRDIMM-512GB",
+        "kind": "competitor",
+        "perf_source": "empirical_measured",
+        "model": "MoE-671B-A37B-MLA",
+        "quant": "Q4_K_M",
+        "capacity_gb": 512.0,
+        "street_price_usd": {
+          "mean": 12500.0,
+          "p10": 12500.0,
+          "p50": 12500.0,
+          "p90": 12500.0,
+          "min": 12500.0,
+          "max": 12500.0
+        },
+        "decode_tok_s": {
+          "mean": 7.7,
+          "p10": 6.5,
+          "p50": 7.7,
+          "p90": 9.0,
+          "min": 6.5,
+          "max": 9.0
+        },
+        "usd_per_tok_s": {
+          "p50": 1623.38
+        }
+      }
+    ],
+    "track2_entry_70b_128gb": [
+      {
+        "name": "8ch-DDR5-HighFPGA",
+        "kind": "mncp",
+        "perf_source": "analytical_sim1_calibrated",
+        "model": "Dense-70B",
+        "quant": "Q4_K_M",
+        "capacity_gb": 128.0,
+        "street_price_usd": {
+          "mean": 5347.348,
+          "p10": 4678.828,
+          "p50": 5326.507,
+          "p90": 6042.297,
+          "min": 3776.851,
+          "max": 7227.544
+        },
+        "decode_tok_s": {
+          "mean": 6.936,
+          "p10": 6.326,
+          "p50": 6.944,
+          "p90": 7.523,
+          "min": 5.746,
+          "max": 8.111
+        },
+        "usd_per_tok_s": {
+          "mean": 774.219,
+          "p10": 657.908,
+          "p50": 769.546,
+          "p90": 897.376,
+          "min": 547.384,
+          "max": 1054.711
+        }
+      },
+      {
+        "name": "8ch-DDR5-PartnerNPU",
+        "kind": "mncp",
+        "perf_source": "analytical_sim1_calibrated",
+        "model": "Dense-70B",
+        "quant": "Q4_K_M",
+        "capacity_gb": 128.0,
+        "street_price_usd": {
+          "mean": 4262.008,
+          "p10": 3775.617,
+          "p50": 4253.973,
+          "p90": 4758.899,
+          "min": 3358.169,
+          "max": 5621.809
+        },
+        "decode_tok_s": {
+          "mean": 6.936,
+          "p10": 6.326,
+          "p50": 6.944,
+          "p90": 7.523,
+          "min": 5.746,
+          "max": 8.111
+        },
+        "usd_per_tok_s": {
+          "mean": 617.247,
+          "p10": 531.203,
+          "p50": 613.747,
+          "p90": 705.208,
+          "min": 460.631,
+          "max": 864.882
+        }
+      },
+      {
+        "name": "4x-SOCAMM2-PartnerNPU",
+        "kind": "mncp",
+        "perf_source": "analytical_sim1_calibrated",
+        "model": "Dense-70B",
+        "quant": "Q4_K_M",
+        "capacity_gb": 128.0,
+        "street_price_usd": {
+          "mean": 4589.969,
+          "p10": 4042.737,
+          "p50": 4581.129,
+          "p90": 5122.554,
+          "min": 3656.514,
+          "max": 5865.505
+        },
+        "decode_tok_s": {
+          "mean": 10.907,
+          "p10": 10.118,
+          "p50": 10.929,
+          "p90": 11.723,
+          "min": 9.483,
+          "max": 12.483
+        },
+        "usd_per_tok_s": {
+          "mean": 422.097,
+          "p10": 367.289,
+          "p50": 420.839,
+          "p90": 481.313,
+          "min": 316.876,
+          "max": 589.293
+        }
+      },
+      {
+        "name": "AMD-Strix-Halo-128GB",
+        "kind": "competitor",
+        "perf_source": "empirical_measured",
+        "model": "Dense-70B",
+        "quant": "Q4_K_M",
+        "capacity_gb": 128.0,
+        "street_price_usd": {
+          "mean": 2199.0,
+          "p10": 2199.0,
+          "p50": 2199.0,
+          "p90": 2199.0,
+          "min": 2199.0,
+          "max": 2199.0
+        },
+        "decode_tok_s": {
+          "mean": 5.3,
+          "p10": 4.8,
+          "p50": 5.3,
+          "p90": 5.8,
+          "min": 4.8,
+          "max": 5.8
+        },
+        "usd_per_tok_s": {
+          "p50": 414.91
+        }
+      },
+      {
+        "name": "NVIDIA-DGX-Spark-128GB",
+        "kind": "competitor",
+        "perf_source": "empirical_measured",
+        "model": "Dense-70B",
+        "quant": "Q4_K_M",
+        "capacity_gb": 128.0,
+        "street_price_usd": {
+          "mean": 3999.0,
+          "p10": 3999.0,
+          "p50": 3999.0,
+          "p90": 3999.0,
+          "min": 3999.0,
+          "max": 3999.0
+        },
+        "decode_tok_s": {
+          "mean": 5.5,
+          "p10": 5.0,
+          "p50": 5.5,
+          "p90": 6.2,
+          "min": 5.0,
+          "max": 6.2
+        },
+        "usd_per_tok_s": {
+          "p50": 727.09
+        }
+      }
+    ],
+    "track3_interactive_235b": [
+      {
+        "name": "8ch-DDR5-HighFPGA",
+        "kind": "mncp",
+        "perf_source": "analytical_sim1_calibrated",
+        "model": "MoE-235B-A22B",
+        "quant": "Q4_K_M",
+        "capacity_gb": 256.0,
+        "street_price_usd": {
+          "mean": 6529.658,
+          "p10": 5736.902,
+          "p50": 6496.447,
+          "p90": 7385.625,
+          "min": 4528.724,
+          "max": 8546.138
+        },
+        "decode_tok_s": {
+          "mean": 13.553,
+          "p10": 11.257,
+          "p50": 13.462,
+          "p90": 15.986,
+          "min": 9.076,
+          "max": 18.155
+        },
+        "ttft_s": {
+          "mean": 2.294,
+          "p10": 2.058,
+          "p50": 2.28,
+          "p90": 2.572,
+          "min": 1.919,
+          "max": 2.788
+        }
+      },
+      {
+        "name": "8ch-DDR5-PartnerNPU",
+        "kind": "mncp",
+        "perf_source": "analytical_sim1_calibrated",
+        "model": "MoE-235B-A22B",
+        "quant": "Q4_K_M",
+        "capacity_gb": 256.0,
+        "street_price_usd": {
+          "mean": 5444.318,
+          "p10": 4764.775,
+          "p50": 5401.649,
+          "p90": 6126.033,
+          "min": 4110.042,
+          "max": 7136.371
+        },
+        "decode_tok_s": {
+          "mean": 13.553,
+          "p10": 11.257,
+          "p50": 13.462,
+          "p90": 15.986,
+          "min": 9.076,
+          "max": 18.155
+        },
+        "ttft_s": {
+          "mean": 0.91,
+          "p10": 0.832,
+          "p50": 0.904,
+          "p90": 1.001,
+          "min": 0.775,
+          "max": 1.114
+        }
+      },
+      {
+        "name": "4x-SOCAMM2-PartnerNPU",
+        "kind": "mncp",
+        "perf_source": "analytical_sim1_calibrated",
+        "model": "MoE-235B-A22B",
+        "quant": "Q4_K_M",
+        "capacity_gb": 256.0,
+        "street_price_usd": {
+          "mean": 6085.556,
+          "p10": 5266.561,
+          "p50": 6087.281,
+          "p90": 6920.183,
+          "min": 4655.767,
+          "max": 7864.858
+        },
+        "decode_tok_s": {
+          "mean": 21.057,
+          "p10": 17.468,
+          "p50": 21.067,
+          "p90": 24.551,
+          "min": 14.469,
+          "max": 29.348
+        },
+        "ttft_s": {
+          "mean": 0.907,
+          "p10": 0.829,
+          "p50": 0.9,
+          "p90": 1.001,
+          "min": 0.775,
+          "max": 1.114
+        }
+      },
+      {
+        "name": "12ch-DDR5-PartnerNPU",
+        "kind": "mncp",
+        "perf_source": "analytical_sim1_calibrated",
+        "model": "MoE-235B-A22B",
+        "quant": "Q4_K_M",
+        "capacity_gb": 256.0,
+        "street_price_usd": {
+          "mean": 5588.066,
+          "p10": 4919.466,
+          "p50": 5559.966,
+          "p90": 6294.442,
+          "min": 4291.407,
+          "max": 7259.112
+        },
+        "decode_tok_s": {
+          "mean": 19.954,
+          "p10": 16.618,
+          "p50": 19.837,
+          "p90": 23.403,
+          "min": 13.346,
+          "max": 26.783
+        },
+        "ttft_s": {
+          "mean": 0.907,
+          "p10": 0.829,
+          "p50": 0.9,
+          "p90": 1.001,
+          "min": 0.775,
+          "max": 1.114
+        }
+      },
+      {
+        "name": "12ch-MRDIMM-PartnerNPU",
+        "kind": "mncp",
+        "perf_source": "analytical_sim1_calibrated",
+        "model": "MoE-235B-A22B",
+        "quant": "Q4_K_M",
+        "capacity_gb": 256.0,
+        "street_price_usd": {
+          "mean": 7345.099,
+          "p10": 6480.319,
+          "p50": 7329.199,
+          "p90": 8232.911,
+          "min": 5608.674,
+          "max": 9238.494
+        },
+        "decode_tok_s": {
+          "mean": 26.881,
+          "p10": 22.434,
+          "p50": 26.748,
+          "p90": 31.545,
+          "min": 17.952,
+          "max": 36.156
+        },
+        "ttft_s": {
+          "mean": 0.907,
+          "p10": 0.829,
+          "p50": 0.9,
+          "p90": 1.001,
+          "min": 0.775,
+          "max": 1.114
+        }
+      },
+      {
+        "name": "6x-SOCAMM2-PartnerNPU",
+        "kind": "mncp",
+        "perf_source": "analytical_sim1_calibrated",
+        "model": "MoE-235B-A22B",
+        "quant": "Q4_K_M",
+        "capacity_gb": 256.0,
+        "street_price_usd": {
+          "mean": 6142.947,
+          "p10": 5315.867,
+          "p50": 6149.044,
+          "p90": 6972.515,
+          "min": 4735.834,
+          "max": 7937.243
+        },
+        "decode_tok_s": {
+          "mean": 30.697,
+          "p10": 25.53,
+          "p50": 30.588,
+          "p90": 35.716,
+          "min": 21.166,
+          "max": 43.049
+        },
+        "ttft_s": {
+          "mean": 0.907,
+          "p10": 0.829,
+          "p50": 0.9,
+          "p90": 1.001,
+          "min": 0.775,
+          "max": 1.114
+        }
+      },
+      {
+        "name": "8x-SOCAMM2-PartnerNPU",
+        "kind": "mncp",
+        "perf_source": "analytical_sim1_calibrated",
+        "model": "MoE-235B-A22B",
+        "quant": "Q4_K_M",
+        "capacity_gb": 256.0,
+        "street_price_usd": {
+          "mean": 6158.215,
+          "p10": 5346.814,
+          "p50": 6155.436,
+          "p90": 6986.33,
+          "min": 4717.688,
+          "max": 7990.198
+        },
+        "decode_tok_s": {
+          "mean": 39.818,
+          "p10": 33.061,
+          "p50": 39.699,
+          "p90": 46.571,
+          "min": 27.54,
+          "max": 56.158
+        },
+        "ttft_s": {
+          "mean": 0.907,
+          "p10": 0.829,
+          "p50": 0.9,
+          "p90": 1.001,
+          "min": 0.775,
+          "max": 1.114
+        }
+      },
+      {
+        "name": "8ch-DDR5-HighFPGA",
+        "kind": "mncp",
+        "perf_source": "analytical_sim1_calibrated",
+        "model": "MoE-235B-A22B",
+        "quant": "Q4_K_M",
+        "capacity_gb": 512.0,
+        "street_price_usd": {
+          "mean": 8894.279,
+          "p10": 7682.525,
+          "p50": 8848.819,
+          "p90": 10225.722,
+          "min": 6032.47,
+          "max": 11493.074
+        },
+        "decode_tok_s": {
+          "mean": 13.553,
+          "p10": 11.257,
+          "p50": 13.462,
+          "p90": 15.986,
+          "min": 9.076,
+          "max": 18.155
+        },
+        "ttft_s": {
+          "mean": 2.294,
+          "p10": 2.058,
+          "p50": 2.28,
+          "p90": 2.572,
+          "min": 1.919,
+          "max": 2.788
+        }
+      },
+      {
+        "name": "8ch-DDR5-PartnerNPU",
+        "kind": "mncp",
+        "perf_source": "analytical_sim1_calibrated",
+        "model": "MoE-235B-A22B",
+        "quant": "Q4_K_M",
+        "capacity_gb": 512.0,
+        "street_price_usd": {
+          "mean": 7808.939,
+          "p10": 6712.942,
+          "p50": 7713.455,
+          "p90": 8957.623,
+          "min": 5613.788,
+          "max": 10532.437
+        },
+        "decode_tok_s": {
+          "mean": 13.553,
+          "p10": 11.257,
+          "p50": 13.462,
+          "p90": 15.986,
+          "min": 9.076,
+          "max": 18.155
+        },
+        "ttft_s": {
+          "mean": 0.91,
+          "p10": 0.832,
+          "p50": 0.904,
+          "p90": 1.001,
+          "min": 0.775,
+          "max": 1.114
+        }
+      },
+      {
+        "name": "4x-SOCAMM2-PartnerNPU",
+        "kind": "mncp",
+        "perf_source": "analytical_sim1_calibrated",
+        "model": "MoE-235B-A22B",
+        "quant": "Q4_K_M",
+        "capacity_gb": 512.0,
+        "street_price_usd": {
+          "mean": 9076.731,
+          "p10": 7539.607,
+          "p50": 9061.015,
+          "p90": 10595.497,
+          "min": 6573.82,
+          "max": 11863.562
+        },
+        "decode_tok_s": {
+          "mean": 21.057,
+          "p10": 17.468,
+          "p50": 21.067,
+          "p90": 24.551,
+          "min": 14.469,
+          "max": 29.348
+        },
+        "ttft_s": {
+          "mean": 0.907,
+          "p10": 0.829,
+          "p50": 0.9,
+          "p90": 1.001,
+          "min": 0.775,
+          "max": 1.114
+        }
+      },
+      {
+        "name": "12ch-DDR5-PartnerNPU",
+        "kind": "mncp",
+        "perf_source": "analytical_sim1_calibrated",
+        "model": "MoE-235B-A22B",
+        "quant": "Q4_K_M",
+        "capacity_gb": 512.0,
+        "street_price_usd": {
+          "mean": 7952.686,
+          "p10": 6819.833,
+          "p50": 7870.412,
+          "p90": 9084.009,
+          "min": 5795.153,
+          "max": 10681.988
+        },
+        "decode_tok_s": {
+          "mean": 19.954,
+          "p10": 16.618,
+          "p50": 19.837,
+          "p90": 23.403,
+          "min": 13.346,
+          "max": 26.783
+        },
+        "ttft_s": {
+          "mean": 0.907,
+          "p10": 0.829,
+          "p50": 0.9,
+          "p90": 1.001,
+          "min": 0.775,
+          "max": 1.114
+        }
+      },
+      {
+        "name": "12ch-MRDIMM-PartnerNPU",
+        "kind": "mncp",
+        "perf_source": "analytical_sim1_calibrated",
+        "model": "MoE-235B-A22B",
+        "quant": "Q4_K_M",
+        "capacity_gb": 512.0,
+        "street_price_usd": {
+          "mean": 11382.029,
+          "p10": 9798.423,
+          "p50": 11355.767,
+          "p90": 12910.009,
+          "min": 8520.628,
+          "max": 14922.755
+        },
+        "decode_tok_s": {
+          "mean": 26.881,
+          "p10": 22.434,
+          "p50": 26.748,
+          "p90": 31.545,
+          "min": 17.952,
+          "max": 36.156
+        },
+        "ttft_s": {
+          "mean": 0.907,
+          "p10": 0.829,
+          "p50": 0.9,
+          "p90": 1.001,
+          "min": 0.775,
+          "max": 1.114
+        }
+      },
+      {
+        "name": "6x-SOCAMM2-PartnerNPU",
+        "kind": "mncp",
+        "perf_source": "analytical_sim1_calibrated",
+        "model": "MoE-235B-A22B",
+        "quant": "Q4_K_M",
+        "capacity_gb": 512.0,
+        "street_price_usd": {
+          "mean": 9134.122,
+          "p10": 7591.774,
+          "p50": 9107.439,
+          "p90": 10653.796,
+          "min": 6653.887,
+          "max": 11935.947
+        },
+        "decode_tok_s": {
+          "mean": 30.697,
+          "p10": 25.53,
+          "p50": 30.588,
+          "p90": 35.716,
+          "min": 21.166,
+          "max": 43.049
+        },
+        "ttft_s": {
+          "mean": 0.907,
+          "p10": 0.829,
+          "p50": 0.9,
+          "p90": 1.001,
+          "min": 0.775,
+          "max": 1.114
+        }
+      },
+      {
+        "name": "8x-SOCAMM2-PartnerNPU",
+        "kind": "mncp",
+        "perf_source": "analytical_sim1_calibrated",
+        "model": "MoE-235B-A22B",
+        "quant": "Q4_K_M",
+        "capacity_gb": 512.0,
+        "street_price_usd": {
+          "mean": 9149.389,
+          "p10": 7621.685,
+          "p50": 9122.852,
+          "p90": 10649.556,
+          "min": 6635.741,
+          "max": 11988.903
+        },
+        "decode_tok_s": {
+          "mean": 39.818,
+          "p10": 33.061,
+          "p50": 39.699,
+          "p90": 46.571,
+          "min": 27.54,
+          "max": 56.158
+        },
+        "ttft_s": {
+          "mean": 0.907,
+          "p10": 0.829,
+          "p50": 0.9,
+          "p90": 1.001,
+          "min": 0.775,
+          "max": 1.114
+        }
+      },
+      {
+        "name": "Mac-Studio-M3-Ultra-512GB",
+        "kind": "competitor",
+        "perf_source": "analytical_sim1_calibrated",
+        "model": "MoE-235B-A22B",
+        "quant": "Q4_K_M",
+        "capacity_gb": 512.0,
+        "street_price_usd": {
+          "mean": 9499.0,
+          "p10": 9499.0,
+          "p50": 9499.0,
+          "p90": 9499.0,
+          "min": 9499.0,
+          "max": 9499.0
+        },
+        "decode_tok_s": {
+          "mean": 23.42893439614041,
+          "p10": 23.42893439614041,
+          "p50": 23.42893439614041,
+          "p90": 23.42893439614041,
+          "min": 23.42893439614041,
+          "max": 23.42893439614041
+        },
+        "ttft_s": {
+          "p50": 2.24
+        }
+      },
+      {
+        "name": "EPYC-Turin-1S-12ch-DDR5-512GB",
+        "kind": "competitor",
+        "perf_source": "analytical_sim1_calibrated",
+        "model": "MoE-235B-A22B",
+        "quant": "Q4_K_M",
+        "capacity_gb": 512.0,
+        "street_price_usd": {
+          "mean": 10200.0,
+          "p10": 10200.0,
+          "p50": 10200.0,
+          "p90": 10200.0,
+          "min": 10200.0,
+          "max": 10200.0
+        },
+        "decode_tok_s": {
+          "mean": 7.963358078809558,
+          "p10": 7.963358078809558,
+          "p50": 7.963358078809558,
+          "p90": 7.963358078809558,
+          "min": 7.963358078809558,
+          "max": 7.963358078809558
+        },
+        "ttft_s": {
+          "p50": 5.292
+        }
+      },
+      {
+        "name": "Xeon6-1S-12ch-MRDIMM-512GB",
+        "kind": "competitor",
+        "perf_source": "analytical_sim1_calibrated",
+        "model": "MoE-235B-A22B",
+        "quant": "Q4_K_M",
+        "capacity_gb": 512.0,
+        "street_price_usd": {
+          "mean": 12500.0,
+          "p10": 12500.0,
+          "p50": 12500.0,
+          "p90": 12500.0,
+          "min": 12500.0,
+          "max": 12500.0
+        },
+        "decode_tok_s": {
+          "mean": 9.721597183737746,
+          "p10": 9.721597183737746,
+          "p50": 9.721597183737746,
+          "p90": 9.721597183737746,
+          "min": 9.721597183737746,
+          "max": 9.721597183737746
+        },
+        "ttft_s": {
+          "p50": 2.12
+        }
+      }
+    ]
+  },
+  "bridge_counterfactual": {
+    "rows": [
+      {
+        "architecture": "6x-SOCAMM2-PartnerNPU",
+        "bridge_mode": "discrete_fpga",
+        "volume": 100,
+        "capacity_gb": 512.0,
+        "turnkey_recurring_street_usd": {
+          "mean": 9535.734,
+          "p10": 7986.22,
+          "p50": 9523.259,
+          "p90": 11063.127,
+          "min": 7024.977,
+          "max": 12455.89
+        },
+        "nre_per_unit_usd": {
+          "mean": 13092.324,
+          "p10": 10616.724,
+          "p50": 12861.274,
+          "p90": 15959.353,
+          "min": 9079.674,
+          "max": 19366.056
+        },
+        "fully_loaded_street_usd": {
+          "mean": 22628.059,
+          "p10": 19955.595,
+          "p50": 22426.405,
+          "p90": 25733.617,
+          "min": 17232.705,
+          "max": 30004.384
+        }
+      },
+      {
+        "architecture": "6x-SOCAMM2-PartnerNPU",
+        "bridge_mode": "discrete_fpga",
+        "volume": 1000,
+        "capacity_gb": 512.0,
+        "turnkey_recurring_street_usd": {
+          "mean": 9134.122,
+          "p10": 7591.774,
+          "p50": 9107.439,
+          "p90": 10653.796,
+          "min": 6653.887,
+          "max": 11935.947
+        },
+        "nre_per_unit_usd": {
+          "mean": 1309.232,
+          "p10": 1061.672,
+          "p50": 1286.127,
+          "p90": 1595.935,
+          "min": 907.967,
+          "max": 1936.606
+        },
+        "fully_loaded_street_usd": {
+          "mean": 10443.354,
+          "p10": 8955.315,
+          "p50": 10461.558,
+          "p90": 11934.502,
+          "min": 7859.04,
+          "max": 13599.859
+        }
+      },
+      {
+        "architecture": "6x-SOCAMM2-PartnerNPU",
+        "bridge_mode": "discrete_fpga",
+        "volume": 10000,
+        "capacity_gb": 512.0,
+        "turnkey_recurring_street_usd": {
+          "mean": 8792.739,
+          "p10": 7253.813,
+          "p50": 8768.446,
+          "p90": 10306.832,
+          "min": 6340.33,
+          "max": 11493.648
+        },
+        "nre_per_unit_usd": {
+          "mean": 130.923,
+          "p10": 106.167,
+          "p50": 128.613,
+          "p90": 159.594,
+          "min": 90.797,
+          "max": 193.661
+        },
+        "fully_loaded_street_usd": {
+          "mean": 8923.663,
+          "p10": 7407.153,
+          "p50": 8895.683,
+          "p90": 10424.394,
+          "min": 6465.725,
+          "max": 11660.039
+        }
+      },
+      {
+        "architecture": "6x-SOCAMM2-PartnerNPU",
+        "bridge_mode": "discrete_fpga",
+        "volume": 25000,
+        "capacity_gb": 512.0,
+        "turnkey_recurring_street_usd": {
+          "mean": 8671.55,
+          "p10": 7150.198,
+          "p50": 8649.345,
+          "p90": 10179.736,
+          "min": 6229.493,
+          "max": 11336.55
+        },
+        "nre_per_unit_usd": {
+          "mean": 52.369,
+          "p10": 42.467,
+          "p50": 51.445,
+          "p90": 63.837,
+          "min": 36.319,
+          "max": 77.464
+        },
+        "fully_loaded_street_usd": {
+          "mean": 8723.919,
+          "p10": 7210.985,
+          "p50": 8701.554,
+          "p90": 10230.326,
+          "min": 6279.651,
+          "max": 11403.106
+        }
+      },
+      {
+        "architecture": "6x-SOCAMM2-PartnerNPU",
+        "bridge_mode": "discrete_asic",
+        "volume": 100,
+        "capacity_gb": 512.0,
+        "turnkey_recurring_street_usd": {
+          "mean": 9144.519,
+          "p10": 7608.934,
+          "p50": 9145.004,
+          "p90": 10634.609,
+          "min": 6488.062,
+          "max": 11914.452
+        },
+        "nre_per_unit_usd": {
+          "mean": 73815.481,
+          "p10": 55345.312,
+          "p50": 73117.055,
+          "p90": 93240.303,
+          "min": 44099.711,
+          "max": 107858.551
+        },
+        "fully_loaded_street_usd": {
+          "mean": 82960.001,
+          "p10": 64476.738,
+          "p50": 82684.159,
+          "p90": 102482.804,
+          "min": 54492.617,
+          "max": 116564.12
+        }
+      },
+      {
+        "architecture": "6x-SOCAMM2-PartnerNPU",
+        "bridge_mode": "discrete_asic",
+        "volume": 1000,
+        "capacity_gb": 512.0,
+        "turnkey_recurring_street_usd": {
+          "mean": 8813.824,
+          "p10": 7318.823,
+          "p50": 8808.587,
+          "p90": 10308.289,
+          "min": 6212.02,
+          "max": 11477.955
+        },
+        "nre_per_unit_usd": {
+          "mean": 7381.548,
+          "p10": 5534.531,
+          "p50": 7311.706,
+          "p90": 9324.03,
+          "min": 4409.971,
+          "max": 10785.855
+        },
+        "fully_loaded_street_usd": {
+          "mean": 16195.372,
+          "p10": 13895.943,
+          "p50": 16238.214,
+          "p90": 18390.523,
+          "min": 11809.157,
+          "max": 20346.306
+        }
+      },
+      {
+        "architecture": "6x-SOCAMM2-PartnerNPU",
+        "bridge_mode": "discrete_asic",
+        "volume": 10000,
+        "capacity_gb": 512.0,
+        "turnkey_recurring_street_usd": {
+          "mean": 8530.874,
+          "p10": 7055.784,
+          "p50": 8538.438,
+          "p90": 10028.907,
+          "min": 5977.008,
+          "max": 11103.239
+        },
+        "nre_per_unit_usd": {
+          "mean": 738.155,
+          "p10": 553.453,
+          "p50": 731.171,
+          "p90": 932.403,
+          "min": 440.997,
+          "max": 1078.586
+        },
+        "fully_loaded_street_usd": {
+          "mean": 9269.028,
+          "p10": 7744.047,
+          "p50": 9332.167,
+          "p90": 10682.66,
+          "min": 6589.017,
+          "max": 11930.402
+        }
+      },
+      {
+        "architecture": "6x-SOCAMM2-PartnerNPU",
+        "bridge_mode": "discrete_asic",
+        "volume": 25000,
+        "capacity_gb": 512.0,
+        "turnkey_recurring_street_usd": {
+          "mean": 8429.957,
+          "p10": 6965.445,
+          "p50": 8437.839,
+          "p90": 9927.404,
+          "min": 5893.484,
+          "max": 10969.283
+        },
+        "nre_per_unit_usd": {
+          "mean": 295.262,
+          "p10": 221.381,
+          "p50": 292.468,
+          "p90": 372.961,
+          "min": 176.399,
+          "max": 431.434
+        },
+        "fully_loaded_street_usd": {
+          "mean": 8725.219,
+          "p10": 7235.727,
+          "p50": 8749.38,
+          "p90": 10177.902,
+          "min": 6138.287,
+          "max": 11302.508
+        }
+      },
+      {
+        "architecture": "6x-SOCAMM2-PartnerNPU",
+        "bridge_mode": "integrated_no_bridge",
+        "volume": 100,
+        "capacity_gb": 512.0,
+        "turnkey_recurring_street_usd": {
+          "mean": 9096.544,
+          "p10": 7581.818,
+          "p50": 9092.359,
+          "p90": 10581.252,
+          "min": 6442.898,
+          "max": 11865.376
+        },
+        "nre_per_unit_usd": {
+          "mean": 12084.343,
+          "p10": 9639.364,
+          "p50": 11875.304,
+          "p90": 14647.111,
+          "min": 8128.442,
+          "max": 17503.961
+        },
+        "fully_loaded_street_usd": {
+          "mean": 21180.887,
+          "p10": 18555.901,
+          "p50": 20994.001,
+          "p90": 24027.072,
+          "min": 15963.595,
+          "max": 27514.238
+        }
+      },
+      {
+        "architecture": "6x-SOCAMM2-PartnerNPU",
+        "bridge_mode": "integrated_no_bridge",
+        "volume": 1000,
+        "capacity_gb": 512.0,
+        "turnkey_recurring_street_usd": {
+          "mean": 8768.819,
+          "p10": 7274.281,
+          "p50": 8767.313,
+          "p90": 10272.451,
+          "min": 6169.734,
+          "max": 11432.31
+        },
+        "nre_per_unit_usd": {
+          "mean": 1208.434,
+          "p10": 963.936,
+          "p50": 1187.53,
+          "p90": 1464.711,
+          "min": 812.844,
+          "max": 1750.396
+        },
+        "fully_loaded_street_usd": {
+          "mean": 9977.253,
+          "p10": 8523.87,
+          "p50": 9966.497,
+          "p90": 11461.852,
+          "min": 7339.715,
+          "max": 12873.569
+        }
+      },
+      {
+        "architecture": "6x-SOCAMM2-PartnerNPU",
+        "bridge_mode": "integrated_no_bridge",
+        "volume": 10000,
+        "capacity_gb": 512.0,
+        "turnkey_recurring_street_usd": {
+          "mean": 8488.894,
+          "p10": 7025.42,
+          "p50": 8496.609,
+          "p90": 9979.288,
+          "min": 5937.629,
+          "max": 11060.972
+        },
+        "nre_per_unit_usd": {
+          "mean": 120.843,
+          "p10": 96.394,
+          "p50": 118.753,
+          "p90": 146.471,
+          "min": 81.284,
+          "max": 175.04
+        },
+        "fully_loaded_street_usd": {
+          "mean": 8609.737,
+          "p10": 7152.785,
+          "p50": 8623.505,
+          "p90": 10121.226,
+          "min": 6054.627,
+          "max": 11174.293
+        }
+      },
+      {
+        "architecture": "6x-SOCAMM2-PartnerNPU",
+        "bridge_mode": "integrated_no_bridge",
+        "volume": 25000,
+        "capacity_gb": 512.0,
+        "turnkey_recurring_street_usd": {
+          "mean": 8389.18,
+          "p10": 6930.24,
+          "p50": 8407.809,
+          "p90": 9871.526,
+          "min": 5855.256,
+          "max": 10928.334
+        },
+        "nre_per_unit_usd": {
+          "mean": 48.337,
+          "p10": 38.557,
+          "p50": 47.501,
+          "p90": 58.588,
+          "min": 32.514,
+          "max": 70.016
+        },
+        "fully_loaded_street_usd": {
+          "mean": 8437.518,
+          "p10": 6986.112,
+          "p50": 8449.835,
+          "p90": 9931.326,
+          "min": 5902.055,
+          "max": 10979.385
+        }
+      }
+    ],
+    "asic_vs_fpga_breakeven_units": 24994,
+    "integrated_no_bridge_savings_at_ref_vol_usd": 495.06
+  },
+  "lifecycle_tco_5yr": [
+    {
+      "system": "12ch-DDR5-PartnerNPU (Turnkey)",
+      "kind": "mncp",
+      "can_reuse_existing_dimms": true,
+      "gen1_acquisition_usd": 7952.7,
+      "gen1_nre_per_unit_usd": 1309.2,
+      "incremental_256_to_512_1dpc_swap_usd": 8117.2,
+      "incremental_256_to_512_add_slots_usd": 7274.2,
+      "gen2_compute_upgrade_usd": 1263.2,
+      "opex_5yr_usd": 1610.0,
+      "total_5yr_2gen_tco_recurring_usd": 10825.9,
+      "total_5yr_2gen_tco_loaded_usd": 12135.1,
+      "tco_recurring_summary": {
+        "mean": 10825.876,
+        "p10": 9539.829,
+        "p50": 10763.04,
+        "p90": 12134.591,
+        "min": 8398.77,
+        "max": 13812.048
+      },
+      "tco_loaded_summary": {
+        "mean": 12135.108,
+        "p10": 10808.58,
+        "p50": 12073.127,
+        "p90": 13517.738,
+        "min": 9841.724,
+        "max": 15354.973
+      }
+    },
+    {
+      "system": "12ch-DDR5-PartnerNPU (BYO-RAM)",
+      "kind": "mncp",
+      "can_reuse_existing_dimms": true,
+      "gen1_acquisition_usd": 3223.4,
+      "gen1_nre_per_unit_usd": 1309.2,
+      "incremental_256_to_512_1dpc_swap_usd": 5752.6,
+      "incremental_256_to_512_add_slots_usd": 4909.5,
+      "gen2_compute_upgrade_usd": 1263.2,
+      "opex_5yr_usd": 1610.0,
+      "total_5yr_2gen_tco_recurring_usd": 6096.6,
+      "total_5yr_2gen_tco_loaded_usd": 7405.9,
+      "tco_recurring_summary": {
+        "mean": 6096.635,
+        "p10": 5495.328,
+        "p50": 6051.789,
+        "p90": 6782.216,
+        "min": 4862.159,
+        "max": 7753.8
+      },
+      "tco_loaded_summary": {
+        "mean": 7405.867,
+        "p10": 6752.501,
+        "p50": 7390.186,
+        "p90": 8110.142,
+        "min": 5878.347,
+        "max": 9043.226
+      }
+    },
+    {
+      "system": "12ch-MRDIMM-PartnerNPU",
+      "kind": "mncp",
+      "can_reuse_existing_dimms": true,
+      "gen1_acquisition_usd": 11382.0,
+      "gen1_nre_per_unit_usd": 1309.2,
+      "incremental_256_to_512_1dpc_swap_usd": 11660.7,
+      "incremental_256_to_512_add_slots_usd": 10222.1,
+      "gen2_compute_upgrade_usd": 1263.2,
+      "opex_5yr_usd": 1930.1,
+      "total_5yr_2gen_tco_recurring_usd": 14575.3,
+      "total_5yr_2gen_tco_loaded_usd": 15884.6,
+      "tco_recurring_summary": {
+        "mean": 14575.331,
+        "p10": 12911.761,
+        "p50": 14530.748,
+        "p90": 16264.283,
+        "min": 11396.55,
+        "max": 18301.585
+      },
+      "tco_loaded_summary": {
+        "mean": 15884.563,
+        "p10": 14216.999,
+        "p50": 15880.805,
+        "p90": 17533.898,
+        "min": 12469.641,
+        "max": 19555.293
+      }
+    },
+    {
+      "system": "6x-SOCAMM2-PartnerNPU",
+      "kind": "mncp",
+      "can_reuse_existing_dimms": false,
+      "gen1_acquisition_usd": 9134.1,
+      "gen1_nre_per_unit_usd": 1309.2,
+      "incremental_256_to_512_1dpc_swap_usd": 9553.6,
+      "incremental_256_to_512_add_slots_usd": 8274.6,
+      "gen2_compute_upgrade_usd": 1263.2,
+      "opex_5yr_usd": 1268.0,
+      "total_5yr_2gen_tco_recurring_usd": 11665.3,
+      "total_5yr_2gen_tco_loaded_usd": 12974.5,
+      "tco_recurring_summary": {
+        "mean": 11665.306,
+        "p10": 10108.015,
+        "p50": 11678.243,
+        "p90": 13239.303,
+        "min": 8765.214,
+        "max": 14981.496
+      },
+      "tco_loaded_summary": {
+        "mean": 12974.538,
+        "p10": 11396.34,
+        "p50": 12951.048,
+        "p90": 14597.128,
+        "min": 10019.166,
+        "max": 16560.443
+      }
+    },
+    {
+      "system": "6x-SOCAMM2-NoBridge",
+      "kind": "mncp",
+      "can_reuse_existing_dimms": false,
+      "gen1_acquisition_usd": 8768.8,
+      "gen1_nre_per_unit_usd": 1208.4,
+      "incremental_256_to_512_1dpc_swap_usd": 9188.3,
+      "incremental_256_to_512_add_slots_usd": 7909.3,
+      "gen2_compute_upgrade_usd": 1263.2,
+      "opex_5yr_usd": 1268.0,
+      "total_5yr_2gen_tco_recurring_usd": 11300.0,
+      "total_5yr_2gen_tco_loaded_usd": 12508.4,
+      "tco_recurring_summary": {
+        "mean": 11300.003,
+        "p10": 9761.153,
+        "p50": 11323.242,
+        "p90": 12874.99,
+        "min": 8281.061,
+        "max": 14616.831
+      },
+      "tco_loaded_summary": {
+        "mean": 12508.437,
+        "p10": 10936.241,
+        "p50": 12496.453,
+        "p90": 14111.992,
+        "min": 9451.041,
+        "max": 15750.044
+      }
+    },
+    {
+      "system": "8x-SOCAMM2-PartnerNPU",
+      "kind": "mncp",
+      "can_reuse_existing_dimms": false,
+      "gen1_acquisition_usd": 9149.4,
+      "gen1_nre_per_unit_usd": 1309.2,
+      "incremental_256_to_512_1dpc_swap_usd": 9568.9,
+      "incremental_256_to_512_add_slots_usd": 8289.9,
+      "gen2_compute_upgrade_usd": 1263.2,
+      "opex_5yr_usd": 1335.7,
+      "total_5yr_2gen_tco_recurring_usd": 11748.2,
+      "total_5yr_2gen_tco_loaded_usd": 13057.5,
+      "tco_recurring_summary": {
+        "mean": 11748.225,
+        "p10": 10212.114,
+        "p50": 11760.812,
+        "p90": 13305.404,
+        "min": 8814.719,
+        "max": 15061.067
+      },
+      "tco_loaded_summary": {
+        "mean": 13057.457,
+        "p10": 11487.409,
+        "p50": 13052.087,
+        "p90": 14637.629,
+        "min": 10068.672,
+        "max": 16681.051
+      }
+    },
+    {
+      "system": "Mac-Studio-M3-Ultra-512GB",
+      "kind": "competitor",
+      "can_reuse_existing_dimms": false,
+      "gen1_acquisition_usd": 9499.0,
+      "gen1_nre_per_unit_usd": 0.0,
+      "incremental_256_to_512_1dpc_swap_usd": 13183.5,
+      "incremental_256_to_512_add_slots_usd": 13183.5,
+      "gen2_compute_upgrade_usd": 5224.5,
+      "opex_5yr_usd": 621.3,
+      "total_5yr_2gen_tco_recurring_usd": 15344.7,
+      "total_5yr_2gen_tco_loaded_usd": 15344.7,
+      "tco_recurring_summary": {
+        "mean": 15344.7,
+        "p10": 15344.7,
+        "p50": 15344.7,
+        "p90": 15344.7
+      },
+      "tco_loaded_summary": {
+        "mean": 15344.7,
+        "p10": 15344.7,
+        "p50": 15344.7,
+        "p90": 15344.7
+      }
+    },
+    {
+      "system": "EPYC-Turin-1S-12ch-DDR5-512GB",
+      "kind": "competitor",
+      "can_reuse_existing_dimms": true,
+      "gen1_acquisition_usd": 10200.0,
+      "gen1_nre_per_unit_usd": 0.0,
+      "incremental_256_to_512_1dpc_swap_usd": 11032.0,
+      "incremental_256_to_512_add_slots_usd": 10200.0,
+      "gen2_compute_upgrade_usd": 4200.0,
+      "opex_5yr_usd": 1676.5,
+      "total_5yr_2gen_tco_recurring_usd": 16076.5,
+      "total_5yr_2gen_tco_loaded_usd": 16076.5,
+      "tco_recurring_summary": {
+        "mean": 16076.5,
+        "p10": 16076.5,
+        "p50": 16076.5,
+        "p90": 16076.5
+      },
+      "tco_loaded_summary": {
+        "mean": 16076.5,
+        "p10": 16076.5,
+        "p50": 16076.5,
+        "p90": 16076.5
+      }
+    },
+    {
+      "system": "Xeon6-1S-12ch-MRDIMM-512GB",
+      "kind": "competitor",
+      "can_reuse_existing_dimms": true,
+      "gen1_acquisition_usd": 12500.0,
+      "gen1_nre_per_unit_usd": 0.0,
+      "incremental_256_to_512_1dpc_swap_usd": 13908.0,
+      "incremental_256_to_512_add_slots_usd": 12500.0,
+      "gen2_compute_upgrade_usd": 4800.0,
+      "opex_5yr_usd": 2031.5,
+      "total_5yr_2gen_tco_recurring_usd": 19331.5,
+      "total_5yr_2gen_tco_loaded_usd": 19331.5,
+      "tco_recurring_summary": {
+        "mean": 19331.5,
+        "p10": 19331.5,
+        "p50": 19331.5,
+        "p90": 19331.5
+      },
+      "tco_loaded_summary": {
+        "mean": 19331.5,
+        "p10": 19331.5,
+        "p50": 19331.5,
+        "p90": 19331.5
+      }
+    }
+  ]
+}

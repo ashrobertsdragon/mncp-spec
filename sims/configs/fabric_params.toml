@@ -1,0 +1,311 @@
+# Externalized Parameters for Sim 2 (Rev 2.2): Host-Link & Internal Fabric Queue Model
+# Categories: physical_law | manufacturer_spec | empirical_measurement | engineering_assumption | product_requirement
+
+[simulation]
+mc_samples = 300
+seed = 42
+decode_stream_tokens = 100
+graph_compile_ms_nom = 12.0
+dma_double_buffer_mb = 4.0
+bg_burst_mb = 2.0
+default_token_io_bytes = 4096
+
+# --- Host Links (Zero fabricated MMIO penalties; physical RTT & tunneled doorbell round-trip) ---
+[host_links.CopprLink-PCIe5-x16]
+raw_bw_gbs = 64.0
+encoding_eff = 0.9846
+mps_bytes = 512
+tlp_header_bytes = 24
+protocol_eff_nom = 0.87
+protocol_eff_low = 0.82
+protocol_eff_high = 0.91
+base_rtt_us_nom = 1.2
+base_rtt_us_low = 0.8
+base_rtt_us_high = 1.8
+cable_retimer_rtt_us = 0.35
+tunneled_doorbell_rtt_frac = 0.0
+is_tunneled = false
+provenance = "PCI-SIG CopprLink PCIe 5.0 x16 (32 GT/s/lane, 128b/130b, ~53 GB/s measured DMA)"
+
+[host_links.CopprLink-PCIe5-x8]
+raw_bw_gbs = 32.0
+encoding_eff = 0.9846
+mps_bytes = 512
+tlp_header_bytes = 24
+protocol_eff_nom = 0.87
+protocol_eff_low = 0.82
+protocol_eff_high = 0.91
+base_rtt_us_nom = 1.2
+base_rtt_us_low = 0.8
+base_rtt_us_high = 1.8
+cable_retimer_rtt_us = 0.35
+tunneled_doorbell_rtt_frac = 0.0
+is_tunneled = false
+provenance = "PCI-SIG CopprLink PCIe 5.0 x8 (~26.5 GB/s effective DMA)"
+
+[host_links.USB4-80G-TB5]
+raw_bw_gbs = 10.0
+encoding_eff = 0.9688
+mps_bytes = 256
+tlp_header_bytes = 28
+protocol_eff_nom = 0.74
+protocol_eff_low = 0.65
+protocol_eff_high = 0.82
+base_rtt_us_nom = 8.5
+base_rtt_us_low = 5.5
+base_rtt_us_high = 14.0
+cable_retimer_rtt_us = 1.2
+tunneled_doorbell_rtt_frac = 0.5
+is_tunneled = true
+provenance = "USB4 v2 / Thunderbolt 5 80 Gbps PCIe tunneling (~6.4 GB/s DMA + tunneled flow-control credit RTT)"
+
+[host_links.USB4-40G-TB4]
+raw_bw_gbs = 5.0
+encoding_eff = 0.9688
+mps_bytes = 256
+tlp_header_bytes = 28
+protocol_eff_nom = 0.73
+protocol_eff_low = 0.62
+protocol_eff_high = 0.80
+base_rtt_us_nom = 14.0
+base_rtt_us_low = 9.0
+base_rtt_us_high = 22.0
+cable_retimer_rtt_us = 1.8
+tunneled_doorbell_rtt_frac = 0.5
+is_tunneled = true
+provenance = "USB4 / Thunderbolt 4 40 Gbps PCIe tunneling (~3.15 GB/s DMA + tunneled flow-control credit RTT)"
+
+# --- Onboard Local Storage P2P Link (Separate from Host Links) ---
+[storage_links.Local-P2P-NVMe-Gen5-x4]
+raw_bw_gbs = 16.0
+encoding_eff = 0.9846
+mps_bytes = 512
+tlp_header_bytes = 24
+protocol_eff_nom = 0.86
+protocol_eff_low = 0.78
+protocol_eff_high = 0.92
+provenance = "Optional onboard Gen5 x4 M.2 NVMe P2P DMA weight loading (~13 GB/s)"
+
+# --- Internal Bridge-to-NPU Fabrics ---
+[internal_fabrics.Internal-PCIe5-x16]
+has_discrete_bridge = true
+raw_bw_gbs = 64.0
+encoding_eff = 0.9846
+protocol_eff_nom = 0.88
+protocol_eff_low = 0.83
+protocol_eff_high = 0.92
+bridge_hop_us_nom = 1.5
+bridge_hop_us_low = 0.8
+bridge_hop_us_high = 3.0
+provenance = "Discrete Bridge FPGA <-> NPU over internal PCIe 5.0 x16"
+
+[internal_fabrics.Internal-PCIe5-x8]
+has_discrete_bridge = true
+raw_bw_gbs = 32.0
+encoding_eff = 0.9846
+protocol_eff_nom = 0.88
+protocol_eff_low = 0.83
+protocol_eff_high = 0.92
+bridge_hop_us_nom = 1.5
+bridge_hop_us_low = 0.8
+bridge_hop_us_high = 3.0
+provenance = "Discrete Bridge FPGA <-> NPU over internal PCIe 5.0 x8"
+
+[internal_fabrics.No-Bridge-Direct-Counterfactual]
+has_discrete_bridge = false
+raw_bw_gbs = 1000.0
+encoding_eff = 1.0
+protocol_eff_nom = 1.0
+protocol_eff_low = 1.0
+protocol_eff_high = 1.0
+bridge_hop_us_nom = 0.0
+bridge_hop_us_low = 0.0
+bridge_hop_us_high = 0.0
+provenance = "Counterfactual: UNCP/CopprLink endpoint integrated on NPU package (0 Bridge SRAM, 0 Bridge hop)"
+
+# --- UNCP & Eager Submission Modes (Typed pipelining vs synchronous barriers) ---
+[submission_modes.OP_GRAPH_EXEC]
+sqes_per_layer = 0.0
+fixed_sqes_per_token = 1
+sync_barriers_fixed = 1
+sync_barriers_per_layer = 0.0
+is_pipelined = true
+sqe_bytes = 64
+cqe_bytes = 16
+provenance = "UNCP v0.1 compiled graph: 1 SQE + 1 CQE per decode step (pipelined)"
+
+[submission_modes.Per-Layer-Dispatch]
+sqes_per_layer = 1.0
+fixed_sqes_per_token = 0
+sync_barriers_fixed = 1
+sync_barriers_per_layer = 0.0
+is_pipelined = true
+sqe_bytes = 64
+cqe_bytes = 16
+provenance = "Async pipelined ring: 1 SQE/layer overlapped on NPU, 1 completion barrier/token"
+
+[submission_modes.Per-Op-Dispatch]
+sqes_per_layer = 7.0
+fixed_sqes_per_token = 0
+sync_barriers_fixed = 1
+sync_barriers_per_layer = 0.0
+is_pipelined = true
+sqe_bytes = 64
+cqe_bytes = 16
+provenance = "Async pipelined ring: ~7 ops/layer queued ahead of NPU execution"
+
+[submission_modes.Per-Layer-Sync-Barrier]
+sqes_per_layer = 1.0
+fixed_sqes_per_token = 0
+sync_barriers_fixed = 0
+sync_barriers_per_layer = 1.0
+is_pipelined = false
+sqe_bytes = 64
+cqe_bytes = 16
+provenance = "Synchronous host-in-the-loop barrier per layer (eager eGPU / unbatched MoE routing counterfactual)"
+
+[uncertainty_params.msix_wake_us]
+value = 7.5
+low = 4.0
+high = 12.0
+units = "microseconds"
+category = "empirical_measurement"
+provenance = "Host OS kernel MSI-X interrupt + user-space futex wake latency"
+dist = "triangular"
+
+[uncertainty_params.poll_wake_us]
+value = 0.6
+low = 0.3
+high = 1.0
+units = "microseconds"
+category = "empirical_measurement"
+provenance = "User-mode CQE ring-buffer polling latency"
+dist = "triangular"
+
+[uncertainty_params.host_token_overhead_us]
+value = 140.0
+low = 70.0
+high = 240.0
+units = "microseconds"
+category = "empirical_measurement"
+provenance = "Host sampling/detokenization + OS driver submission overhead per token"
+dist = "triangular"
+
+[uncertainty_params.driver_doorbell_us]
+value = 2.2
+low = 1.0
+high = 4.0
+units = "microseconds/sync"
+category = "empirical_measurement"
+provenance = "Per-SQE MMIO/ring doorbell submission overhead in host driver"
+dist = "triangular"
+
+[uncertainty_params.bg_contention_prob]
+value = 0.05
+low = 0.01
+high = 0.12
+units = "probability"
+category = "engineering_assumption"
+provenance = "Probability of concurrent KV-cache/embedding DMA burst contending with decode step"
+dist = "triangular"
+
+# --- Calibration Benchmarks (In-Sample Fit) ---
+[calibration_benchmarks."PCIe-5.0-x16-DMA"]
+kind = "dma_bw"
+host_link = "CopprLink-PCIe5-x16"
+measured_val = 53.0
+max_rel_err = 0.12
+provenance = "Measured PCIe 5.0 x16 H2D pinned DMA (~50-55 GB/s)"
+
+[calibration_benchmarks.USB4-40G-TB4-DMA]
+kind = "dma_bw"
+host_link = "USB4-40G-TB4"
+measured_val = 3.15
+max_rel_err = 0.12
+provenance = "Measured Thunderbolt 4 / USB4 40G eGPU H2D DMA (~3.0-3.3 GB/s)"
+
+[calibration_benchmarks.TB4-eGPU-Resident-Decode-70B-25toks]
+kind = "decode_overhead_pct"
+host_link = "USB4-40G-TB4"
+internal_fabric = "No-Bridge-Direct-Counterfactual"
+submission_mode = "Per-Layer-Sync-Barrier"
+wake_mode = "msix"
+n_layers = 80
+local_tok_s = 25.0
+measured_val = 5.0
+max_rel_err = 0.45
+provenance = "Published TB4 eGPU resident-VRAM 70B decode overhead (~5% vs native PCIe; 80 synchronous layer barriers)"
+
+# --- Validation Benchmarks (Held-Out Out-of-Sample Checks) ---
+[validation_benchmarks."PCIe-4.0-x16-DMA"]
+kind = "dma_bw"
+host_link = "CopprLink-PCIe5-x8"
+measured_val = 26.5
+max_rel_err = 0.12
+provenance = "Held-out PCIe 4.0 x16 H2D pinned DMA (~25-27 GB/s)"
+
+[validation_benchmarks.USB4-80G-TB5-DMA]
+kind = "dma_bw"
+host_link = "USB4-80G-TB5"
+measured_val = 6.40
+max_rel_err = 0.15
+provenance = "Held-out Thunderbolt 5 / USB4 80G eGPU H2D DMA (~6.0-7.2 GB/s)"
+
+[validation_benchmarks.TB4-eGPU-Fast-8B-Decode-80toks]
+kind = "decode_overhead_pct"
+host_link = "USB4-40G-TB4"
+internal_fabric = "No-Bridge-Direct-Counterfactual"
+submission_mode = "Per-Layer-Sync-Barrier"
+wake_mode = "msix"
+n_layers = 32
+local_tok_s = 80.0
+measured_val = 12.0
+max_rel_err = 0.50
+provenance = "Held-out TB4 eGPU fast 8B decode overhead (~8-15% at 80 tok/s)"
+
+[validation_benchmarks.Native-PCIe-Eager-Sync-8B-100toks]
+kind = "decode_overhead_pct"
+host_link = "CopprLink-PCIe5-x16"
+internal_fabric = "No-Bridge-Direct-Counterfactual"
+submission_mode = "Per-Layer-Sync-Barrier"
+wake_mode = "msix"
+n_layers = 32
+local_tok_s = 100.0
+measured_val = 5.5
+max_rel_err = 0.35
+provenance = "Held-out native PCIe 5.0 x16 synchronous eager launch overhead on fast 8B (~4-7% overhead)"
+
+# --- Workloads ---
+[workloads.ColdLoad-50GB-Dense70B]
+kind = "cold_load"
+payload_gb = 50.0
+provenance = "Dense-70B Q4_K_M cold weight transfer"
+
+[workloads.ColdLoad-150GB-MoE235B]
+kind = "cold_load"
+payload_gb = 150.0
+provenance = "MoE-235B Q4_K_M cold weight transfer"
+
+[workloads.ColdLoad-400GB-MoE671B]
+kind = "cold_load"
+payload_gb = 400.0
+provenance = "DeepSeek-R1 671B Q4_K_M cold weight transfer"
+
+[workloads.RAG-32K-Prompt-Ingest]
+kind = "payload_transfer"
+payload_gb = 0.128
+provenance = "128 MB embedding/image/prompt tensor burst (includes RTT + submission + wake)"
+
+[workloads.Decode-MoE235B-30toks]
+kind = "decode_stream"
+n_layers = 94
+local_npu_tok_s = 30.0
+token_io_bytes = 4096
+provenance = "MoE-235B-A22B 94-layer autoregressive decode at 30 tok/s local NPU speed"
+
+[workloads.Decode-Dense70B-15toks]
+kind = "decode_stream"
+n_layers = 80
+local_npu_tok_s = 15.0
+token_io_bytes = 4096
+provenance = "Dense-70B 80-layer autoregressive decode at 15 tok/s local NPU speed"

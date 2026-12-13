@@ -1,0 +1,403 @@
+# Externalized Parameters for Sim 4 (Rev 2.3): Energy-Conserving Thermal, Airflow & Acoustics
+# Categories: physical_law | manufacturer_spec | empirical_measurement | engineering_assumption | product_requirement
+
+[simulation]
+mc_samples = 500
+seed = 42
+transient_duration_s = 300.0
+ambient_nominal_c = 25.0
+ambient_worst_c = 35.0
+
+[thermal_limits]
+t_npu_max_c = 85.0
+t_vrm_max_c = 115.0
+t_bridge_max_c = 100.0
+provenance = "Silicon Tj max (85C NPU), MOSFET VRM rating (115C), Bridge FPGA Tj/Tcase (100C)"
+
+[thermal_capacitances]
+c_npu_air_j_k = 350.0
+c_npu_liquid_j_k = 650.0
+c_vrm_j_k = 90.0
+c_bridge_j_k = 60.0
+c_mem_bulk_j_k = 35.0
+c_mem_hot_j_k = 2.5
+provenance = "Lumped thermal mass estimates (copper/Al tower vs 360mm AIO water loop, VRM heatsink, DIMM spreader, MDB IC)"
+
+# --- Calibrated Fan Hardware Profiles ---
+[fans.Noctua-NF-A12x25-PWM]
+rpm_min = 450.0
+rpm_max = 2000.0
+ref_rpm = 2000.0
+ref_q_max_cfm = 60.09
+ref_p_max_mmh2o = 2.34
+ref_dba_single = 22.6
+motor_floor_dba_single = 14.5
+n_fans = 3
+pq_exponent = 1.6
+cal_mid_cfm = 35.0
+cal_mid_p_mmh2o = 1.35
+provenance = "Noctua NF-A12x25 PWM datasheet (60.09 CFM, 2.34 mmH2O, 22.6 dBA @ 2000 RPM)"
+
+[fans.Noctua-iPPC-3000-PWM]
+rpm_min = 750.0
+rpm_max = 3000.0
+ref_rpm = 3000.0
+ref_q_max_cfm = 109.9
+ref_p_max_mmh2o = 7.63
+ref_dba_single = 43.5
+motor_floor_dba_single = 20.0
+n_fans = 3
+pq_exponent = 1.6
+cal_mid_cfm = 60.0
+cal_mid_p_mmh2o = 4.60
+provenance = "Noctua NF-F12 industrialPPC-3000 PWM datasheet (109.9 CFM, 7.63 mmH2O, 43.5 dBA @ 3000 RPM)"
+
+# --- Additional Acoustic Sources ---
+[acoustic_sources.psu_fan_dba]
+value = 22.0
+low = 18.0
+high = 28.0
+units = "dBA"
+category = "manufacturer_spec"
+provenance = "Typical 850-1000W ATX PSU fan under 40-65% load (Cybenetics/80+ Gold)"
+dist = "triangular"
+
+[acoustic_sources.vrm_inductor_floor_dba]
+value = 18.0
+low = 14.0
+high = 24.0
+units = "dBA"
+category = "engineering_assumption"
+provenance = "High-current VRM coil/inductor acoustic floor under pulsed prefill load"
+dist = "triangular"
+
+[acoustic_sources.aio_pump_dba]
+value = 25.0
+low = 22.0
+high = 30.0
+units = "dBA"
+category = "manufacturer_spec"
+provenance = "360mm AIO liquid pump acoustic emission (active only when has_liquid_loop=true)"
+dist = "triangular"
+
+[acoustic_sources.obstruction_turbulence_dba_penalty]
+value = 1.8
+low = 0.8
+high = 3.2
+units = "dB"
+category = "engineering_assumption"
+provenance = "Relative dB turbulence penalty added to fan noise at nominal impedance/RPM"
+dist = "triangular"
+
+# --- Environmental, Power & Airflow Uncertainty ---
+[params.ambient_temp_c]
+value = 25.0
+low = 20.0
+high = 35.0
+units = "degC"
+category = "product_requirement"
+provenance = "Operating room ambient range (20C lab to 35C warm under-desk)"
+dist = "uniform"
+
+[params.duty_cycle_prefill_frac]
+value = 0.25
+low = 0.10
+high = 0.60
+units = "fraction"
+category = "engineering_assumption"
+provenance = "Fraction of time at 100% prefill power vs 45% decode NPU power"
+dist = "triangular"
+
+[params.bypass_airflow_frac]
+value = 0.22
+low = 0.12
+high = 0.35
+units = "fraction"
+category = "engineering_assumption"
+provenance = "Chassis air bypassing active cooling zones without thermal exchange"
+dist = "triangular"
+
+[params.vrm_efficiency]
+value = 0.89
+low = 0.87
+high = 0.92
+units = "fraction"
+category = "manufacturer_spec"
+provenance = "Multi-phase synchronous buck VRM efficiency across NPU + memory + bridge rails"
+dist = "triangular"
+
+[params.bridge_power_w]
+value = 18.0
+low = 14.0
+high = 24.0
+units = "W"
+category = "engineering_assumption"
+provenance = "Bridge Controller FPGA + CopprLink/USB4 retimer sustained power"
+dist = "triangular"
+
+# --- Memory Module Power & Thermal Resistance Bounds ---
+[memory_thermal.DDR5_RDIMM]
+w_per_module_nom = 11.0
+w_per_module_range = [9.0, 13.0]
+theta_ca_per_mod_ref_range = [1.45, 2.05]
+ref_cfm_per_mod = 3.5
+hotspot_r_extra_c_per_w = 0.35
+hotspot_power_frac = 0.18
+bank_impedance_per_mod_1e4 = 0.006
+cascade_factor = 0.60
+t_limit_c = 85.0
+provenance = "JEDEC DDR5 RDIMM 10-12W envelope; Tcase <= 85C standard refresh limit"
+
+[memory_thermal.DDR5_MRDIMM_8800]
+w_per_module_nom = 19.5
+w_per_module_range = [17.0, 22.0]
+theta_ca_per_mod_ref_range = [1.50, 2.15]
+ref_cfm_per_mod = 3.5
+hotspot_r_extra_c_per_w = 1.45
+hotspot_power_frac = 0.42
+bank_impedance_per_mod_1e4 = 0.007
+cascade_factor = 0.65
+t_limit_c = 85.0
+provenance = "Published MRDIMM-8800 18-21W envelope + 1x MRCD + 10x MDB localized hotspot"
+
+[memory_thermal.SOCAMM2_LP5X]
+w_per_module_nom = 7.0
+w_per_module_range = [5.5, 9.0]
+theta_ca_per_mod_ref_range = [0.95, 1.55]
+ref_cfm_per_mod = 3.5
+hotspot_r_extra_c_per_w = 0.20
+hotspot_power_frac = 0.15
+bank_impedance_per_mod_1e4 = 0.002
+cascade_factor = 0.50
+t_limit_c = 85.0
+provenance = "LPDDR5X SOCAMM2 55-75% lower power vs RDIMM; flat horizontal spreader"
+
+# --- Cooling Architectures (Flow shares sum strictly to 1.00) ---
+[cooling_arch.Equivalent-Open-ATX-Air]
+k_sys_base_1e4 = 0.24
+npu_flow_share = 0.55
+mem_flow_share = 0.30
+vrm_bridge_flow_share = 0.15
+npu_r_internal_c_w = 0.08
+mem_r_multiplier = 1.00
+preheat_npu_to_mem_frac = 0.45
+preheat_vrm_to_mem_frac = 0.50
+has_liquid_loop = false
+rad_airflow_cfm_factor = 1.00
+unified_coldplate_coupling_frac = 0.00
+independent_mem_fan_cfm_at_ref = 0.0
+independent_mem_fan_dba_at_ref = 0.0
+provenance = "Equivalent un-ducted ATX tower airflow across NPU, RAM, and VRM"
+
+[cooling_arch.Optimized-Ducted-DIMM-Air]
+k_sys_base_1e4 = 0.32
+npu_flow_share = 0.45
+mem_flow_share = 0.45
+vrm_bridge_flow_share = 0.10
+npu_r_internal_c_w = 0.08
+mem_r_multiplier = 0.72
+preheat_npu_to_mem_frac = 0.15
+preheat_vrm_to_mem_frac = 0.25
+has_liquid_loop = false
+rad_airflow_cfm_factor = 1.00
+unified_coldplate_coupling_frac = 0.00
+independent_mem_fan_cfm_at_ref = 0.0
+independent_mem_fan_dba_at_ref = 0.0
+provenance = "Dedicated fresh-air shroud/duct over vertical DIMMs"
+
+[cooling_arch.AIO-NPU-Plus-Ducted-DIMM-Air]
+k_sys_base_1e4 = 0.28
+npu_flow_share = 0.55
+mem_flow_share = 0.30
+vrm_bridge_flow_share = 0.15
+npu_r_internal_c_w = 0.045
+mem_r_multiplier = 0.70
+preheat_npu_to_mem_frac = 0.00
+preheat_vrm_to_mem_frac = 0.15
+has_liquid_loop = true
+rad_airflow_cfm_factor = 0.88
+unified_coldplate_coupling_frac = 0.00
+independent_mem_fan_cfm_at_ref = 24.0
+independent_mem_fan_dba_at_ref = 19.5
+provenance = "360mm AIO NPU loop + dedicated independent 92mm ducted DIMM fan (24 CFM @ ref, 19.5 dBA)"
+
+[cooling_arch.Optimized-Unified-AIO-Liquid]
+k_sys_base_1e4 = 0.28
+npu_flow_share = 0.58
+mem_flow_share = 0.28
+vrm_bridge_flow_share = 0.14
+npu_r_internal_c_w = 0.045
+mem_r_multiplier = 0.55
+preheat_npu_to_mem_frac = 0.05
+preheat_vrm_to_mem_frac = 0.15
+has_liquid_loop = true
+rad_airflow_cfm_factor = 0.88
+unified_coldplate_coupling_frac = 0.35
+independent_mem_fan_cfm_at_ref = 0.0
+independent_mem_fan_dba_at_ref = 0.0
+provenance = "Unified 360mm AIO coldplate covering NPU + flat SOCAMM2/spreader (with thermal coupling)"
+
+# --- Complete Controlled Scenario Matrix ---
+[scenarios.8ch-DDR5-Equiv-Air-2000]
+mem_key = "DDR5_RDIMM"
+n_mem_modules = 8
+npu_tdp_w = 250.0
+cool_key = "Equivalent-Open-ATX-Air"
+fan_key = "Noctua-NF-A12x25-PWM"
+
+[scenarios.4x-SOCAMM2-Equiv-Air-250W-2000]
+mem_key = "SOCAMM2_LP5X"
+n_mem_modules = 4
+npu_tdp_w = 250.0
+cool_key = "Equivalent-Open-ATX-Air"
+fan_key = "Noctua-NF-A12x25-PWM"
+
+[scenarios.4x-SOCAMM2-Equiv-Air-350W-2000]
+mem_key = "SOCAMM2_LP5X"
+n_mem_modules = 4
+npu_tdp_w = 350.0
+cool_key = "Equivalent-Open-ATX-Air"
+fan_key = "Noctua-NF-A12x25-PWM"
+
+[scenarios.12ch-DDR5-Equiv-Air-2000]
+mem_key = "DDR5_RDIMM"
+n_mem_modules = 12
+npu_tdp_w = 350.0
+cool_key = "Equivalent-Open-ATX-Air"
+fan_key = "Noctua-NF-A12x25-PWM"
+
+[scenarios.12ch-MRDIMM-Equiv-Air-2000]
+mem_key = "DDR5_MRDIMM_8800"
+n_mem_modules = 12
+npu_tdp_w = 350.0
+cool_key = "Equivalent-Open-ATX-Air"
+fan_key = "Noctua-NF-A12x25-PWM"
+
+[scenarios.6x-SOCAMM2-Equiv-Air-2000]
+mem_key = "SOCAMM2_LP5X"
+n_mem_modules = 6
+npu_tdp_w = 350.0
+cool_key = "Equivalent-Open-ATX-Air"
+fan_key = "Noctua-NF-A12x25-PWM"
+
+[scenarios.8x-SOCAMM2-Equiv-Air-2000]
+mem_key = "SOCAMM2_LP5X"
+n_mem_modules = 8
+npu_tdp_w = 350.0
+cool_key = "Equivalent-Open-ATX-Air"
+fan_key = "Noctua-NF-A12x25-PWM"
+
+[scenarios.12ch-DDR5-Ducted-Air-2000]
+mem_key = "DDR5_RDIMM"
+n_mem_modules = 12
+npu_tdp_w = 350.0
+cool_key = "Optimized-Ducted-DIMM-Air"
+fan_key = "Noctua-NF-A12x25-PWM"
+
+[scenarios.12ch-MRDIMM-Ducted-Air-2000]
+mem_key = "DDR5_MRDIMM_8800"
+n_mem_modules = 12
+npu_tdp_w = 350.0
+cool_key = "Optimized-Ducted-DIMM-Air"
+fan_key = "Noctua-NF-A12x25-PWM"
+
+[scenarios.12ch-DDR5-AIO-Ducted-2000]
+mem_key = "DDR5_RDIMM"
+n_mem_modules = 12
+npu_tdp_w = 350.0
+cool_key = "AIO-NPU-Plus-Ducted-DIMM-Air"
+fan_key = "Noctua-NF-A12x25-PWM"
+
+[scenarios.12ch-MRDIMM-AIO-Ducted-2000]
+mem_key = "DDR5_MRDIMM_8800"
+n_mem_modules = 12
+npu_tdp_w = 350.0
+cool_key = "AIO-NPU-Plus-Ducted-DIMM-Air"
+fan_key = "Noctua-NF-A12x25-PWM"
+
+[scenarios.6x-SOCAMM2-Unified-AIO-2000]
+mem_key = "SOCAMM2_LP5X"
+n_mem_modules = 6
+npu_tdp_w = 350.0
+cool_key = "Optimized-Unified-AIO-Liquid"
+fan_key = "Noctua-NF-A12x25-PWM"
+
+[scenarios.8x-SOCAMM2-Unified-AIO-2000]
+mem_key = "SOCAMM2_LP5X"
+n_mem_modules = 8
+npu_tdp_w = 350.0
+cool_key = "Optimized-Unified-AIO-Liquid"
+fan_key = "Noctua-NF-A12x25-PWM"
+
+[scenarios.12ch-MRDIMM-Ducted-iPPC3000]
+mem_key = "DDR5_MRDIMM_8800"
+n_mem_modules = 12
+npu_tdp_w = 350.0
+cool_key = "Optimized-Ducted-DIMM-Air"
+fan_key = "Noctua-iPPC-3000-PWM"
+
+# --- Physical Validation Benchmarks (Fan Acoustics, Cooler Theta_JA, JEDEC DIMM Temp Rise) ---
+[thermal_validation_benchmarks.Noctua-NFA12x25-Acoustic-1000RPM]
+kind = "single_fan_dba"
+fan_key = "Noctua-NF-A12x25-PWM"
+rpm = 1000.0
+min_val = 14.5
+max_val = 17.5
+units = "dBA"
+provenance = "Noctua NF-A12x25 L.N.A./1000 RPM published acoustic floor (~15-16 dBA)"
+
+[thermal_validation_benchmarks.DualTower-Air-250W-ThetaJA]
+kind = "npu_theta_ja"
+cool_key = "Equivalent-Open-ATX-Air"
+fan_key = "Noctua-NF-A12x25-PWM"
+mem_key = "DDR5_RDIMM"
+n_mem_modules = 8
+npu_tdp_w = 250.0
+rpm = 2000.0
+t_amb_c = 25.0
+min_val = 0.16
+max_val = 0.24
+units = "C/W"
+provenance = "Published dual-tower 250W air cooler effective Theta_JA (0.16-0.24 C/W)"
+
+[thermal_validation_benchmarks.AIO-360mm-350W-ThetaJA]
+kind = "npu_theta_ja"
+cool_key = "AIO-NPU-Plus-Ducted-DIMM-Air"
+fan_key = "Noctua-NF-A12x25-PWM"
+mem_key = "DDR5_RDIMM"
+n_mem_modules = 12
+npu_tdp_w = 350.0
+rpm = 2000.0
+t_amb_c = 25.0
+min_val = 0.11
+max_val = 0.17
+units = "C/W"
+provenance = "Published 360mm AIO 350W liquid cooler effective Theta_JA (0.11-0.17 C/W)"
+
+[thermal_validation_benchmarks.JEDEC-DDR5-RDIMM-12ch-TempRise]
+kind = "mem_hotspot_rise_c"
+cool_key = "AIO-NPU-Plus-Ducted-DIMM-Air"
+fan_key = "Noctua-NF-A12x25-PWM"
+mem_key = "DDR5_RDIMM"
+n_mem_modules = 12
+npu_tdp_w = 350.0
+rpm = 2000.0
+t_amb_c = 25.0
+min_val = 12.0
+max_val = 28.0
+units = "degC"
+provenance = "JEDEC/server ducted 12-ch DDR5 RDIMM (11W/DIMM) hotspot rise above ambient"
+
+[thermal_validation_benchmarks.JEDEC-MRDIMM-12ch-TempRise]
+kind = "mem_hotspot_rise_c"
+cool_key = "AIO-NPU-Plus-Ducted-DIMM-Air"
+fan_key = "Noctua-NF-A12x25-PWM"
+mem_key = "DDR5_MRDIMM_8800"
+n_mem_modules = 12
+npu_tdp_w = 350.0
+rpm = 2000.0
+t_amb_c = 25.0
+min_val = 30.0
+max_val = 52.0
+units = "degC"
+provenance = "Published 12-ch MRDIMM-8800 (19.5W/DIMM + MDB hotspot) rise under ducted airflow"

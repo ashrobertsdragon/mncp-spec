@@ -1,0 +1,4754 @@
+{
+  "metadata": {
+    "config": "/home/ashlynn/projects/research/aipliance/sims/configs/inference_params.toml",
+    "mc_samples": 500,
+    "prompt_lengths": [
+      512,
+      2048,
+      8192,
+      32768
+    ],
+    "context_lengths": [
+      4096,
+      16384,
+      65536,
+      131072
+    ],
+    "batch_sizes": [
+      1,
+      4,
+      16
+    ],
+    "execution_profiles": [
+      "gpu_unified_runtime",
+      "cpu_llamacpp_generic",
+      "cpu_tuned_amx_sglang",
+      "mncp_dedicated_npu"
+    ]
+  },
+  "calibration_summary": {
+    "n_passed": 7,
+    "n_total": 7,
+    "mape_pct": 5.8,
+    "max_abs_err_pct": 11.49
+  },
+  "calibration_results": [
+    {
+      "benchmark": "Strix-Halo-Dense-70B-Q4-Decode",
+      "metric": "decode_tok_s",
+      "execution_profile": "gpu_unified_runtime",
+      "model": "Dense-70B",
+      "quant": "Q4_K_M",
+      "batch_size": 1,
+      "measured_tok_s": 5.3,
+      "measured_range_tok_s": [
+        4.8,
+        5.8
+      ],
+      "predicted_tok_s": 4.69,
+      "in_published_range": false,
+      "rel_err_pct": -11.49,
+      "max_rel_err_pct": 18.0,
+      "within_tolerance": true
+    },
+    {
+      "benchmark": "Strix-Halo-Dense-70B-Q4-Prefill",
+      "metric": "prefill_tok_s",
+      "execution_profile": "gpu_unified_runtime",
+      "model": "Dense-70B",
+      "quant": "Q4_K_M",
+      "batch_size": 1,
+      "measured_tok_s": 155.0,
+      "measured_range_tok_s": [
+        135.0,
+        185.0
+      ],
+      "predicted_tok_s": 144.6,
+      "in_published_range": true,
+      "rel_err_pct": -6.71,
+      "max_rel_err_pct": 18.0,
+      "within_tolerance": true
+    },
+    {
+      "benchmark": "RTX-5090-Dense-32B-Q4-Decode",
+      "metric": "decode_tok_s",
+      "execution_profile": "gpu_unified_runtime",
+      "model": "Dense-32B",
+      "quant": "Q4_K_M",
+      "batch_size": 1,
+      "measured_tok_s": 66.0,
+      "measured_range_tok_s": [
+        60.0,
+        75.0
+      ],
+      "predicted_tok_s": 62.06,
+      "in_published_range": true,
+      "rel_err_pct": -5.97,
+      "max_rel_err_pct": 18.0,
+      "within_tolerance": true
+    },
+    {
+      "benchmark": "RTX-5090-Dense-8B-Q4-Decode",
+      "metric": "decode_tok_s",
+      "execution_profile": "gpu_unified_runtime",
+      "model": "Dense-8B",
+      "quant": "Q4_K_M",
+      "batch_size": 1,
+      "measured_tok_s": 200.4,
+      "measured_range_tok_s": [
+        180.0,
+        220.0
+      ],
+      "predicted_tok_s": 217.18,
+      "in_published_range": true,
+      "rel_err_pct": 8.38,
+      "max_rel_err_pct": 18.0,
+      "within_tolerance": true
+    },
+    {
+      "benchmark": "M3-Ultra-DeepSeek-R1-Q4-Decode",
+      "metric": "decode_tok_s",
+      "execution_profile": "gpu_unified_runtime",
+      "model": "MoE-671B-A37B-MLA",
+      "quant": "Q4_K_M",
+      "batch_size": 1,
+      "measured_tok_s": 16.0,
+      "measured_range_tok_s": [
+        14.0,
+        18.0
+      ],
+      "predicted_tok_s": 17.16,
+      "in_published_range": true,
+      "rel_err_pct": 7.26,
+      "max_rel_err_pct": 18.0,
+      "within_tolerance": true
+    },
+    {
+      "benchmark": "EPYC-Turin-1S-DeepSeek-R1-Q4-llamacpp",
+      "metric": "decode_tok_s",
+      "execution_profile": "cpu_llamacpp_generic",
+      "model": "MoE-671B-A37B-MLA",
+      "quant": "Q4_K_M",
+      "batch_size": 1,
+      "measured_tok_s": 6.5,
+      "measured_range_tok_s": [
+        5.0,
+        8.0
+      ],
+      "predicted_tok_s": 6.5,
+      "in_published_range": true,
+      "rel_err_pct": -0.03,
+      "max_rel_err_pct": 18.0,
+      "within_tolerance": true
+    },
+    {
+      "benchmark": "Xeon6-2S-MRDIMM-DeepSeek-R1-INT8-SGLang",
+      "metric": "decode_tok_s",
+      "execution_profile": "cpu_tuned_amx_sglang",
+      "model": "MoE-671B-A37B-MLA",
+      "quant": "INT8",
+      "batch_size": 1,
+      "measured_tok_s": 14.5,
+      "measured_range_tok_s": [
+        13.5,
+        16.0
+      ],
+      "predicted_tok_s": 14.39,
+      "in_published_range": true,
+      "rel_err_pct": -0.79,
+      "max_rel_err_pct": 18.0,
+      "within_tolerance": true
+    }
+  ],
+  "validation_summary": {
+    "n_passed": 7,
+    "n_total": 7,
+    "mape_pct": 5.77,
+    "max_abs_err_pct": 9.11
+  },
+  "validation_results": [
+    {
+      "benchmark": "DGX-Spark-Dense-70B-Q4-Decode",
+      "metric": "decode_tok_s",
+      "execution_profile": "gpu_unified_runtime",
+      "model": "Dense-70B",
+      "quant": "Q4_K_M",
+      "batch_size": 1,
+      "measured_tok_s": 5.5,
+      "measured_range_tok_s": [
+        5.0,
+        6.2
+      ],
+      "predicted_tok_s": 5.0,
+      "in_published_range": false,
+      "rel_err_pct": -9.11,
+      "max_rel_err_pct": 18.0,
+      "within_tolerance": true
+    },
+    {
+      "benchmark": "Strix-Halo-Dense-8B-Q4-Decode",
+      "metric": "decode_tok_s",
+      "execution_profile": "gpu_unified_runtime",
+      "model": "Dense-8B",
+      "quant": "Q4_K_M",
+      "batch_size": 1,
+      "measured_tok_s": 41.5,
+      "measured_range_tok_s": [
+        37.0,
+        46.0
+      ],
+      "predicted_tok_s": 39.2,
+      "in_published_range": true,
+      "rel_err_pct": -5.55,
+      "max_rel_err_pct": 18.0,
+      "within_tolerance": true
+    },
+    {
+      "benchmark": "RTX-5090-Dense-32B-Q4-Prefill",
+      "metric": "prefill_tok_s",
+      "execution_profile": "gpu_unified_runtime",
+      "model": "Dense-32B",
+      "quant": "Q4_K_M",
+      "batch_size": 1,
+      "measured_tok_s": 3600.0,
+      "measured_range_tok_s": [
+        2900.0,
+        4500.0
+      ],
+      "predicted_tok_s": 3841.21,
+      "in_published_range": true,
+      "rel_err_pct": 6.7,
+      "max_rel_err_pct": 20.0,
+      "within_tolerance": true
+    },
+    {
+      "benchmark": "Xeon6-1S-MRDIMM-DeepSeek-R1-Q4-llamacpp",
+      "metric": "decode_tok_s",
+      "execution_profile": "cpu_llamacpp_generic",
+      "model": "MoE-671B-A37B-MLA",
+      "quant": "Q4_K_M",
+      "batch_size": 1,
+      "measured_tok_s": 7.7,
+      "measured_range_tok_s": [
+        6.5,
+        9.0
+      ],
+      "predicted_tok_s": 8.37,
+      "in_published_range": true,
+      "rel_err_pct": 8.76,
+      "max_rel_err_pct": 18.0,
+      "within_tolerance": true
+    },
+    {
+      "benchmark": "Xeon6-2S-MRDIMM-DeepSeek-R1-INT8-SGLang-Batch4",
+      "metric": "decode_tok_s",
+      "execution_profile": "cpu_tuned_amx_sglang",
+      "model": "MoE-671B-A37B-MLA",
+      "quant": "INT8",
+      "batch_size": 4,
+      "measured_tok_s": 36.0,
+      "measured_range_tok_s": [
+        30.0,
+        44.0
+      ],
+      "predicted_tok_s": 35.1,
+      "in_published_range": true,
+      "rel_err_pct": -2.51,
+      "max_rel_err_pct": 18.0,
+      "within_tolerance": true
+    },
+    {
+      "benchmark": "M4-Max-128GB-Dense-70B-Q4-Decode",
+      "metric": "decode_tok_s",
+      "execution_profile": "gpu_unified_runtime",
+      "model": "Dense-70B",
+      "quant": "Q4_K_M",
+      "batch_size": 1,
+      "measured_tok_s": 10.5,
+      "measured_range_tok_s": [
+        9.5,
+        11.8
+      ],
+      "predicted_tok_s": 9.9,
+      "in_published_range": true,
+      "rel_err_pct": -5.72,
+      "max_rel_err_pct": 18.0,
+      "within_tolerance": true
+    },
+    {
+      "benchmark": "RTX-4090-Dense-8B-Q4-Decode",
+      "metric": "decode_tok_s",
+      "execution_profile": "gpu_unified_runtime",
+      "model": "Dense-8B",
+      "quant": "Q4_K_M",
+      "batch_size": 1,
+      "measured_tok_s": 135.0,
+      "measured_range_tok_s": [
+        120.0,
+        150.0
+      ],
+      "predicted_tok_s": 132.22,
+      "in_published_range": true,
+      "rel_err_pct": -2.06,
+      "max_rel_err_pct": 18.0,
+      "within_tolerance": true
+    }
+  ],
+  "matched_comparisons": {
+    "matched_512bit_bus": {
+      "8ch-DDR5-6400": {
+        "memory": "8ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 512,
+        "compute": "Entry-Partner-NPU",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.909,
+          "p10": 0.822,
+          "p50": 0.9,
+          "p90": 1.008,
+          "min": 0.774,
+          "max": 1.116
+        },
+        "decode_tok_s": {
+          "mean": 13.591,
+          "p10": 11.492,
+          "p50": 13.545,
+          "p90": 15.859,
+          "min": 9.159,
+          "max": 17.928
+        },
+        "pass_prob": 0.0
+      },
+      "4x-SOCAMM2-LP5X-9600": {
+        "memory": "4x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 512,
+        "compute": "Entry-Partner-NPU",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.908,
+          "p10": 0.821,
+          "p50": 0.898,
+          "p90": 1.008,
+          "min": 0.774,
+          "max": 1.116
+        },
+        "decode_tok_s": {
+          "mean": 21.265,
+          "p10": 17.956,
+          "p50": 21.207,
+          "p90": 24.544,
+          "min": 15.208,
+          "max": 29.027
+        },
+        "pass_prob": 0.678
+      }
+    },
+    "matched_768bit_bus": {
+      "12ch-DDR5-6400": {
+        "memory": "12ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "Entry-Partner-NPU",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.908,
+          "p10": 0.821,
+          "p50": 0.898,
+          "p90": 1.008,
+          "min": 0.774,
+          "max": 1.116
+        },
+        "decode_tok_s": {
+          "mean": 20.017,
+          "p10": 16.987,
+          "p50": 19.855,
+          "p90": 23.403,
+          "min": 13.586,
+          "max": 26.302
+        },
+        "pass_prob": 0.482
+      },
+      "12ch-MRDIMM-8800": {
+        "memory": "12ch-MRDIMM-8800",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "Entry-Partner-NPU",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.908,
+          "p10": 0.821,
+          "p50": 0.898,
+          "p90": 1.008,
+          "min": 0.774,
+          "max": 1.116
+        },
+        "decode_tok_s": {
+          "mean": 26.978,
+          "p10": 22.919,
+          "p50": 26.768,
+          "p90": 31.537,
+          "min": 18.451,
+          "max": 35.598
+        },
+        "pass_prob": 0.992
+      },
+      "6x-SOCAMM2-LP5X-9600": {
+        "memory": "6x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 768,
+        "compute": "Entry-Partner-NPU",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.908,
+          "p10": 0.821,
+          "p50": 0.898,
+          "p90": 1.008,
+          "min": 0.774,
+          "max": 1.116
+        },
+        "decode_tok_s": {
+          "mean": 31.008,
+          "p10": 26.142,
+          "p50": 30.853,
+          "p90": 35.722,
+          "min": 22.018,
+          "max": 42.755
+        },
+        "pass_prob": 1.0
+      }
+    },
+    "matched_614gbs_peak_bw": {
+      "12ch-DDR5-6400": {
+        "memory": "12ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "Entry-Partner-NPU",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.908,
+          "p10": 0.821,
+          "p50": 0.898,
+          "p90": 1.008,
+          "min": 0.774,
+          "max": 1.116
+        },
+        "decode_tok_s": {
+          "mean": 20.017,
+          "p10": 16.987,
+          "p50": 19.855,
+          "p90": 23.403,
+          "min": 13.586,
+          "max": 26.302
+        },
+        "pass_prob": 0.482
+      },
+      "4x-SOCAMM2-LP5X-9600": {
+        "memory": "4x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 512,
+        "compute": "Entry-Partner-NPU",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.908,
+          "p10": 0.821,
+          "p50": 0.898,
+          "p90": 1.008,
+          "min": 0.774,
+          "max": 1.116
+        },
+        "decode_tok_s": {
+          "mean": 21.265,
+          "p10": 17.956,
+          "p50": 21.207,
+          "p90": 24.544,
+          "min": 15.208,
+          "max": 29.027
+        },
+        "pass_prob": 0.678
+      }
+    }
+  },
+  "workload_evaluations": {
+    "Interactive-Chat": [
+      {
+        "memory": "8ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 512,
+        "compute": "Agilex7-M-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 5.28,
+          "p10": 4.687,
+          "p50": 5.24,
+          "p90": 5.949,
+          "min": 4.357,
+          "max": 6.504
+        },
+        "decode_tok_s": {
+          "mean": 13.554,
+          "p10": 11.462,
+          "p50": 13.509,
+          "p90": 15.816,
+          "min": 9.133,
+          "max": 17.881
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "8ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 512,
+        "compute": "High-Versal-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 2.288,
+          "p10": 2.046,
+          "p50": 2.272,
+          "p90": 2.562,
+          "min": 1.911,
+          "max": 2.789
+        },
+        "decode_tok_s": {
+          "mean": 13.591,
+          "p10": 11.492,
+          "p50": 13.545,
+          "p90": 15.859,
+          "min": 9.159,
+          "max": 17.928
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "8ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 512,
+        "compute": "High-SRAM-FPGA-Counterfactual",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 2.288,
+          "p10": 2.046,
+          "p50": 2.272,
+          "p90": 2.562,
+          "min": 1.911,
+          "max": 2.789
+        },
+        "decode_tok_s": {
+          "mean": 13.591,
+          "p10": 11.492,
+          "p50": 13.545,
+          "p90": 15.859,
+          "min": 9.159,
+          "max": 17.928
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "8ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 512,
+        "compute": "Entry-Partner-NPU",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.909,
+          "p10": 0.822,
+          "p50": 0.9,
+          "p90": 1.008,
+          "min": 0.774,
+          "max": 1.116
+        },
+        "decode_tok_s": {
+          "mean": 13.591,
+          "p10": 11.492,
+          "p50": 13.545,
+          "p90": 15.859,
+          "min": 9.159,
+          "max": 17.928
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "8ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 512,
+        "compute": "High-NPU-ASIC",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.696,
+          "p10": 0.585,
+          "p50": 0.684,
+          "p90": 0.813,
+          "min": 0.501,
+          "max": 1.033
+        },
+        "decode_tok_s": {
+          "mean": 13.591,
+          "p10": 11.492,
+          "p50": 13.545,
+          "p90": 15.859,
+          "min": 9.159,
+          "max": 17.928
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "12ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "Agilex7-M-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 5.28,
+          "p10": 4.687,
+          "p50": 5.24,
+          "p90": 5.949,
+          "min": 4.357,
+          "max": 6.504
+        },
+        "decode_tok_s": {
+          "mean": 19.964,
+          "p10": 16.942,
+          "p50": 19.803,
+          "p90": 23.341,
+          "min": 13.549,
+          "max": 26.232
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "12ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "High-Versal-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 2.288,
+          "p10": 2.046,
+          "p50": 2.272,
+          "p90": 2.562,
+          "min": 1.911,
+          "max": 2.789
+        },
+        "decode_tok_s": {
+          "mean": 20.017,
+          "p10": 16.987,
+          "p50": 19.855,
+          "p90": 23.403,
+          "min": 13.586,
+          "max": 26.302
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "12ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "High-SRAM-FPGA-Counterfactual",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 2.288,
+          "p10": 2.046,
+          "p50": 2.272,
+          "p90": 2.562,
+          "min": 1.911,
+          "max": 2.789
+        },
+        "decode_tok_s": {
+          "mean": 20.017,
+          "p10": 16.987,
+          "p50": 19.855,
+          "p90": 23.403,
+          "min": 13.586,
+          "max": 26.302
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "12ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "Entry-Partner-NPU",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.908,
+          "p10": 0.821,
+          "p50": 0.898,
+          "p90": 1.008,
+          "min": 0.774,
+          "max": 1.116
+        },
+        "decode_tok_s": {
+          "mean": 20.017,
+          "p10": 16.987,
+          "p50": 19.855,
+          "p90": 23.403,
+          "min": 13.586,
+          "max": 26.302
+        },
+        "pass_prob": 0.482
+      },
+      {
+        "memory": "12ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "High-NPU-ASIC",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.468,
+          "p10": 0.403,
+          "p50": 0.458,
+          "p90": 0.543,
+          "min": 0.358,
+          "max": 0.689
+        },
+        "decode_tok_s": {
+          "mean": 20.017,
+          "p10": 16.987,
+          "p50": 19.855,
+          "p90": 23.403,
+          "min": 13.586,
+          "max": 26.302
+        },
+        "pass_prob": 0.482
+      },
+      {
+        "memory": "12ch-MRDIMM-8800",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "Agilex7-M-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 5.28,
+          "p10": 4.687,
+          "p50": 5.24,
+          "p90": 5.949,
+          "min": 4.357,
+          "max": 6.504
+        },
+        "decode_tok_s": {
+          "mean": 26.907,
+          "p10": 22.859,
+          "p50": 26.698,
+          "p90": 31.457,
+          "min": 18.402,
+          "max": 35.503
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "12ch-MRDIMM-8800",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "High-Versal-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 2.288,
+          "p10": 2.046,
+          "p50": 2.272,
+          "p90": 2.562,
+          "min": 1.911,
+          "max": 2.789
+        },
+        "decode_tok_s": {
+          "mean": 26.978,
+          "p10": 22.919,
+          "p50": 26.768,
+          "p90": 31.537,
+          "min": 18.451,
+          "max": 35.598
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "12ch-MRDIMM-8800",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "High-SRAM-FPGA-Counterfactual",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 2.288,
+          "p10": 2.046,
+          "p50": 2.272,
+          "p90": 2.562,
+          "min": 1.911,
+          "max": 2.789
+        },
+        "decode_tok_s": {
+          "mean": 26.978,
+          "p10": 22.919,
+          "p50": 26.768,
+          "p90": 31.537,
+          "min": 18.451,
+          "max": 35.598
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "12ch-MRDIMM-8800",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "Entry-Partner-NPU",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.908,
+          "p10": 0.821,
+          "p50": 0.898,
+          "p90": 1.008,
+          "min": 0.774,
+          "max": 1.116
+        },
+        "decode_tok_s": {
+          "mean": 26.978,
+          "p10": 22.919,
+          "p50": 26.768,
+          "p90": 31.537,
+          "min": 18.451,
+          "max": 35.598
+        },
+        "pass_prob": 0.992
+      },
+      {
+        "memory": "12ch-MRDIMM-8800",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "High-NPU-ASIC",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.393,
+          "p10": 0.356,
+          "p50": 0.389,
+          "p90": 0.433,
+          "min": 0.332,
+          "max": 0.502
+        },
+        "decode_tok_s": {
+          "mean": 26.978,
+          "p10": 22.919,
+          "p50": 26.768,
+          "p90": 31.537,
+          "min": 18.451,
+          "max": 35.598
+        },
+        "pass_prob": 0.992
+      },
+      {
+        "memory": "4x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 512,
+        "compute": "Agilex7-M-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 5.28,
+          "p10": 4.687,
+          "p50": 5.24,
+          "p90": 5.949,
+          "min": 4.357,
+          "max": 6.504
+        },
+        "decode_tok_s": {
+          "mean": 21.209,
+          "p10": 17.911,
+          "p50": 21.151,
+          "p90": 24.478,
+          "min": 15.169,
+          "max": 28.948
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "4x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 512,
+        "compute": "High-Versal-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 2.288,
+          "p10": 2.046,
+          "p50": 2.272,
+          "p90": 2.562,
+          "min": 1.911,
+          "max": 2.789
+        },
+        "decode_tok_s": {
+          "mean": 21.265,
+          "p10": 17.956,
+          "p50": 21.207,
+          "p90": 24.544,
+          "min": 15.208,
+          "max": 29.027
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "4x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 512,
+        "compute": "High-SRAM-FPGA-Counterfactual",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 2.288,
+          "p10": 2.046,
+          "p50": 2.272,
+          "p90": 2.562,
+          "min": 1.911,
+          "max": 2.789
+        },
+        "decode_tok_s": {
+          "mean": 21.265,
+          "p10": 17.956,
+          "p50": 21.207,
+          "p90": 24.544,
+          "min": 15.208,
+          "max": 29.027
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "4x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 512,
+        "compute": "Entry-Partner-NPU",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.908,
+          "p10": 0.821,
+          "p50": 0.898,
+          "p90": 1.008,
+          "min": 0.774,
+          "max": 1.116
+        },
+        "decode_tok_s": {
+          "mean": 21.265,
+          "p10": 17.956,
+          "p50": 21.207,
+          "p90": 24.544,
+          "min": 15.208,
+          "max": 29.027
+        },
+        "pass_prob": 0.678
+      },
+      {
+        "memory": "4x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 512,
+        "compute": "High-NPU-ASIC",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.444,
+          "p10": 0.388,
+          "p50": 0.435,
+          "p90": 0.513,
+          "min": 0.347,
+          "max": 0.595
+        },
+        "decode_tok_s": {
+          "mean": 21.265,
+          "p10": 17.956,
+          "p50": 21.207,
+          "p90": 24.544,
+          "min": 15.208,
+          "max": 29.027
+        },
+        "pass_prob": 0.678
+      },
+      {
+        "memory": "6x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 768,
+        "compute": "Agilex7-M-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 5.28,
+          "p10": 4.687,
+          "p50": 5.24,
+          "p90": 5.949,
+          "min": 4.357,
+          "max": 6.504
+        },
+        "decode_tok_s": {
+          "mean": 30.928,
+          "p10": 26.073,
+          "p50": 30.773,
+          "p90": 35.631,
+          "min": 21.963,
+          "max": 42.642
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "6x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 768,
+        "compute": "High-Versal-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 2.288,
+          "p10": 2.046,
+          "p50": 2.272,
+          "p90": 2.562,
+          "min": 1.911,
+          "max": 2.789
+        },
+        "decode_tok_s": {
+          "mean": 31.008,
+          "p10": 26.142,
+          "p50": 30.853,
+          "p90": 35.722,
+          "min": 22.018,
+          "max": 42.755
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "6x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 768,
+        "compute": "High-SRAM-FPGA-Counterfactual",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 2.288,
+          "p10": 2.046,
+          "p50": 2.272,
+          "p90": 2.562,
+          "min": 1.911,
+          "max": 2.789
+        },
+        "decode_tok_s": {
+          "mean": 31.008,
+          "p10": 26.142,
+          "p50": 30.853,
+          "p90": 35.722,
+          "min": 22.018,
+          "max": 42.755
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "6x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 768,
+        "compute": "Entry-Partner-NPU",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.908,
+          "p10": 0.821,
+          "p50": 0.898,
+          "p90": 1.008,
+          "min": 0.774,
+          "max": 1.116
+        },
+        "decode_tok_s": {
+          "mean": 31.008,
+          "p10": 26.142,
+          "p50": 30.853,
+          "p90": 35.722,
+          "min": 22.018,
+          "max": 42.755
+        },
+        "pass_prob": 1.0
+      },
+      {
+        "memory": "6x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 768,
+        "compute": "High-NPU-ASIC",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.388,
+          "p10": 0.352,
+          "p50": 0.385,
+          "p90": 0.429,
+          "min": 0.332,
+          "max": 0.474
+        },
+        "decode_tok_s": {
+          "mean": 31.008,
+          "p10": 26.142,
+          "p50": 30.853,
+          "p90": 35.722,
+          "min": 22.018,
+          "max": 42.755
+        },
+        "pass_prob": 1.0
+      },
+      {
+        "memory": "8x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 1024,
+        "compute": "Agilex7-M-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 5.28,
+          "p10": 4.687,
+          "p50": 5.24,
+          "p90": 5.949,
+          "min": 4.357,
+          "max": 6.504
+        },
+        "decode_tok_s": {
+          "mean": 40.13,
+          "p10": 33.969,
+          "p50": 39.713,
+          "p90": 46.401,
+          "min": 28.301,
+          "max": 55.851
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "8x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 1024,
+        "compute": "High-Versal-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 2.288,
+          "p10": 2.046,
+          "p50": 2.272,
+          "p90": 2.562,
+          "min": 1.911,
+          "max": 2.789
+        },
+        "decode_tok_s": {
+          "mean": 40.231,
+          "p10": 34.053,
+          "p50": 39.815,
+          "p90": 46.52,
+          "min": 28.37,
+          "max": 55.997
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "8x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 1024,
+        "compute": "High-SRAM-FPGA-Counterfactual",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 2.288,
+          "p10": 2.046,
+          "p50": 2.272,
+          "p90": 2.562,
+          "min": 1.911,
+          "max": 2.789
+        },
+        "decode_tok_s": {
+          "mean": 40.231,
+          "p10": 34.053,
+          "p50": 39.815,
+          "p90": 46.52,
+          "min": 28.37,
+          "max": 55.997
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "8x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 1024,
+        "compute": "Entry-Partner-NPU",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.908,
+          "p10": 0.821,
+          "p50": 0.898,
+          "p90": 1.008,
+          "min": 0.774,
+          "max": 1.116
+        },
+        "decode_tok_s": {
+          "mean": 40.231,
+          "p10": 34.053,
+          "p50": 39.815,
+          "p90": 46.52,
+          "min": 28.37,
+          "max": 55.997
+        },
+        "pass_prob": 1.0
+      },
+      {
+        "memory": "8x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 1024,
+        "compute": "High-NPU-ASIC",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.388,
+          "p10": 0.351,
+          "p50": 0.384,
+          "p90": 0.429,
+          "min": 0.332,
+          "max": 0.474
+        },
+        "decode_tok_s": {
+          "mean": 40.231,
+          "p10": 34.053,
+          "p50": 39.815,
+          "p90": 46.52,
+          "min": 28.37,
+          "max": 55.997
+        },
+        "pass_prob": 1.0
+      }
+    ],
+    "Interactive-Chat-FP8": [
+      {
+        "memory": "8ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 512,
+        "compute": "Agilex7-M-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 4.24,
+          "p10": 3.647,
+          "p50": 4.2,
+          "p90": 4.909,
+          "min": 3.317,
+          "max": 5.464
+        },
+        "decode_tok_s": {
+          "mean": 8.421,
+          "p10": 7.098,
+          "p50": 8.426,
+          "p90": 9.849,
+          "min": 5.629,
+          "max": 11.275
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "8ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 512,
+        "compute": "High-Versal-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 1.769,
+          "p10": 1.526,
+          "p50": 1.752,
+          "p90": 2.042,
+          "min": 1.391,
+          "max": 2.269
+        },
+        "decode_tok_s": {
+          "mean": 8.445,
+          "p10": 7.118,
+          "p50": 8.45,
+          "p90": 9.876,
+          "min": 5.645,
+          "max": 11.305
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "8ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 512,
+        "compute": "High-SRAM-FPGA-Counterfactual",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 1.769,
+          "p10": 1.526,
+          "p50": 1.752,
+          "p90": 2.042,
+          "min": 1.391,
+          "max": 2.269
+        },
+        "decode_tok_s": {
+          "mean": 8.445,
+          "p10": 7.118,
+          "p50": 8.45,
+          "p90": 9.876,
+          "min": 5.645,
+          "max": 11.305
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "8ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 512,
+        "compute": "Entry-Partner-NPU",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 1.221,
+          "p10": 1.026,
+          "p50": 1.201,
+          "p90": 1.427,
+          "min": 0.877,
+          "max": 1.814
+        },
+        "decode_tok_s": {
+          "mean": 8.445,
+          "p10": 7.118,
+          "p50": 8.45,
+          "p90": 9.876,
+          "min": 5.645,
+          "max": 11.305
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "8ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 512,
+        "compute": "High-NPU-ASIC",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 1.221,
+          "p10": 1.026,
+          "p50": 1.201,
+          "p90": 1.427,
+          "min": 0.877,
+          "max": 1.814
+        },
+        "decode_tok_s": {
+          "mean": 8.445,
+          "p10": 7.118,
+          "p50": 8.45,
+          "p90": 9.876,
+          "min": 5.645,
+          "max": 11.305
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "12ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "Agilex7-M-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 4.24,
+          "p10": 3.647,
+          "p50": 4.2,
+          "p90": 4.909,
+          "min": 3.317,
+          "max": 5.464
+        },
+        "decode_tok_s": {
+          "mean": 12.489,
+          "p10": 10.558,
+          "p50": 12.468,
+          "p90": 14.599,
+          "min": 8.387,
+          "max": 16.528
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "12ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "High-Versal-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 1.768,
+          "p10": 1.526,
+          "p50": 1.752,
+          "p90": 2.042,
+          "min": 1.391,
+          "max": 2.269
+        },
+        "decode_tok_s": {
+          "mean": 12.523,
+          "p10": 10.587,
+          "p50": 12.501,
+          "p90": 14.639,
+          "min": 8.41,
+          "max": 16.571
+        },
+        "pass_prob": 0.048
+      },
+      {
+        "memory": "12ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "High-SRAM-FPGA-Counterfactual",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 1.768,
+          "p10": 1.526,
+          "p50": 1.752,
+          "p90": 2.042,
+          "min": 1.391,
+          "max": 2.269
+        },
+        "decode_tok_s": {
+          "mean": 12.523,
+          "p10": 10.587,
+          "p50": 12.501,
+          "p90": 14.639,
+          "min": 8.41,
+          "max": 16.571
+        },
+        "pass_prob": 0.048
+      },
+      {
+        "memory": "12ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "Entry-Partner-NPU",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.827,
+          "p10": 0.717,
+          "p50": 0.813,
+          "p90": 0.953,
+          "min": 0.63,
+          "max": 1.21
+        },
+        "decode_tok_s": {
+          "mean": 12.523,
+          "p10": 10.587,
+          "p50": 12.501,
+          "p90": 14.639,
+          "min": 8.41,
+          "max": 16.571
+        },
+        "pass_prob": 0.062
+      },
+      {
+        "memory": "12ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "High-NPU-ASIC",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.815,
+          "p10": 0.685,
+          "p50": 0.801,
+          "p90": 0.953,
+          "min": 0.586,
+          "max": 1.21
+        },
+        "decode_tok_s": {
+          "mean": 12.523,
+          "p10": 10.587,
+          "p50": 12.501,
+          "p90": 14.639,
+          "min": 8.41,
+          "max": 16.571
+        },
+        "pass_prob": 0.062
+      },
+      {
+        "memory": "12ch-MRDIMM-8800",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "Agilex7-M-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 4.24,
+          "p10": 3.647,
+          "p50": 4.2,
+          "p90": 4.909,
+          "min": 3.317,
+          "max": 5.464
+        },
+        "decode_tok_s": {
+          "mean": 16.956,
+          "p10": 14.375,
+          "p50": 16.872,
+          "p90": 19.833,
+          "min": 11.444,
+          "max": 22.259
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "12ch-MRDIMM-8800",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "High-Versal-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 1.768,
+          "p10": 1.526,
+          "p50": 1.752,
+          "p90": 2.042,
+          "min": 1.391,
+          "max": 2.269
+        },
+        "decode_tok_s": {
+          "mean": 17.001,
+          "p10": 14.415,
+          "p50": 16.918,
+          "p90": 19.887,
+          "min": 11.475,
+          "max": 22.32
+        },
+        "pass_prob": 0.688
+      },
+      {
+        "memory": "12ch-MRDIMM-8800",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "High-SRAM-FPGA-Counterfactual",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 1.768,
+          "p10": 1.526,
+          "p50": 1.752,
+          "p90": 2.042,
+          "min": 1.391,
+          "max": 2.269
+        },
+        "decode_tok_s": {
+          "mean": 17.001,
+          "p10": 14.415,
+          "p50": 16.918,
+          "p90": 19.887,
+          "min": 11.475,
+          "max": 22.32
+        },
+        "pass_prob": 0.688
+      },
+      {
+        "memory": "12ch-MRDIMM-8800",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "Entry-Partner-NPU",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.709,
+          "p10": 0.625,
+          "p50": 0.699,
+          "p90": 0.803,
+          "min": 0.566,
+          "max": 0.908
+        },
+        "decode_tok_s": {
+          "mean": 17.001,
+          "p10": 14.415,
+          "p50": 16.918,
+          "p90": 19.887,
+          "min": 11.475,
+          "max": 22.32
+        },
+        "pass_prob": 0.816
+      },
+      {
+        "memory": "12ch-MRDIMM-8800",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "High-NPU-ASIC",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.593,
+          "p10": 0.499,
+          "p50": 0.583,
+          "p90": 0.693,
+          "min": 0.428,
+          "max": 0.881
+        },
+        "decode_tok_s": {
+          "mean": 17.001,
+          "p10": 14.415,
+          "p50": 16.918,
+          "p90": 19.887,
+          "min": 11.475,
+          "max": 22.32
+        },
+        "pass_prob": 0.816
+      },
+      {
+        "memory": "4x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 512,
+        "compute": "Agilex7-M-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 4.24,
+          "p10": 3.647,
+          "p50": 4.2,
+          "p90": 4.909,
+          "min": 3.317,
+          "max": 5.464
+        },
+        "decode_tok_s": {
+          "mean": 13.286,
+          "p10": 11.195,
+          "p50": 13.28,
+          "p90": 15.349,
+          "min": 9.563,
+          "max": 18.016
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "4x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 512,
+        "compute": "High-Versal-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 1.768,
+          "p10": 1.526,
+          "p50": 1.752,
+          "p90": 2.042,
+          "min": 1.391,
+          "max": 2.269
+        },
+        "decode_tok_s": {
+          "mean": 13.322,
+          "p10": 11.226,
+          "p50": 13.316,
+          "p90": 15.389,
+          "min": 9.589,
+          "max": 18.066
+        },
+        "pass_prob": 0.124
+      },
+      {
+        "memory": "4x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 512,
+        "compute": "High-SRAM-FPGA-Counterfactual",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 1.768,
+          "p10": 1.526,
+          "p50": 1.752,
+          "p90": 2.042,
+          "min": 1.391,
+          "max": 2.269
+        },
+        "decode_tok_s": {
+          "mean": 13.322,
+          "p10": 11.226,
+          "p50": 13.316,
+          "p90": 15.389,
+          "min": 9.589,
+          "max": 18.066
+        },
+        "pass_prob": 0.124
+      },
+      {
+        "memory": "4x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 512,
+        "compute": "Entry-Partner-NPU",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.788,
+          "p10": 0.688,
+          "p50": 0.777,
+          "p90": 0.901,
+          "min": 0.601,
+          "max": 1.044
+        },
+        "decode_tok_s": {
+          "mean": 13.322,
+          "p10": 11.226,
+          "p50": 13.316,
+          "p90": 15.389,
+          "min": 9.589,
+          "max": 18.066
+        },
+        "pass_prob": 0.15
+      },
+      {
+        "memory": "4x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 512,
+        "compute": "High-NPU-ASIC",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.764,
+          "p10": 0.65,
+          "p50": 0.753,
+          "p90": 0.9,
+          "min": 0.554,
+          "max": 1.044
+        },
+        "decode_tok_s": {
+          "mean": 13.322,
+          "p10": 11.226,
+          "p50": 13.316,
+          "p90": 15.389,
+          "min": 9.589,
+          "max": 18.066
+        },
+        "pass_prob": 0.15
+      },
+      {
+        "memory": "6x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 768,
+        "compute": "Agilex7-M-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 4.24,
+          "p10": 3.647,
+          "p50": 4.2,
+          "p90": 4.909,
+          "min": 3.317,
+          "max": 5.464
+        },
+        "decode_tok_s": {
+          "mean": 19.575,
+          "p10": 16.567,
+          "p50": 19.532,
+          "p90": 22.568,
+          "min": 14.027,
+          "max": 26.72
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "6x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 768,
+        "compute": "High-Versal-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 1.768,
+          "p10": 1.526,
+          "p50": 1.752,
+          "p90": 2.042,
+          "min": 1.391,
+          "max": 2.269
+        },
+        "decode_tok_s": {
+          "mean": 19.627,
+          "p10": 16.612,
+          "p50": 19.583,
+          "p90": 22.629,
+          "min": 14.064,
+          "max": 26.793
+        },
+        "pass_prob": 0.834
+      },
+      {
+        "memory": "6x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 768,
+        "compute": "High-SRAM-FPGA-Counterfactual",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 1.768,
+          "p10": 1.526,
+          "p50": 1.752,
+          "p90": 2.042,
+          "min": 1.391,
+          "max": 2.269
+        },
+        "decode_tok_s": {
+          "mean": 19.627,
+          "p10": 16.612,
+          "p50": 19.583,
+          "p90": 22.629,
+          "min": 14.064,
+          "max": 26.793
+        },
+        "pass_prob": 0.834
+      },
+      {
+        "memory": "6x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 768,
+        "compute": "Entry-Partner-NPU",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.701,
+          "p10": 0.615,
+          "p50": 0.691,
+          "p90": 0.8,
+          "min": 0.566,
+          "max": 0.908
+        },
+        "decode_tok_s": {
+          "mean": 19.627,
+          "p10": 16.612,
+          "p50": 19.583,
+          "p90": 22.629,
+          "min": 14.064,
+          "max": 26.793
+        },
+        "pass_prob": 0.974
+      },
+      {
+        "memory": "6x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 768,
+        "compute": "High-NPU-ASIC",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.51,
+          "p10": 0.434,
+          "p50": 0.503,
+          "p90": 0.601,
+          "min": 0.37,
+          "max": 0.697
+        },
+        "decode_tok_s": {
+          "mean": 19.627,
+          "p10": 16.612,
+          "p50": 19.583,
+          "p90": 22.629,
+          "min": 14.064,
+          "max": 26.793
+        },
+        "pass_prob": 0.974
+      },
+      {
+        "memory": "8x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 1024,
+        "compute": "Agilex7-M-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 4.24,
+          "p10": 3.647,
+          "p50": 4.2,
+          "p90": 4.909,
+          "min": 3.317,
+          "max": 5.464
+        },
+        "decode_tok_s": {
+          "mean": 25.646,
+          "p10": 21.63,
+          "p50": 25.558,
+          "p90": 29.601,
+          "min": 18.297,
+          "max": 35.229
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "8x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 1024,
+        "compute": "High-Versal-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 1.768,
+          "p10": 1.526,
+          "p50": 1.752,
+          "p90": 2.042,
+          "min": 1.391,
+          "max": 2.269
+        },
+        "decode_tok_s": {
+          "mean": 25.714,
+          "p10": 21.685,
+          "p50": 25.625,
+          "p90": 29.675,
+          "min": 18.344,
+          "max": 35.324
+        },
+        "pass_prob": 0.86
+      },
+      {
+        "memory": "8x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 1024,
+        "compute": "High-SRAM-FPGA-Counterfactual",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 1.768,
+          "p10": 1.526,
+          "p50": 1.752,
+          "p90": 2.042,
+          "min": 1.391,
+          "max": 2.269
+        },
+        "decode_tok_s": {
+          "mean": 25.714,
+          "p10": 21.685,
+          "p50": 25.625,
+          "p90": 29.675,
+          "min": 18.344,
+          "max": 35.324
+        },
+        "pass_prob": 0.86
+      },
+      {
+        "memory": "8x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 1024,
+        "compute": "Entry-Partner-NPU",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.7,
+          "p10": 0.613,
+          "p50": 0.69,
+          "p90": 0.8,
+          "min": 0.566,
+          "max": 0.908
+        },
+        "decode_tok_s": {
+          "mean": 25.714,
+          "p10": 21.685,
+          "p50": 25.625,
+          "p90": 29.675,
+          "min": 18.344,
+          "max": 35.324
+        },
+        "pass_prob": 1.0
+      },
+      {
+        "memory": "8x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 1024,
+        "compute": "High-NPU-ASIC",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.385,
+          "p10": 0.33,
+          "p50": 0.378,
+          "p90": 0.451,
+          "min": 0.284,
+          "max": 0.523
+        },
+        "decode_tok_s": {
+          "mean": 25.714,
+          "p10": 21.685,
+          "p50": 25.625,
+          "p90": 29.675,
+          "min": 18.344,
+          "max": 35.324
+        },
+        "pass_prob": 1.0
+      }
+    ],
+    "Long-Context-RAG-Agent": [
+      {
+        "memory": "8ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 512,
+        "compute": "Agilex7-M-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 137.02,
+          "p10": 119.506,
+          "p50": 135.798,
+          "p90": 156.737,
+          "min": 109.724,
+          "max": 173.155
+        },
+        "decode_tok_s": {
+          "mean": 8.042,
+          "p10": 6.822,
+          "p50": 8.019,
+          "p90": 9.367,
+          "min": 5.451,
+          "max": 10.766
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "8ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 512,
+        "compute": "High-Versal-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 58.078,
+          "p10": 50.913,
+          "p50": 57.579,
+          "p90": 66.145,
+          "min": 46.912,
+          "max": 72.861
+        },
+        "decode_tok_s": {
+          "mean": 8.064,
+          "p10": 6.84,
+          "p50": 8.041,
+          "p90": 9.394,
+          "min": 5.466,
+          "max": 10.795
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "8ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 512,
+        "compute": "High-SRAM-FPGA-Counterfactual",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 58.078,
+          "p10": 50.913,
+          "p50": 57.579,
+          "p90": 66.145,
+          "min": 46.912,
+          "max": 72.861
+        },
+        "decode_tok_s": {
+          "mean": 8.064,
+          "p10": 6.84,
+          "p50": 8.041,
+          "p90": 9.394,
+          "min": 5.466,
+          "max": 10.795
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "8ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 512,
+        "compute": "Entry-Partner-NPU",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 22.97,
+          "p10": 20.434,
+          "p50": 22.679,
+          "p90": 25.934,
+          "min": 19.02,
+          "max": 29.111
+        },
+        "decode_tok_s": {
+          "mean": 8.064,
+          "p10": 6.84,
+          "p50": 8.041,
+          "p90": 9.394,
+          "min": 5.466,
+          "max": 10.795
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "8ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 512,
+        "compute": "High-NPU-ASIC",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 9.696,
+          "p10": 8.64,
+          "p50": 9.575,
+          "p90": 10.93,
+          "min": 8.05,
+          "max": 12.255
+        },
+        "decode_tok_s": {
+          "mean": 8.064,
+          "p10": 6.84,
+          "p50": 8.041,
+          "p90": 9.394,
+          "min": 5.466,
+          "max": 10.795
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "12ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "Agilex7-M-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 137.02,
+          "p10": 119.506,
+          "p50": 135.798,
+          "p90": 156.737,
+          "min": 109.724,
+          "max": 173.155
+        },
+        "decode_tok_s": {
+          "mean": 11.932,
+          "p10": 10.128,
+          "p50": 11.891,
+          "p90": 13.918,
+          "min": 8.122,
+          "max": 15.798
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "12ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "High-Versal-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 58.078,
+          "p10": 50.913,
+          "p50": 57.579,
+          "p90": 66.145,
+          "min": 46.912,
+          "max": 72.861
+        },
+        "decode_tok_s": {
+          "mean": 11.964,
+          "p10": 10.156,
+          "p50": 11.923,
+          "p90": 13.956,
+          "min": 8.144,
+          "max": 15.84
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "12ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "High-SRAM-FPGA-Counterfactual",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 58.078,
+          "p10": 50.913,
+          "p50": 57.579,
+          "p90": 66.145,
+          "min": 46.912,
+          "max": 72.861
+        },
+        "decode_tok_s": {
+          "mean": 11.964,
+          "p10": 10.156,
+          "p50": 11.923,
+          "p90": 13.956,
+          "min": 8.144,
+          "max": 15.84
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "12ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "Entry-Partner-NPU",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 22.97,
+          "p10": 20.434,
+          "p50": 22.679,
+          "p90": 25.934,
+          "min": 19.02,
+          "max": 29.111
+        },
+        "decode_tok_s": {
+          "mean": 11.964,
+          "p10": 10.156,
+          "p50": 11.923,
+          "p90": 13.956,
+          "min": 8.144,
+          "max": 15.84
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "12ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "High-NPU-ASIC",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 9.696,
+          "p10": 8.64,
+          "p50": 9.575,
+          "p90": 10.93,
+          "min": 8.05,
+          "max": 12.255
+        },
+        "decode_tok_s": {
+          "mean": 11.964,
+          "p10": 10.156,
+          "p50": 11.923,
+          "p90": 13.956,
+          "min": 8.144,
+          "max": 15.84
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "12ch-MRDIMM-8800",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "Agilex7-M-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 137.02,
+          "p10": 119.506,
+          "p50": 135.798,
+          "p90": 156.737,
+          "min": 109.724,
+          "max": 173.155
+        },
+        "decode_tok_s": {
+          "mean": 16.209,
+          "p10": 13.79,
+          "p50": 16.134,
+          "p90": 18.918,
+          "min": 11.085,
+          "max": 21.204
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "12ch-MRDIMM-8800",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "High-Versal-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 58.078,
+          "p10": 50.913,
+          "p50": 57.579,
+          "p90": 66.145,
+          "min": 46.912,
+          "max": 72.861
+        },
+        "decode_tok_s": {
+          "mean": 16.253,
+          "p10": 13.827,
+          "p50": 16.178,
+          "p90": 18.968,
+          "min": 11.115,
+          "max": 21.258
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "12ch-MRDIMM-8800",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "High-SRAM-FPGA-Counterfactual",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 58.078,
+          "p10": 50.913,
+          "p50": 57.579,
+          "p90": 66.145,
+          "min": 46.912,
+          "max": 72.861
+        },
+        "decode_tok_s": {
+          "mean": 16.253,
+          "p10": 13.827,
+          "p50": 16.178,
+          "p90": 18.968,
+          "min": 11.115,
+          "max": 21.258
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "12ch-MRDIMM-8800",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "Entry-Partner-NPU",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 22.97,
+          "p10": 20.434,
+          "p50": 22.679,
+          "p90": 25.934,
+          "min": 19.02,
+          "max": 29.111
+        },
+        "decode_tok_s": {
+          "mean": 16.253,
+          "p10": 13.827,
+          "p50": 16.178,
+          "p90": 18.968,
+          "min": 11.115,
+          "max": 21.258
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "12ch-MRDIMM-8800",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "High-NPU-ASIC",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 9.696,
+          "p10": 8.64,
+          "p50": 9.575,
+          "p90": 10.93,
+          "min": 8.05,
+          "max": 12.255
+        },
+        "decode_tok_s": {
+          "mean": 16.253,
+          "p10": 13.827,
+          "p50": 16.178,
+          "p90": 18.968,
+          "min": 11.115,
+          "max": 21.258
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "4x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 512,
+        "compute": "Agilex7-M-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 137.02,
+          "p10": 119.506,
+          "p50": 135.798,
+          "p90": 156.737,
+          "min": 109.724,
+          "max": 173.155
+        },
+        "decode_tok_s": {
+          "mean": 12.694,
+          "p10": 10.675,
+          "p50": 12.681,
+          "p90": 14.652,
+          "min": 9.097,
+          "max": 17.068
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "4x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 512,
+        "compute": "High-Versal-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 58.078,
+          "p10": 50.913,
+          "p50": 57.579,
+          "p90": 66.145,
+          "min": 46.912,
+          "max": 72.861
+        },
+        "decode_tok_s": {
+          "mean": 12.729,
+          "p10": 10.704,
+          "p50": 12.715,
+          "p90": 14.691,
+          "min": 9.121,
+          "max": 17.115
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "4x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 512,
+        "compute": "High-SRAM-FPGA-Counterfactual",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 58.078,
+          "p10": 50.913,
+          "p50": 57.579,
+          "p90": 66.145,
+          "min": 46.912,
+          "max": 72.861
+        },
+        "decode_tok_s": {
+          "mean": 12.729,
+          "p10": 10.704,
+          "p50": 12.715,
+          "p90": 14.691,
+          "min": 9.121,
+          "max": 17.115
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "4x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 512,
+        "compute": "Entry-Partner-NPU",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 22.97,
+          "p10": 20.434,
+          "p50": 22.679,
+          "p90": 25.934,
+          "min": 19.02,
+          "max": 29.111
+        },
+        "decode_tok_s": {
+          "mean": 12.729,
+          "p10": 10.704,
+          "p50": 12.715,
+          "p90": 14.691,
+          "min": 9.121,
+          "max": 17.115
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "4x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 512,
+        "compute": "High-NPU-ASIC",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 9.696,
+          "p10": 8.64,
+          "p50": 9.575,
+          "p90": 10.93,
+          "min": 8.05,
+          "max": 12.255
+        },
+        "decode_tok_s": {
+          "mean": 12.729,
+          "p10": 10.704,
+          "p50": 12.715,
+          "p90": 14.691,
+          "min": 9.121,
+          "max": 17.115
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "6x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 768,
+        "compute": "Agilex7-M-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 137.02,
+          "p10": 119.506,
+          "p50": 135.798,
+          "p90": 156.737,
+          "min": 109.724,
+          "max": 173.155
+        },
+        "decode_tok_s": {
+          "mean": 18.718,
+          "p10": 15.796,
+          "p50": 18.709,
+          "p90": 21.586,
+          "min": 13.357,
+          "max": 25.24
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "6x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 768,
+        "compute": "High-Versal-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 58.078,
+          "p10": 50.913,
+          "p50": 57.579,
+          "p90": 66.145,
+          "min": 46.912,
+          "max": 72.861
+        },
+        "decode_tok_s": {
+          "mean": 18.768,
+          "p10": 15.837,
+          "p50": 18.759,
+          "p90": 21.644,
+          "min": 13.392,
+          "max": 25.309
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "6x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 768,
+        "compute": "High-SRAM-FPGA-Counterfactual",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 58.078,
+          "p10": 50.913,
+          "p50": 57.579,
+          "p90": 66.145,
+          "min": 46.912,
+          "max": 72.861
+        },
+        "decode_tok_s": {
+          "mean": 18.768,
+          "p10": 15.837,
+          "p50": 18.759,
+          "p90": 21.644,
+          "min": 13.392,
+          "max": 25.309
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "6x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 768,
+        "compute": "Entry-Partner-NPU",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 22.97,
+          "p10": 20.434,
+          "p50": 22.679,
+          "p90": 25.934,
+          "min": 19.02,
+          "max": 29.111
+        },
+        "decode_tok_s": {
+          "mean": 18.768,
+          "p10": 15.837,
+          "p50": 18.759,
+          "p90": 21.644,
+          "min": 13.392,
+          "max": 25.309
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "6x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 768,
+        "compute": "High-NPU-ASIC",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 9.696,
+          "p10": 8.64,
+          "p50": 9.575,
+          "p90": 10.93,
+          "min": 8.05,
+          "max": 12.255
+        },
+        "decode_tok_s": {
+          "mean": 18.768,
+          "p10": 15.837,
+          "p50": 18.759,
+          "p90": 21.644,
+          "min": 13.392,
+          "max": 25.309
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "8x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 1024,
+        "compute": "Agilex7-M-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 137.02,
+          "p10": 119.506,
+          "p50": 135.798,
+          "p90": 156.737,
+          "min": 109.724,
+          "max": 173.155
+        },
+        "decode_tok_s": {
+          "mean": 24.542,
+          "p10": 20.69,
+          "p50": 24.509,
+          "p90": 28.315,
+          "min": 17.441,
+          "max": 33.299
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "8x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 1024,
+        "compute": "High-Versal-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 58.078,
+          "p10": 50.913,
+          "p50": 57.579,
+          "p90": 66.145,
+          "min": 46.912,
+          "max": 72.861
+        },
+        "decode_tok_s": {
+          "mean": 24.607,
+          "p10": 20.746,
+          "p50": 24.573,
+          "p90": 28.386,
+          "min": 17.486,
+          "max": 33.389
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "8x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 1024,
+        "compute": "High-SRAM-FPGA-Counterfactual",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 58.078,
+          "p10": 50.913,
+          "p50": 57.579,
+          "p90": 66.145,
+          "min": 46.912,
+          "max": 72.861
+        },
+        "decode_tok_s": {
+          "mean": 24.607,
+          "p10": 20.746,
+          "p50": 24.573,
+          "p90": 28.386,
+          "min": 17.486,
+          "max": 33.389
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "8x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 1024,
+        "compute": "Entry-Partner-NPU",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 22.97,
+          "p10": 20.434,
+          "p50": 22.679,
+          "p90": 25.934,
+          "min": 19.02,
+          "max": 29.111
+        },
+        "decode_tok_s": {
+          "mean": 24.607,
+          "p10": 20.746,
+          "p50": 24.573,
+          "p90": 28.386,
+          "min": 17.486,
+          "max": 33.389
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "8x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 1024,
+        "compute": "High-NPU-ASIC",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 9.696,
+          "p10": 8.64,
+          "p50": 9.575,
+          "p90": 10.93,
+          "min": 8.05,
+          "max": 12.255
+        },
+        "decode_tok_s": {
+          "mean": 24.607,
+          "p10": 20.746,
+          "p50": 24.573,
+          "p90": 28.386,
+          "min": 17.486,
+          "max": 33.389
+        },
+        "pass_prob": 0.0
+      }
+    ],
+    "Batch-Throughput": [
+      {
+        "memory": "8ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 512,
+        "compute": "Agilex7-M-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 84.441,
+          "p10": 74.951,
+          "p50": 83.779,
+          "p90": 95.125,
+          "min": 69.651,
+          "max": 104.02
+        },
+        "decode_tok_s": {
+          "mean": 30.052,
+          "p10": 25.322,
+          "p50": 30.03,
+          "p90": 35.091,
+          "min": 20.066,
+          "max": 40.981
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "8ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 512,
+        "compute": "High-Versal-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 36.569,
+          "p10": 32.686,
+          "p50": 36.298,
+          "p90": 40.94,
+          "min": 30.519,
+          "max": 44.578
+        },
+        "decode_tok_s": {
+          "mean": 30.052,
+          "p10": 25.322,
+          "p50": 30.03,
+          "p90": 35.091,
+          "min": 20.066,
+          "max": 40.981
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "8ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 512,
+        "compute": "High-SRAM-FPGA-Counterfactual",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 36.569,
+          "p10": 32.686,
+          "p50": 36.298,
+          "p90": 40.94,
+          "min": 30.519,
+          "max": 44.578
+        },
+        "decode_tok_s": {
+          "mean": 30.578,
+          "p10": 25.765,
+          "p50": 30.556,
+          "p90": 35.707,
+          "min": 20.418,
+          "max": 41.695
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "8ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 512,
+        "compute": "Entry-Partner-NPU",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 14.487,
+          "p10": 13.113,
+          "p50": 14.329,
+          "p90": 16.092,
+          "min": 12.346,
+          "max": 17.814
+        },
+        "decode_tok_s": {
+          "mean": 30.052,
+          "p10": 25.322,
+          "p50": 30.03,
+          "p90": 35.091,
+          "min": 20.066,
+          "max": 40.981
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "8ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 512,
+        "compute": "High-NPU-ASIC",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 6.161,
+          "p10": 5.59,
+          "p50": 6.096,
+          "p90": 6.83,
+          "min": 5.269,
+          "max": 7.548
+        },
+        "decode_tok_s": {
+          "mean": 30.052,
+          "p10": 25.322,
+          "p50": 30.03,
+          "p90": 35.091,
+          "min": 20.066,
+          "max": 40.981
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "12ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "Agilex7-M-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 84.441,
+          "p10": 74.951,
+          "p50": 83.779,
+          "p90": 95.125,
+          "min": 69.651,
+          "max": 104.02
+        },
+        "decode_tok_s": {
+          "mean": 44.962,
+          "p10": 37.918,
+          "p50": 44.92,
+          "p90": 52.466,
+          "min": 30.053,
+          "max": 61.148
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "12ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "High-Versal-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 36.569,
+          "p10": 32.686,
+          "p50": 36.298,
+          "p90": 40.94,
+          "min": 30.519,
+          "max": 44.578
+        },
+        "decode_tok_s": {
+          "mean": 44.962,
+          "p10": 37.918,
+          "p50": 44.92,
+          "p90": 52.466,
+          "min": 30.053,
+          "max": 61.148
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "12ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "High-SRAM-FPGA-Counterfactual",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 36.569,
+          "p10": 32.686,
+          "p50": 36.298,
+          "p90": 40.94,
+          "min": 30.519,
+          "max": 44.578
+        },
+        "decode_tok_s": {
+          "mean": 45.747,
+          "p10": 38.582,
+          "p50": 45.704,
+          "p90": 53.374,
+          "min": 30.579,
+          "max": 62.207
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "12ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "Entry-Partner-NPU",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 14.487,
+          "p10": 13.113,
+          "p50": 14.329,
+          "p90": 16.092,
+          "min": 12.346,
+          "max": 17.814
+        },
+        "decode_tok_s": {
+          "mean": 44.962,
+          "p10": 37.918,
+          "p50": 44.92,
+          "p90": 52.466,
+          "min": 30.053,
+          "max": 61.148
+        },
+        "pass_prob": 0.002
+      },
+      {
+        "memory": "12ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "High-NPU-ASIC",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 6.161,
+          "p10": 5.59,
+          "p50": 6.096,
+          "p90": 6.83,
+          "min": 5.269,
+          "max": 7.548
+        },
+        "decode_tok_s": {
+          "mean": 44.962,
+          "p10": 37.918,
+          "p50": 44.92,
+          "p90": 52.466,
+          "min": 30.053,
+          "max": 61.148
+        },
+        "pass_prob": 0.002
+      },
+      {
+        "memory": "12ch-MRDIMM-8800",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "Agilex7-M-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 84.441,
+          "p10": 74.951,
+          "p50": 83.779,
+          "p90": 95.125,
+          "min": 69.651,
+          "max": 104.02
+        },
+        "decode_tok_s": {
+          "mean": 61.644,
+          "p10": 52.046,
+          "p50": 61.582,
+          "p90": 71.901,
+          "min": 41.252,
+          "max": 83.584
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "12ch-MRDIMM-8800",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "High-Versal-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 36.569,
+          "p10": 32.686,
+          "p50": 36.298,
+          "p90": 40.94,
+          "min": 30.519,
+          "max": 44.578
+        },
+        "decode_tok_s": {
+          "mean": 61.644,
+          "p10": 52.046,
+          "p50": 61.582,
+          "p90": 71.901,
+          "min": 41.252,
+          "max": 83.584
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "12ch-MRDIMM-8800",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "High-SRAM-FPGA-Counterfactual",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 36.569,
+          "p10": 32.686,
+          "p50": 36.298,
+          "p90": 40.94,
+          "min": 30.519,
+          "max": 44.578
+        },
+        "decode_tok_s": {
+          "mean": 62.718,
+          "p10": 52.956,
+          "p50": 62.654,
+          "p90": 73.156,
+          "min": 41.973,
+          "max": 85.023
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "12ch-MRDIMM-8800",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "Entry-Partner-NPU",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 14.487,
+          "p10": 13.113,
+          "p50": 14.329,
+          "p90": 16.092,
+          "min": 12.346,
+          "max": 17.814
+        },
+        "decode_tok_s": {
+          "mean": 61.644,
+          "p10": 52.046,
+          "p50": 61.582,
+          "p90": 71.901,
+          "min": 41.252,
+          "max": 83.584
+        },
+        "pass_prob": 0.578
+      },
+      {
+        "memory": "12ch-MRDIMM-8800",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "High-NPU-ASIC",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 6.161,
+          "p10": 5.59,
+          "p50": 6.096,
+          "p90": 6.83,
+          "min": 5.269,
+          "max": 7.548
+        },
+        "decode_tok_s": {
+          "mean": 61.644,
+          "p10": 52.046,
+          "p50": 61.582,
+          "p90": 71.901,
+          "min": 41.252,
+          "max": 83.584
+        },
+        "pass_prob": 0.578
+      },
+      {
+        "memory": "4x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 512,
+        "compute": "Agilex7-M-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 84.441,
+          "p10": 74.951,
+          "p50": 83.779,
+          "p90": 95.125,
+          "min": 69.651,
+          "max": 104.02
+        },
+        "decode_tok_s": {
+          "mean": 47.919,
+          "p10": 40.112,
+          "p50": 47.875,
+          "p90": 55.704,
+          "min": 34.634,
+          "max": 64.88
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "4x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 512,
+        "compute": "High-Versal-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 36.569,
+          "p10": 32.686,
+          "p50": 36.298,
+          "p90": 40.94,
+          "min": 30.519,
+          "max": 44.578
+        },
+        "decode_tok_s": {
+          "mean": 47.919,
+          "p10": 40.112,
+          "p50": 47.875,
+          "p90": 55.704,
+          "min": 34.634,
+          "max": 64.88
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "4x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 512,
+        "compute": "High-SRAM-FPGA-Counterfactual",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 36.569,
+          "p10": 32.686,
+          "p50": 36.298,
+          "p90": 40.94,
+          "min": 30.519,
+          "max": 44.578
+        },
+        "decode_tok_s": {
+          "mean": 48.755,
+          "p10": 40.814,
+          "p50": 48.712,
+          "p90": 56.68,
+          "min": 35.241,
+          "max": 66.011
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "4x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 512,
+        "compute": "Entry-Partner-NPU",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 14.487,
+          "p10": 13.113,
+          "p50": 14.329,
+          "p90": 16.092,
+          "min": 12.346,
+          "max": 17.814
+        },
+        "decode_tok_s": {
+          "mean": 47.919,
+          "p10": 40.112,
+          "p50": 47.875,
+          "p90": 55.704,
+          "min": 34.634,
+          "max": 64.88
+        },
+        "pass_prob": 0.026
+      },
+      {
+        "memory": "4x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 512,
+        "compute": "High-NPU-ASIC",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 6.161,
+          "p10": 5.59,
+          "p50": 6.096,
+          "p90": 6.83,
+          "min": 5.269,
+          "max": 7.548
+        },
+        "decode_tok_s": {
+          "mean": 47.919,
+          "p10": 40.112,
+          "p50": 47.875,
+          "p90": 55.704,
+          "min": 34.634,
+          "max": 64.88
+        },
+        "pass_prob": 0.026
+      },
+      {
+        "memory": "6x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 768,
+        "compute": "Agilex7-M-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 84.441,
+          "p10": 74.951,
+          "p50": 83.779,
+          "p90": 95.125,
+          "min": 69.651,
+          "max": 104.02
+        },
+        "decode_tok_s": {
+          "mean": 71.583,
+          "p10": 60.015,
+          "p50": 71.507,
+          "p90": 83.209,
+          "min": 51.731,
+          "max": 96.838
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "6x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 768,
+        "compute": "High-Versal-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 36.569,
+          "p10": 32.686,
+          "p50": 36.298,
+          "p90": 40.94,
+          "min": 30.519,
+          "max": 44.578
+        },
+        "decode_tok_s": {
+          "mean": 71.583,
+          "p10": 60.015,
+          "p50": 71.507,
+          "p90": 83.209,
+          "min": 51.731,
+          "max": 96.838
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "6x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 768,
+        "compute": "High-SRAM-FPGA-Counterfactual",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 36.569,
+          "p10": 32.686,
+          "p50": 36.298,
+          "p90": 40.94,
+          "min": 30.519,
+          "max": 44.578
+        },
+        "decode_tok_s": {
+          "mean": 72.827,
+          "p10": 61.063,
+          "p50": 72.751,
+          "p90": 84.648,
+          "min": 52.628,
+          "max": 98.517
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "6x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 768,
+        "compute": "Entry-Partner-NPU",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 14.487,
+          "p10": 13.113,
+          "p50": 14.329,
+          "p90": 16.092,
+          "min": 12.346,
+          "max": 17.814
+        },
+        "decode_tok_s": {
+          "mean": 71.583,
+          "p10": 60.015,
+          "p50": 71.507,
+          "p90": 83.209,
+          "min": 51.731,
+          "max": 96.838
+        },
+        "pass_prob": 0.9
+      },
+      {
+        "memory": "6x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 768,
+        "compute": "High-NPU-ASIC",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 6.161,
+          "p10": 5.59,
+          "p50": 6.096,
+          "p90": 6.83,
+          "min": 5.269,
+          "max": 7.548
+        },
+        "decode_tok_s": {
+          "mean": 71.583,
+          "p10": 60.015,
+          "p50": 71.507,
+          "p90": 83.209,
+          "min": 51.731,
+          "max": 96.838
+        },
+        "pass_prob": 0.9
+      },
+      {
+        "memory": "8x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 1024,
+        "compute": "Agilex7-M-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 84.441,
+          "p10": 74.951,
+          "p50": 83.779,
+          "p90": 95.125,
+          "min": 69.651,
+          "max": 104.02
+        },
+        "decode_tok_s": {
+          "mean": 95.053,
+          "p10": 79.817,
+          "p50": 94.979,
+          "p90": 110.308,
+          "min": 68.624,
+          "max": 128.48
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "8x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 1024,
+        "compute": "High-Versal-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 36.569,
+          "p10": 32.686,
+          "p50": 36.298,
+          "p90": 40.94,
+          "min": 30.519,
+          "max": 44.578
+        },
+        "decode_tok_s": {
+          "mean": 95.053,
+          "p10": 79.817,
+          "p50": 94.979,
+          "p90": 110.308,
+          "min": 68.624,
+          "max": 128.48
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "8x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 1024,
+        "compute": "High-SRAM-FPGA-Counterfactual",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 36.569,
+          "p10": 32.686,
+          "p50": 36.298,
+          "p90": 40.94,
+          "min": 30.519,
+          "max": 44.578
+        },
+        "decode_tok_s": {
+          "mean": 96.699,
+          "p10": 81.207,
+          "p50": 96.619,
+          "p90": 112.207,
+          "min": 69.807,
+          "max": 130.696
+        },
+        "pass_prob": 0.0
+      },
+      {
+        "memory": "8x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 1024,
+        "compute": "Entry-Partner-NPU",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 14.487,
+          "p10": 13.113,
+          "p50": 14.329,
+          "p90": 16.092,
+          "min": 12.346,
+          "max": 17.814
+        },
+        "decode_tok_s": {
+          "mean": 95.053,
+          "p10": 79.817,
+          "p50": 94.979,
+          "p90": 110.308,
+          "min": 68.624,
+          "max": 128.48
+        },
+        "pass_prob": 1.0
+      },
+      {
+        "memory": "8x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 1024,
+        "compute": "High-NPU-ASIC",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 6.161,
+          "p10": 5.59,
+          "p50": 6.096,
+          "p90": 6.83,
+          "min": 5.269,
+          "max": 7.548
+        },
+        "decode_tok_s": {
+          "mean": 95.053,
+          "p10": 79.817,
+          "p50": 94.979,
+          "p90": 110.308,
+          "min": 68.624,
+          "max": 128.48
+        },
+        "pass_prob": 1.0
+      }
+    ],
+    "Counterfactual-Short-Prompt-Edge": [
+      {
+        "memory": "8ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 512,
+        "compute": "Agilex7-M-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.749,
+          "p10": 0.653,
+          "p50": 0.743,
+          "p90": 0.857,
+          "min": 0.6,
+          "max": 0.947
+        },
+        "decode_tok_s": {
+          "mean": 24.39,
+          "p10": 20.578,
+          "p50": 24.378,
+          "p90": 28.545,
+          "min": 16.323,
+          "max": 32.569
+        },
+        "pass_prob": 0.932
+      },
+      {
+        "memory": "8ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 512,
+        "compute": "High-Versal-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.337,
+          "p10": 0.295,
+          "p50": 0.334,
+          "p90": 0.377,
+          "min": 0.266,
+          "max": 0.468
+        },
+        "decode_tok_s": {
+          "mean": 24.39,
+          "p10": 20.578,
+          "p50": 24.378,
+          "p90": 28.545,
+          "min": 16.323,
+          "max": 32.569
+        },
+        "pass_prob": 0.932
+      },
+      {
+        "memory": "8ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 512,
+        "compute": "High-SRAM-FPGA-Counterfactual",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.337,
+          "p10": 0.295,
+          "p50": 0.334,
+          "p90": 0.377,
+          "min": 0.266,
+          "max": 0.468
+        },
+        "decode_tok_s": {
+          "mean": 24.39,
+          "p10": 20.578,
+          "p50": 24.378,
+          "p90": 28.545,
+          "min": 16.323,
+          "max": 32.569
+        },
+        "pass_prob": 0.932
+      },
+      {
+        "memory": "8ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 512,
+        "compute": "Entry-Partner-NPU",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.315,
+          "p10": 0.265,
+          "p50": 0.31,
+          "p90": 0.368,
+          "min": 0.227,
+          "max": 0.468
+        },
+        "decode_tok_s": {
+          "mean": 24.39,
+          "p10": 20.578,
+          "p50": 24.378,
+          "p90": 28.545,
+          "min": 16.323,
+          "max": 32.569
+        },
+        "pass_prob": 0.932
+      },
+      {
+        "memory": "8ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 512,
+        "compute": "High-NPU-ASIC",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.315,
+          "p10": 0.265,
+          "p50": 0.31,
+          "p90": 0.368,
+          "min": 0.227,
+          "max": 0.468
+        },
+        "decode_tok_s": {
+          "mean": 24.39,
+          "p10": 20.578,
+          "p50": 24.378,
+          "p90": 28.545,
+          "min": 16.323,
+          "max": 32.569
+        },
+        "pass_prob": 0.932
+      },
+      {
+        "memory": "12ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "Agilex7-M-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.749,
+          "p10": 0.653,
+          "p50": 0.743,
+          "p90": 0.857,
+          "min": 0.6,
+          "max": 0.947
+        },
+        "decode_tok_s": {
+          "mean": 36.125,
+          "p10": 30.56,
+          "p50": 36.018,
+          "p90": 42.229,
+          "min": 24.298,
+          "max": 47.626
+        },
+        "pass_prob": 1.0
+      },
+      {
+        "memory": "12ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "High-Versal-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.318,
+          "p10": 0.278,
+          "p50": 0.315,
+          "p90": 0.362,
+          "min": 0.257,
+          "max": 0.399
+        },
+        "decode_tok_s": {
+          "mean": 36.125,
+          "p10": 30.56,
+          "p50": 36.018,
+          "p90": 42.229,
+          "min": 24.298,
+          "max": 47.626
+        },
+        "pass_prob": 1.0
+      },
+      {
+        "memory": "12ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "High-SRAM-FPGA-Counterfactual",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.318,
+          "p10": 0.278,
+          "p50": 0.315,
+          "p90": 0.362,
+          "min": 0.257,
+          "max": 0.399
+        },
+        "decode_tok_s": {
+          "mean": 36.125,
+          "p10": 30.56,
+          "p50": 36.018,
+          "p90": 42.229,
+          "min": 24.298,
+          "max": 47.626
+        },
+        "pass_prob": 1.0
+      },
+      {
+        "memory": "12ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "Entry-Partner-NPU",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.21,
+          "p10": 0.177,
+          "p50": 0.207,
+          "p90": 0.246,
+          "min": 0.152,
+          "max": 0.312
+        },
+        "decode_tok_s": {
+          "mean": 36.125,
+          "p10": 30.56,
+          "p50": 36.018,
+          "p90": 42.229,
+          "min": 24.298,
+          "max": 47.626
+        },
+        "pass_prob": 1.0
+      },
+      {
+        "memory": "12ch-DDR5-6400",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "High-NPU-ASIC",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.21,
+          "p10": 0.177,
+          "p50": 0.207,
+          "p90": 0.246,
+          "min": 0.152,
+          "max": 0.312
+        },
+        "decode_tok_s": {
+          "mean": 36.125,
+          "p10": 30.56,
+          "p50": 36.018,
+          "p90": 42.229,
+          "min": 24.298,
+          "max": 47.626
+        },
+        "pass_prob": 1.0
+      },
+      {
+        "memory": "12ch-MRDIMM-8800",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "Agilex7-M-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.749,
+          "p10": 0.653,
+          "p50": 0.743,
+          "p90": 0.857,
+          "min": 0.6,
+          "max": 0.947
+        },
+        "decode_tok_s": {
+          "mean": 48.981,
+          "p10": 41.545,
+          "p50": 48.649,
+          "p90": 57.359,
+          "min": 33.128,
+          "max": 64.371
+        },
+        "pass_prob": 1.0
+      },
+      {
+        "memory": "12ch-MRDIMM-8800",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "High-Versal-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.318,
+          "p10": 0.278,
+          "p50": 0.315,
+          "p90": 0.362,
+          "min": 0.257,
+          "max": 0.399
+        },
+        "decode_tok_s": {
+          "mean": 48.981,
+          "p10": 41.545,
+          "p50": 48.649,
+          "p90": 57.359,
+          "min": 33.128,
+          "max": 64.371
+        },
+        "pass_prob": 1.0
+      },
+      {
+        "memory": "12ch-MRDIMM-8800",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "High-SRAM-FPGA-Counterfactual",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.318,
+          "p10": 0.278,
+          "p50": 0.315,
+          "p90": 0.362,
+          "min": 0.257,
+          "max": 0.399
+        },
+        "decode_tok_s": {
+          "mean": 48.981,
+          "p10": 41.545,
+          "p50": 48.649,
+          "p90": 57.359,
+          "min": 33.128,
+          "max": 64.371
+        },
+        "pass_prob": 1.0
+      },
+      {
+        "memory": "12ch-MRDIMM-8800",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "Entry-Partner-NPU",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.154,
+          "p10": 0.133,
+          "p50": 0.151,
+          "p90": 0.179,
+          "min": 0.116,
+          "max": 0.227
+        },
+        "decode_tok_s": {
+          "mean": 48.981,
+          "p10": 41.545,
+          "p50": 48.649,
+          "p90": 57.359,
+          "min": 33.128,
+          "max": 64.371
+        },
+        "pass_prob": 1.0
+      },
+      {
+        "memory": "12ch-MRDIMM-8800",
+        "mem_family": "ddr5",
+        "bus_width_bits": 768,
+        "compute": "High-NPU-ASIC",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.153,
+          "p10": 0.129,
+          "p50": 0.151,
+          "p90": 0.179,
+          "min": 0.111,
+          "max": 0.227
+        },
+        "decode_tok_s": {
+          "mean": 48.981,
+          "p10": 41.545,
+          "p50": 48.649,
+          "p90": 57.359,
+          "min": 33.128,
+          "max": 64.371
+        },
+        "pass_prob": 1.0
+      },
+      {
+        "memory": "4x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 512,
+        "compute": "Agilex7-M-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.749,
+          "p10": 0.653,
+          "p50": 0.743,
+          "p90": 0.857,
+          "min": 0.6,
+          "max": 0.947
+        },
+        "decode_tok_s": {
+          "mean": 38.421,
+          "p10": 32.406,
+          "p50": 38.405,
+          "p90": 44.269,
+          "min": 27.627,
+          "max": 52.175
+        },
+        "pass_prob": 1.0
+      },
+      {
+        "memory": "4x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 512,
+        "compute": "High-Versal-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.318,
+          "p10": 0.278,
+          "p50": 0.315,
+          "p90": 0.362,
+          "min": 0.257,
+          "max": 0.399
+        },
+        "decode_tok_s": {
+          "mean": 38.421,
+          "p10": 32.406,
+          "p50": 38.405,
+          "p90": 44.269,
+          "min": 27.627,
+          "max": 52.175
+        },
+        "pass_prob": 1.0
+      },
+      {
+        "memory": "4x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 512,
+        "compute": "High-SRAM-FPGA-Counterfactual",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.318,
+          "p10": 0.278,
+          "p50": 0.315,
+          "p90": 0.362,
+          "min": 0.257,
+          "max": 0.399
+        },
+        "decode_tok_s": {
+          "mean": 38.421,
+          "p10": 32.406,
+          "p50": 38.405,
+          "p90": 44.269,
+          "min": 27.627,
+          "max": 52.175
+        },
+        "pass_prob": 1.0
+      },
+      {
+        "memory": "4x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 512,
+        "compute": "Entry-Partner-NPU",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.197,
+          "p10": 0.168,
+          "p50": 0.194,
+          "p90": 0.232,
+          "min": 0.144,
+          "max": 0.269
+        },
+        "decode_tok_s": {
+          "mean": 38.421,
+          "p10": 32.406,
+          "p50": 38.405,
+          "p90": 44.269,
+          "min": 27.627,
+          "max": 52.175
+        },
+        "pass_prob": 1.0
+      },
+      {
+        "memory": "4x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 512,
+        "compute": "High-NPU-ASIC",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.197,
+          "p10": 0.168,
+          "p50": 0.194,
+          "p90": 0.232,
+          "min": 0.143,
+          "max": 0.269
+        },
+        "decode_tok_s": {
+          "mean": 38.421,
+          "p10": 32.406,
+          "p50": 38.405,
+          "p90": 44.269,
+          "min": 27.627,
+          "max": 52.175
+        },
+        "pass_prob": 1.0
+      },
+      {
+        "memory": "6x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 768,
+        "compute": "Agilex7-M-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.749,
+          "p10": 0.653,
+          "p50": 0.743,
+          "p90": 0.857,
+          "min": 0.6,
+          "max": 0.947
+        },
+        "decode_tok_s": {
+          "mean": 56.501,
+          "p10": 47.714,
+          "p50": 56.291,
+          "p90": 65.238,
+          "min": 40.426,
+          "max": 77.286
+        },
+        "pass_prob": 1.0
+      },
+      {
+        "memory": "6x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 768,
+        "compute": "High-Versal-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.318,
+          "p10": 0.278,
+          "p50": 0.315,
+          "p90": 0.362,
+          "min": 0.257,
+          "max": 0.399
+        },
+        "decode_tok_s": {
+          "mean": 56.501,
+          "p10": 47.714,
+          "p50": 56.291,
+          "p90": 65.238,
+          "min": 40.426,
+          "max": 77.286
+        },
+        "pass_prob": 1.0
+      },
+      {
+        "memory": "6x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 768,
+        "compute": "High-SRAM-FPGA-Counterfactual",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.318,
+          "p10": 0.278,
+          "p50": 0.315,
+          "p90": 0.362,
+          "min": 0.257,
+          "max": 0.399
+        },
+        "decode_tok_s": {
+          "mean": 56.501,
+          "p10": 47.714,
+          "p50": 56.291,
+          "p90": 65.238,
+          "min": 40.426,
+          "max": 77.286
+        },
+        "pass_prob": 1.0
+      },
+      {
+        "memory": "6x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 768,
+        "compute": "Entry-Partner-NPU",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.138,
+          "p10": 0.121,
+          "p50": 0.136,
+          "p90": 0.156,
+          "min": 0.108,
+          "max": 0.18
+        },
+        "decode_tok_s": {
+          "mean": 56.501,
+          "p10": 47.714,
+          "p50": 56.291,
+          "p90": 65.238,
+          "min": 40.426,
+          "max": 77.286
+        },
+        "pass_prob": 1.0
+      },
+      {
+        "memory": "6x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 768,
+        "compute": "High-NPU-ASIC",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.132,
+          "p10": 0.112,
+          "p50": 0.13,
+          "p90": 0.155,
+          "min": 0.096,
+          "max": 0.18
+        },
+        "decode_tok_s": {
+          "mean": 56.501,
+          "p10": 47.714,
+          "p50": 56.291,
+          "p90": 65.238,
+          "min": 40.426,
+          "max": 77.286
+        },
+        "pass_prob": 1.0
+      },
+      {
+        "memory": "8x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 1024,
+        "compute": "Agilex7-M-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.749,
+          "p10": 0.653,
+          "p50": 0.743,
+          "p90": 0.857,
+          "min": 0.6,
+          "max": 0.947
+        },
+        "decode_tok_s": {
+          "mean": 73.895,
+          "p10": 62.155,
+          "p50": 73.602,
+          "p90": 85.248,
+          "min": 52.614,
+          "max": 101.777
+        },
+        "pass_prob": 1.0
+      },
+      {
+        "memory": "8x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 1024,
+        "compute": "High-Versal-FPGA-Est",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.318,
+          "p10": 0.278,
+          "p50": 0.315,
+          "p90": 0.362,
+          "min": 0.257,
+          "max": 0.399
+        },
+        "decode_tok_s": {
+          "mean": 73.895,
+          "p10": 62.155,
+          "p50": 73.602,
+          "p90": 85.248,
+          "min": 52.614,
+          "max": 101.777
+        },
+        "pass_prob": 1.0
+      },
+      {
+        "memory": "8x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 1024,
+        "compute": "High-SRAM-FPGA-Counterfactual",
+        "compute_kind": "fpga",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.318,
+          "p10": 0.278,
+          "p50": 0.315,
+          "p90": 0.362,
+          "min": 0.257,
+          "max": 0.399
+        },
+        "decode_tok_s": {
+          "mean": 73.895,
+          "p10": 62.155,
+          "p50": 73.602,
+          "p90": 85.248,
+          "min": 52.614,
+          "max": 101.777
+        },
+        "pass_prob": 1.0
+      },
+      {
+        "memory": "8x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 1024,
+        "compute": "Entry-Partner-NPU",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.127,
+          "p10": 0.113,
+          "p50": 0.125,
+          "p90": 0.143,
+          "min": 0.105,
+          "max": 0.16
+        },
+        "decode_tok_s": {
+          "mean": 73.895,
+          "p10": 62.155,
+          "p50": 73.602,
+          "p90": 85.248,
+          "min": 52.614,
+          "max": 101.777
+        },
+        "pass_prob": 1.0
+      },
+      {
+        "memory": "8x-SOCAMM2-LP5X-9600",
+        "mem_family": "lpddr5x",
+        "bus_width_bits": 1024,
+        "compute": "High-NPU-ASIC",
+        "compute_kind": "npu",
+        "fits_ram": true,
+        "ttft_s": {
+          "mean": 0.099,
+          "p10": 0.084,
+          "p50": 0.098,
+          "p90": 0.117,
+          "min": 0.072,
+          "max": 0.135
+        },
+        "decode_tok_s": {
+          "mean": 73.895,
+          "p10": 62.155,
+          "p50": 73.602,
+          "p90": 85.248,
+          "min": 52.614,
+          "max": 101.777
+        },
+        "pass_prob": 1.0
+      }
+    ]
+  },
+  "sweeps": {
+    "model_x_quant": {
+      "Dense-8B": {
+        "Q4_K_M": {
+          "total_mem_gb": 7.89,
+          "ttft_s": 0.322,
+          "decode_tok_s": 76.3
+        },
+        "MXFP4": {
+          "total_mem_gb": 6.78,
+          "ttft_s": 0.272,
+          "decode_tok_s": 93.2
+        },
+        "FP8": {
+          "total_mem_gb": 10.94,
+          "ttft_s": 0.247,
+          "decode_tok_s": 50.39
+        },
+        "INT8": {
+          "total_mem_gb": 11.47,
+          "ttft_s": 0.272,
+          "decode_tok_s": 47.7
+        }
+      },
+      "Dense-32B": {
+        "Q4_K_M": {
+          "total_mem_gb": 23.44,
+          "ttft_s": 1.293,
+          "decode_tok_s": 21.1
+        },
+        "MXFP4": {
+          "total_mem_gb": 20.3,
+          "ttft_s": 1.089,
+          "decode_tok_s": 24.62
+        },
+        "FP8": {
+          "total_mem_gb": 37.2,
+          "ttft_s": 0.986,
+          "decode_tok_s": 12.88
+        },
+        "INT8": {
+          "total_mem_gb": 38.27,
+          "ttft_s": 1.089,
+          "decode_tok_s": 12.52
+        }
+      },
+      "Dense-70B": {
+        "Q4_K_M": {
+          "total_mem_gb": 46.68,
+          "ttft_s": 2.805,
+          "decode_tok_s": 10.18
+        },
+        "MXFP4": {
+          "total_mem_gb": 40.76,
+          "ttft_s": 2.36,
+          "decode_tok_s": 11.68
+        },
+        "FP8": {
+          "total_mem_gb": 79.18,
+          "ttft_s": 2.137,
+          "decode_tok_s": 6.02
+        },
+        "INT8": {
+          "total_mem_gb": 80.52,
+          "ttft_s": 2.36,
+          "decode_tok_s": 5.92
+        }
+      },
+      "MoE-120B-A15B": {
+        "Q4_K_M": {
+          "total_mem_gb": 76.33,
+          "ttft_s": 0.597,
+          "decode_tok_s": 30.95
+        },
+        "MXFP4": {
+          "total_mem_gb": 67.38,
+          "ttft_s": 0.503,
+          "decode_tok_s": 36.49
+        },
+        "FP8": {
+          "total_mem_gb": 132.9,
+          "ttft_s": 0.455,
+          "decode_tok_s": 19.3
+        },
+        "INT8": {
+          "total_mem_gb": 133.51,
+          "ttft_s": 0.503,
+          "decode_tok_s": 18.65
+        }
+      },
+      "MoE-235B-A22B": {
+        "Q4_K_M": {
+          "total_mem_gb": 148.69,
+          "ttft_s": 0.896,
+          "decode_tok_s": 20.99
+        },
+        "MXFP4": {
+          "total_mem_gb": 131.57,
+          "ttft_s": 0.758,
+          "decode_tok_s": 24.55
+        },
+        "FP8": {
+          "total_mem_gb": 259.88,
+          "ttft_s": 0.775,
+          "decode_tok_s": 13.07
+        },
+        "INT8": {
+          "total_mem_gb": 260.66,
+          "ttft_s": 0.775,
+          "decode_tok_s": 12.68
+        }
+      },
+      "MoE-671B-A37B-MLA": {
+        "Q4_K_M": {
+          "total_mem_gb": 420.63,
+          "ttft_s": 1.478,
+          "decode_tok_s": 13.89
+        },
+        "MXFP4": {
+          "total_mem_gb": 373.7,
+          "ttft_s": 1.245,
+          "decode_tok_s": 15.76
+        },
+        "FP8": {
+          "total_mem_gb": 740.07,
+          "ttft_s": 2.207,
+          "decode_tok_s": 8.09
+        },
+        "INT8": {
+          "total_mem_gb": 740.35,
+          "ttft_s": 2.207,
+          "decode_tok_s": 8.03
+        }
+      }
+    },
+    "prompt_lengths_ttft_s": {
+      "512": {
+        "Agilex7-M-FPGA-Est": 1.273,
+        "High-Versal-FPGA-Est": 0.554,
+        "High-SRAM-FPGA-Counterfactual": 0.554,
+        "Entry-Partner-NPU": 0.372,
+        "High-NPU-ASIC": 0.372
+      },
+      "2048": {
+        "Agilex7-M-FPGA-Est": 5.251,
+        "High-Versal-FPGA-Est": 2.276,
+        "High-SRAM-FPGA-Counterfactual": 2.276,
+        "Entry-Partner-NPU": 0.896,
+        "High-NPU-ASIC": 0.442
+      },
+      "8192": {
+        "Agilex7-M-FPGA-Est": 23.609,
+        "High-Versal-FPGA-Est": 10.165,
+        "High-SRAM-FPGA-Counterfactual": 10.165,
+        "Entry-Partner-NPU": 3.996,
+        "High-NPU-ASIC": 1.697
+      },
+      "32768": {
+        "Agilex7-M-FPGA-Est": 136.189,
+        "High-Versal-FPGA-Est": 57.738,
+        "High-SRAM-FPGA-Counterfactual": 57.738,
+        "Entry-Partner-NPU": 22.645,
+        "High-NPU-ASIC": 9.56
+      }
+    },
+    "context_lengths_decode_tok_s": {
+      "4096": {
+        "8ch-DDR5-6400": {
+          "decode_tok_s": 14.93,
+          "fits_ram": true
+        },
+        "12ch-DDR5-6400": {
+          "decode_tok_s": 22.08,
+          "fits_ram": true
+        },
+        "12ch-MRDIMM-8800": {
+          "decode_tok_s": 29.9,
+          "fits_ram": true
+        },
+        "4x-SOCAMM2-LP5X-9600": {
+          "decode_tok_s": 23.17,
+          "fits_ram": true
+        },
+        "6x-SOCAMM2-LP5X-9600": {
+          "decode_tok_s": 34.01,
+          "fits_ram": true
+        },
+        "8x-SOCAMM2-LP5X-9600": {
+          "decode_tok_s": 44.4,
+          "fits_ram": true
+        }
+      },
+      "16384": {
+        "8ch-DDR5-6400": {
+          "decode_tok_s": 12.89,
+          "fits_ram": true
+        },
+        "12ch-DDR5-6400": {
+          "decode_tok_s": 19.11,
+          "fits_ram": true
+        },
+        "12ch-MRDIMM-8800": {
+          "decode_tok_s": 25.92,
+          "fits_ram": true
+        },
+        "4x-SOCAMM2-LP5X-9600": {
+          "decode_tok_s": 20.05,
+          "fits_ram": true
+        },
+        "6x-SOCAMM2-LP5X-9600": {
+          "decode_tok_s": 29.52,
+          "fits_ram": true
+        },
+        "8x-SOCAMM2-LP5X-9600": {
+          "decode_tok_s": 38.64,
+          "fits_ram": true
+        }
+      },
+      "65536": {
+        "8ch-DDR5-6400": {
+          "decode_tok_s": 8.34,
+          "fits_ram": true
+        },
+        "12ch-DDR5-6400": {
+          "decode_tok_s": 12.42,
+          "fits_ram": true
+        },
+        "12ch-MRDIMM-8800": {
+          "decode_tok_s": 16.92,
+          "fits_ram": true
+        },
+        "4x-SOCAMM2-LP5X-9600": {
+          "decode_tok_s": 13.04,
+          "fits_ram": true
+        },
+        "6x-SOCAMM2-LP5X-9600": {
+          "decode_tok_s": 19.32,
+          "fits_ram": true
+        },
+        "8x-SOCAMM2-LP5X-9600": {
+          "decode_tok_s": 25.45,
+          "fits_ram": true
+        }
+      },
+      "131072": {
+        "8ch-DDR5-6400": {
+          "decode_tok_s": 5.67,
+          "fits_ram": true
+        },
+        "12ch-DDR5-6400": {
+          "decode_tok_s": 8.46,
+          "fits_ram": true
+        },
+        "12ch-MRDIMM-8800": {
+          "decode_tok_s": 11.57,
+          "fits_ram": true
+        },
+        "4x-SOCAMM2-LP5X-9600": {
+          "decode_tok_s": 8.89,
+          "fits_ram": true
+        },
+        "6x-SOCAMM2-LP5X-9600": {
+          "decode_tok_s": 13.23,
+          "fits_ram": true
+        },
+        "8x-SOCAMM2-LP5X-9600": {
+          "decode_tok_s": 17.49,
+          "fits_ram": true
+        }
+      }
+    },
+    "batch_sizes_decode_tok_s": {
+      "1": {
+        "8ch-DDR5-6400": {
+          "decode_tok_s": 14.18,
+          "fits_ram": true
+        },
+        "12ch-DDR5-6400": {
+          "decode_tok_s": 20.99,
+          "fits_ram": true
+        },
+        "12ch-MRDIMM-8800": {
+          "decode_tok_s": 28.44,
+          "fits_ram": true
+        },
+        "4x-SOCAMM2-LP5X-9600": {
+          "decode_tok_s": 22.02,
+          "fits_ram": true
+        },
+        "6x-SOCAMM2-LP5X-9600": {
+          "decode_tok_s": 32.37,
+          "fits_ram": true
+        },
+        "8x-SOCAMM2-LP5X-9600": {
+          "decode_tok_s": 42.3,
+          "fits_ram": true
+        }
+      },
+      "4": {
+        "8ch-DDR5-6400": {
+          "decode_tok_s": 25.22,
+          "fits_ram": true
+        },
+        "12ch-DDR5-6400": {
+          "decode_tok_s": 37.61,
+          "fits_ram": true
+        },
+        "12ch-MRDIMM-8800": {
+          "decode_tok_s": 51.37,
+          "fits_ram": true
+        },
+        "4x-SOCAMM2-LP5X-9600": {
+          "decode_tok_s": 39.5,
+          "fits_ram": true
+        },
+        "6x-SOCAMM2-LP5X-9600": {
+          "decode_tok_s": 58.71,
+          "fits_ram": true
+        },
+        "8x-SOCAMM2-LP5X-9600": {
+          "decode_tok_s": 77.57,
+          "fits_ram": true
+        }
+      },
+      "16": {
+        "8ch-DDR5-6400": {
+          "decode_tok_s": 31.02,
+          "fits_ram": true
+        },
+        "12ch-DDR5-6400": {
+          "decode_tok_s": 46.45,
+          "fits_ram": true
+        },
+        "12ch-MRDIMM-8800": {
+          "decode_tok_s": 63.74,
+          "fits_ram": true
+        },
+        "4x-SOCAMM2-LP5X-9600": {
+          "decode_tok_s": 48.82,
+          "fits_ram": true
+        },
+        "6x-SOCAMM2-LP5X-9600": {
+          "decode_tok_s": 73.01,
+          "fits_ram": true
+        },
+        "8x-SOCAMM2-LP5X-9600": {
+          "decode_tok_s": 97.08,
+          "fits_ram": true
+        }
+      }
+    }
+  },
+  "oat_sensitivity": {
+    "lpddr5x_npu_decode_tok_s": [
+      {
+        "param": "sparse_moe_bw_factor_npu",
+        "category": "engineering_assumption",
+        "units": "fraction",
+        "low_param": 0.5,
+        "high_param": 0.88,
+        "out_at_low": 30.915,
+        "out_at_base": 42.298,
+        "out_at_high": 52.109,
+        "abs_swing": 21.194
+      },
+      {
+        "param": "dram_eff_lpddr5x",
+        "category": "empirical_measurement",
+        "units": "fraction",
+        "low_param": 0.72,
+        "high_param": 0.92,
+        "out_at_low": 37.503,
+        "out_at_base": 42.298,
+        "out_at_high": 47.0,
+        "abs_swing": 9.497
+      },
+      {
+        "param": "layer_sync_us_npu",
+        "category": "engineering_assumption",
+        "units": "microseconds/layer",
+        "low_param": 5.0,
+        "high_param": 60.0,
+        "out_at_low": 44.981,
+        "out_at_base": 42.298,
+        "out_at_high": 36.494,
+        "abs_swing": 8.487
+      },
+      {
+        "param": "activation_traffic_overhead_frac",
+        "category": "engineering_assumption",
+        "units": "fraction",
+        "low_param": 0.02,
+        "high_param": 0.12,
+        "out_at_low": 43.32,
+        "out_at_base": 42.298,
+        "out_at_high": 40.091,
+        "abs_swing": 3.23
+      },
+      {
+        "param": "dram_eff_ddr5",
+        "category": "empirical_measurement",
+        "units": "fraction",
+        "low_param": 0.65,
+        "high_param": 0.88,
+        "out_at_low": 42.298,
+        "out_at_base": 42.298,
+        "out_at_high": 42.298,
+        "abs_swing": 0.0
+      },
+      {
+        "param": "matrix_util_fpga",
+        "category": "engineering_assumption",
+        "units": "fraction",
+        "low_param": 0.4,
+        "high_param": 0.72,
+        "out_at_low": 42.298,
+        "out_at_base": 42.298,
+        "out_at_high": 42.298,
+        "abs_swing": 0.0
+      },
+      {
+        "param": "matrix_util_npu",
+        "category": "engineering_assumption",
+        "units": "fraction",
+        "low_param": 0.45,
+        "high_param": 0.78,
+        "out_at_low": 42.298,
+        "out_at_base": 42.298,
+        "out_at_high": 42.298,
+        "abs_swing": 0.0
+      }
+    ],
+    "ddr5_fpga_8k_ttft_s": [
+      {
+        "param": "matrix_util_fpga",
+        "category": "engineering_assumption",
+        "units": "fraction",
+        "low_param": 0.4,
+        "high_param": 0.72,
+        "out_at_low": 12.933,
+        "out_at_base": 10.165,
+        "out_at_high": 8.422,
+        "abs_swing": 4.511
+      },
+      {
+        "param": "layer_sync_us_npu",
+        "category": "engineering_assumption",
+        "units": "microseconds/layer",
+        "low_param": 5.0,
+        "high_param": 60.0,
+        "out_at_low": 10.164,
+        "out_at_base": 10.165,
+        "out_at_high": 10.169,
+        "abs_swing": 0.005
+      },
+      {
+        "param": "dram_eff_ddr5",
+        "category": "empirical_measurement",
+        "units": "fraction",
+        "low_param": 0.65,
+        "high_param": 0.88,
+        "out_at_low": 10.165,
+        "out_at_base": 10.165,
+        "out_at_high": 10.165,
+        "abs_swing": 0.0
+      },
+      {
+        "param": "dram_eff_lpddr5x",
+        "category": "empirical_measurement",
+        "units": "fraction",
+        "low_param": 0.72,
+        "high_param": 0.92,
+        "out_at_low": 10.165,
+        "out_at_base": 10.165,
+        "out_at_high": 10.165,
+        "abs_swing": 0.0
+      },
+      {
+        "param": "sparse_moe_bw_factor_npu",
+        "category": "engineering_assumption",
+        "units": "fraction",
+        "low_param": 0.5,
+        "high_param": 0.88,
+        "out_at_low": 10.165,
+        "out_at_base": 10.165,
+        "out_at_high": 10.165,
+        "abs_swing": 0.0
+      },
+      {
+        "param": "matrix_util_npu",
+        "category": "engineering_assumption",
+        "units": "fraction",
+        "low_param": 0.45,
+        "high_param": 0.78,
+        "out_at_low": 10.165,
+        "out_at_base": 10.165,
+        "out_at_high": 10.165,
+        "abs_swing": 0.0
+      },
+      {
+        "param": "activation_traffic_overhead_frac",
+        "category": "engineering_assumption",
+        "units": "fraction",
+        "low_param": 0.02,
+        "high_param": 0.12,
+        "out_at_low": 10.165,
+        "out_at_base": 10.165,
+        "out_at_high": 10.165,
+        "abs_swing": 0.0
+      }
+    ]
+  }
+}

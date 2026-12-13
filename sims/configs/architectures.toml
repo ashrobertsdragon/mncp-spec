@@ -1,0 +1,144 @@
+# Unified Architecture Configuration Shared Across Gate 1 Simulations (Sim 1, 3, 4, 5, 6)
+# Single source of truth for NPU TDP tiers, shared system power, and canonical memory/board topologies.
+
+[shared_system]
+bridge_power_w = 18.0
+fans_pump_w = 25.0
+provenance = "Shared baseline Bridge FPGA + retimer sustained power (18W) and chassis fans/pump (25W)"
+
+[npu_tdp_tiers."250W"]
+npu_tdp_w = 250.0
+eps_connectors = 1
+provenance = "Mid-tier 250W NPU compute/SoC TDP class (1x EPS 8-pin)"
+
+[npu_tdp_tiers."350W"]
+npu_tdp_w = 350.0
+eps_connectors = 2
+provenance = "Flagship 350W NPU compute/SoC TDP class (2x EPS 8-pin)"
+
+# --- Canonical Memory & Board Topologies ---
+[memory_architectures.8ch-DDR5-RDIMM]
+mem_family = "ddr5"
+mem_interface = "DDR5-6400-RDIMM"
+mem_topology = "dimm"
+bus_width_bits = 512
+n_modules = 8
+peak_bw_gbs = 409.6
+max_capacity_gb = 1024.0
+w_per_module_nom = 11.0
+vddq_v = 1.1
+vddq_phy_w_per_mod = 2.0
+default_npu_tdp_w = 250.0
+pcb_layers_low = 12
+pcb_layers_high = 16
+needs_mrdimm_isolation = false
+can_reuse_existing_dimms = true
+provenance = "512-bit 8-ch DDR5-6400 RDIMM (409.6 GB/s peak, 11W/DIMM, 1.1V VDDQ)"
+
+[memory_architectures.8ch-MRDIMM-8800]
+mem_family = "ddr5"
+mem_interface = "MRDIMM-8800"
+mem_topology = "dimm"
+bus_width_bits = 512
+n_modules = 8
+peak_bw_gbs = 563.2
+max_capacity_gb = 1024.0
+w_per_module_nom = 19.5
+vddq_v = 1.1
+vddq_phy_w_per_mod = 2.4
+default_npu_tdp_w = 250.0
+pcb_layers_low = 14
+pcb_layers_high = 20
+needs_mrdimm_isolation = true
+can_reuse_existing_dimms = true
+provenance = "512-bit 8-ch MRDIMM-8800 (563.2 GB/s peak, 19.5W/DIMM, 1.1V VDDQ)"
+
+[memory_architectures.4x-SOCAMM2-LP5X]
+mem_family = "lpddr5x"
+mem_interface = "LPDDR5X-9600-SOCAMM2"
+mem_topology = "socamm2"
+bus_width_bits = 512
+n_modules = 4
+peak_bw_gbs = 614.4
+max_capacity_gb = 1024.0
+w_per_module_nom = 7.0
+vddq_v = 0.5
+vddq_phy_w_per_mod = 1.8
+default_npu_tdp_w = 250.0
+pcb_layers_low = 10
+pcb_layers_high = 14
+needs_mrdimm_isolation = false
+can_reuse_existing_dimms = false
+provenance = "512-bit 4x SOCAMM2 LPDDR5X-9600 (614.4 GB/s peak, 7W/mod, 0.5V VDDQ)"
+
+[memory_architectures.12ch-DDR5-RDIMM]
+mem_family = "ddr5"
+mem_interface = "DDR5-6400-RDIMM"
+mem_topology = "dimm"
+bus_width_bits = 768
+n_modules = 12
+peak_bw_gbs = 614.4
+max_capacity_gb = 1536.0
+w_per_module_nom = 11.0
+vddq_v = 1.1
+vddq_phy_w_per_mod = 2.0
+default_npu_tdp_w = 350.0
+pcb_layers_low = 14
+pcb_layers_high = 20
+needs_mrdimm_isolation = false
+can_reuse_existing_dimms = true
+provenance = "768-bit 12-ch DDR5-6400 RDIMM (614.4 GB/s peak, 11W/DIMM, 1.1V VDDQ)"
+
+[memory_architectures.12ch-MRDIMM-8800]
+mem_family = "ddr5"
+mem_interface = "MRDIMM-8800"
+mem_topology = "dimm"
+bus_width_bits = 768
+n_modules = 12
+peak_bw_gbs = 844.8
+max_capacity_gb = 1536.0
+w_per_module_nom = 19.5
+vddq_v = 1.1
+vddq_phy_w_per_mod = 2.4
+default_npu_tdp_w = 350.0
+pcb_layers_low = 16
+pcb_layers_high = 22
+needs_mrdimm_isolation = true
+can_reuse_existing_dimms = true
+provenance = "768-bit 12-ch MRDIMM-8800 (844.8 GB/s peak, 19.5W/DIMM, 1.1V VDDQ)"
+
+[memory_architectures.6x-SOCAMM2-LP5X]
+mem_family = "lpddr5x"
+mem_interface = "LPDDR5X-9600-SOCAMM2"
+mem_topology = "socamm2"
+bus_width_bits = 768
+n_modules = 6
+peak_bw_gbs = 921.6
+max_capacity_gb = 1536.0
+w_per_module_nom = 7.0
+vddq_v = 0.5
+vddq_phy_w_per_mod = 1.8
+default_npu_tdp_w = 350.0
+pcb_layers_low = 12
+pcb_layers_high = 16
+needs_mrdimm_isolation = false
+can_reuse_existing_dimms = false
+provenance = "768-bit 6x SOCAMM2 LPDDR5X-9600 (921.6 GB/s peak, 7W/mod, 0.5V VDDQ)"
+
+[memory_architectures.8x-SOCAMM2-LP5X]
+mem_family = "lpddr5x"
+mem_interface = "LPDDR5X-9600-SOCAMM2"
+mem_topology = "socamm2"
+bus_width_bits = 1024
+n_modules = 8
+peak_bw_gbs = 1228.8
+max_capacity_gb = 2048.0
+w_per_module_nom = 7.0
+vddq_v = 0.5
+vddq_phy_w_per_mod = 1.8
+default_npu_tdp_w = 350.0
+pcb_layers_low = 12
+pcb_layers_high = 16
+needs_mrdimm_isolation = false
+can_reuse_existing_dimms = false
+provenance = "1024-bit 8x SOCAMM2 LPDDR5X-9600 (1228.8 GB/s peak, 7W/mod, 0.5V VDDQ)"

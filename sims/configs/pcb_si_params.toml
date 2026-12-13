@@ -1,0 +1,404 @@
+# Externalized Parameters for Sim 3 (Rev 2.3): Board Geometry, Multi-Rail Pins & Conditional SI
+# Categories: physical_law | manufacturer_spec | empirical_measurement | engineering_assumption | product_requirement
+
+[simulation]
+search_restarts = 30
+search_iters = 250
+mc_si_samples = 500
+seed = 42
+
+[board_form_factors.ATX]
+w_mm = 244.0
+h_mm = 305.0
+edge_margin_mm = 4.0
+provenance = "ATX Specification v2.2 standard dimensions (305 x 244 mm)"
+
+[board_form_factors.E-ATX]
+w_mm = 330.0
+h_mm = 305.0
+edge_margin_mm = 4.0
+provenance = "SSI EEB / E-ATX workstation dimensions (305 x 330 mm)"
+
+[board_form_factors.SSI-EEB-Wide]
+w_mm = 330.0
+h_mm = 330.0
+edge_margin_mm = 4.0
+provenance = "Extended server/AI baseboard reference (330 x 330 mm)"
+
+[component_footprints]
+clearance_mm = 1.5
+rear_io_w_mm = 159.0
+rear_io_h_mm = 24.0
+atx24_w_mm = 12.0
+atx24_h_mm = 54.0
+eps12v_w_mm = 48.0
+eps12v_h_mm = 13.0
+npu_air_ko_mm = 88.0
+npu_aio_ko_mm = 72.0
+bridge_w_mm = 46.0
+bridge_h_mm = 46.0
+vrm_w_mm = 116.0
+vrm_h_mm = 28.0
+ddr5_dimm_len_mm = 140.0
+ddr5_dimm_w_mm = 9.0
+ddr5_dimm_pitch_mm = 10.5
+socamm2_len_mm = 90.0
+socamm2_w_mm = 15.0
+socamm2_pitch_mm = 17.5
+provenance = "Standardized ATX I/O, Molex ATX/EPS, JEDEC DDR5/SOCAMM2, 350W multi-rail VRM + heatsink, and PC cooler keep-outs"
+
+# --- Typed Board Candidates ---
+[board_candidates.ATX-8ch-DDR5-RDIMM]
+form_factor = "ATX"
+mem_interface = "DDR5-6400-RDIMM"
+mem_family = "ddr5"
+mem_topology = "dimm"
+needs_mrdimm_isolation = false
+n_channels = 8
+bus_width_bits = 512
+npu_tdp_w = 250.0
+pcie_lanes_to_bridge = 16
+has_discrete_bridge = true
+provenance = "512-bit DDR5 RDIMM ATX baseline"
+
+[board_candidates.ATX-4x-SOCAMM2]
+form_factor = "ATX"
+mem_interface = "LPDDR5X-9600-SOCAMM2"
+mem_family = "lpddr5x"
+mem_topology = "socamm2"
+needs_mrdimm_isolation = false
+n_channels = 4
+bus_width_bits = 512
+npu_tdp_w = 250.0
+pcie_lanes_to_bridge = 16
+has_discrete_bridge = true
+provenance = "Matched 512-bit bus & 250W TDP SOCAMM2 ATX candidate"
+
+[board_candidates.ATX-12ch-DDR5-RDIMM]
+form_factor = "ATX"
+mem_interface = "DDR5-6400-RDIMM"
+mem_family = "ddr5"
+mem_topology = "dimm"
+needs_mrdimm_isolation = false
+n_channels = 12
+bus_width_bits = 768
+npu_tdp_w = 350.0
+pcie_lanes_to_bridge = 16
+has_discrete_bridge = true
+provenance = "12-ch conventional DDR5 RDIMM on ATX"
+
+[board_candidates.ATX-12ch-MRDIMM-8800]
+form_factor = "ATX"
+mem_interface = "MRDIMM-8800"
+mem_family = "ddr5"
+mem_topology = "dimm"
+needs_mrdimm_isolation = true
+n_channels = 12
+bus_width_bits = 768
+npu_tdp_w = 350.0
+pcie_lanes_to_bridge = 16
+has_discrete_bridge = true
+provenance = "12-ch MRDIMM-8800 on ATX"
+
+[board_candidates.ATX-6x-SOCAMM2]
+form_factor = "ATX"
+mem_interface = "LPDDR5X-9600-SOCAMM2"
+mem_family = "lpddr5x"
+mem_topology = "socamm2"
+needs_mrdimm_isolation = false
+n_channels = 6
+bus_width_bits = 768
+npu_tdp_w = 350.0
+pcie_lanes_to_bridge = 16
+has_discrete_bridge = true
+provenance = "Matched 768-bit bus & 350W TDP SOCAMM2 ATX candidate"
+
+[board_candidates.E-ATX-12ch-MRDIMM-8800]
+form_factor = "E-ATX"
+mem_interface = "MRDIMM-8800"
+mem_family = "ddr5"
+mem_topology = "dimm"
+needs_mrdimm_isolation = true
+n_channels = 12
+bus_width_bits = 768
+npu_tdp_w = 350.0
+pcie_lanes_to_bridge = 16
+has_discrete_bridge = true
+provenance = "12-ch MRDIMM-8800 on E-ATX"
+
+[board_candidates.SSI-EEB-12ch-MRDIMM-8800]
+form_factor = "SSI-EEB-Wide"
+mem_interface = "MRDIMM-8800"
+mem_family = "ddr5"
+mem_topology = "dimm"
+needs_mrdimm_isolation = true
+n_channels = 12
+bus_width_bits = 768
+npu_tdp_w = 350.0
+pcie_lanes_to_bridge = 16
+has_discrete_bridge = true
+provenance = "12-ch MRDIMM-8800 on 330x330 SSI-EEB-Wide"
+
+[board_candidates.ATX-8x-SOCAMM2]
+form_factor = "ATX"
+mem_interface = "LPDDR5X-9600-SOCAMM2"
+mem_family = "lpddr5x"
+mem_topology = "socamm2"
+needs_mrdimm_isolation = false
+n_channels = 8
+bus_width_bits = 1024
+npu_tdp_w = 350.0
+pcie_lanes_to_bridge = 16
+has_discrete_bridge = true
+provenance = "1024-bit 8x SOCAMM2 ATX candidate"
+
+[board_candidates.ATX-12ch-MRDIMM-NoBridge-Counterfactual]
+arch_key = "12ch-MRDIMM-8800"
+form_factor = "ATX"
+mem_interface = "MRDIMM-8800"
+mem_family = "ddr5"
+mem_topology = "dimm"
+needs_mrdimm_isolation = true
+n_channels = 12
+bus_width_bits = 768
+npu_tdp_w = 350.0
+pcie_lanes_to_bridge = 16
+has_discrete_bridge = false
+provenance = "Counterfactual: CopprLink/UNCP controller integrated on-package (no discrete Bridge FPGA)"
+
+# --- Multi-Rail Socket Pin Budget ---
+[pin_budget]
+ddr5_pins_per_ch_nominal = 170
+ddr5_pins_per_ch_range = [156, 184]
+socamm2_pins_per_128b_nominal = 340
+socamm2_pins_per_128b_range = [310, 370]
+pins_per_pcie5_lane = 8.75
+misc_clock_i2c_pins = 64
+reserved_mech_gnd_frac = 0.10
+pin_current_rating_a_low = 0.40
+pin_current_rating_a_high = 0.55
+provenance = "JEDEC DDR5/LPDDR5X pins + PCIe5 + 10% reserved/key/ground-return overhead + Amphenol/TE contact derating"
+
+[pin_budget.power_rails.VDD_CORE]
+voltage_v = 0.80
+tdp_share_frac = 0.66
+fixed_watts = 0.0
+min_pins = 16
+provenance = "Primary tensor/matrix core domain"
+
+[pin_budget.power_rails.VDD_SRAM]
+voltage_v = 0.85
+tdp_share_frac = 0.12
+fixed_watts = 0.0
+min_pins = 16
+provenance = "On-package/on-die SRAM array domain"
+
+[pin_budget.power_rails.VDD_SOC_IO]
+voltage_v = 0.90
+tdp_share_frac = 0.14
+fixed_watts = 0.0
+min_pins = 16
+provenance = "PCIe SERDES, NoC & control fabric domain"
+
+[pin_budget.power_rails.VDDQ_MEM_IO]
+voltage_v_ddr5 = 1.10
+voltage_v_lpddr5x = 0.50
+tdp_share_frac = 0.08
+fixed_watts = 0.0
+min_pins = 16
+provenance = "Memory PHY I/O domain (JEDEC DDR5 1.1V vs LPDDR5X 0.5V VDDQ)"
+
+[pin_budget.power_rails.VDD_AUX_1V8]
+voltage_v = 1.80
+tdp_share_frac = 0.0
+fixed_watts = 3.0
+min_pins = 16
+provenance = "PLLs, eFuses, thermal diodes & sideband logic"
+
+# --- Routing-Density PCB Layer Estimator ---
+[routing_density]
+wires_per_ddr5_ch = 96
+wires_per_socamm2_mod = 192
+escape_perimeter_base_in = 6.2
+tracks_per_inch_per_layer_low = 32.0
+tracks_per_inch_per_layer_high = 44.0
+plane_to_signal_ratio_low = 0.90
+plane_to_signal_ratio_high = 1.30
+pcie_io_extra_signal_layers = 2
+pcie_high_lane_threshold = 64
+pcie_high_lane_extra_layers = 2
+mrdimm_extra_isolation_layers = 2
+provenance = "Derived from BGA/LGA escape perimeter, stripline spacing, and reference-plane pairing"
+
+# --- Reference Server Motherboards (Calibration Cases) ---
+[reference_boards.Supermicro-H13SSL-SP5-ATX]
+form_factor = "ATX"
+mem_interface = "DDR5-6400-RDIMM"
+mem_family = "ddr5"
+mem_topology = "dimm"
+needs_mrdimm_isolation = false
+channels = 12
+socket_channels = 12
+npu_tdp_w = 400.0
+pcie_lanes = 128
+misc_pins = 180
+has_discrete_bridge = false
+actual_socket_pins = 6096
+actual_pcb_layers = 16
+provenance = "Supermicro H13SSL-N/NT (ATX 305x244, AMD SP5 LGA6096, 12x DDR5 RDIMM, 16L)"
+
+[reference_boards.ASRock-Rack-GENOAD8X-2T-ATX]
+form_factor = "ATX"
+mem_interface = "DDR5-6400-RDIMM"
+mem_family = "ddr5"
+mem_topology = "dimm"
+needs_mrdimm_isolation = false
+channels = 8
+socket_channels = 12
+npu_tdp_w = 360.0
+pcie_lanes = 128
+misc_pins = 180
+has_discrete_bridge = false
+actual_socket_pins = 6096
+actual_pcb_layers = 14
+provenance = "ASRock Rack GENOAD8X-2T (ATX 305x244, SP5 LGA6096 12-ch socket with 8 routed DDR5 DIMMs, 14L)"
+
+[reference_boards.Xeon6-LGA7529-Server-EEB]
+form_factor = "E-ATX"
+mem_interface = "MRDIMM-8800"
+mem_family = "ddr5"
+mem_topology = "dimm"
+needs_mrdimm_isolation = true
+channels = 12
+socket_channels = 12
+npu_tdp_w = 500.0
+pcie_lanes = 240
+misc_pins = 200
+has_discrete_bridge = false
+actual_socket_pins = 7529
+actual_pcb_layers = 20
+provenance = "Xeon 6900P LGA7529 E-ATX/EEB 12-ch MRDIMM-8800 (96 PCIe5 + 6x UPI, 18-22L)"
+
+# --- Conditional SI Interfaces (Attenuation + Crosstalk + Timing-Skew Limits) ---
+[si_interfaces."PCIe-5.0-CopprLink"]
+nyquist_freq_ghz = 16.0
+total_budget_db_nom = 23.0
+total_budget_db_low = 21.0
+total_budget_db_high = 25.0
+non_trace_loss_db_nom = 14.5
+non_trace_loss_db_low = 11.5
+non_trace_loss_db_high = 17.5
+crosstalk_penalty_db_per_in_fr4 = 0.05
+crosstalk_penalty_db_per_in_lowloss = 0.02
+skew_limit_in_fr4 = 12.0
+skew_limit_in_lowloss = 18.0
+provenance = "PCIe 5.0 32 GT/s differential pair (DFE/CTLE equalized) baseboard budget"
+
+[si_interfaces.DDR5-6400-RDIMM]
+nyquist_freq_ghz = 3.2
+total_budget_db_nom = 11.2
+total_budget_db_low = 10.0
+total_budget_db_high = 12.5
+non_trace_loss_db_nom = 4.5
+non_trace_loss_db_low = 3.5
+non_trace_loss_db_high = 5.5
+crosstalk_penalty_db_per_in_fr4 = 0.35
+crosstalk_penalty_db_per_in_lowloss = 0.15
+skew_limit_in_fr4 = 6.5
+skew_limit_in_lowloss = 9.0
+provenance = "JEDEC DDR5-6400 RDIMM single-ended DQ/CA channel loss + FEXT/NEXT + DQS skew ceiling"
+
+[si_interfaces.MRDIMM-8800]
+nyquist_freq_ghz = 4.4
+total_budget_db_nom = 10.8
+total_budget_db_low = 9.5
+total_budget_db_high = 12.0
+non_trace_loss_db_nom = 5.0
+non_trace_loss_db_low = 4.0
+non_trace_loss_db_high = 6.0
+crosstalk_penalty_db_per_in_fr4 = 0.55
+crosstalk_penalty_db_per_in_lowloss = 0.22
+skew_limit_in_fr4 = 4.2
+skew_limit_in_lowloss = 7.0
+provenance = "MRDIMM-8800 multiplexed DQ channel loss + tighter ISI/FEXT + skew ceiling"
+
+[si_interfaces.LPDDR5X-9600-SOCAMM2]
+nyquist_freq_ghz = 4.8
+total_budget_db_nom = 8.8
+total_budget_db_low = 7.5
+total_budget_db_high = 10.0
+non_trace_loss_db_nom = 3.3
+non_trace_loss_db_low = 2.5
+non_trace_loss_db_high = 4.2
+crosstalk_penalty_db_per_in_fr4 = 0.65
+crosstalk_penalty_db_per_in_lowloss = 0.25
+skew_limit_in_fr4 = 3.0
+skew_limit_in_lowloss = 5.5
+provenance = "JEDEC LPDDR5X-9600 unbuffered/compression-mounted bus (very tight FEXT/skew ceiling on FR-4)"
+
+# --- Laminate & Environmental Derating Uncertainty ---
+[si_params.k_cond_roughness]
+value = 1.35
+low = 1.15
+high = 1.60
+units = "multiplier"
+category = "engineering_assumption"
+provenance = "Copper foil roughness factor (HVLP vs standard RTF)"
+dist = "triangular"
+
+[si_params.temp_humidity_derate_mult]
+value = 1.06
+low = 1.00
+high = 1.15
+units = "multiplier"
+category = "engineering_assumption"
+provenance = "Warm-chassis (60-85C PCB) & humidity dielectric loss tangent derating"
+dist = "triangular"
+
+[si_params.er_fr4]
+value = 4.2
+low = 4.0
+high = 4.5
+units = "dimensionless"
+category = "manufacturer_spec"
+provenance = "Standard FR-4 dielectric constant at GHz"
+
+[si_params.tan_d_fr4]
+value = 0.020
+low = 0.017
+high = 0.023
+units = "dimensionless"
+category = "manufacturer_spec"
+provenance = "Standard FR-4 loss tangent"
+
+[si_params.er_fr408hr]
+value = 3.68
+low = 3.55
+high = 3.80
+units = "dimensionless"
+category = "manufacturer_spec"
+provenance = "Isola FR408HR mid-loss laminate"
+
+[si_params.tan_d_fr408hr]
+value = 0.0092
+low = 0.0080
+high = 0.0105
+units = "dimensionless"
+category = "manufacturer_spec"
+provenance = "Isola FR408HR loss tangent at 10 GHz"
+
+[si_params.er_megtron6]
+value = 3.40
+low = 3.30
+high = 3.50
+units = "dimensionless"
+category = "manufacturer_spec"
+provenance = "Panasonic Megtron 6 low-loss laminate"
+
+[si_params.tan_d_megtron6]
+value = 0.0020
+low = 0.0018
+high = 0.0025
+units = "dimensionless"
+category = "manufacturer_spec"
+provenance = "Panasonic Megtron 6 loss tangent"
