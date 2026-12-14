@@ -1,9 +1,14 @@
-# Universal Neural Compute Protocol (UNCP) — Frozen Binary Wire Specification v0.2
+# Universal Neural Compute Protocol (UNCP) — Binary Wire Specification v0.2-rc1
 
-**Status:** Gate 2A Frozen Wire Specification (Target for QEMU, Linux `drivers/accel/uncp`, `libuncp`, and Gate 4 Bridge RTL)
+**Status:** Gate 2A Implementation Candidate (`v0.2-rc1` — Wave A P0 Safety Hardening)
 **Traceability:** [prd-prototype.md](prd-prototype.md) | [architecture-v0.1.md](architecture-v0.1.md) | [prototype-roadmap.md](prototype-roadmap.md)
 
 All wire structures are **little-endian**, naturally aligned, and explicitly padded so C compilers and FPGA/RTL decoders agree on every byte offset without compiler-specific packing attributes.
+
+### Normative Governance
+- The key words **MUST**, **MUST NOT**, **REQUIRED**, **SHALL**, **SHALL NOT**, **SHOULD**, **SHOULD NOT**, **RECOMMENDED**, **MAY**, and **OPTIONAL** in this document are to be interpreted as described in RFC 2119.
+- **Ambiguity Resolution Rule:** Every ambiguity discovered during reference emulator, kernel driver, runtime, conformance suite, or RTL implementation **MUST** result in an explicit normative clarification in this specification rather than an undocumented implementation convention.
+- **Interoperability Goal:** Independent third-party hardware and software implementations **MUST** be able to interoperate solely from this specification without inspecting any reference implementation's source code.
 
 ---
 
@@ -84,6 +89,7 @@ All BAR0 registers are little-endian. 64-bit registers support either a single 6
 | `0x004C` | 4B | `PWR_CAP` | RO | HW | Active NPU TDP limit in mW (`uint32_t`) |
 | `0x0050` | 4B | `THROT_STAT` | RO | `0` | Throttle flags, `AUX_PWR_FAULT`, and primary fan RPM |
 | `0x0054` | 4B | `FAULT_CODE` | RO | `0` | Latched fatal error code (valid when `CSTS.CFS == 1`) |
+| `0x0058` | 4B | `DEV_GEN` | RO | `1` | Monotonic device reset generation counter (never `0`) |
 | `0x1000+` | 4B × 2N | `DOORBELL` | WO | `0` | Queue Tail/Head doorbells |
 
 ### 3.1 Key Register Bitfields
@@ -152,10 +158,17 @@ All BAR0 registers are little-endian. 64-bit registers support either a single 6
   - `[15:6] RSVD`
   - `[31:16] PRIMARY_FAN_RPM`: Primary fan/pump RPM.
 
+- **`FAULT_CODE` (`0x0054`, 4B RO):**
+  - Latched fatal error code when `CSTS.CFS == 1`: `0x0000` = None, `0x0001` = `FAULT_NPU_WATCHDOG`, `0x0002` = `FAULT_ECC_UE`, `0x0003` = `FAULT_INVALID_DOORBELL`, `0x0004` = `FAULT_DMA_FATAL`, `0x0005` = `FAULT_AUX_PWR_LOSS`.
+
+- **`DEV_GEN` (`0x0058`, 4B RO):**
+  - Monotonic 32-bit device reset generation counter. Initialized to `1` on cold power-on; incremented by `1` (wrapping `0xFFFFFFFF -> 1`, never `0`) on every `CC.EN` `1 -> 0` reset, `NSSR`, PCIe FLR, or USB4 surprise-removal recovery.
+
 - **`DOORBELL` (`0x1000+`, 4B WO):**
   - Queue `y` (`0` = Admin, `1..N` = I/O):
     - `SQ[y]` Tail Doorbell offset = `0x1000 + (2 * y) * (4 << CAP.DSTRD)`
     - `CQ[y]` Head Doorbell offset = `0x1000 + (2 * y + 1) * (4 << CAP.DSTRD)`
+  - Writing a tail/head index `>= q_depth`, writing to an inactive/non-existent queue ID, or writing to a doorbell offset outside the configured BAR0 queue aperture **MUST NOT** index past the ring; the device **MUST** ignore the out-of-range index, latch `FAULT_INVALID_DOORBELL` (`0x0003`) in `FAULT_CODE`, set `CSTS.CFS = 1`, and emit a critical `NPU_FAULT` async event if an `OP_ADMIN_ASYNC_EVENT_REQ` is pending.
   - Reading a doorbell returns undefined values (`0` recommended).
 
 ---
@@ -235,13 +248,107 @@ _Static_assert(sizeof(struct uncp_sgl_desc) == 16, "uncp_sgl_desc must be 16 byt
   - `0x1`: `SGL_BIT_BUCKET` — Discard `length > 0` bytes on D2H or zero-fill on H2D (`addr` ignored).
   - `0x2`: `SGL_SEGMENT` — `addr` points to next array of `struct uncp_sgl_desc` of size `length` bytes (`length > 0`, multiple of 16).
   - `0x3`: `SGL_LAST_SEGMENT` — Final chained SGL array (`length > 0`, multiple of 16; no further `SEGMENT` descriptors permitted).
-- **SGL Safety & Termination Rules:** `length == 0` on any SGL descriptor, `SGL_SEGMENT` chain depth `> 16`, or total descriptors `> 1024` fails immediately with `STATUS_INVALID_FIELD` (`DNR=1`). Parsing terminates when `accumulated_bytes == sqe.length` or `SGL_LAST_DESC` (`type_sub & 0x08`) is reached; if `accumulated_bytes != sqe.length` at termination, the command fails with `STATUS_DATA_XFER_ERR` (`DNR=1`).
+- **SGL Safety & Termination Rules:** `length == 0` on any SGL descriptor, `SGL_SEGMENT` chain depth `> 16`, or total descriptors `> 1024` fails immediately with `STATUS_SGL_INVALID` (`0x0109`, `DNR=1`). Parsing terminates when `accumulated_bytes == sqe.length` or `SGL_LAST_DESC` (`type_sub & 0x08`) is reached; if `accumulated_bytes != sqe.length` at termination, the command fails with `STATUS_DATA_XFER_ERR` (`DNR=1`).
 
-### 4.5 `buffer_handle` Lifecycle & Memory Safety
-1. **Creation:** `OP_MEM_ALLOC` returns an opaque, non-zero 64-bit `buffer_handle` in `cqe.result` scoped to `sqe.ctx_id`. Handle `0` is permanently invalid.
-2. **Alignment & Bounds:** Device allocations are rounded up to `mem_min_alloc_align` (`4096` bytes minimum). Every DMA/compute access checks `(offset + length) <= allocated_size`; out-of-bounds accesses fail with `STATUS_BOUNDS_VIOLATION` (`0x0104`).
-3. **Reference Counting:** In-flight SQEs and compiled `graph_handle`s increment the target `buffer_handle` refcount. `OP_MEM_FREE` while `refcount > 0` fails with `STATUS_HANDLE_BUSY` (`0x0103`).
-4. **Reclamation:** `OP_ADMIN_DESTROY_CTX` aborts pending work for `ctx_id`, destroys its compiled graphs, and frees all remaining `buffer_handle`s. Controller Reset (`CC.EN = 0`), PCIe FLR, and USB4 surprise removal reclaim **all** contexts and handles.
+### 4.5 `buffer_handle` Lifecycle, Isolation & Memory Safety
+1. **Creation:** `OP_MEM_ALLOC` returns an opaque, non-zero 64-bit `buffer_handle` in `cqe.result` scoped to `(DEV_GEN, sqe.ctx_id)`. Handle `0` is permanently invalid.
+2. **Alignment & Overflow-Safe Bounds:** Device allocations are rounded up to `mem_min_alloc_align` (`4096` bytes minimum; see Section 4.7.5). Every DMA/compute access **MUST** validate bounds using the overflow-safe formulation:
+   `offset <= allocated_size && length <= allocated_size - offset`
+   Any failure **MUST** reject with `STATUS_BOUNDS_VIOLATION` (`0x0104`, `DNR=1`).
+3. **Reference Counting:** In-flight SQEs and compiled `graph_handle`s increment the target `buffer_handle` refcount. `OP_MEM_FREE` while `refcount > 0` **MUST** fail with `STATUS_HANDLE_BUSY` (`0x0103`).
+4. **Cross-Context Isolation & Scrubbing:** Device memory allocated by `OP_MEM_ALLOC` **MUST** be zero-initialized before exposure to a different `ctx_id` (or scrubbed on `OP_MEM_FREE` / `OP_ADMIN_DESTROY_CTX`), preventing leakage of model weights, prompts, or KV-cache state across contexts.
+5. **Epoch-Bound Invalidation & Reclamation:** All `buffer_handle` and `graph_handle` values are bound to the active `(DEV_GEN, ctx_id)` pair. Stale handles from freed allocations, destroyed contexts, or prior `DEV_GEN` epochs **MUST** fail with `STATUS_INVALID_HANDLE` (`0x0108`, `DNR=1`) or `STATUS_INVALID_CTX` (`0x0105`, `DNR=1`). `OP_ADMIN_DESTROY_CTX` aborts pending work for `ctx_id`, destroys its compiled graphs, and frees all remaining `buffer_handle`s. Controller Reset (`CC.EN = 0`), `NSSR`, PCIe FLR, and USB4 surprise removal reclaim **all** contexts and handles.
+
+---
+
+### 4.6 Formal Memory-Ordering Contract (Architecture-Independent)
+
+Implementations **MUST NOT** rely on x86 Total Store Order (TSO) or QEMU's single-threaded execution behavior. The following ordering rules are normative across all host architectures (x86-64, ARM64, RISC-V, POWER) and device implementations (FPGA, ASIC, software emulator).
+
+#### 4.6.1 Host Submission Ordering (`SQE -> Doorbell`)
+Before notifying the device of new submissions on `SQ[y]`, the host **MUST**:
+1. Complete all CPU writes (and cache cleans on non-coherent hosts; see 4.6.6) to host DMA payloads, SGL tables, `OP_GRAPH_COMPILE` DAG buffers, and `OP_GRAPH_EXEC` argument tables.
+2. Write all 64 bytes of `struct uncp_sqe` into the host-resident `SQ[y]` slot.
+3. Execute a **write-release DMA barrier** (`dma_wmb()`; e.g., ARM64 `dmb oshst`, RISC-V `fence w,w`) followed by an ordered MMIO write (`wmb()` — e.g., ARM64 `dsb st`, RISC-V `fence w,o` — + MMIO store / Linux `writel()`) to `DOORBELL.SQ[y].Tail`.
+
+#### 4.6.2 Device SQE Fetch Ordering
+Upon receiving a `DOORBELL.SQ[y].Tail` Posted Write, the device **MUST** fetch `SQ[y]` entries `[old_tail .. new_tail)` via PCIe Memory Reads causally ordered after receipt of that doorbell write. The device **MUST NOT** speculatively fetch or execute SQE slots at index `>=` the last observed doorbell tail.
+
+#### 4.6.3 Device Completion Publication (`Payload -> CQE Body -> Phase Tag -> IRQ`)
+Before signaling command completion on `CQ[y]`, the device **MUST**:
+1. Issue all D2H DMA, `OP_ADMIN_IDENTIFY`, and `OP_ADMIN_GET_LOG_PAGE` PCIe Memory Writes with **Relaxed Ordering cleared (`RO = 0`)** strictly ahead of the CQE write.
+2. Publish CQE bytes `0x00..0x0B` (`result`, `sq_head`, `sq_id`) with `RO = 0` **strictly before** bytes `0x0C..0x0F` (`cid`, `status` containing Phase Tag bit `[0]`, `RO = 0`), **OR** publish the 16-byte CQE via a single PCIe Memory Write (`RO = 0`) guaranteed by the root complex not to tear across `status` and payload dwords, such that no host observer can ever observe the flipped Phase Tag alongside stale `result`, `sq_head`, `sq_id`, or `cid`.
+3. Issue the MSI-X Memory Write (or assert INTx) with `RO = 0` strictly **after** the CQE `status` write.
+
+#### 4.6.4 Host Completion Consumption (Acquire Semantics)
+1. When polling or handling an interrupt on `CQ[y]`, the host **MUST** read `cqe.status` and verify `(status & 1) == expected_phase`.
+2. Immediately upon observing a matching Phase Tag, the host **MUST** execute a **read-acquire DMA barrier** (`dma_rmb()`; e.g., ARM64 `dmb oshld`, RISC-V `fence r,r`) **before** reading `cqe.result`, `cqe.sq_head`, `cqe.sq_id`, `cqe.cid`, or any host D2H buffer written by the completed command.
+3. The host **MUST** complete all CQE reads and execute a **full load-before-MMIO-store barrier** (`mb()`; e.g., ARM64 `dsb sy`, RISC-V `fence r,o`) **before** writing `DOORBELL.CQ[y].Head` to recycle the CQ slot (`wmb()` / `dma_mb()` is insufficient because it does not order prior Normal-Memory loads before a `Device-nGnRE` MMIO store).
+
+#### 4.6.5 MMIO Ordering & Posted-Write Rules
+- BAR0 **MUST** be mapped by the host as uncacheable, non-speculative device memory (x86 `UC`, ARM64 `Device-nGnRE`; **never** Write-Combining).
+- Because PCIe MMIO writes are posted, whenever the host requires a control register write (`CC.EN`, `CC.SHN`, `INTMS`, `INTMC`, `NSSR`) to have reached the device before starting a timeout loop, unmasking interrupts, or resetting host queues, the host **MUST** execute a BAR0 MMIO read-back (e.g., reading `CSTS` or `INTMS`) to flush the posted-write path.
+- Split 32-bit access to 64-bit BAR0 registers:
+  - Writable 64-bit registers (`ASQ`, `ACQ`) **MUST** only be written while `CC.EN == 0` and `CSTS.RDY == 0`, low dword (`+0`) first, high dword (`+4`) second.
+  - Dynamic 64-bit RO registers (`CAP`, `LINK_STAT`) read via two 32-bit loads **MUST** use a `hi-lo-hi` retry loop until both high-dword reads match.
+
+#### 4.6.6 DMA Coherency (Coherent vs. Non-Coherent Host Architectures)
+- The device **MUST** clear the PCIe `No Snoop (NS = 0)` attribute on all DMA and MSI-X TLPs.
+- **I/O-Coherent Hosts:** The DMA barriers in Sections 4.6.1 and 4.6.4 are sufficient.
+- **Non-Coherent Hosts (e.g., non-coherent ARM64 / RISC-V SoCs):**
+  - The host **MUST** allocate `ASQ`, `ACQ`, and all I/O `SQ`/`CQ` rings in uncached coherent DMA memory (`dma_alloc_coherent()`) to eliminate 16-byte CQE cache-line sharing hazards.
+  - For streaming H2D payloads, SGL tables, DAGs, and `OP_GRAPH_EXEC` args, the host **MUST** clean (write-back) CPU D-cache lines **before** the 4.6.1 release barrier (`dma_sync_single_for_device(TO_DEVICE)`).
+  - For streaming D2H payloads, `IDENTIFY`, and log buffers, the host **MUST** invalidate CPU D-cache lines **after** the 4.6.4 acquire barrier and before CPU reads (`dma_sync_single_for_cpu(FROM_DEVICE)`).
+
+#### 4.6.7 Intra-Queue & Cross-Queue Ordering
+- **Intra-Queue:** Commands submitted to the same `SQ[y]` **MAY** be fetched, executed, and completed out-of-order by the device unless `sqe.flags.FENCE` (bit `0`) is set or the command is `OP_FENCE (WAIT)`. When `FENCE == 1`, the device **MUST** drain and retire all prior commands on `SQ[y]` to device-memory visibility before starting the fenced command. `OP_FENCE (WAIT)` acts as an implicit intra-queue barrier for all subsequent commands on `SQ[y]` even when `sqe.flags.FENCE == 0`.
+- **Cross-Queue:** No implicit ordering exists between distinct Submission Queues (`SQ[a]` vs. `SQ[b]`). Cross-queue ordering **MUST** be enforced either by:
+  1. Host completion consumption (`dma_rmb()` on `CQ[a]`) followed by host submission (`dma_wmb()` on `SQ[b]`), **or**
+  2. `OP_FENCE` (`0x33`) timeline `SIGNAL` on `SQ[a]` paired with `OP_FENCE` timeline `WAIT` on `SQ[b]` within the same `ctx_id` (Section 6.4).
+
+---
+
+### 4.7 Overflow-Safe Arithmetic & Descriptor Validation
+
+All integer arithmetic in device firmware, RTL, emulator, and host driver **MUST** be overflow-safe. Any failed check **MUST** reject the command without performing memory reads, writes, or state mutations.
+
+1. **Device Buffer Bounds:** Validate `offset <= allocated_size && length <= allocated_size - offset` (`STATUS_BOUNDS_VIOLATION`, `DNR=1`).
+2. **Graph Serialization (`OP_GRAPH_COMPILE`):**
+   - Validate `1 <= hdr.num_tensors <= max_graph_tensors` and `1 <= hdr.num_nodes <= max_graph_nodes`.
+   - Compute in 64-bit unsigned arithmetic: `expected = 32ULL + (uint64_t)hdr.num_tensors * 64ULL + (uint64_t)hdr.num_nodes * 56ULL`.
+   - Reject if `expected > UINT32_MAX || hdr.total_bytes != (uint32_t)expected || sqe.length != expected` (`STATUS_GRAPH_INVALID`, `DNR=1`).
+3. **Tensor Dimensions, Strides & Byte Offsets (`uncp_tensor_desc`):**
+   - Validate `1 <= rank <= min(max_tensor_rank, 4)`, `dims[d] >= 1` for `0 <= d < rank`, and `dims[d] == 0 && strides[d] == 0` for `d >= rank`.
+   - Compute required byte span via overflow-checked 64-bit multiply-add: starting from `span = elem_bytes` (or block-aligned size for quantized types), for each `d`, verify `strides[d] == 0` or `(dims[d] - 1) <= (UINT64_MAX - span) / strides[d]`, then `span += (dims[d] - 1) * strides[d]`. Require `span <= byte_size` (`STATUS_GRAPH_INVALID`, `DNR=1`).
+   - If static `buf_handle != 0`, validate ownership and `byte_offset <= alloc_size && byte_size <= alloc_size - byte_offset` (`STATUS_BOUNDS_VIOLATION`, `DNR=1`).
+   - Require `tensor[i].tensor_id == i` for all `0 <= i < num_tensors`, prohibiting duplicate or out-of-range tensor IDs (`STATUS_GRAPH_INVALID`, `DNR=1`).
+   - Validate `1 <= node.num_inputs <= 4` and `1 <= node.num_outputs <= 2`, verify every node's `inputs[0..num_inputs-1]` and `outputs[0..num_outputs-1]` reference valid tensor IDs, and verify that every DAG edge is strictly forward (`producer_node_idx < consumer_node_idx`, prohibiting cyclic or malformed DAGs -> `STATUS_GRAPH_INVALID`, `DNR=1`).
+4. **SGL Lengths, Accumulated Totals & Cycle Detection:**
+   - Reject `sqe.length == 0` when any SGL flag is set (`STATUS_SGL_INVALID`, `DNR=1`).
+   - For every `uncp_sgl_desc`, reject `desc.length == 0` (`STATUS_SGL_INVALID`, `DNR=1`) and `desc.addr > UINT64_MAX - desc.length` (`STATUS_SGL_INVALID`, `DNR=1`).
+   - For `SGL_SEGMENT` / `SGL_LAST_SEGMENT`, reject `desc.length % 16 != 0`, `segment_depth > 16`, `total_descriptors > 1024`, or any repeated segment `addr` (cyclic SGL chain -> `STATUS_SGL_INVALID`, `DNR=1`).
+   - For `SGL_DATA_BLOCK` / `SGL_BIT_BUCKET`, verify `desc.length <= sqe.length - accum_bytes` before adding; mismatch at `SGL_LAST_DESC` **MUST** fail with `STATUS_DATA_XFER_ERR` (`DNR=1`).
+5. **Allocation Alignment & Rounding (`OP_MEM_ALLOC`):**
+   - Reject `length == 0`, non-power-of-two `align`, `align < mem_min_alloc_align`, `align > (1ULL << 30)`, or `length > UINT64_MAX - (align - 1)` (`STATUS_INVALID_FIELD`, `DNR=1`).
+   - Compute `aligned_size = (length + (align - 1)) & ~(align - 1)`.
+6. **Queue Address & Doorbell Calculations:**
+   - Validate `2 <= q_depth <= CAP.MQES + 1`, `base_addr % page_size == 0`, `ring_bytes = (uint64_t)q_depth * entry_size`, `base_addr <= UINT64_MAX - ring_bytes`, and `1 <= qid <= CAP.MAX_QUEUES` (`STATUS_INVALID_FIELD`, `DNR=1`).
+7. **Runtime Binding Offsets (`OP_GRAPH_EXEC`):**
+   - Compute `expected = 32ULL + (uint64_t)args.num_bindings * 24ULL`; reject if `expected > UINT64_MAX || sqe.length != expected || args.num_bindings > graph.num_tensors` (`STATUS_GRAPH_INVALID`, `DNR=1`).
+   - Validate each `binding.tensor_id < graph.num_tensors`, uniqueness within the table, `DYNAMIC_BINDING_ALLOWED` flag set, all static-unbound (`buf_handle == 0`) tensors covered, and `binding.byte_offset <= alloc_size && tensor.byte_size <= alloc_size - binding.byte_offset` (`STATUS_BOUNDS_VIOLATION` / `STATUS_GRAPH_INVALID`).
+8. **KV-Cache Page-Table Indexing:**
+   - Validate `kv_page_table_handle` belongs to `ctx_id`, `kv_page_table_bytes <= alloc_size`, `kv_page_table_bytes % kv_entry_bytes == 0`, logical block index `< kv_page_table_bytes / kv_entry_bytes`, and physical block index `phys_blk < kv_pool_alloc_size / kv_block_bytes` (`STATUS_BOUNDS_VIOLATION`, `DNR=1`).
+9. **Integer Narrowing & Type Conversions:**
+   - Every wire-to-internal narrowing conversion (e.g., `uint64_t` to `uint32_t` or `size_t`) **MUST** range-check against the destination type's `[min, max]` before casting; silent truncation is prohibited (`STATUS_INVALID_FIELD`, `DNR=1`).
+10. **Canonical Rejection Matrix:**
+
+| Fault Condition | Required Status Code |
+| :--- | :--- |
+| Cyclic SGL, depth `> 16`, `> 1024` descs, or `desc.length == 0` | `STATUS_SGL_INVALID` (`0x0109`, `DNR=1`) |
+| Malformed/cyclic DAG, bad `total_bytes`, duplicate/invalid `tensor_id` | `STATUS_GRAPH_INVALID` (`0x0107`, `DNR=1`) |
+| Stale, freed, zero, or prior-`DEV_GEN` `buffer_handle`/`graph_handle` | `STATUS_INVALID_HANDLE` (`0x0108`, `DNR=1`) |
+| Unknown `ctx_id` or cross-context handle reference | `STATUS_INVALID_CTX` (`0x0105`, `DNR=1`) |
+| Arithmetic bounds violation on buffer, binding, or KV page table | `STATUS_BOUNDS_VIOLATION` (`0x0104`, `DNR=1`) |
 
 ---
 
@@ -391,7 +498,7 @@ Valid both as standalone I/O SQEs (with `dst_handle` = output, `src_handle` = pr
 | `0x30` | `OP_GRAPH_COMPILE` | `src_handle`: host IOVA/SGL of serialized DAG; `length`: DAG byte length; returns `graph_handle` in `cqe.result` (or `STATUS_UNSUPPORTED_OP` with offending `node_idx` in `cqe.result`). |
 | `0x31` | `OP_GRAPH_EXEC` | `dst_handle`: `graph_handle`; `param_addr`: host IOVA/SGL of `uncp_graph_exec_args`; `length`: args byte size. |
 | `0x32` | `OP_GRAPH_DESTROY` | `dst_handle`: `graph_handle`. |
-| `0x33` | `OP_FENCE` | Cross-queue barrier: `cdw10=target_sqid` (`0xFFFF` = all SQs in `ctx_id`), `cdw11=fence_seq`. |
+| `0x33` | `OP_FENCE` | Per-context 64-bit timeline fence (`fence_id` `0..15`, initialized to `0` on `OP_ADMIN_CREATE_CTX`): `cdw10=[16] OP (0=WAIT, 1=SIGNAL), [15:0] fence_id`; `cdw11=val_lo`; `cdw12=val_hi`. `fence_id > 15` or `OP > 1` fails with `STATUS_INVALID_FIELD` (`DNR=1`). `SIGNAL` drains prior ops on this SQ to device-memory visibility and sets `fence = max(fence, val)`; `WAIT` stalls itself and all subsequent SQ ops (even if `flags.FENCE == 0`) until `fence >= val` (aborts with `STATUS_ABORTED` on reset/FLR/`DESTROY_CTX`). |
 | `0x34` | `OP_NOP` | No-op doorbell/round-trip latency probe; echoes `cdw10..11` in `cqe.result`. |
 
 ---
@@ -486,6 +593,9 @@ _Static_assert(sizeof(struct uncp_binding_entry) == 24, "uncp_binding_entry must
 | `0x1` | `0x04` | `STATUS_BOUNDS_VIOLATION` | Offset + length exceeds allocation bounds (`DNR=1`). |
 | `0x1` | `0x05` | `STATUS_INVALID_CTX` | Unknown `ctx_id` or cross-context handle access (`DNR=1`). |
 | `0x1` | `0x06` | `STATUS_CRC_MISMATCH` | Graph DAG CRC32C check failed. |
+| `0x1` | `0x07` | `STATUS_GRAPH_INVALID` | Malformed/cyclic DAG, bad `total_bytes`, invalid dims/strides, or duplicate `tensor_id` (`DNR=1`). |
+| `0x1` | `0x08` | `STATUS_INVALID_HANDLE` | Stale, freed, zero, or prior-`DEV_GEN` `buffer_handle`/`graph_handle` (`DNR=1`). |
+| `0x1` | `0x09` | `STATUS_SGL_INVALID` | Cyclic SGL, depth `> 16`, `> 1024` descriptors, or `desc.length == 0` (`DNR=1`). |
 | `0x2` | `0x01` | `STATUS_NPU_FAULT` | Internal NPU hang/watchdog or ECC uncorrectable error (`CSTS.CFS` may assert). |
 | `0x2` | `0x02` | `STATUS_AUX_PWR_FAULT` | Missing/under-voltage Aux PCIe 8-pin memory feed (`THROT_STAT.AUX_PWR_FAULT=1`). |
 
@@ -494,13 +604,44 @@ _Static_assert(sizeof(struct uncp_binding_entry) == 24, "uncp_binding_entry must
 - `[15:8] severity`: `0=INFO`, `1=WARN`, `2=CRITICAL`.
 - `[63:16] event_info`: Temperature / ECC address / Link speed detail.
 
-### 8.3 Lifecycle State Machines
-1. **Controller Enable (`0 -> 1`):** Host writes `AQA`, `ASQ`, `ACQ`, then sets `CC.EN = 1` (`IOSQES=6`, `IOCQES=4`). Bridge clears stale state and asserts `CSTS.RDY = 1` within `CAP.TO * 500 ms`.
-2. **Normal / Abrupt Shutdown:** Host sets `CC.SHN = 01b` (or `10b`), polls `CSTS.SHST == 10b`, then sets `CC.EN = 0`.
-3. **PCIe Function-Level Reset (FLR):** Bridge halts DMA within `100 ms`, aborts active NPU kernels, reclaims all `ctx_id` / `buffer_handle` / `graph_handle` state, resets BAR0 queues (`CSTS.RDY = 0`), preserves ATX `PS_ON#` S0 power rail.
-4. **USB4 Hot-Unplug / Surprise Removal (Mandatory EVT v1 Behavior):**
-   - **Host Driver (`drivers/accel/uncp`):** Upon PCIe AER `Surprise Down` or MMIO `0xFFFFFFFF` read, immediately marks device `DEAD`, completes all waiting user fences with `-ENODEV`, cancels timers, and unpins host DMA pages before returning `pci_driver.remove()`. Zero kernel panics or hung `D`-state tasks permitted.
-   - **Bridge Controller:** On USB4 `DL_Down` / VBUS drop, asserts internal NPU abort within `<= 50 ms`, flushes DMA, reclaims all contexts and handles, sets `CSTS.SURPRISE_RST = 1`, and drops to quiet idle cooling (`PS_ON#` remains asserted or enters S5 after idle timeout) so immediate USB4 replug succeeds cleanly without cycling the ATX PSU.
+### 8.3 DMA Safety During Reset, FLR & Surprise Removal
+
+#### 8.3.1 DMA Quiescence Prerequisite
+The host driver **MUST NOT** call `dma_unmap_*()`, `unpin_user_pages()`, or free SQ/CQ rings while the device can still issue PCIe Memory Reads/Writes to those host addresses. Host-page reclamation is permitted **only after** one of the following quiescence conditions holds:
+1. Normal command completion (CQE observed + `dma_rmb()` acquire barrier),
+2. Confirmed device reset (`CSTS.RDY == 0` after MMIO read-back, or PCIe `Device Status.Transactions Pending == 0` with `PCI_COMMAND.Bus Master Enable (BME) == 0`), **or**
+3. Hardware IOMMU mapping revocation + synchronous IOTLB invalidation.
+
+#### 8.3.2 IOMMU Isolation & Revocation (Mandatory for USB4 / Hot-Plug)
+- **IOMMU Mandate:** Hot-pluggable / USB4 deployments **MUST** operate behind a hardware IOMMU (`VT-d`, `AMD-Vi`, or `ARM SMMU`) assigning an isolated per-device IOVA domain so an unresponsive or physically pulled device cannot write to arbitrary physical RAM.
+- **Revocation Ordering:** On surprise removal or unresponsive reset, the host **MUST** execute `iommu_unmap()` + synchronous IOTLB invalidation (and PCIe ATS Invalidate Request if ATS is enabled) **strictly before** `unpin_user_pages()` or freeing backing pages.
+- **Non-IOMMU Fallback:** If a desktop host boots without an active IOMMU (`iommu=off`) on a surprise-removal event, the driver **MUST** confirm upstream root/switch port `Data Link Layer Link Active (DLLLA) == 0` and wait `>= 50 ms` for posted/completion drain; if quiescence cannot be proven (e.g., hung device on non-hotplug bus), pinned pages **MUST** be leaked/quarantined rather than freed back to the OS allocator.
+
+#### 8.3.3 Normative Host Removal & Unresponsive-Device Sequence
+Upon `CC.EN` shutdown timeout (`CAP.TO * 500 ms`), FLR failure, PCIe AER `Surprise Down`, or MMIO `0xFFFFFFFF` read, the host driver **MUST** execute this exact order:
+1. Atomically transition device state to `UNCP_DEV_DEAD` and reject all new user submissions immediately with `-ENODEV`.
+2. If configuration space is still reachable, clear `PCI_COMMAND.BME = 0`; call `synchronize_irq()` on all MSI-X/INTx vectors so no IRQ handler races with teardown.
+3. Establish DMA quiescence: attempt graceful/abrupt `CC.SHN` or FLR (bounded by `CAP.TO * 500 ms` or `100 ms..1 s` FLR); if the device fails to acknowledge (`0xFFFFFFFF` or timeout), revoke IOMMU IOVAs + flush IOTLB (Section 8.3.2).
+4. Unmap DMA SGLs, unpin user pages (`unpin_user_pages()`), and free `ASQ`/`ACQ`/`SQ`/`CQ` rings.
+5. Wake and fail all pending user-space fences/waiters with `-ENODEV` (no task may remain blocked in `D`-state).
+6. Detach the `/dev/accel/accelX` instance cleanly.
+
+#### 8.3.4 Outstanding PCIe Transactions, Controller Reset & FLR Interaction
+- **Controller Enable (`0 -> 1`):** Host writes `AQA`, `ASQ`, `ACQ`, zeroes all `CQ` memory (`expected_phase = 1`), then sets `CC.EN = 1` (`IOSQES=6`, `IOCQES=4`). Device asserts `CSTS.RDY = 1` within `CAP.TO * 500 ms`.
+- **Normal / Abrupt Shutdown & Controller Reset (`CC.EN: 1 -> 0`):** Device **MUST** halt all outbound PCIe DMA/MSI-X TLP generation and wait for internal fabric drain **before** setting `CSTS.SHST = 10b` or `CSTS.RDY = 0`. Host **MUST** poll `CSTS.RDY == 0` (via MMIO read-back) before unmapping or freeing rings.
+- **PCIe Function-Level Reset (FLR):** Host **SHOULD** clear `BME = 0` and poll `Device Status.Transactions Pending == 0` before initiating FLR, then wait `>= 100 ms` (up to `1 s` if `Transactions Pending` remains set). Device **MUST** abort all NPU kernels, halt DMA within `100 ms`, increment `DEV_GEN`, reclaim all `ctx_id`/`buffer_handle`/`graph_handle` state, reset BAR0 queues (`CSTS.RDY = 0`), and preserve ATX `PS_ON#` S0 power. Host buffers targeted by aborted D2H DMAs have undefined contents and **MUST** be discarded by the host.
+
+#### 8.3.5 Protection Against Stale Completions & Cross-Generation Handle Reuse
+1. **Ring Re-Zeroing:** On any reset/re-initialization, the host **MUST** wait for `CSTS.RDY == 0` and `synchronize_irq()`, re-zero all `SQ`/`CQ` host memory, and reset `expected_phase = 1` **before** setting `CC.EN = 1`.
+2. **No Post-Reset CQE Writes:** The device **MUST NOT** emit any CQE write or MSI-X TLP for an epoch `g` after asserting `CSTS.RDY = 0`, completing FLR, or observing `DL_Down`.
+3. **Epoch Validation:** Every `ctx_id`, `buffer_handle`, and `graph_handle` is invalidated on `DEV_GEN` increment; any attempt to use a pre-reset handle fails with `STATUS_INVALID_HANDLE` (`0x0108`) or `STATUS_INVALID_CTX` (`0x0105`).
+
+#### 8.3.6 Host-Side Guarantees vs. Device-Side Responsibilities
+
+| Responsibility Domain | Guaranteed Behavior |
+| :--- | :--- |
+| **Host Driver (`drivers/accel/uncp`)** | Enforces `DEAD -> BME=0 + sync_irq -> IOMMU unmap + IOTLB flush -> unpin pages -> fail waiters (-ENODEV)` even if the device is physically unplugged or completely hung. |
+| **Bridge / Device Controller** | On `DL_Down` / USB4 VBUS drop / FLR / `CC.EN=0`: halts DMA (`<= 50 ms` USB4 / `<= 100 ms` FLR), aborts NPU kernels, scrubs/reclaims all contexts & handles, increments `DEV_GEN`, sets `CSTS.SURPRISE_RST = 1` (USB4), and preserves clean replug without ATX PSU power cycle. |
 
 ---
 
