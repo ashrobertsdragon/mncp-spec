@@ -134,6 +134,85 @@ def required_bridge_sram_mb(
     return float(2.0 * bdp_mb + dma_double_buffer_mb)
 
 
+def classify_execution_tier(
+    retention_pct: float,
+    fallback_cuts: int,
+    effective_tok_s: float,
+    host_cpu_baseline_tok_s: float,
+    is_supported: bool = True,
+) -> str:
+    """Classify graph execution into the four normative UNCP v0.2 acceleration tiers."""
+    if not is_supported:
+        return "UNSUPPORTED"
+    if fallback_cuts == 0 and retention_pct >= 90.0:
+        return "FULLY_ACCELERATED"
+    speedup_vs_cpu = effective_tok_s / max(host_cpu_baseline_tok_s, 1e-9)
+    if retention_pct >= 50.0 and speedup_vs_cpu >= 1.5:
+        return "PARTIALLY_ACCELERATED"
+    return "FUNCTIONAL_COMPATIBILITY"
+
+
+def simulate_fallback_partitioning(
+    local_npu_tok_s: float,
+    host_cpu_baseline_tok_s: float,
+    host_bw_gbs: float,
+    host_rtt_us: float,
+    internal_bw_gbs: float,
+    bridge_hop_us: float,
+    has_discrete_bridge: bool,
+    wake_us: float,
+    driver_doorbell_us: float,
+    host_token_overhead_us: float,
+    fallback_cuts_per_token: int,
+    xfer_bytes_per_cut: int,
+    cpu_op_us: float,
+    frag_relaunch_us: float = 12.0,
+) -> dict[str, Any]:
+    """Model D2H/H2D transfer, sync barriers, CPU op time, and fragmentation for partitioned graphs."""
+    dev_step_us = 1e6 / local_npu_tok_s
+    e2e_bw_gbs = min(host_bw_gbs, internal_bw_gbs) if has_discrete_bridge else host_bw_gbs
+    base_sync_us = (
+        host_rtt_us
+        + (2.0 * bridge_hop_us if has_discrete_bridge else 0.0)
+        + driver_doorbell_us
+        + wake_us
+    )
+    if fallback_cuts_per_token <= 0:
+        total_xfer_bytes = 0
+        xfer_us = 0.0
+        sync_us = base_sync_us
+        cpu_total_us = 0.0
+        frag_us = 0.0
+    else:
+        total_xfer_bytes = 2 * fallback_cuts_per_token * xfer_bytes_per_cut
+        xfer_us = (total_xfer_bytes / (e2e_bw_gbs * 1e9)) * 1e6
+        sync_us = (fallback_cuts_per_token + 1) * base_sync_us
+        cpu_total_us = fallback_cuts_per_token * cpu_op_us
+        frag_us = fallback_cuts_per_token * frag_relaunch_us
+
+    total_step_us = dev_step_us + host_token_overhead_us + xfer_us + sync_us + cpu_total_us + frag_us
+    eff_tok_s = 1e6 / total_step_us
+    retention_pct = 100.0 * (eff_tok_s / local_npu_tok_s)
+    speedup_vs_cpu = eff_tok_s / host_cpu_baseline_tok_s
+    tier = classify_execution_tier(
+        retention_pct,
+        fallback_cuts_per_token,
+        eff_tok_s,
+        host_cpu_baseline_tok_s,
+    )
+    return {
+        "effective_tok_s": float(eff_tok_s),
+        "retention_pct": float(retention_pct),
+        "speedup_vs_cpu": float(speedup_vs_cpu),
+        "total_xfer_mb_per_tok": float(total_xfer_bytes / 1e6),
+        "xfer_us": float(xfer_us),
+        "sync_us": float(sync_us),
+        "cpu_total_us": float(cpu_total_us),
+        "frag_us": float(frag_us),
+        "execution_tier": tier,
+    }
+
+
 def _eval_benchmark_set(
     benchmarks: dict[str, Any],
     raw: dict[str, Any],
@@ -355,6 +434,42 @@ def run_sim(config_path: Path | None = None, output_dir: Path | None = None) -> 
         )["retention_pct"],
     )
 
+    fallback_matrix: list[dict[str, Any]] = []
+    fallback_links = ("CopprLink-PCIe5-x16", "USB4-80G-TB5", "USB4-40G-TB4")
+    fab_x16_bw = float(np.median(fab_bw_samples["Internal-PCIe5-x16"]))
+    fab_x16_hop = float(fab_x16["bridge_hop_us_nom"])
+    for fb_name, fb_cfg in raw.get("fallback_workloads", {}).items():
+        for lname in fallback_links:
+            fb_out = simulate_fallback_partitioning(
+                float(fb_cfg["local_npu_tok_s"]),
+                float(fb_cfg["host_cpu_baseline_tok_s"]),
+                float(np.median(link_bw_samples[lname])),
+                float(np.median(link_rtt_samples[lname])),
+                fab_x16_bw,
+                fab_x16_hop,
+                bool(fab_x16["has_discrete_bridge"]),
+                u_params["poll_wake_us"].value,
+                u_params["driver_doorbell_us"].value,
+                u_params["host_token_overhead_us"].value,
+                int(fb_cfg["fallback_cuts_per_token"]),
+                int(fb_cfg["xfer_bytes_per_cut"]),
+                float(fb_cfg["cpu_op_us"]),
+                float(fb_cfg["frag_relaunch_us"]),
+            )
+            fallback_matrix.append(
+                {
+                    "workload": fb_name,
+                    "host_link": lname,
+                    "fallback_cuts_per_token": int(fb_cfg["fallback_cuts_per_token"]),
+                    "xfer_bytes_per_cut": int(fb_cfg["xfer_bytes_per_cut"]),
+                    "effective_tok_s": round(fb_out["effective_tok_s"], 2),
+                    "retention_pct": round(fb_out["retention_pct"], 2),
+                    "speedup_vs_cpu": round(fb_out["speedup_vs_cpu"], 2),
+                    "total_xfer_mb_per_tok": round(fb_out["total_xfer_mb_per_tok"], 3),
+                    "execution_tier": fb_out["execution_tier"],
+                }
+            )
+
     results = {
         "metadata": {
             "config": str(config_path),
@@ -368,6 +483,7 @@ def run_sim(config_path: Path | None = None, output_dir: Path | None = None) -> 
         "validation_results": val_rows,
         "link_transfers": transfer_results,
         "decode_matrix": decode_matrix,
+        "fallback_matrix": fallback_matrix,
         "oat_sensitivity": {"usb4_msix_retention": oat_usb4_msix, "usb4_poll_retention": oat_usb4_poll},
     }
     (output_dir / "sim2_results.json").write_text(json.dumps(results, indent=2))
@@ -428,6 +544,9 @@ def _print_summary(results: dict[str, Any]) -> None:
     for r in results["decode_matrix"]:
         if r["workload"] == "Decode-MoE235B-30toks" and r["internal_fabric"] == "Internal-PCIe5-x16" and r["wake_mode"] == "poll":
             print(f"  {r['host_link']:20s} + {r['submission_mode']:23s} | Retention={r['retention_pct']['p50']:5.2f}% | P99={r['p99_token_ms']['p50']:5.1f}ms")
+    print("\nCPU-Fallback Partitioning Cost Model (Internal-PCIe5-x16, Poll):")
+    for r in results.get("fallback_matrix", []):
+        print(f"  {r['workload']:28s} | {r['host_link']:20s} | {r['effective_tok_s']:5.2f} tok/s ({r['retention_pct']:5.1f}%) | {r['execution_tier']}")
 
 
 if __name__ == "__main__":

@@ -5625,6 +5625,173 @@
       "bridge_sram_req_mb": 0.0
     }
   ],
+  "fallback_matrix": [
+    {
+      "workload": "Zero-Fallback-Full-Accel",
+      "host_link": "CopprLink-PCIe5-x16",
+      "fallback_cuts_per_token": 0,
+      "xfer_bytes_per_cut": 0,
+      "effective_tok_s": 29.87,
+      "retention_pct": 99.56,
+      "speedup_vs_cpu": 4.6,
+      "total_xfer_mb_per_tok": 0.0,
+      "execution_tier": "FULLY_ACCELERATED"
+    },
+    {
+      "workload": "Zero-Fallback-Full-Accel",
+      "host_link": "USB4-80G-TB5",
+      "fallback_cuts_per_token": 0,
+      "xfer_bytes_per_cut": 0,
+      "effective_tok_s": 29.86,
+      "retention_pct": 99.53,
+      "speedup_vs_cpu": 4.59,
+      "total_xfer_mb_per_tok": 0.0,
+      "execution_tier": "FULLY_ACCELERATED"
+    },
+    {
+      "workload": "Zero-Fallback-Full-Accel",
+      "host_link": "USB4-40G-TB4",
+      "fallback_cuts_per_token": 0,
+      "xfer_bytes_per_cut": 0,
+      "effective_tok_s": 29.85,
+      "retention_pct": 99.52,
+      "speedup_vs_cpu": 4.59,
+      "total_xfer_mb_per_tok": 0.0,
+      "execution_tier": "FULLY_ACCELERATED"
+    },
+    {
+      "workload": "Single-PostLogit-Fallback",
+      "host_link": "CopprLink-PCIe5-x16",
+      "fallback_cuts_per_token": 1,
+      "xfer_bytes_per_cut": 607744,
+      "effective_tok_s": 29.61,
+      "retention_pct": 98.7,
+      "speedup_vs_cpu": 4.56,
+      "total_xfer_mb_per_tok": 1.215,
+      "execution_tier": "PARTIALLY_ACCELERATED"
+    },
+    {
+      "workload": "Single-PostLogit-Fallback",
+      "host_link": "USB4-80G-TB5",
+      "fallback_cuts_per_token": 1,
+      "xfer_bytes_per_cut": 607744,
+      "effective_tok_s": 29.45,
+      "retention_pct": 98.16,
+      "speedup_vs_cpu": 4.53,
+      "total_xfer_mb_per_tok": 1.215,
+      "execution_tier": "PARTIALLY_ACCELERATED"
+    },
+    {
+      "workload": "Single-PostLogit-Fallback",
+      "host_link": "USB4-40G-TB4",
+      "fallback_cuts_per_token": 1,
+      "xfer_bytes_per_cut": 607744,
+      "effective_tok_s": 29.27,
+      "retention_pct": 97.57,
+      "speedup_vs_cpu": 4.5,
+      "total_xfer_mb_per_tok": 1.215,
+      "execution_tier": "PARTIALLY_ACCELERATED"
+    },
+    {
+      "workload": "Rare-Layer-Fallback-8x",
+      "host_link": "CopprLink-PCIe5-x16",
+      "fallback_cuts_per_token": 8,
+      "xfer_bytes_per_cut": 16384,
+      "effective_tok_s": 27.14,
+      "retention_pct": 90.48,
+      "speedup_vs_cpu": 4.18,
+      "total_xfer_mb_per_tok": 0.262,
+      "execution_tier": "PARTIALLY_ACCELERATED"
+    },
+    {
+      "workload": "Rare-Layer-Fallback-8x",
+      "host_link": "USB4-80G-TB5",
+      "fallback_cuts_per_token": 8,
+      "xfer_bytes_per_cut": 16384,
+      "effective_tok_s": 27.06,
+      "retention_pct": 90.2,
+      "speedup_vs_cpu": 4.16,
+      "total_xfer_mb_per_tok": 0.262,
+      "execution_tier": "PARTIALLY_ACCELERATED"
+    },
+    {
+      "workload": "Rare-Layer-Fallback-8x",
+      "host_link": "USB4-40G-TB4",
+      "fallback_cuts_per_token": 8,
+      "xfer_bytes_per_cut": 16384,
+      "effective_tok_s": 26.99,
+      "retention_pct": 89.96,
+      "speedup_vs_cpu": 4.15,
+      "total_xfer_mb_per_tok": 0.262,
+      "execution_tier": "PARTIALLY_ACCELERATED"
+    },
+    {
+      "workload": "Per-Layer-Fallback-94x",
+      "host_link": "CopprLink-PCIe5-x16",
+      "fallback_cuts_per_token": 94,
+      "xfer_bytes_per_cut": 16384,
+      "effective_tok_s": 12.88,
+      "retention_pct": 42.92,
+      "speedup_vs_cpu": 1.98,
+      "total_xfer_mb_per_tok": 3.08,
+      "execution_tier": "FUNCTIONAL_COMPATIBILITY"
+    },
+    {
+      "workload": "Per-Layer-Fallback-94x",
+      "host_link": "USB4-80G-TB5",
+      "fallback_cuts_per_token": 94,
+      "xfer_bytes_per_cut": 16384,
+      "effective_tok_s": 12.67,
+      "retention_pct": 42.24,
+      "speedup_vs_cpu": 1.95,
+      "total_xfer_mb_per_tok": 3.08,
+      "execution_tier": "FUNCTIONAL_COMPATIBILITY"
+    },
+    {
+      "workload": "Per-Layer-Fallback-94x",
+      "host_link": "USB4-40G-TB4",
+      "fallback_cuts_per_token": 94,
+      "xfer_bytes_per_cut": 16384,
+      "effective_tok_s": 12.5,
+      "retention_pct": 41.67,
+      "speedup_vs_cpu": 1.92,
+      "total_xfer_mb_per_tok": 3.08,
+      "execution_tier": "FUNCTIONAL_COMPATIBILITY"
+    },
+    {
+      "workload": "Heavy-Tensor-Fallback-94x",
+      "host_link": "CopprLink-PCIe5-x16",
+      "fallback_cuts_per_token": 94,
+      "xfer_bytes_per_cut": 524288,
+      "effective_tok_s": 10.68,
+      "retention_pct": 35.62,
+      "speedup_vs_cpu": 1.64,
+      "total_xfer_mb_per_tok": 98.566,
+      "execution_tier": "FUNCTIONAL_COMPATIBILITY"
+    },
+    {
+      "workload": "Heavy-Tensor-Fallback-94x",
+      "host_link": "USB4-80G-TB5",
+      "fallback_cuts_per_token": 94,
+      "xfer_bytes_per_cut": 524288,
+      "effective_tok_s": 9.27,
+      "retention_pct": 30.9,
+      "speedup_vs_cpu": 1.43,
+      "total_xfer_mb_per_tok": 98.566,
+      "execution_tier": "FUNCTIONAL_COMPATIBILITY"
+    },
+    {
+      "workload": "Heavy-Tensor-Fallback-94x",
+      "host_link": "USB4-40G-TB4",
+      "fallback_cuts_per_token": 94,
+      "xfer_bytes_per_cut": 524288,
+      "effective_tok_s": 8.04,
+      "retention_pct": 26.8,
+      "speedup_vs_cpu": 1.24,
+      "total_xfer_mb_per_tok": 98.566,
+      "execution_tier": "FUNCTIONAL_COMPATIBILITY"
+    }
+  ],
   "oat_sensitivity": {
     "usb4_msix_retention": [
       {

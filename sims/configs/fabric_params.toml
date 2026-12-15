@@ -309,3 +309,49 @@ n_layers = 80
 local_npu_tok_s = 15.0
 token_io_bytes = 4096
 provenance = "Dense-70B 80-layer autoregressive decode at 15 tok/s local NPU speed"
+
+# --- CPU-Fallback Graph-Partitioning Cost Model Workloads (UNCP v0.2 P1.3) ---
+[fallback_workloads.Zero-Fallback-Full-Accel]
+local_npu_tok_s = 30.0
+host_cpu_baseline_tok_s = 6.5
+fallback_cuts_per_token = 0
+xfer_bytes_per_cut = 0
+cpu_op_us = 0.0
+frag_relaunch_us = 12.0
+provenance = "0 CPU fallback cuts (all ops accelerated via OP_GRAPH_EXEC)"
+
+[fallback_workloads.Single-PostLogit-Fallback]
+local_npu_tok_s = 30.0
+host_cpu_baseline_tok_s = 6.5
+fallback_cuts_per_token = 1
+xfer_bytes_per_cut = 607744
+cpu_op_us = 250.0
+frag_relaunch_us = 12.0
+provenance = "1 post-logit sampling/head fallback cut per token (151936 * FP32)"
+
+[fallback_workloads.Rare-Layer-Fallback-8x]
+local_npu_tok_s = 30.0
+host_cpu_baseline_tok_s = 6.5
+fallback_cuts_per_token = 8
+xfer_bytes_per_cut = 16384
+cpu_op_us = 400.0
+frag_relaunch_us = 12.0
+provenance = "8 sparse unsupported ops per token across 94 layers"
+
+[fallback_workloads.Per-Layer-Fallback-94x]
+local_npu_tok_s = 30.0
+host_cpu_baseline_tok_s = 6.5
+fallback_cuts_per_token = 94
+xfer_bytes_per_cut = 16384
+cpu_op_us = 450.0
+frag_relaunch_us = 12.0
+provenance = "1 unsupported op per layer (94 D2H+H2D cuts per token)"
+
+[fallback_workloads.Heavy-Tensor-Fallback-94x]
+local_npu_tok_s = 30.0
+host_cpu_baseline_tok_s = 6.5
+fallback_cuts_per_token = 94
+xfer_bytes_per_cut = 524288
+cpu_op_us = 600.0
+frag_relaunch_us = 12.0
+provenance = "94 cuts/token with 512 KB activation tensor round-trips"

@@ -6,7 +6,14 @@ import json
 from pathlib import Path
 
 from sims.common import load_toml
-from sims.sim_fabric import effective_dma_bw_gbs, required_bridge_sram_mb, run_sim, simulate_decode_stream
+from sims.sim_fabric import (
+    classify_execution_tier,
+    effective_dma_bw_gbs,
+    required_bridge_sram_mb,
+    run_sim,
+    simulate_decode_stream,
+    simulate_fallback_partitioning,
+)
 
 CONFIG_PATH = Path(__file__).resolve().parent.parent / "sims" / "configs" / "fabric_params.toml"
 
@@ -60,3 +67,25 @@ def test_sim2_calibration_and_zero_unused_configs(tmp_path: Path) -> None:
         assert all(r["abs_swing"] > 0.0 for r in oat_list)
 
     assert json.loads((tmp_path / "sim2_results.json").read_text())["decode_matrix"]
+
+
+def test_sim2_fallback_partitioning_cost_model(tmp_path: Path) -> None:
+    """Verify monotonic degradation, link sensitivity, and 4-tier classification under CPU fallback."""
+    bw_x16 = effective_dma_bw_gbs(64.0, 0.9846, 512, 24, 0.87)
+    bw_tb4 = effective_dma_bw_gbs(5.0, 0.9688, 256, 28, 0.73)
+
+    zero_fb = simulate_fallback_partitioning(30.0, 6.5, bw_x16, 1.5, 55.0, 1.5, True, 7.5, 2.2, 140.0, 0, 0, 0.0)
+    assert zero_fb["execution_tier"] == "FULLY_ACCELERATED"
+    assert zero_fb["retention_pct"] >= 95.0
+
+    rare_fb = simulate_fallback_partitioning(30.0, 6.5, bw_tb4, 15.8, 55.0, 1.5, True, 7.5, 2.2, 140.0, 8, 16384, 400.0)
+    heavy_x16 = simulate_fallback_partitioning(30.0, 6.5, bw_x16, 1.5, 55.0, 1.5, True, 7.5, 2.2, 140.0, 94, 524288, 600.0)
+    heavy_tb4 = simulate_fallback_partitioning(30.0, 6.5, bw_tb4, 15.8, 55.0, 1.5, True, 7.5, 2.2, 140.0, 94, 524288, 600.0)
+    assert zero_fb["effective_tok_s"] > rare_fb["effective_tok_s"] > heavy_tb4["effective_tok_s"]
+    assert heavy_x16["effective_tok_s"] > heavy_tb4["effective_tok_s"]
+    assert heavy_tb4["execution_tier"] == "FUNCTIONAL_COMPATIBILITY"
+    assert classify_execution_tier(60.0, 8, 18.0, 6.5) == "PARTIALLY_ACCELERATED"
+    assert classify_execution_tier(0.0, 0, 0.0, 6.5, is_supported=False) == "UNSUPPORTED"
+
+    res = run_sim(CONFIG_PATH, tmp_path)
+    assert len(res["fallback_matrix"]) == len(load_toml(CONFIG_PATH)["fallback_workloads"]) * 3

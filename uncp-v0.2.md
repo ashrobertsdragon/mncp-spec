@@ -1,6 +1,6 @@
 # Universal Neural Compute Protocol (UNCP) — Binary Wire Specification v0.2-rc1
 
-**Status:** Gate 2A Implementation Candidate (`v0.2-rc1` — Wave B Platform Independence & Compute Semantics)
+**Status:** Gate 2A Implementation Candidate (`v0.2-rc1` — Wave C Dynamic Shapes, Paged KV-Cache & Fallback Cost Model)
 **Traceability:** [prd-prototype.md](prd-prototype.md) | [architecture-v0.1.md](architecture-v0.1.md) | [prototype-roadmap.md](prototype-roadmap.md)
 
 All wire structures are **little-endian**, naturally aligned, and explicitly padded so C compilers and FPGA/RTL decoders agree on every byte offset without compiler-specific packing attributes.
@@ -340,7 +340,7 @@ All integer arithmetic in device firmware, RTL, emulator, and host driver **MUST
    - Compute `expected = 32ULL + (uint64_t)args.num_bindings * 24ULL`; reject if `expected > UINT64_MAX || sqe.length != expected || args.num_bindings > graph.num_tensors` (`STATUS_GRAPH_INVALID`, `DNR=1`).
    - Validate each `binding.tensor_id < graph.num_tensors`, uniqueness within the table, `DYNAMIC_BINDING_ALLOWED` flag set, all static-unbound (`buf_handle == 0`) tensors covered, and `binding.byte_offset <= alloc_size && tensor.byte_size <= alloc_size - binding.byte_offset` (`STATUS_BOUNDS_VIOLATION` / `STATUS_GRAPH_INVALID`).
 8. **KV-Cache Page-Table Indexing:**
-   - Validate `kv_page_table_handle` belongs to `ctx_id`, `kv_page_table_bytes <= alloc_size`, `kv_page_table_bytes % kv_entry_bytes == 0`, logical block index `< kv_page_table_bytes / kv_entry_bytes`, and physical block index `phys_blk < kv_pool_alloc_size / kv_block_bytes` (`STATUS_BOUNDS_VIOLATION`, `DNR=1`).
+   - Validate `kv_page_table_handle` belongs to `ctx_id`, `32 <= kv_page_table_bytes <= alloc_size` (Section 7.3 `uncp_kv_page_table_hdr` / `uncp_kv_seq_desc` layout, `kv_entry_bytes = 4`), `32ULL + (uint64_t)num_seqs * 16ULL <= kv_page_table_bytes`, `rem = kv_page_table_bytes - 32ULL - (uint64_t)num_seqs * 16ULL` satisfies `rem % 4ULL == 0` with `total_entries = rem / 4ULL`, `block_table_offset <= total_entries && num_blocks <= total_entries - block_table_offset`, and for every `phys_blk`: if `k_pool_handle != v_pool_handle`, `phys_blk < k_pool_alloc_size / k_block_bytes` and `phys_blk < v_pool_alloc_size / v_block_bytes`; if `k_pool_handle == v_pool_handle`, `phys_blk < k_pool_alloc_size / (k_block_bytes + v_block_bytes)` (`STATUS_BOUNDS_VIOLATION`, `DNR=1`).
 9. **Integer Narrowing & Type Conversions:**
    - Every wire-to-internal narrowing conversion (e.g., `uint64_t` to `uint32_t` or `size_t`) **MUST** range-check against the destination type's `[min, max]` before casting; silent truncation is prohibited (`STATUS_INVALID_FIELD`, `DNR=1`).
 10. **Canonical Rejection Matrix:**
@@ -462,10 +462,11 @@ _Static_assert(sizeof(struct uncp_identify) == 4096, "uncp_identify must be 4096
 | `0x05` | `OP_ADMIN_CREATE_CTX` | Allocates isolated execution context; returns `ctx_id` (`!= 0`) in `cqe.result`. |
 | `0x06` | `OP_ADMIN_DESTROY_CTX` | `cdw10=ctx_id`. Destroys graphs and frees all `buffer_handle`s owned by `ctx_id`. |
 | `0x07` | `OP_ADMIN_ASYNC_EVENT_REQ` | Posted continuously by driver (up to 4 outstanding); completes only when async event occurs (`cqe.result` carries event payload). |
-| `0x08` | `OP_ADMIN_PROFILE_LOAD` | `src_handle`: signed Translation Profile image IOVA/SGL; `length`: byte size; `cdw10`: profile ID. |
+| `0x08` | `OP_ADMIN_PROFILE_LOAD` | `src_handle`: signed Translation Profile image IOVA/SGL; `length`: byte size; `cdw10`: profile ID. Fails with `STATUS_HANDLE_BUSY` (`0x0103`) if any active `ctx_id` or `graph_handle` exists. |
 | `0x09` | `OP_ADMIN_SET_POWER_LIMIT` | `cdw10`: target TDP in mW (clamped to `[min_tdp_mw, max_tdp_mw]`); returns applied mW in `cqe.result`. |
 | `0x0A` | `OP_ADMIN_GET_LOG_PAGE` | `dst_handle`: host IOVA/SGL; `length`: bytes; `cdw10`: log page ID (`1`=Error Log, `2`=Thermal/Power History). |
 | `0x0B` | `OP_ADMIN_ABORT` | `cdw10=[31:16] target_cid, [15:0] target_sqid`. |
+| `0x0C` | `OP_ADMIN_QUERY_OP_SUPPORT` | `cdw10=opcode (0x20..0x2B)`; `cdw11=[31:24] accum_dtype, [23:16] wt_dtype, [15:8] dst_dtype, [7:0] src_dtype`; `cdw12=op_flags` (or `act_type` for `0x26 OP_ACT`, `subop` for `0x29 OP_ELEMWISE`). Returns bitmask in `cqe.result`: `[0] SUPPORTED`, `[1] NATIVE_FAST_PATH`, `[2] EMULATED_MICROCODE`, `[3] SUPPORTS_DYNAMIC_SHAPE`, `[4] SUPPORTS_PAGED_KV`, `[31:5] RSVD`, `[63:32] max_supported_dim` (`0` = memory-limited). |
 
 ### 6.2 Memory & DMA Commands (`I/O Queues`)
 
@@ -569,7 +570,7 @@ struct uncp_tensor_desc {
     uint8_t  dtype;       /* Bit index matching identify.dtype_mask */
     uint8_t  rank;        /* 1..4 */
     uint8_t  role;        /* 0=WEIGHT, 1=ACT, 2=INPUT, 3=OUTPUT, 4=KV_CACHE, 5=SCRATCH */
-    uint8_t  flags;       /* Bit 0: DYNAMIC_BINDING_ALLOWED */
+    uint8_t  flags;       /* [0] DYNAMIC_BINDING_ALLOWED, [4:1] DYNAMIC_DIM_MASK, [7:5] RSVD */
     uint64_t buf_handle;  /* 0 if bound dynamically at OP_GRAPH_EXEC */
     uint64_t byte_offset;
     uint64_t byte_size;
@@ -616,6 +617,74 @@ struct uncp_binding_entry {
 };
 _Static_assert(sizeof(struct uncp_binding_entry) == 24, "uncp_binding_entry must be 24 bytes");
 ```
+
+#### 7.2.1 Dynamic Shape Envelopes, Recompilation Triggers & Concurrency
+- **Static vs. Dynamic Dimensions (`DYNAMIC_DIM_MASK`):** In `uncp_tensor_desc.flags`, bits `[4:1]` form `DYNAMIC_DIM_MASK` (bit `1 + d` corresponds to axis `d`). Axes with bit `1 + d == 0` are **static** and immutable. Axes with bit `1 + d == 1` are **dynamic**, and `dims[d]` declares the **maximum shape envelope** `max_dim[d]` for which `strides[d]` and `byte_size` are pre-allocated and validated at `OP_GRAPH_COMPILE`. For dynamic axes, `args.batch_size`, `args.seq_len`, and `args.seq_pos` override compile-time `uncp_graph_node.op_params` (`M`, `rows`, `seq_len`, `num_tokens`, `elem_count`, `kv_len`) at `OP_GRAPH_EXEC` runtime.
+- **Canonical Dynamic Axis Mapping (Fixed Compile-Time Strides):**
+  - Rank-4 `[B, S, H, D]`: axis `0` = `args.batch_size` (`1 <= B <= dims[0]`), axis `1` = `args.seq_len` (`1 <= S <= dims[1]`), axes `2, 3` static. (Exception: `OP_SDPA` `attn_mask` `[B, H_q, S, kv_len]` maps axis `0` = `B`, axis `1` static `H_q`, axis `2` = `S`, axis `3` = `kv_len`.)
+  - Rank-3 `[S, H, D]`: axis `0` = `args.seq_len` (`1 <= S <= dims[0]`), axes `1, 2` static (`args.batch_size` **MUST** equal `1`).
+  - Rank-2 `[M, D]`: axis `0` = `args.batch_size * args.seq_len` (overflow-checked; `1 <= B * S <= dims[0]`), axis `1` static.
+  - Rank-1 `[M]` (e.g., `token_ids` in `OP_EMBED_LOOKUP`): axis `0` = `args.batch_size * args.seq_len` (`1 <= B * S <= dims[0]`).
+  - `OP_SDPA` with `PAGED_KV=1`: `inputs=[Q, K_new, V_new]` where `K_new`/`V_new` are `[B, q_len, H_kv, D]` new-token tensors (written into tail slots when `KV_WRITE_NEW_TOKENS=1`), while full context K/V history is read from `k_pool_handle`/`v_pool_handle`.
+- **Permitted Without Recompilation:** Autoregressive decode graphs execute repeatedly across growing context lengths with **zero recompilation** while varying `args.seq_pos`, `args.seq_len` (`<= max_seq`), `args.batch_size` (`<= max_batch`), KV page-table contents/`block_tokens`, and dynamic `buf_handle`/`byte_offset` bindings (`DYNAMIC_BINDING_ALLOWED == 1`).
+- **Recompilation Required (else `STATUS_GRAPH_INVALID`, `DNR=1`):** Exceeding any compile-time `max_dim[d]`, changing any static dimension or `dtype`, or violating node specialization (e.g., `OP_GEMV` node when `batch_size * seq_len > 1`).
+- **Graph Cache Invalidation & Refcounting:** Compiled `graph_handle`s are immutable; invalidated only by `OP_GRAPH_DESTROY`, `OP_ADMIN_DESTROY_CTX`, `CC.EN=0`, `NSSR`, FLR, or surprise removal (`DEV_GEN++`). `OP_ADMIN_PROFILE_LOAD` is forbidden (`STATUS_HANDLE_BUSY`) while any `ctx_id` or `graph_handle` is active. Static `buf_handle != 0` tensors hold a refcount for the graph's lifetime; dynamic bindings, `kv_page_table_handle`, `k_pool_handle`, and `v_pool_handle` hold refcounts for the duration of `OP_GRAPH_EXEC`.
+- **Concurrent `OP_GRAPH_EXEC` Synchronization:** Concurrent executions of the same or different `graph_handle`s on separate SQs (or out-of-order on the same SQ) are permitted **only** when their writable `OUTPUT`, `SCRATCH`, and `KV_WRITE_NEW_TOKENS` physical KV blocks are disjoint. Overlapping writes **MUST** be serialized by the host via `sqe.flags.FENCE` or `OP_FENCE (SIGNAL/WAIT)`.
+
+---
+
+### 7.3 Binary Paged KV-Cache Page-Table Format & Lifecycle
+
+When `OP_SDPA` has `PAGED_KV=1`, `args.kv_page_table_handle` points to a device-resident buffer (populated via `OP_DMA_H2D` before `OP_GRAPH_EXEC`) formatted as `[uncp_kv_page_table_hdr (32B)]`, followed by `num_seqs * uncp_kv_seq_desc (16B)`, followed by `uint32_t phys_block_ids[total_entries]` (`kv_entry_bytes = 4`).
+
+```c
+struct uncp_kv_page_table_hdr {
+    uint32_t magic;              /* 0x50564B55 ("UKVP") */
+    uint16_t version;            /* 0x0002 */
+    uint16_t block_tokens;       /* Power of two >= 1 (e.g., 16, 32, 64) */
+    uint32_t num_seqs;           /* Must equal args.batch_size */
+    uint32_t max_blocks_per_seq;
+    uint64_t k_pool_handle;      /* Device buffer_handle for K blocks */
+    uint64_t v_pool_handle;      /* Device buffer_handle for V blocks (may equal k_pool_handle) */
+};
+_Static_assert(sizeof(struct uncp_kv_page_table_hdr) == 32, "uncp_kv_page_table_hdr must be 32 bytes");
+
+struct uncp_kv_seq_desc {
+    uint32_t seq_kv_len;         /* Total valid tokens for this sequence (>= 1) */
+    uint32_t num_blocks;         /* ceil(seq_kv_len / block_tokens), <= max_blocks_per_seq */
+    uint32_t block_table_offset; /* Element index into phys_block_ids[] */
+    uint32_t flags;              /* [0] KV_WRITE_NEW_TOKENS, [31:1] RSVD */
+};
+_Static_assert(sizeof(struct uncp_kv_seq_desc) == 16, "uncp_kv_seq_desc must be 16 bytes");
+```
+
+- **Physical Pool Layout:**
+  - **Separate Pools (`k_pool_handle != v_pool_handle`):** Physical block `p` in K pool resides at byte offset `p * k_block_bytes` with contiguous layout `[num_kv_heads, block_tokens, qk_head_dim]`; physical block `p` in V pool resides at `p * v_block_bytes` with layout `[num_kv_heads, block_tokens, v_head_dim]` (natively supporting MLA `qk_head_dim != v_head_dim`).
+  - **Unified Pool (`k_pool_handle == v_pool_handle`):** Physical block `p` resides at `p * (k_block_bytes + v_block_bytes)` storing `[K_block, V_block]` contiguously.
+- **Lifecycle (Host-Managed Slab Allocator):** The host allocates KV pools via `OP_MEM_ALLOC`, assigns physical blocks on prompt/token growth, shares read-only prefix blocks across sequences by referencing the same `phys_block_id` (`KV_WRITE_NEW_TOKENS` writes only to newly allocated tail slots), and reclaims/reuses freed blocks in host slab tables.
+- **Validation:** Device **MUST** verify `32 <= args.kv_page_table_bytes <= alloc_size`, `magic == 0x50564B55`, `version == 0x0002`, `block_tokens` is a power of two `>= 1`, `num_seqs == args.batch_size`, `32ULL + (uint64_t)num_seqs * 16ULL <= args.kv_page_table_bytes`, `rem = args.kv_page_table_bytes - 32ULL - (uint64_t)num_seqs * 16ULL` has `rem % 4ULL == 0` with `total_entries = rem / 4ULL`, `k_pool_handle` and `v_pool_handle` belong to `ctx_id`, every `uncp_kv_seq_desc` satisfies `seq_kv_len >= 1`, `num_blocks == ((seq_kv_len - 1) / block_tokens) + 1`, `num_blocks <= max_blocks_per_seq`, `block_table_offset <= total_entries && num_blocks <= total_entries - block_table_offset`, and every `phys_block_id` satisfies separate/unified pool bounds (Section 4.7.8) before executing `OP_SDPA`.
+
+---
+
+### 7.4 Fallback Execution Tiers, Capability Discovery & Partitioning Cost Model
+
+#### 7.4.1 Four-Tier Acceleration Classification
+Runtimes (`libuncp` / `ggml-uncp`) **MUST** classify every compiled workload into one of four normative tiers:
+
+| Tier | Normative Criteria | Runtime Reporting Requirement |
+| :--- | :--- | :--- |
+| **`FULLY_ACCELERATED`** | `0` CPU fallback cuts per decode step and `>= 90%` link retention | Standard accelerated execution |
+| **`PARTIALLY_ACCELERATED`** | `>= 1` fallback cuts (or `0` cuts with `< 90%` link retention), retention `>= 50%` of native device `tok/s` **AND** `>= 1.5x` host CPU baseline | Flagged as degraded partial offload |
+| **`FUNCTIONAL_COMPATIBILITY`** | Executes on device/host, but retention `< 50%` **OR** `< 1.5x` host CPU baseline | **MUST** emit `UNCP_EXEC_COMPAT_DEGRADED`; **MUST NOT** advertise efficient acceleration |
+| **`UNSUPPORTED`** | Exceeds device memory/shape envelope or unpartitionable op | Fail fast before execution |
+
+#### 7.4.2 Pre-Execution Capability Discovery
+Before compiling or running a model, the host runtime **MUST** inspect `IDENTIFY` (`op_profile_mask`, `llm_v1_op_mask`, `dtype_mask`) and issue `OP_ADMIN_QUERY_OP_SUPPORT` (`0x0C`) for every `(opcode, dtype_tuple, flags)` combination in the model graph so unsupported ops are detected and cost-modeled **before** `OP_GRAPH_COMPILE`.
+
+#### 7.4.3 Graph-Partitioning Cost Model
+For `N_fb` host-CPU fallback cuts per decode step transferring `B_xfer` bytes each way (D2H activation + H2D result = `2 * B_xfer * N_fb`), effective step latency is:
+`T_step = T_dev_compute + N_fb * (2 * B_xfer / BW_eff + T_sync_barrier + T_cpu_op + T_frag)`
+where `BW_eff` is effective host-link payload bandwidth, `T_sync_barrier` is host-device round-trip synchronization latency, `T_cpu_op` is host CPU operator time, and `T_frag` is subgraph relaunch fragmentation overhead. See **Sim 2** (`sims/sim_fabric.py`) for calibrated CopprLink vs. USB4 fallback curves.
 
 ---
 
