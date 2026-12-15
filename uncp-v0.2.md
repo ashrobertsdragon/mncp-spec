@@ -1,6 +1,6 @@
 # Universal Neural Compute Protocol (UNCP) — Binary Wire Specification v0.2-rc1
 
-**Status:** Gate 2A Implementation Candidate (`v0.2-rc1` — Wave A P0 Safety Hardening)
+**Status:** Gate 2A Implementation Candidate (`v0.2-rc1` — Wave B Platform Independence & Compute Semantics)
 **Traceability:** [prd-prototype.md](prd-prototype.md) | [architecture-v0.1.md](architecture-v0.1.md) | [prototype-roadmap.md](prototype-roadmap.md)
 
 All wire structures are **little-endian**, naturally aligned, and explicitly padded so C compilers and FPGA/RTL decoders agree on every byte offset without compiler-specific packing attributes.
@@ -12,13 +12,13 @@ All wire structures are **little-endian**, naturally aligned, and explicitly pad
 
 ---
 
-## 1. Scope, Versioning & Changes from v0.1
+## 1. Scope, Platform Independence & Changes from v0.1
 
-UNCP v0.2 freezes the PCIe host-to-peripheral wire contract for the **Gate 1 Locked EVT Rev 1 Hardware**:
-- **Local Memory:** `12ch-DDR5-RDIMM` (`768-bit`, `614.4 GB/s` peak, `256 GB–1,536 GB`, ECC-capable).
-- **Host Interconnects (Dual v1):** Primary **PCI-SIG CopprLink PCIe Gen5 x16** + Secondary **USB4 (40G/80G PCIe tunneling)** with hot-unplug / surprise-removal semantics.
-- **Bridge Controller:** Discrete FPGA (`>= 8 MB` Bridge SRAM for pipelined async ring buffering above the `5.8 MB` USB4-40G-TB4 watermark) over **Internal PCIe Gen5 x16** to the Partner NPU.
-- **Power Telemetry:** Exposes `Aux PCIe 8-pin` (`24 A`) memory power-feed presence/fault status required for DDR5 baseboards.
+UNCP v0.2 is a **platform-independent, vendor-neutral** accelerator wire protocol. It does **not** require replicating the MNCP Gen-1 reference motherboard:
+- **Silicon & Bridge Topology:** Implementations **MAY** use a discrete FPGA/ASIC bridge + socketed/mezzanine compute module, or a **monolithic integrated controller** (`transport_caps.INTEGRATED_CONTROLLER = 1`) with no internal fabric.
+- **Memory Architecture:** Implementations **MAY** use DDR5 RDIMM/UDIMM/CUDIMM, MRDIMM, LPDDR5X/SOCAMM2, HBM3/HBM3E/HBM4, GDDR6/GDDR7, host-shared unified memory, or SRAM-only pools.
+- **Host Transports & Form Factors:** Implementations **MAY** attach over native PCIe (add-in card, CopprLink, OCuLink), tunneled PCIe (USB4 / Thunderbolt), or future coherent/fabric extensions (`COHERENT_FABRIC_EXT`), with passive, air, AIO, or direct-liquid cooling.
+- **Capability-Discovery Mandate:** Host drivers and runtimes **MUST** discover and negotiate memory type/channels/alignment, bridge topology, supported op profiles, numerical dtypes, transport mode, and optional power/thermal sensors dynamically via `VSEC`, `CAP`, and `IDENTIFY`, and **MUST NOT** hardcode MNCP reference-platform constants. (See **Appendix A** for the non-normative MNCP Gen-1 EVT Reference Profile.)
 
 ### Breaking Fixes Relative to Draft v0.1
 1. **`BAR0` `INTMS` / `INTMC` Split:** v0.1 listed `INTMS` and `INTMC` at the same offset `0x0C`. v0.2 assigns **`INTMS` to `0x000C`** (RW1S) and **`INTMC` to `0x0010`** (RW1C).
@@ -44,7 +44,7 @@ Located in PCIe Extended Configuration Space (`0x100..0xFFF`). Drivers **must** 
 | `0x08` | 4B | `magic` | `0x50434E55` (`"UNCP"` in ASCII little-endian) |
 | `0x0C` | 4B | `spec_version` | `0x00000200` (Major `0`, Minor `2`, Patch `0`) |
 | `0x10` | 4B | `bar_map` | `[2:0]` Control/Doorbell BAR index (`0` = BAR0), `[31:3]` Reserved (`0`) |
-| `0x14` | 4B | `transport_caps` | Bit 0: CopprLink capable; Bit 1: USB4-tunneled capable; Bit 2: Surprise-removal safe; Bit 3: FLR supported; `[31:4]` Reserved (`0`) |
+| `0x14` | 4B | `transport_caps` | Bit 0: `NATIVE_PCIE`; Bit 1: `TUNNELED_PCIE` (USB4/TB); Bit 2: `SURPRISE_REMOVAL_SAFE`; Bit 3: `FLR_SUPPORTED`; Bit 4: `COHERENT_FABRIC_EXT`; Bit 5: `INTEGRATED_CONTROLLER` (`1`=monolithic, `0`=discrete bridge); `[31:6]` Reserved (`0`) |
 
 ```c
 struct uncp_vsec {
@@ -84,7 +84,7 @@ All BAR0 registers are little-endian. 64-bit registers support either a single 6
 | `0x0030` | 8B | `ACQ` | RW | `0` | Admin CQ base physical/IOVA address (4 KB aligned) |
 | `0x0038` | 8B | `LINK_STAT` | RO | HW | Host link, internal fabric, and Bridge SRAM watermark |
 | `0x0040` | 4B | `NPU_STAT` | RO | HW | NPU socket presence, EEPROM validity, profile ID |
-| `0x0044` | 4B | `THERM` | RO | HW | Live temperatures (`[7:0] NPU`, `[15:8] Mem`, `[23:16] VRM`, `[31:24] Bridge` in °C; `0xFF` = sensor fault) |
+| `0x0044` | 4B | `THERM` | RO | HW | Live temperatures (`[7:0] NPU`, `[15:8] Mem`, `[23:16] VRM`, `[31:24] Bridge` in °C; `0xFE` = sensor not present, `0xFF` = sensor fault) |
 | `0x0048` | 4B | `PWR_NOW` | RO | HW | Live total board power in mW (`uint32_t`) |
 | `0x004C` | 4B | `PWR_CAP` | RO | HW | Active NPU TDP limit in mW (`uint32_t`) |
 | `0x0050` | 4B | `THROT_STAT` | RO | `0` | Throttle flags, `AUX_PWR_FAULT`, and primary fan RPM |
@@ -101,7 +101,7 @@ All BAR0 registers are little-endian. 64-bit registers support either a single 6
   - `[31:24] TO`: Timeout in `500 ms` units for `CC.EN` -> `CSTS.RDY` transition (e.g., `20` = `10 s`).
   - `[35:32] DSTRD`: Doorbell stride (`0` = 4-byte stride).
   - `[36] FLRS`: Function-Level Reset supported (`1`).
-  - `[37] SRMS`: USB4 Surprise-Removal safe (`1`).
+  - `[37] SRMS`: Hot-plug / tunneled-PCIe surprise-removal safe (`1`).
   - `[39:38] RSVD`
   - `[43:40] MPSMIN`: Minimum host page size (`2^(12 + MPSMIN)`, `0` = 4 KB).
   - `[47:44] MPSMAX`: Maximum host page size (`2^(12 + MPSMAX)`).
@@ -122,9 +122,9 @@ All BAR0 registers are little-endian. 64-bit registers support either a single 6
   - `[0] RDY`: Ready (`1` when `CC.EN == 1` and queues are operational; `0` after `CC.EN = 0`).
   - `[1] CFS`: Controller Fatal Status (`1` on unrecoverable fault; inspect `FAULT_CODE`).
   - `[3:2] SHST`: Shutdown Status (`00b` = Normal, `01b` = In Progress, `10b` = Complete).
-  - `[4] NPU_RDY`: `1` when internal PCIe Gen5 x16 link to NPU is trained and NPU boot/profile succeeded.
-  - `[5] LINK_USB4`: `1` when host connection is active over tunneled USB4; `0` when native PCIe/CopprLink.
-  - `[6] SURPRISE_RST`: `1` if the Bridge recovered from a prior USB4 surprise removal without AC power cycle (cleared by `CC.EN 0 -> 1`).
+  - `[4] NPU_RDY`: `1` when the accelerator execution engine is initialized and ready (on integrated monolithic controllers without a separate internal fabric, asserted once controller init completes).
+  - `[5] LINK_TUNNELED`: `1` when active host transport is tunneled/hot-pluggable (e.g., USB4/TB); `0` when native PCIe.
+  - `[6] SURPRISE_RST`: `1` if the device recovered from a prior hot-plug or tunneled-PCIe surprise removal without cycling main power (cleared by `CC.EN 0 -> 1`).
   - `[31:7] RSVD`
 
 - **`AQA` (`0x0024`, 4B RW):**
@@ -134,29 +134,29 @@ All BAR0 registers are little-endian. 64-bit registers support either a single 6
   - `[31:28] RSVD`
 
 - **`LINK_STAT` (`0x0038`, 8B RO):**
-  - `[3:0] HOST_GEN`: Host PCIe generation (`5` = Gen5, `4` = Gen4, `3` = Gen3).
-  - `[9:4] HOST_WIDTH`: Host active lanes (`16`, `8`, `4`).
-  - `[10] HOST_IS_TUNNELED`: `1` = USB4 PCIe tunnel, `0` = native CopprLink/PCIe.
-  - `[14:11] INT_GEN`: Internal Bridge↔NPU PCIe generation (`5` = Gen5).
-  - `[20:15] INT_WIDTH`: Internal Bridge↔NPU lanes (`16`).
-  - `[21] INT_UP`: `1` = Internal link in `L0`.
+  - `[3:0] HOST_GEN`: Host PCIe generation (`3..7+` for Gen3–Gen7+).
+  - `[9:4] HOST_WIDTH`: Host active lanes (`1..32`).
+  - `[10] HOST_IS_TUNNELED`: `1` = tunneled PCIe (e.g., USB4/TB), `0` = native PCIe.
+  - `[14:11] INT_GEN`: Internal Bridge↔Compute PCIe generation (`0` if `INTEGRATED_CONTROLLER == 1`).
+  - `[20:15] INT_WIDTH`: Internal Bridge↔Compute lanes (`0` if `INTEGRATED_CONTROLLER == 1`).
+  - `[21] INT_UP`: `1` = Internal link in `L0` (always `1` if `INTEGRATED_CONTROLLER == 1`).
   - `[31:22] RSVD`
-  - `[63:32] BRIDGE_SRAM_FREE_4K`: Free Bridge queue/descriptor SRAM in 4 KB pages.
+  - `[63:32] BRIDGE_SRAM_FREE_4K`: Free controller/bridge queue/descriptor SRAM in 4 KB pages.
 
 - **`NPU_STAT` (`0x0040`, 4B RO):**
-  - `[0] PRESENT`: `1` = Compute Module seated.
-  - `[1] EEPROM_OK`: `1` = I2C ID EEPROM checksum valid.
-  - `[2] PROFILE_OK`: `1` = Active Translation Profile loaded.
-  - `[3] ECC_ACTIVE`: `1` = DDR5 RDIMM ECC enabled.
+  - `[0] PRESENT`: `1` = Compute engine/module present (always `1` if `INTEGRATED_CONTROLLER == 1`).
+  - `[1] EEPROM_OK`: `1` = ID EEPROM valid (always `1` if `INTEGRATED_CONTROLLER == 1`).
+  - `[2] PROFILE_OK`: `1` = Active Translation Profile or native firmware loaded.
+  - `[3] ECC_ACTIVE`: `1` = Local memory ECC/RAS enabled.
   - `[15:4] RSVD`
-  - `[31:16] PROFILE_ID`: Active Translation Profile ID.
+  - `[31:16] PROFILE_ID`: Active Translation Profile ID (`0` if native integrated).
 
 - **`THROT_STAT` (`0x0050`, 4B RO):**
   - `[0] NPU_THERM_THROT`, `[1] MEM_THERM_THROT`, `[2] VRM_THERM_THROT`, `[3] PWR_CAP_THROT`.
-  - `[4] AUX_PWR_FAULT`: `1` = Mandatory Aux PCIe 8-pin (`24 A`) memory feed missing or under-voltage.
-  - `[5] FAN_FAULT`: `1` = Ducted DIMM fan or AIO pump tach fault.
+  - `[4] AUX_PWR_FAULT`: `1` = Auxiliary/external power rail missing or under-voltage (`0` whenever `identify.pwr_caps_flags.AUX_PWR_MONITORED == 0`).
+  - `[5] FAN_FAULT`: `1` = Active cooling tach fault (`0` whenever `identify.fan_count == 0`).
   - `[15:6] RSVD`
-  - `[31:16] PRIMARY_FAN_RPM`: Primary fan/pump RPM.
+  - `[31:16] PRIMARY_FAN_RPM`: Primary fan/pump RPM (`0` if passive/liquid-unmonitored).
 
 - **`FAULT_CODE` (`0x0054`, 4B RO):**
   - Latched fatal error code when `CSTS.CFS == 1`: `0x0000` = None, `0x0001` = `FAULT_NPU_WATCHDOG`, `0x0002` = `FAULT_ECC_UE`, `0x0003` = `FAULT_INVALID_DOORBELL`, `0x0004` = `FAULT_DMA_FATAL`, `0x0005` = `FAULT_AUX_PWR_LOSS`.
@@ -319,7 +319,10 @@ All integer arithmetic in device firmware, RTL, emulator, and host driver **MUST
    - Reject if `expected > UINT32_MAX || hdr.total_bytes != (uint32_t)expected || sqe.length != expected` (`STATUS_GRAPH_INVALID`, `DNR=1`).
 3. **Tensor Dimensions, Strides & Byte Offsets (`uncp_tensor_desc`):**
    - Validate `1 <= rank <= min(max_tensor_rank, 4)`, `dims[d] >= 1` for `0 <= d < rank`, and `dims[d] == 0 && strides[d] == 0` for `d >= rank`.
-   - Compute required byte span via overflow-checked 64-bit multiply-add: starting from `span = elem_bytes` (or block-aligned size for quantized types), for each `d`, verify `strides[d] == 0` or `(dims[d] - 1) <= (UINT64_MAX - span) / strides[d]`, then `span += (dims[d] - 1) * strides[d]`. Require `span <= byte_size` (`STATUS_GRAPH_INVALID`, `DNR=1`).
+   - Compute required byte span via overflow-checked 64-bit multiply-add:
+     - For scalar dtypes (`block_size == 1`): starting from `span = elem_bytes`, for each `d` in `0..rank-1`, verify `strides[d] == 0` or `(dims[d] - 1) <= (UINT64_MAX - span) / strides[d]`, then `span += (dims[d] - 1) * strides[d]`.
+     - For block-quantized dtypes (`block_size > 1`, `block_bytes` per block): require `dims[rank-1] % block_size == 0`, set `inner_blocks = dims[rank-1] / block_size`, start from `span = block_bytes`, add `(inner_blocks - 1) * strides[rank-1]` for `d = rank-1`, and `(dims[d] - 1) * strides[d]` for `d < rank-1` (all overflow-checked).
+     - Require `span <= byte_size` (`STATUS_GRAPH_INVALID`, `DNR=1`).
    - If static `buf_handle != 0`, validate ownership and `byte_offset <= alloc_size && byte_size <= alloc_size - byte_offset` (`STATUS_BOUNDS_VIOLATION`, `DNR=1`).
    - Require `tensor[i].tensor_id == i` for all `0 <= i < num_tensors`, prohibiting duplicate or out-of-range tensor IDs (`STATUS_GRAPH_INVALID`, `DNR=1`).
    - Validate `1 <= node.num_inputs <= 4` and `1 <= node.num_outputs <= 2`, verify every node's `inputs[0..num_inputs-1]` and `outputs[0..num_outputs-1]` reference valid tensor IDs, and verify that every DAG edge is strictly forward (`producer_node_idx < consumer_node_idx`, prohibiting cyclic or malformed DAGs -> `STATUS_GRAPH_INVALID`, `DNR=1`).
@@ -436,11 +439,12 @@ struct uncp_identify {
 _Static_assert(sizeof(struct uncp_identify) == 4096, "uncp_identify must be 4096 bytes");
 ```
 
-- **`mem_type` enum:** `1 = UNCP_MEM_DDR5_RDIMM` (EVT Rev 1 locked), `2 = UNCP_MEM_MRDIMM`, `3 = UNCP_MEM_SOCAMM2_LP5X`.
-- **`dtype_mask` bits:** `0:FP32`, `1:BF16`, `2:FP16`, `3:FP8_E4M3`, `4:FP8_E5M2`, `5:INT8`, `6:INT4`, `7:MXFP4`, `8:GGUF_Q4_K`, `9:GGUF_Q8_0`, `10:GGUF_Q6_K`, `11:GGUF_Q5_K`.
+- **`bridge_caps` bits:** `[0] DISCRETE_BRIDGE`, `[1] SOCKETED_COMPUTE`, `[2] PROFILE_LOAD_SUPPORTED`, `[3] INTERNAL_FABRIC_PCIE`, `[4] SRAM_PINNING_SUPPORTED`, `[5] EXTERNAL_HOST_TRANSPORT`, `[6] FTZ_SUBNORMALS` (`1` = device flushes `FP16`/`BF16` subnormals to zero).
+- **`mem_type` enum:** `0=UNKNOWN`, `1=DDR5_RDIMM`, `2=MRDIMM`, `3=SOCAMM2_LP5X`, `4=LPDDR5X_SOLDERED`, `5=DDR5_UDIMM_CUDIMM`, `6=HBM3_HBM3E`, `7=HBM4`, `8=GDDR6_GDDR7`, `9=UNIFIED_HOST_SHARED`, `10=SRAM_ONLY`, `0xFFFF=VENDOR_DEFINED`.
+- **`dtype_mask` bits:** `0:FP32`, `1:BF16`, `2:FP16`, `3:FP8_E4M3`, `4:FP8_E5M2`, `5:INT8`, `6:INT4`, `7:MXFP4`, `8:GGUF_Q4_K`, `9:GGUF_Q8_0`, `10:GGUF_Q6_K`, `11:GGUF_Q5_K`, `12:INT32`, `13:UINT32`.
 - **`op_profile_mask` bits:** `0:UNCP_LLM_V1`, `1:TOSA_V1`, `2:STABLEHLO_SUBSET`.
-- **`pwr_caps_flags` bits:** `0:AUX_PCIE8_REQUIRED`, `1:AUX_PCIE8_PRESENT`, `2:EPS_DUAL_PRESENT`, `3:POWER_LIMIT_MUTABLE`.
-- **`cooling_type` enum:** `0=UNKNOWN`, `1=AIR_OPEN`, `2=AIR_DUCTED`, `3=AIO_ONLY`, `4=AIO_DUCTED` (EVT Rev 1 baseline).
+- **`pwr_caps_flags` bits:** `[0] AUX_PWR_REQUIRED`, `[1] AUX_PWR_PRESENT`, `[2] MULTI_RAIL_INPUT`, `[3] POWER_LIMIT_MUTABLE`, `[4] TELEMETRY_PWR_VALID`, `[5] AUX_PWR_MONITORED`.
+- **`cooling_type` enum:** `0=UNKNOWN`, `1=AIR_OPEN`, `2=AIR_DUCTED`, `3=AIO_ONLY`, `4=AIO_DUCTED`, `5=PASSIVE`, `6=DIRECT_LIQUID_COLDPLATE`, `7=IMMERSION`.
 
 ---
 
@@ -474,22 +478,61 @@ _Static_assert(sizeof(struct uncp_identify) == 4096, "uncp_identify must be 4096
 | `0x14` | `OP_MEM_COPY_D2D` | `dst_handle`/`src_handle`: device handles; `cdw10..11`: 64-bit `dst_offset`; `cdw12..13`: 64-bit `src_offset`; `length`: bytes. |
 | `0x15` | `OP_MEM_FILL` | `dst_handle`: device handle; `param_addr`: byte offset; `length`: bytes; `cdw10`: 32-bit fill pattern. |
 
-### 6.3 `UNCP_LLM_V1` Direct Primitives (`0x20–0x2B`)
+### 6.3 `UNCP_LLM_V1` Normative Primitive Semantics (`0x20–0x2B`)
 
-Valid both as standalone I/O SQEs (with `dst_handle` = output, `src_handle` = primary input, `param_addr` = auxiliary input/weight handle or inline descriptor pointer) and as `opcode` inside `struct uncp_graph_node`:
+All `0x20–0x2B` opcodes are valid inside `struct uncp_graph_node` (`OP_GRAPH_COMPILE` + `OP_GRAPH_EXEC`). Standalone I/O SQE execution is restricted to simple contiguous offset-0 ops with `<= 2` inputs and `1` output (`dst_handle` = output, `src_handle` = `inputs[0]`, `param_addr` = `inputs[1]` handle or `0` if unused); standalone SQEs for multi-input/output or runtime-bound ops (`OP_SDPA`, `OP_MOE_ROUTE`, `OP_GEMM`/`OP_GEMV` with `HAS_BIAS=1`, `OP_LAYER_NORM` with `NO_WEIGHT=0 && NO_BIAS=0`, `OP_ROPE` with `USE_EXEC_SEQ_POS=1`, or any strided/broadcast/offset tensor) **MUST** fail with `STATUS_INVALID_FIELD` (`DNR=1`) and use `OP_GRAPH_COMPILE` + `OP_GRAPH_EXEC`.
 
-- `0x20` `OP_GEMM`: `cdw10=[M, N]` (`16b/16b`), `cdw11=[K, flags]`, `cdw12=[src_dtype, dst_dtype, wt_dtype, accum_dtype]`, `cdw13=scale_bits`.
-- `0x21` `OP_GEMV`: Vector-matrix decode specialization (`M=1`, same `cdw` packing as `OP_GEMM`).
-- `0x22` `OP_RMS_NORM`: `cdw10=rows`, `cdw11=hidden_dim`, `cdw12=eps_fp32_bits`, `cdw13=dtype`.
-- `0x23` `OP_LAYER_NORM`: `cdw10=rows`, `cdw11=hidden_dim`, `cdw12=eps_fp32_bits`, `cdw13=dtype`.
-- `0x24` `OP_ROPE`: `cdw10=seq_len`, `cdw11=num_heads`, `cdw12=head_dim`, `cdw13=theta_fp32_bits`, `cdw14=pos_offset`, `cdw15=flags` (`[0] NEOX_STYLE`).
-- `0x25` `OP_SDPA`: Paged KV-cache attention (`cdw10=num_q_heads`, `cdw11=num_kv_heads`, `cdw12=head_dim`, `cdw13=scale_fp32_bits`, `cdw14=kv_len`, `cdw15=flags` (`[0] CAUSAL`, `[1] PAGED_KV`)).
-- `0x26` `OP_ACT`: `cdw10=elem_count`, `cdw11=act_type` (`0=SiLU`, `1=GELU`, `2=ReLU`, `3=SwiGLU_Gated`), `cdw12=dtype`.
-- `0x27` `OP_SOFTMAX`: `cdw10=rows`, `cdw11=cols`, `cdw12=dtype`.
-- `0x28` `OP_EMBED_LOOKUP`: `cdw10=num_tokens`, `cdw11=hidden_dim`, `cdw12=vocab_size`, `cdw13=dtype`.
-- `0x29` `OP_ELEMWISE`: `cdw10=elem_count`, `cdw11=subop` (`0=ADD`, `1=SUB`, `2=MUL`, `3=SCALE`), `cdw12=dtype`, `cdw13=scalar_fp32_bits`.
-- `0x2A` `OP_MOE_ROUTE`: `cdw10=num_tokens`, `cdw11=num_experts`, `cdw12=top_k`, `cdw13=flags` (`[0] RENORM_WEIGHTS`).
-- `0x2B` `OP_QUANT_CAST`: `cdw10=elem_count`, `cdw11=src_dtype`, `cdw12=dst_dtype`.
+#### 6.3.1 Normative Data Types, Quantization Blocks & Strides
+- **External Format Standards:**
+  - `FP32` (id `0`), `FP16` (id `2`): **IEEE 754-2019** binary32 / binary16.
+  - `BF16` (id `1`): 1-sign, 8-exponent, 7-mantissa truncated IEEE binary32 with IEEE NaN/Inf.
+  - `FP8_E4M3` (id `3`), `FP8_E5M2` (id `4`): **OCP FP8 Specification v1.0 (OFP8)** (`E4M3` finite max `±448.0`, `0x7F`/`0xFF` NaN, no Inf; `E5M2` IEEE Inf/NaN, finite max `±57344.0`).
+  - `MXFP4` (id `7`): **OCP Microscaling Formats (MX) v1.0** (`17 bytes / 32 elements`): byte `0` = `uint8_t scale_e8m0`, bytes `1..16` = 16 packed `E2M1` nibbles (low nibble `[3:0]` = even element `2i`, high nibble `[7:4]` = odd element `2i+1`).
+  - `INT8` (id `5`), `INT32` (id `12`), `UINT32` (id `13`): Two's-complement (or unsigned) integers.
+  - `INT4` (id `6`): Packed signed 4-bit two's-complement (`[-8, 7]`), 2 elements per byte: low nibble `[3:0]` = even element `2i`, high nibble `[7:4]` = odd element `2i+1`.
+  - `GGUF_Q4_K` (id `8`, `144 B / 256 elems`), `GGUF_Q8_0` (id `9`, `34 B / 32 elems`), `GGUF_Q6_K` (id `10`, `210 B / 256 elems`), `GGUF_Q5_K` (id `11`, `176 B / 256 elems`): **GGUF v3 / `ggml-common.h`** block quantization layouts and dequantization equations.
+- **Tensor Layout & Stride Rules:** Row-major default; `strides[d]` are explicit byte strides (`strides[rank-1]` innermost). Non-contiguous scalar strided views are valid when validated under Section 4.7.3. For block-quantized dtypes (`MXFP4`, `GGUF_*`, packed `INT4`), the innermost dimension `dims[rank-1]` **MUST** be a multiple of the format's block size (`32`, `256`, or `2`) and contiguously packed (`strides[rank-1] == block_bytes` per block, `strides[d]` for `d < rank-1` a multiple of `block_bytes`).
+
+#### 6.3.2 Accumulation, Rounding, NaN/Inf, Aliasing & Conformance Tolerances
+- **Accumulation Precision:** All floating-point reductions (`OP_GEMM`, `OP_GEMV`, `OP_RMS_NORM`, `OP_LAYER_NORM`, `OP_SOFTMAX`, `OP_SDPA`) **MUST** accumulate in **`FP32` minimum** (`INT8 × INT8 -> INT32/INT8` MAY use `INT32` when `accum_dtype = INT32`). Specifying an `accum_dtype` narrower than `FP32` for floating-point reductions fails with `STATUS_INVALID_FIELD` (`DNR=1`).
+- **Rounding & Saturation:** Default floating-point rounding is **IEEE 754-2019 RNE** (Round-to-Nearest-Ties-to-Even). Integer outputs (`INT8`, `INT4`, `INT32`, `UINT32`) **MUST** round RNE then saturate to `[min, max]` (no modular wrap-around). `FP8_E4M3` saturates to `±448.0` when `SATURATE` is set, else emits `NaN` per OFP8 v1.0.
+- **NaN, Inf, Overflow & Underflow:** Follow IEEE 754-2019 propagation (quiet `NaN` propagates; `OP_SDPA` causal/explicit mask sets masked logits to `-Inf -> 0.0` weight, and an all-`-Inf` softmax row outputs `0.0` for standard softmax or `-Inf` for `LOG_SOFTMAX=1`). Subnormals **SHOULD** be preserved; FTZ on `FP16`/`BF16` subnormals is permitted only when `identify.bridge_caps.FTZ_SUBNORMALS == 1`.
+- **Conformance Tolerances (vs. Independent FP64 Reference Oracle):**
+  - `FP32` elementwise / norm / RoPE / act / softmax: `rtol <= 1e-5`, `atol <= 1e-6`.
+  - `FP32` GEMM / GEMV / SDPA (`K`-reduction): `rtol <= 1e-4`, `atol <= 1e-5` (scaled by `sqrt(K / 4096)` for `K > 4096`).
+  - `FP16` outputs: `rtol <= 2e-3`, `atol <= 1e-3`; `BF16` outputs: `rtol <= 1.6e-2`, `atol <= 1e-2`.
+  - `FP8_E4M3` / `FP8_E5M2` outputs: `rtol <= 6.25e-2` / `1.25e-1`, `atol <= 1e-2`.
+  - Block-quantized `GGUF_*` / `MXFP4` GEMM/GEMV (vs. exact FP64 dequantize-then-matmul oracle): `rtol <= 1e-3`, `atol <= 1e-3` for `FP32` output (or output-dtype tolerance above).
+- **Aliasing & In-Place Rules:**
+  - **Strictly Disjoint Required** (any byte overlap between output and any input **MUST** fail with `STATUS_INVALID_FIELD`, `DNR=1`): `OP_GEMM`, `OP_GEMV`, `OP_SDPA`, binary `OP_ACT` (`SwiGLU_Gated`, `GeGLU_Gated`), `OP_EMBED_LOOKUP`, `OP_MOE_ROUTE`, `OP_QUANT_CAST`, and broadcasting `OP_ELEMWISE`.
+  - **Exact In-Place Permitted** (identical `(buf_handle, byte_offset, dims, dtype)`; partial overlap **MUST** fail with `STATUS_INVALID_FIELD`): `OP_RMS_NORM`, `OP_LAYER_NORM`, `OP_ROPE`, unary `OP_ACT` (`SiLU`, `GELU_*`, `ReLU`), `OP_SOFTMAX`, and non-broadcasting `OP_ELEMWISE`.
+- **Invalid-Input Handling:** Unsupported opcode/dtype -> `STATUS_UNSUPPORTED_OP` (`0x0101`); invalid dims, odd `rotary_dim`, non-positive/NaN `eps`/`theta`/`scale`, `top_k > num_experts`, `num_q_heads % num_kv_heads != 0`, or non-divisible quant block -> `STATUS_INVALID_FIELD` (`0x0002`, `DNR=1`, or `STATUS_GRAPH_INVALID` in `OP_GRAPH_COMPILE`); runtime `token_id >= vocab_size` in `OP_EMBED_LOOKUP` -> `STATUS_BOUNDS_VIOLATION` (`0x0104`, `DNR=1`).
+
+#### 6.3.3 Per-Opcode Normative Definitions (`0x20–0x2B`)
+
+- **`0x20 OP_GEMM`:** `inputs=[A, B]` (or `[A, B, bias]` if `HAS_BIAS=1`, `bias` shape `[N]` or `[1, N]` in `dst_dtype` or `FP32`), `outputs=[Y]`. Computes `Y[M, N] = alpha * (op(A) @ op(B)) + bias` (`alpha` as IEEE FP32 bit pattern, e.g., `0x3F800000` = `1.0f`). Block-quantized `B` requires `TRANS_B=1` (`[N, K]` row-major, quantized along `K`).
+  `cdw10=M (u32)`, `cdw11=N (u32)`, `cdw12=K (u32)`, `cdw13=[31:24] accum_dtype, [23:16] wt_dtype, [15:8] dst_dtype, [7:0] src_dtype`, `cdw14=alpha_fp32_bits`, `cdw15=flags` (`[0] TRANS_A`, `[1] TRANS_B`, `[2] HAS_BIAS`, `[3] SATURATE_OUT`).
+- **`0x21 OP_GEMV`:** Decode specialization of `OP_GEMM` with `M == 1` (`cdw10 != 1` fails with `STATUS_INVALID_FIELD`). Identical `inputs`, `outputs`, and `cdw10..cdw15` layout.
+- **`0x22 OP_RMS_NORM`:** `inputs=[X]` (`NO_WEIGHT=1`) or `[X, weight]` (`NO_WEIGHT=0`, `weight` shape `[hidden_dim]`, dtype `FP32` or `src_dtype`), `outputs=[Y]`. For each row `r in [0, rows)`: `y[r, i] = (x[r, i] / sqrt((1/D) * sum_j x[r, j]^2 + eps)) * (w[i] + unit_offset)` in `FP32` (`unit_offset = 1.0` if `UNIT_OFFSET_GEMMA=1`, else `0.0`; `w[i] = 1.0` if `NO_WEIGHT=1`).
+  `cdw10=rows`, `cdw11=hidden_dim`, `cdw12=eps_fp32_bits` (`> 0`), `cdw13=[15:8] dst_dtype, [7:0] src_dtype`, `cdw14=flags` (`[0] NO_WEIGHT`, `[1] UNIT_OFFSET_GEMMA`).
+- **`0x23 OP_LAYER_NORM`:** `inputs=[X, weight?, bias?]` (packed in order; e.g., if `NO_WEIGHT=1 && NO_BIAS=0`, `inputs=[X, bias]`; `weight`/`bias` shape `[hidden_dim]`, dtype `FP32` or `src_dtype`), `outputs=[Y]`. For each row `r`: `mu = mean(x[r, :])`, `var = mean((x[r, :] - mu)^2)`, `y[r, i] = ((x[r, i] - mu) / sqrt(var + eps)) * w[i] + b[i]` in `FP32` (`w[i]=1` if `NO_WEIGHT=1`, `b[i]=0` if `NO_BIAS=1`).
+  `cdw10=rows`, `cdw11=hidden_dim`, `cdw12=eps_fp32_bits` (`> 0`), `cdw13=[15:8] dst_dtype, [7:0] src_dtype`, `cdw14=flags` (`[0] NO_WEIGHT`, `[1] NO_BIAS`).
+- **`0x24 OP_ROPE`:** `inputs=[X]` (or `[X, pos_ids]` when `USE_POS_IDS_TENSOR=1`, `pos_ids` `INT32`/`UINT32`), `outputs=[Y]`. Canonical shape `[batch, seq_len, num_heads, head_dim]` (rank 3 `[seq_len, num_heads, head_dim]` implies `batch=1`). Rotates `rotary_dim` (`d_r`, even, `<= head_dim`; `0` means `head_dim`; dims `[d_r..head_dim-1]` pass through) using `angle(p, j) = p * theta^(-2j / d_r)`: interleaved `(2j, 2j+1)` if `NEOX_STYLE=0`, split-half `(j, j + d_r/2)` if `NEOX_STYLE=1`; `(x'_a, x'_b) = (x_a cos - x_b sin, x_a sin + x_b cos)` in `FP32`. Position `p = pos_ids[b, t]` if `USE_POS_IDS_TENSOR=1`, else `args.seq_pos + t` if `USE_EXEC_SEQ_POS=1`, else `(uint32_t)pos_offset + t`.
+  `cdw10=seq_len`, `cdw11=num_heads`, `cdw12=head_dim`, `cdw13=theta_fp32_bits` (`> 0`), `cdw14=pos_offset (u32)`, `cdw15=[31:16] rotary_dim, [15:8] dtype, [2] USE_EXEC_SEQ_POS, [1] USE_POS_IDS_TENSOR, [0] NEOX_STYLE`.
+- **`0x25 OP_SDPA`:** Graph-only (`OP_GRAPH_COMPILE`/`OP_GRAPH_EXEC`). `inputs=[Q, K, V]` (or `[Q, K, V, attn_mask]` if `HAS_ATTN_MASK=1`, additive mask broadcastable to `[batch, num_q_heads, q_len, kv_len]`), `outputs=[O]`. Canonical tensor layout `[batch, seq_len, num_heads, head_dim]` (rank 3 implies `batch=1`); `batch` and `q_len` come from `Q.dims`. Computes `O = softmax(scale * Q K^T + mask) V` in `FP32` with GQA `kv_head = floor(q_head / (num_q_heads / num_kv_heads))` (`num_q_heads % num_kv_heads == 0`), supporting `qk_head_dim != v_head_dim` (MLA). If `CAUSAL=1`, keys at `j > q_abs_pos` receive `-Inf`, where `q_abs_pos = (PAGED_KV ? args.seq_pos : kv_len - q_len) + q_idx`. If `PAGED_KV=1`, K/V blocks are gathered via `args.kv_page_table_handle` (Section 7.3).
+  `cdw10=num_q_heads`, `cdw11=num_kv_heads`, `cdw12=[31:16] v_head_dim (0=qk_head_dim), [15:0] qk_head_dim`, `cdw13=scale_fp32_bits` (`0` = `1/sqrt(qk_head_dim)`), `cdw14=kv_len`, `cdw15=flags` (`[0] CAUSAL`, `[1] PAGED_KV`, `[2] HAS_ATTN_MASK`).
+- **`0x26 OP_ACT`:** Unary (`inputs=[X]`): `0=SiLU` (`x / (1 + exp(-x))`), `1=GELU_EXACT` (`0.5*x*(1 + erf(x/sqrt(2)))`), `2=GELU_TANH` (`0.5*x*(1 + tanh(sqrt(2/pi)*(x + 0.044715*x^3)))`), `3=ReLU` (`max(0, x)`). Binary gated (`inputs=[gate, up]`): `4=SwiGLU_Gated` (`SiLU(gate) * up`), `5=GeGLU_Gated` (`GELU_TANH(gate) * up`). `outputs=[Y]`.
+  `cdw10=elem_count`, `cdw11=act_type`, `cdw12=[15:8] dst_dtype, [7:0] src_dtype`.
+- **`0x27 OP_SOFTMAX`:** `inputs=[X]`, `outputs=[Y]`. Along last axis (`cols`) in `FP32`: `m = max_j x[r, j]`, `y[r, i] = exp(x[r, i] - m) / sum_j exp(x[r, j] - m)` (or `log_softmax = (x[r, i] - m) - log(sum_j exp(x[r, j] - m))` if `flags[0] LOG_SOFTMAX=1`). All-`-Inf` rows output `0.0` (or `-Inf` if `LOG_SOFTMAX=1`).
+  `cdw10=rows`, `cdw11=cols`, `cdw12=[15:8] dst_dtype, [7:0] src_dtype`, `cdw13=flags`.
+- **`0x28 OP_EMBED_LOOKUP`:** `inputs=[token_ids (INT32/UINT32), embed_table]`, `outputs=[Y]`. `Y[t, :] = Table[token_ids[t], :]` with optional dequantization from `table_dtype` to `dst_dtype`. Runtime `token_id < 0 || token_id >= vocab_size` fails with `STATUS_BOUNDS_VIOLATION`.
+  `cdw10=num_tokens`, `cdw11=hidden_dim`, `cdw12=vocab_size`, `cdw13=[15:8] dst_dtype, [7:0] table_dtype`.
+- **`0x29 OP_ELEMWISE`:** `inputs=[A, B]` (or `[A]` for `SCALE`), `outputs=[Y]`. `0=ADD`, `1=SUB`, `2=MUL`, `3=SCALE` (`a * scalar` promoted to `FP32` for float dtypes), `4=DIV` (integer `DIV` by `0` deterministically returns `0`), `5=MAX`, `6=MIN` using standard NumPy/ONNX right-aligned multidirectional broadcasting (`1` broadcasts to `D`). `cdw10=elem_count` is the **output** element count.
+  `cdw10=elem_count`, `cdw11=subop`, `cdw12=[15:8] dst_dtype, [7:0] src_dtype`, `cdw13=scalar_fp32_bits`.
+- **`0x2A OP_MOE_ROUTE`:** Graph-only (`OP_GRAPH_COMPILE`/`OP_GRAPH_EXEC`). `inputs=[logits]`, `outputs=[topk_weights (FP32, [M, top_k]), topk_indices (UINT32, [M, top_k])]`. Applies Softmax (`flags[1]=0`) or Sigmoid (`flags[1]=1`) across `num_experts` in `FP32`, selects `top_k` (`1 <= top_k <= num_experts`) largest scores with **deterministic tie-breaking (lower expert index wins)**, and optionally renormalizes `w_i / (sum(w) + eps)` when `flags[0] RENORM_WEIGHTS=1` (`eps` MUST be finite and `>= 0.0f`).
+  `cdw10=num_tokens`, `cdw11=num_experts`, `cdw12=top_k`, `cdw13=flags`, `cdw14=eps_fp32_bits`.
+- **`0x2B OP_QUANT_CAST`:** `inputs=[X]`, `outputs=[Y]`. Elementwise dtype conversion / quantization / dequantization between supported `dtype_mask` formats using RNE + integer saturation. For scalar `INT8`/`INT4`: quantizing (`float -> int`) computes `clamp_sat(round_rne(x / scale))` and dequantizing (`int -> float`) computes `(float)x * scale` (`scale` MUST be finite and `> 0.0f`); `scale` is ignored for `MXFP4`, `GGUF_*`, and float-to-float casts.
+  `cdw10=elem_count`, `cdw11=src_dtype`, `cdw12=dst_dtype`, `cdw13=scale_fp32_bits`, `cdw14=flags` (`[0] SATURATE`).
 
 ### 6.4 Graph & Synchronization Commands (`0x30–0x34`)
 
@@ -597,7 +640,7 @@ _Static_assert(sizeof(struct uncp_binding_entry) == 24, "uncp_binding_entry must
 | `0x1` | `0x08` | `STATUS_INVALID_HANDLE` | Stale, freed, zero, or prior-`DEV_GEN` `buffer_handle`/`graph_handle` (`DNR=1`). |
 | `0x1` | `0x09` | `STATUS_SGL_INVALID` | Cyclic SGL, depth `> 16`, `> 1024` descriptors, or `desc.length == 0` (`DNR=1`). |
 | `0x2` | `0x01` | `STATUS_NPU_FAULT` | Internal NPU hang/watchdog or ECC uncorrectable error (`CSTS.CFS` may assert). |
-| `0x2` | `0x02` | `STATUS_AUX_PWR_FAULT` | Missing/under-voltage Aux PCIe 8-pin memory feed (`THROT_STAT.AUX_PWR_FAULT=1`). |
+| `0x2` | `0x02` | `STATUS_AUX_PWR_FAULT` | Missing/under-voltage auxiliary/external power rail (`THROT_STAT.AUX_PWR_FAULT=1`). |
 
 ### 8.2 Async Event Payload (`OP_ADMIN_ASYNC_EVENT_REQ` `cqe.result`)
 - `[7:0] event_type`: `1=THERMAL_THROTTLE`, `2=ECC_UE`, `3=AUX_PWR_FAULT`, `4=NPU_FAULT`, `5=LINK_DEGRADED`, `6=PROFILE_CHANGED`.
@@ -629,7 +672,7 @@ Upon `CC.EN` shutdown timeout (`CAP.TO * 500 ms`), FLR failure, PCIe AER `Surpri
 #### 8.3.4 Outstanding PCIe Transactions, Controller Reset & FLR Interaction
 - **Controller Enable (`0 -> 1`):** Host writes `AQA`, `ASQ`, `ACQ`, zeroes all `CQ` memory (`expected_phase = 1`), then sets `CC.EN = 1` (`IOSQES=6`, `IOCQES=4`). Device asserts `CSTS.RDY = 1` within `CAP.TO * 500 ms`.
 - **Normal / Abrupt Shutdown & Controller Reset (`CC.EN: 1 -> 0`):** Device **MUST** halt all outbound PCIe DMA/MSI-X TLP generation and wait for internal fabric drain **before** setting `CSTS.SHST = 10b` or `CSTS.RDY = 0`. Host **MUST** poll `CSTS.RDY == 0` (via MMIO read-back) before unmapping or freeing rings.
-- **PCIe Function-Level Reset (FLR):** Host **SHOULD** clear `BME = 0` and poll `Device Status.Transactions Pending == 0` before initiating FLR, then wait `>= 100 ms` (up to `1 s` if `Transactions Pending` remains set). Device **MUST** abort all NPU kernels, halt DMA within `100 ms`, increment `DEV_GEN`, reclaim all `ctx_id`/`buffer_handle`/`graph_handle` state, reset BAR0 queues (`CSTS.RDY = 0`), and preserve ATX `PS_ON#` S0 power. Host buffers targeted by aborted D2H DMAs have undefined contents and **MUST** be discarded by the host.
+- **PCIe Function-Level Reset (FLR):** Host **SHOULD** clear `BME = 0` and poll `Device Status.Transactions Pending == 0` before initiating FLR, then wait `>= 100 ms` (up to `1 s` if `Transactions Pending` remains set). Device **MUST** abort all accelerator kernels, halt DMA within `100 ms`, increment `DEV_GEN`, reclaim all `ctx_id`/`buffer_handle`/`graph_handle` state, reset BAR0 queues (`CSTS.RDY = 0`), and preserve main device power rail (e.g., S0 / slot power). Host buffers targeted by aborted D2H DMAs have undefined contents and **MUST** be discarded by the host.
 
 #### 8.3.5 Protection Against Stale Completions & Cross-Generation Handle Reuse
 1. **Ring Re-Zeroing:** On any reset/re-initialization, the host **MUST** wait for `CSTS.RDY == 0` and `synchronize_irq()`, re-zero all `SQ`/`CQ` host memory, and reset `expected_phase = 1` **before** setting `CC.EN = 1`.
@@ -641,7 +684,7 @@ Upon `CC.EN` shutdown timeout (`CAP.TO * 500 ms`), FLR failure, PCIe AER `Surpri
 | Responsibility Domain | Guaranteed Behavior |
 | :--- | :--- |
 | **Host Driver (`drivers/accel/uncp`)** | Enforces `DEAD -> BME=0 + sync_irq -> IOMMU unmap + IOTLB flush -> unpin pages -> fail waiters (-ENODEV)` even if the device is physically unplugged or completely hung. |
-| **Bridge / Device Controller** | On `DL_Down` / USB4 VBUS drop / FLR / `CC.EN=0`: halts DMA (`<= 50 ms` USB4 / `<= 100 ms` FLR), aborts NPU kernels, scrubs/reclaims all contexts & handles, increments `DEV_GEN`, sets `CSTS.SURPRISE_RST = 1` (USB4), and preserves clean replug without ATX PSU power cycle. |
+| **Device Controller** | On `DL_Down` / tunneled-link drop / FLR / `CC.EN=0`: halts DMA (`<= 50 ms` hot-plug / `<= 100 ms` FLR), aborts active kernels, scrubs/reclaims all contexts & handles, increments `DEV_GEN`, sets `CSTS.SURPRISE_RST = 1` (hot-plug), and preserves clean replug without cycling main system power. |
 
 ---
 
@@ -653,3 +696,13 @@ Every item below must pass against the Gate 2B **QEMU Virtual PCIe Class `0x12` 
 3. **Chained SGL DMA & >4 GB Bounds:** Transfer multi-page host SGL (`SGL_SEGMENT` + `SGL_DATA_BLOCK`) via `OP_DMA_H2D` / `OP_DMA_D2H`; verify `STATUS_BOUNDS_VIOLATION` and `STATUS_HANDLE_BUSY` enforcement.
 4. **`OP_GRAPH_COMPILE` Fallback & `OP_GRAPH_EXEC` Loop:** Inject an unsupported op at `node_idx = 3` and verify `STATUS_UNSUPPORTED_OP` returns `cqe.result == 3`; compile a valid subgraph and run a multi-step `OP_GRAPH_EXEC` token-generation loop.
 5. **FLR & USB4 Surprise-Removal Stress:** Trigger FLR mid-DMA and hot-unplug the virtual PCIe device mid-`OP_GRAPH_EXEC`; verify `-ENODEV` clean completion, zero leaked pinned pages, and clean re-enumeration.
+
+---
+
+## Appendix A (Informative): MNCP Gen-1 EVT Reference Profile
+
+This appendix is **informative (non-normative)** and records how the Gate 1 Locked MNCP Gen-1 EVT hardware ([prd-prototype.md](prd-prototype.md)) populates UNCP v0.2 capabilities:
+
+- **Controller & Bridge:** Discrete FPGA Bridge (`bridge_caps.DISCRETE_BRIDGE | PROFILE_LOAD_SUPPORTED | INTERNAL_FABRIC_PCIE | EXTERNAL_HOST_TRANSPORT`, `bridge_sram_bytes >= 8 MB`) over Internal PCIe Gen5 x16 (`INT_GEN=5`, `INT_WIDTH=16`).
+- **Host Transports:** Primary CopprLink PCIe Gen5 x16 (`NATIVE_PCIE`) + Secondary USB4 (`TUNNELED_PCIE | SURPRISE_REMOVAL_SAFE`).
+- **Memory & Cooling:** `mem_type = 1` (`DDR5_RDIMM`), `mem_channels = 12`, `mem_bus_width_bits = 768`, `mem_peak_bw_mbs = 614400`, `cooling_type = 4` (`AIO_DUCTED`), `pwr_caps_flags = AUX_PWR_REQUIRED | AUX_PWR_MONITORED` (mandatory Aux PCIe 8-pin `24 A` feed).
