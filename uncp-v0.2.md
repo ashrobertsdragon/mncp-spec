@@ -507,30 +507,75 @@ _Static_assert(sizeof(struct uncp_identify) == 4096, "uncp_identify must be 4096
 All `0x20–0x2B` opcodes are valid inside `struct uncp_graph_node` (`OP_GRAPH_COMPILE` + `OP_GRAPH_EXEC`). Standalone I/O SQE execution is restricted to simple contiguous offset-0 ops with `<= 2` inputs and `1` output (`dst_handle` = output, `src_handle` = `inputs[0]`, `param_addr` = `inputs[1]` handle or `0` if unused); standalone SQEs for multi-input/output or runtime-bound ops (`OP_SDPA`, `OP_MOE_ROUTE`, `OP_GEMM`/`OP_GEMV` with `HAS_BIAS=1`, `OP_LAYER_NORM` with `NO_WEIGHT=0 && NO_BIAS=0`, `OP_ROPE` with `USE_EXEC_SEQ_POS=1`, or any strided/broadcast/offset tensor) **MUST** fail with `STATUS_INVALID_FIELD` (`DNR=1`) and use `OP_GRAPH_COMPILE` + `OP_GRAPH_EXEC`.
 
 #### 6.3.1 Normative Data Types, Quantization Blocks & Strides
-- **External Format Standards:**
-  - `FP32` (id `0`), `FP16` (id `2`): **IEEE 754-2019** binary32 / binary16.
+- **Pinned External Format Standards (Normative References):**
+  - `FP32` (id `0`), `FP16` (id `2`): **IEEE Std 754-2019** binary32 / binary16.
   - `BF16` (id `1`): 1-sign, 8-exponent, 7-mantissa truncated IEEE binary32 with IEEE NaN/Inf.
-  - `FP8_E4M3` (id `3`), `FP8_E5M2` (id `4`): **OCP FP8 Specification v1.0 (OFP8)** (`E4M3` finite max `±448.0`, `0x7F`/`0xFF` NaN, no Inf; `E5M2` IEEE Inf/NaN, finite max `±57344.0`).
-  - `MXFP4` (id `7`): **OCP Microscaling Formats (MX) v1.0** (`17 bytes / 32 elements`): byte `0` = `uint8_t scale_e8m0`, bytes `1..16` = 16 packed `E2M1` nibbles (low nibble `[3:0]` = even element `2i`, high nibble `[7:4]` = odd element `2i+1`).
-  - `INT8` (id `5`), `INT32` (id `12`), `UINT32` (id `13`): Two's-complement (or unsigned) integers.
-  - `INT4` (id `6`): Packed signed 4-bit two's-complement (`[-8, 7]`), 2 elements per byte: low nibble `[3:0]` = even element `2i`, high nibble `[7:4]` = odd element `2i+1`.
-  - `GGUF_Q4_K` (id `8`, `144 B / 256 elems`), `GGUF_Q8_0` (id `9`, `34 B / 32 elems`), `GGUF_Q6_K` (id `10`, `210 B / 256 elems`), `GGUF_Q5_K` (id `11`, `176 B / 256 elems`): **GGUF v3 / `ggml-common.h`** block quantization layouts and dequantization equations.
+  - `FP8_E4M3` (id `3`), `FP8_E5M2` (id `4`): **OCP 8-bit Floating Point Specification (OFP8) v1.0** (`E4M3` finite max `±448.0`, `0x7F`/`0xFF` NaN, no Inf; `E5M2` IEEE Inf/NaN, finite max `±57344.0`).
+  - `INT8` (id `5`), `INT32` (id `12`), `UINT32` (id `13`): Two's-complement signed (`INT8`/`INT32`) or unsigned (`UINT32`) integers.
+  - `MXFP4` (id `7`, `17 B / 32 elements`): **OCP Microscaling Formats (MX) Specification v1.0**.
+  - `GGUF_Q4_K` (id `8`, `144 B / 256 elements`), `GGUF_Q8_0` (id `9`, `34 B / 32 elements`), `GGUF_Q6_K` (id `10`, `210 B / 256 elements`), `GGUF_Q5_K` (id `11`, `176 B / 256 elements`): **GGUF Format Specification v3** (immutable format version 3; binary layouts and dequantization equations below are self-contained and normative).
+  - **Self-Contained Specification Rule:** The binary byte layouts and dequantization equations below are **normative and self-contained**. An independent vendor **MUST NOT** need to inspect GGML or reference emulator source code to decode any supported quantized format.
+- **Self-Contained Block Quantization Binary Layouts & Dequantization Equations:**
+  - **`INT4` (id `6`, `1 byte / 2 elements`):** Element `2i` occupies low nibble `byte[i] & 0x0F`, element `2i+1` occupies high nibble `(byte[i] >> 4) & 0x0F`, sign-extended from 4-bit two's complement (`0..7 -> 0..7`, `8..15 -> -8..-1`). With tensor scalar `scale > 0`: `x[j] = (float)q[j] * scale`.
+  - **`MXFP4` (id `7`, `17 bytes / 32 elements`):**
+    - Byte `0`: `uint8_t e8m0` shared exponent (`0xFF -> NaN`, else `scale = 2^(e8m0 - 127)`).
+    - Bytes `1..16`: 16 packed `E2M1` nibble pairs (`low = 2i`, `high = 2i+1`), where `E2M1` nibble `n` maps via sign bit `s = (n >> 3) & 1` and magnitude index `m = n & 0x7` to `{0.0, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0}[m]` negated if `s == 1`.
+    - Equation for `j in 0..31`: `x[j] = scale * e2m1(nibble[j])`.
+  - **`GGUF_Q8_0` (id `9`, `34 bytes / 32 elements`):**
+    - Bytes `0..1`: `fp16_le d` (IEEE 754 binary16 little-endian).
+    - Bytes `2..33`: `int8_t qs[32]`.
+    - Equation for `j in 0..31`: `x[j] = (float)d * (float)qs[j]`.
+  - **`GGUF_Q4_K` (id `8`, `144 bytes / 256 elements`, 8 sub-blocks of 32):**
+    - Bytes `0..1`: `fp16_le d`; Bytes `2..3`: `fp16_le dmin`.
+    - Bytes `4..15`: `uint8_t scales[12]` encoding eight 6-bit scales `sc[0..7]` and eight 6-bit mins `m[0..7]`:
+      - For `j in 0..3`: `sc[j] = scales[j] & 63`, `m[j] = scales[j + 4] & 63`.
+      - For `j in 4..7`: `sc[j] = (scales[j + 4] & 0x0F) | ((scales[j - 4] >> 6) << 4)`, `m[j] = (scales[j + 4] >> 4) | ((scales[j] >> 6) << 4)`.
+    - Bytes `16..143`: `uint8_t qs[128]`.
+    - Equation for chunk `c in 0..3`, `l in 0..31`:
+      - `x[64*c + l]      = (float)d * sc[2*c]     * (qs[32*c + l] & 0x0F) - (float)dmin * m[2*c]`
+      - `x[64*c + 32 + l] = (float)d * sc[2*c + 1] * (qs[32*c + l] >> 4)   - (float)dmin * m[2*c + 1]`.
+  - **`GGUF_Q5_K` (id `11`, `176 bytes / 256 elements`, 8 sub-blocks of 32):**
+    - Bytes `0..1`: `fp16_le d`; Bytes `2..3`: `fp16_le dmin`; Bytes `4..15`: `uint8_t scales[12]` (identical 6-bit `sc[0..7]` / `m[0..7]` unpacking as `GGUF_Q4_K`).
+    - Bytes `16..47`: `uint8_t qh[32]` (5th bit per element); Bytes `48..175`: `uint8_t qs[128]`.
+    - Equation for chunk `c in 0..3`, `l in 0..31`:
+      - `q_lo = (qs[32*c + l] & 0x0F) + ((qh[l] & (1U << (2*c)))     ? 16 : 0)`
+      - `q_hi = (qs[32*c + l] >> 4)   + ((qh[l] & (1U << (2*c + 1))) ? 16 : 0)`
+      - `x[64*c + l]      = (float)d * sc[2*c]     * q_lo - (float)dmin * m[2*c]`
+      - `x[64*c + 32 + l] = (float)d * sc[2*c + 1] * q_hi - (float)dmin * m[2*c + 1]`.
+  - **`GGUF_Q6_K` (id `10`, `210 bytes / 256 elements`, 16 sub-blocks of 16):**
+    - Bytes `0..127`: `uint8_t ql[128]`; Bytes `128..191`: `uint8_t qh[64]`; Bytes `192..207`: `int8_t scales[16]`; Bytes `208..209`: `fp16_le d`.
+    - Equation for half `h in 0..1` (`e_off = 128*h`, `ql_off = 64*h`, `qh_off = 32*h`, `sc_off = 8*h`), `l in 0..31`, `is = l / 16`:
+      - `q1 = ((ql[ql_off + l]      & 0x0F) | (((qh[qh_off + l] >> 0) & 3) << 4)) - 32`
+      - `q2 = ((ql[ql_off + l + 32] & 0x0F) | (((qh[qh_off + l] >> 2) & 3) << 4)) - 32`
+      - `q3 = ((ql[ql_off + l]      >> 4)   | (((qh[qh_off + l] >> 4) & 3) << 4)) - 32`
+      - `q4 = ((ql[ql_off + l + 32] >> 4)   | (((qh[qh_off + l] >> 6) & 3) << 4)) - 32`
+      - `x[e_off + l +  0] = (float)d * scales[sc_off + is + 0] * q1`
+      - `x[e_off + l + 32] = (float)d * scales[sc_off + is + 2] * q2`
+      - `x[e_off + l + 64] = (float)d * scales[sc_off + is + 4] * q3`
+      - `x[e_off + l + 96] = (float)d * scales[sc_off + is + 6] * q4`.
+- **Storage-Format Compatibility vs. Quantization Algorithm Equivalence:**
+  - **Decoding / Dequantization:** Bit-exact storage layout and exact dequantization equation are **normative** across all implementations (within output-dtype tolerances in §6.3.2).
+  - **Scalar Integer & IEEE Float Casts:** `OP_QUANT_CAST` to/from `FP32`/`FP16`/`BF16`/`FP8`/`INT8`/`INT4` **MUST** follow deterministic IEEE RNE + saturation (bit-identical integer outputs).
+  - **Block Quantization Encoding (`float -> MXFP4 / GGUF_*`):** Block scale/min fitting (`d`, `dmin`, `e8m0`) is **implementation-defined** (not required to be bit-identical across vendors), provided encoded blocks strictly obey the normative binary layout and reconstruct within `<= 25%` normalized RMSE (`<= 6.5%` for `GGUF_Q8_0`) on unit-variance inputs.
 - **Tensor Layout & Stride Rules:** Row-major default; `strides[d]` are explicit byte strides (`strides[rank-1]` innermost). Non-contiguous scalar strided views are valid when validated under Section 4.7.3. For block-quantized dtypes (`MXFP4`, `GGUF_*`, packed `INT4`), the innermost dimension `dims[rank-1]` **MUST** be a multiple of the format's block size (`32`, `256`, or `2`) and contiguously packed (`strides[rank-1] == block_bytes` per block, `strides[d]` for `d < rank-1` a multiple of `block_bytes`).
 
 #### 6.3.2 Accumulation, Rounding, NaN/Inf, Aliasing & Conformance Tolerances
 - **Accumulation Precision:** All floating-point reductions (`OP_GEMM`, `OP_GEMV`, `OP_RMS_NORM`, `OP_LAYER_NORM`, `OP_SOFTMAX`, `OP_SDPA`) **MUST** accumulate in **`FP32` minimum** (`INT8 × INT8 -> INT32/INT8` MAY use `INT32` when `accum_dtype = INT32`). Specifying an `accum_dtype` narrower than `FP32` for floating-point reductions fails with `STATUS_INVALID_FIELD` (`DNR=1`).
-- **Rounding & Saturation:** Default floating-point rounding is **IEEE 754-2019 RNE** (Round-to-Nearest-Ties-to-Even). Integer outputs (`INT8`, `INT4`, `INT32`, `UINT32`) **MUST** round RNE then saturate to `[min, max]` (no modular wrap-around). `FP8_E4M3` saturates to `±448.0` when `SATURATE` is set, else emits `NaN` per OFP8 v1.0.
-- **NaN, Inf, Overflow & Underflow:** Follow IEEE 754-2019 propagation (quiet `NaN` propagates; `OP_SDPA` causal/explicit mask sets masked logits to `-Inf -> 0.0` weight, and an all-`-Inf` softmax row outputs `0.0` for standard softmax or `-Inf` for `LOG_SOFTMAX=1`). Subnormals **SHOULD** be preserved; FTZ on `FP16`/`BF16` subnormals is permitted only when `identify.bridge_caps.FTZ_SUBNORMALS == 1`.
-- **Conformance Tolerances (vs. Independent FP64 Reference Oracle):**
-  - `FP32` elementwise / norm / RoPE / act / softmax: `rtol <= 1e-5`, `atol <= 1e-6`.
-  - `FP32` GEMM / GEMV / SDPA (`K`-reduction): `rtol <= 1e-4`, `atol <= 1e-5` (scaled by `sqrt(K / 4096)` for `K > 4096`).
-  - `FP16` outputs: `rtol <= 2e-3`, `atol <= 1e-3`; `BF16` outputs: `rtol <= 1.6e-2`, `atol <= 1e-2`.
-  - `FP8_E4M3` / `FP8_E5M2` outputs: `rtol <= 6.25e-2` / `1.25e-1`, `atol <= 1e-2`.
-  - Block-quantized `GGUF_*` / `MXFP4` GEMM/GEMV (vs. exact FP64 dequantize-then-matmul oracle): `rtol <= 1e-3`, `atol <= 1e-3` for `FP32` output (or output-dtype tolerance above).
-- **Aliasing & In-Place Rules:**
+- **Rounding, Saturation & Deterministic Integer Arithmetic:** Default floating-point rounding is **IEEE 754-2019 RNE** (Round-to-Nearest-Ties-to-Even). Integer outputs (`INT8`, `INT4`, `INT32`, `UINT32`) **MUST** round RNE then saturate to `[min, max]` (no modular wrap-around). `FP8_E4M3` saturates to `±448.0` when `SATURATE` is set, else emits `NaN` per OFP8 v1.0; `FP8_E5M2` saturates to `±57344.0` when `SATURATE` is set, else emits `±Inf`. Integer `OP_ELEMWISE` `DIV` by `0` deterministically returns `0`, and `INT32_MIN / -1` deterministically saturates to `INT32_MAX` (no signed overflow UB).
+- **NaN, Inf, Overflow & Underflow:** Follow IEEE 754-2019 propagation (quiet `NaN` propagates; `+Inf` in `OP_SOFTMAX` produces `NaN`; `OP_SDPA` causal/explicit mask sets masked logits to `-Inf -> 0.0` weight, and an all-`-Inf` softmax row outputs `0.0` for standard softmax or `-Inf` for `LOG_SOFTMAX=1`). Subnormals **SHOULD** be preserved; FTZ on `FP16`/`BF16` subnormals is permitted only when `identify.bridge_caps.FTZ_SUBNORMALS == 1`.
+- **Condition-Aware Conformance Tolerances (vs. Independent FP64 Reference Oracle):**
+  - Elementwise / norm / RoPE / act / softmax:
+    - `FP32`: `rtol <= 1e-5`, `atol <= 1e-6`.
+    - `FP16`: `rtol <= 2e-3`, `atol <= 1e-3`; `BF16`: `rtol <= 1.6e-2`, `atol <= 1e-2`.
+    - `FP8_E4M3` / `FP8_E5M2`: `rtol <= 6.25e-2` / `1.25e-1`, `atol <= 1e-2`.
+  - Reductions (`OP_GEMM`, `OP_GEMV`, `OP_SDPA`) with reduction length `K`:
+    `|actual - expected| <= atol_out + rtol_out * |expected| + gamma_accum * dot_abs`
+    where `dot_abs = |alpha| * sum_k |A_ik| * |B_kj| + |bias_j|` (or `sum_j p_j * |V_j|` for `OP_SDPA`), `gamma_accum = c_accum * sqrt(max(K, 1)) * 2^-23` (`c_accum = 8.0` for `FP32`/`FP16`/`BF16`, `16.0` for block-quantized inputs), and `(rtol_out, atol_out)` are `(1e-4, 1e-5)` for `FP32` or the output-dtype tolerances above. When `dot_abs` is unavailable, fallback reduction `rtol` scales by `sqrt(max(K, 4096) / 4096)`.
+  - `NaN` positions and signed `±Inf` positions must match the FP64 oracle after output-dtype casting.
+- **Aliasing & In-Place Rules (`Q3.3` Stride-Aware):**
   - **Strictly Disjoint Required** (any byte overlap between output and any input **MUST** fail with `STATUS_INVALID_FIELD`, `DNR=1`): `OP_GEMM`, `OP_GEMV`, `OP_SDPA`, binary `OP_ACT` (`SwiGLU_Gated`, `GeGLU_Gated`), `OP_EMBED_LOOKUP`, `OP_MOE_ROUTE`, `OP_QUANT_CAST`, and broadcasting `OP_ELEMWISE`.
-  - **Exact In-Place Permitted** (identical `(buf_handle, byte_offset, dims, dtype)`; partial overlap **MUST** fail with `STATUS_INVALID_FIELD`): `OP_RMS_NORM`, `OP_LAYER_NORM`, `OP_ROPE`, unary `OP_ACT` (`SiLU`, `GELU_*`, `ReLU`), `OP_SOFTMAX`, and non-broadcasting `OP_ELEMWISE`.
-- **Invalid-Input Handling:** Unsupported opcode/dtype -> `STATUS_UNSUPPORTED_OP` (`0x0101`); invalid dims, odd `rotary_dim`, non-positive/NaN `eps`/`theta`/`scale`, `top_k > num_experts`, `num_q_heads % num_kv_heads != 0`, or non-divisible quant block -> `STATUS_INVALID_FIELD` (`0x0002`, `DNR=1`, or `STATUS_GRAPH_INVALID` in `OP_GRAPH_COMPILE`); runtime `token_id >= vocab_size` in `OP_EMBED_LOOKUP` -> `STATUS_BOUNDS_VIOLATION` (`0x0104`, `DNR=1`).
+  - **Exact In-Place Permitted:** `OP_RMS_NORM`, `OP_LAYER_NORM`, `OP_ROPE`, unary `OP_ACT` (`SiLU`, `GELU_*`, `ReLU`), `OP_SOFTMAX`, and non-broadcasting `OP_ELEMWISE` **ONLY** when output and input have identical `(buf_handle, byte_offset, dtype, rank, dims[0..rank-1])`, identical `strides[d]` for every axis `d` with `dims[d] > 1`, **AND** a strictly bijective non-self-aliasing layout (`strides[d] >= elem_bytes` for `dims[d] > 1`, and sorted non-trivial axes satisfy `strides[a_next] >= dims[a_prev] * strides[a_prev]`). Partial overlap or mismatched/self-aliasing strides **MUST** fail with `STATUS_INVALID_FIELD` (`DNR=1`) or `STATUS_GRAPH_INVALID`.
+- **Invalid-Input Handling:** Unsupported opcode/dtype -> `STATUS_UNSUPPORTED_OP` (`0x0101`); invalid dims, `alpha` non-finite, `eps` non-finite or `<= 0`, `theta` non-finite or `<= 0`, odd `rotary_dim` (or `rotary_dim == 0` with odd `head_dim`), `USE_POS_IDS_TENSOR && USE_EXEC_SEQ_POS` both set, non-finite/negative `scale`, `top_k > num_experts`, `num_q_heads % num_kv_heads != 0`, non-divisible quant block, or non-zero reserved flags -> `STATUS_INVALID_FIELD` (`0x0002`, `DNR=1`, or `STATUS_GRAPH_INVALID` in `OP_GRAPH_COMPILE`); runtime `token_id < 0 || token_id >= vocab_size` in `OP_EMBED_LOOKUP` -> `STATUS_BOUNDS_VIOLATION` (`0x0104`, `DNR=1`).
 
 #### 6.3.3 Per-Opcode Normative Definitions (`0x20–0x2B`)
 

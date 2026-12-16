@@ -170,6 +170,46 @@
 #define UNCP_GEMM_FLAG_TRANS_B          (1U << 1)
 #define UNCP_GEMM_FLAG_HAS_BIAS         (1U << 2)
 #define UNCP_GEMM_FLAG_SATURATE         (1U << 3)
+#define UNCP_GEMM_FLAG_RSVD_MASK        0xFFFFFFF0U
+
+#define UNCP_NORM_FLAG_NO_WEIGHT        (1U << 0)
+#define UNCP_NORM_FLAG_UNIT_OFFSET      (1U << 1)
+#define UNCP_NORM_FLAG_NO_BIAS          (1U << 1)
+#define UNCP_NORM_FLAG_RSVD_MASK        0xFFFFFFFCU
+
+#define UNCP_ROPE_FLAG_NEOX             (1U << 0)
+#define UNCP_ROPE_FLAG_POS_IDS          (1U << 1)
+#define UNCP_ROPE_FLAG_EXEC_SEQ_POS     (1U << 2)
+
+#define UNCP_SDPA_FLAG_CAUSAL           (1U << 0)
+#define UNCP_SDPA_FLAG_PAGED_KV         (1U << 1)
+#define UNCP_SDPA_FLAG_HAS_MASK         (1U << 2)
+#define UNCP_SDPA_FLAG_RSVD_MASK        0xFFFFFFF8U
+
+#define UNCP_ACT_SILU                   0U
+#define UNCP_ACT_GELU_EXACT             1U
+#define UNCP_ACT_GELU_TANH              2U
+#define UNCP_ACT_RELU                   3U
+#define UNCP_ACT_SWIGLU_GATED           4U
+#define UNCP_ACT_GEGLU_GATED            5U
+
+#define UNCP_SOFTMAX_FLAG_LOG           (1U << 0)
+#define UNCP_SOFTMAX_FLAG_RSVD_MASK     0xFFFFFFFEU
+
+#define UNCP_ELEM_ADD                   0U
+#define UNCP_ELEM_SUB                   1U
+#define UNCP_ELEM_MUL                   2U
+#define UNCP_ELEM_SCALE                 3U
+#define UNCP_ELEM_DIV                   4U
+#define UNCP_ELEM_MAX                   5U
+#define UNCP_ELEM_MIN                   6U
+
+#define UNCP_MOE_FLAG_RENORM            (1U << 0)
+#define UNCP_MOE_FLAG_SIGMOID           (1U << 1)
+#define UNCP_MOE_FLAG_RSVD_MASK         0xFFFFFFFCU
+
+#define UNCP_QCAST_FLAG_SATURATE        (1U << 0)
+#define UNCP_QCAST_FLAG_RSVD_MASK       0xFFFFFFFEU
 
 /** @brief 24-byte PCIe Vendor-Specific Extended Capability (VSEC). */
 struct uncp_vsec {

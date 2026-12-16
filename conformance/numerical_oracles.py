@@ -14,6 +14,23 @@ SUBOP_SCALE = 3
 SUBOP_DIV = 4
 SUBOP_MAX = 5
 SUBOP_MIN = 6
+ACT_SILU = 0
+ACT_GELU_EXACT = 1
+ACT_GELU_TANH = 2
+ACT_RELU = 3
+ACT_SWIGLU_GATED = 4
+ACT_GEGLU_GATED = 5
+
+DTYPE_ELEM_BYTES: dict[str, int] = {
+    "fp32": 4,
+    "bf16": 2,
+    "fp16": 2,
+    "fp8_e4m3": 1,
+    "fp8_e5m2": 1,
+    "int8": 1,
+    "int32": 4,
+    "uint32": 4,
+}
 
 
 def _round_rne_float_to_int(arr: np.ndarray, bits: int, signed: bool) -> np.ndarray:
@@ -124,30 +141,52 @@ def oracle_elemwise(
 ) -> np.ndarray:
     """Compute independent FP64/int64 reference for OP_ELEMWISE with NumPy broadcasting."""
     if is_integer:
-        a_val = a.astype(np.int64)
-        b_val = b.astype(np.int64) if b is not None else None
+        dt_l = out_dtype.lower()
+        is_u32 = dt_l == "uint32"
+        work_dt = np.uint64 if is_u32 else np.int64
+        a_val = a.astype(work_dt)
+        b_val = b.astype(work_dt) if b is not None else None
         if subop == SUBOP_ADD:
             res = a_val + b_val
         elif subop == SUBOP_SUB:
-            res = a_val - b_val
+            assert b_val is not None
+            if is_u32:
+                res = np.where(a_val >= b_val, a_val - b_val, np.uint64(0))
+            else:
+                res = a_val - b_val
         elif subop == SUBOP_MUL:
             res = a_val * b_val
         elif subop == SUBOP_SCALE:
-            res = a_val * int(scalar)
+            sc_val = np.uint64(int(scalar) & 0xFFFFFFFF) if is_u32 else np.int64(int(scalar))
+            res = a_val * sc_val
         elif subop == SUBOP_DIV:
             assert b_val is not None
             b_bc = np.broadcast_to(b_val, np.broadcast_shapes(a_val.shape, b_val.shape))
             a_bc = np.broadcast_to(a_val, b_bc.shape)
-            res = np.zeros_like(a_bc, dtype=np.int64)
+            res = np.zeros_like(a_bc, dtype=work_dt)
             nz = b_bc != 0
-            res[nz] = np.trunc(a_bc[nz] / b_bc[nz]).astype(np.int64)
+            if is_u32:
+                res[nz] = a_bc[nz] // b_bc[nz]
+            else:
+                res[nz] = np.trunc(a_bc[nz] / b_bc[nz]).astype(np.int64)
+                if dt_l == "int32":
+                    sat_mask = (a_bc == -2147483648) & (b_bc == -1)
+                    res[sat_mask] = 2147483647
         elif subop == SUBOP_MAX:
             res = np.maximum(a_val, b_val)
         elif subop == SUBOP_MIN:
             res = np.minimum(a_val, b_val)
         else:
             raise ValueError(f"Unsupported elemwise subop: {subop}")
-        return _cast_output_dtype(res.astype(np.float64), out_dtype)
+        if is_u32:
+            return np.clip(res, 0, 0xFFFFFFFF).astype(np.uint32)
+        if dt_l == "int8":
+            return np.clip(res, -128, 127).astype(np.int8)
+        if dt_l == "int4":
+            return np.clip(res, -8, 7).astype(np.int8)
+        if dt_l == "int32":
+            return np.clip(res, -2147483648, 2147483647).astype(np.int32)
+        raise ValueError(f"Unsupported integer output dtype: {out_dtype}")
 
     a_f = a.astype(np.float64)
     b_f = b.astype(np.float64) if b is not None else None
@@ -195,22 +234,331 @@ def oracle_quant_cast(
     return _cast_output_dtype(x_f64, dst, saturate=saturate)
 
 
+def oracle_gemm_dot_abs(
+    a: np.ndarray,
+    b: np.ndarray,
+    bias: np.ndarray | None = None,
+    alpha: float = 1.0,
+    trans_a: bool = False,
+    trans_b: bool = True,
+) -> np.ndarray:
+    """Compute |alpha| * (|op(A)| @ |op(B)|) + |bias| for Higham condition-aware bounds."""
+    op_a = np.abs(a.astype(np.float64)).T if trans_a else np.abs(a.astype(np.float64))
+    op_b = np.abs(b.astype(np.float64)).T if trans_b else np.abs(b.astype(np.float64))
+    res = abs(float(alpha)) * (op_a @ op_b)
+    if bias is not None:
+        res = res + np.abs(bias.astype(np.float64))
+    return res
+
+
+def oracle_rms_norm(
+    x: np.ndarray,
+    weight: np.ndarray | None = None,
+    eps: float = 1e-6,
+    unit_offset_gemma: bool = False,
+    out_dtype: str = "fp32",
+) -> np.ndarray:
+    """Compute independent FP64 reference for OP_RMS_NORM along the last axis."""
+    if not math.isfinite(eps) or eps <= 0.0:
+        raise ValueError(f"OP_RMS_NORM requires finite eps > 0, got {eps}")
+    x_f = x.astype(np.float64)
+    rms = np.sqrt(np.mean(x_f * x_f, axis=-1, keepdims=True) + np.float64(eps))
+    normed = x_f / rms
+    if weight is not None:
+        w_f = weight.astype(np.float64) + (1.0 if unit_offset_gemma else 0.0)
+        normed = normed * w_f
+    elif unit_offset_gemma:
+        normed = normed * 2.0
+    return _cast_output_dtype(normed, out_dtype)
+
+
+def oracle_layer_norm(
+    x: np.ndarray,
+    weight: np.ndarray | None = None,
+    bias: np.ndarray | None = None,
+    eps: float = 1e-5,
+    out_dtype: str = "fp32",
+) -> np.ndarray:
+    """Compute independent FP64 reference for OP_LAYER_NORM along the last axis."""
+    if not math.isfinite(eps) or eps <= 0.0:
+        raise ValueError(f"OP_LAYER_NORM requires finite eps > 0, got {eps}")
+    x_f = x.astype(np.float64)
+    mu = np.mean(x_f, axis=-1, keepdims=True)
+    var = np.mean((x_f - mu) ** 2, axis=-1, keepdims=True)
+    res = (x_f - mu) / np.sqrt(var + np.float64(eps))
+    if weight is not None:
+        res = res * weight.astype(np.float64)
+    if bias is not None:
+        res = res + bias.astype(np.float64)
+    return _cast_output_dtype(res, out_dtype)
+
+
+def oracle_rope(
+    x: np.ndarray,
+    theta: float = 10000.0,
+    rotary_dim: int = 0,
+    pos_offset: int = 0,
+    pos_ids: np.ndarray | None = None,
+    neox_style: bool = False,
+    out_dtype: str = "fp32",
+) -> np.ndarray:
+    """Compute independent FP64 reference for OP_ROPE (interleaved or NeoX split-half)."""
+    if not math.isfinite(theta) or theta <= 0.0:
+        raise ValueError(f"OP_ROPE requires finite theta > 0, got {theta}")
+    x_f = x.astype(np.float64).copy()
+    was_3d = x_f.ndim == 3
+    if was_3d:
+        x_f = x_f[np.newaxis, ...]
+    if x_f.ndim != 4:
+        raise ValueError(f"OP_ROPE expects rank 3 or 4, got {x.ndim}")
+    batch, seq_len, _, head_dim = x_f.shape
+    d_r = head_dim if rotary_dim == 0 else rotary_dim
+    if d_r <= 0 or (d_r % 2) != 0 or d_r > head_dim:
+        raise ValueError(f"Invalid rotary_dim {d_r} for head_dim {head_dim}")
+    half = d_r // 2
+    inv_freq = np.array([theta ** (-2.0 * j / float(d_r)) for j in range(half)], dtype=np.float64)
+    out = x_f.copy()
+    for b in range(batch):
+        for t in range(seq_len):
+            pos = float(pos_ids[b, t]) if pos_ids is not None else float(pos_offset + t)
+            angles = pos * inv_freq
+            cos_a = np.cos(angles)[np.newaxis, :]
+            sin_a = np.sin(angles)[np.newaxis, :]
+            if neox_style:
+                xa = x_f[b, t, :, :half]
+                xb = x_f[b, t, :, half:d_r]
+                out[b, t, :, :half] = xa * cos_a - xb * sin_a
+                out[b, t, :, half:d_r] = xa * sin_a + xb * cos_a
+            else:
+                xa = x_f[b, t, :, 0:d_r:2]
+                xb = x_f[b, t, :, 1:d_r:2]
+                out[b, t, :, 0:d_r:2] = xa * cos_a - xb * sin_a
+                out[b, t, :, 1:d_r:2] = xa * sin_a + xb * cos_a
+    if was_3d:
+        out = out[0]
+    return _cast_output_dtype(out, out_dtype)
+
+
+def oracle_softmax(
+    x: np.ndarray,
+    log_softmax: bool = False,
+    out_dtype: str = "fp32",
+) -> np.ndarray:
+    """Compute independent FP64 reference for OP_SOFTMAX including all-(-Inf) row handling."""
+    x_f = x.astype(np.float64)
+    orig_shape = x_f.shape
+    cols = orig_shape[-1]
+    x_2d = x_f.reshape(-1, cols)
+    out_2d = np.empty_like(x_2d, dtype=np.float64)
+    for r in range(x_2d.shape[0]):
+        row = x_2d[r]
+        if np.any(np.isnan(row)) or np.any(np.isposinf(row)):
+            out_2d[r, :] = np.nan
+            continue
+        if np.all(np.isneginf(row)):
+            out_2d[r, :] = -np.inf if log_softmax else 0.0
+            continue
+        m = np.max(row)
+        ex = np.exp(row - m)
+        s = np.sum(ex)
+        if log_softmax:
+            out_2d[r, :] = (row - m) - math.log(float(s))
+        else:
+            out_2d[r, :] = ex / s
+    return _cast_output_dtype(out_2d.reshape(orig_shape), out_dtype)
+
+
+def oracle_act(
+    x: np.ndarray,
+    act_type: int,
+    up: np.ndarray | None = None,
+    out_dtype: str = "fp32",
+) -> np.ndarray:
+    """Compute independent FP64 reference for all 6 OP_ACT variants."""
+    x_f = x.astype(np.float64)
+    if act_type == ACT_SILU:
+        res = x_f / (1.0 + np.exp(-np.clip(x_f, -709.0, 709.0)))
+    elif act_type == ACT_GELU_EXACT:
+        erf_vec = np.vectorize(math.erf, otypes=[np.float64])
+        res = 0.5 * x_f * (1.0 + erf_vec(x_f / math.sqrt(2.0)))
+    elif act_type == ACT_GELU_TANH:
+        c = math.sqrt(2.0 / math.pi)
+        res = 0.5 * x_f * (1.0 + np.tanh(c * (x_f + 0.044715 * (x_f ** 3))))
+    elif act_type == ACT_RELU:
+        res = np.maximum(0.0, x_f)
+    elif act_type == ACT_SWIGLU_GATED:
+        assert up is not None
+        silu = x_f / (1.0 + np.exp(-np.clip(x_f, -709.0, 709.0)))
+        res = silu * up.astype(np.float64)
+    elif act_type == ACT_GEGLU_GATED:
+        assert up is not None
+        c = math.sqrt(2.0 / math.pi)
+        gelu = 0.5 * x_f * (1.0 + np.tanh(c * (x_f + 0.044715 * (x_f ** 3))))
+        res = gelu * up.astype(np.float64)
+    else:
+        raise ValueError(f"Unsupported act_type: {act_type}")
+    return _cast_output_dtype(res, out_dtype)
+
+
+def oracle_embed_lookup(
+    token_ids: np.ndarray,
+    table: np.ndarray,
+    out_dtype: str = "fp32",
+) -> np.ndarray:
+    """Compute independent FP64 reference for OP_EMBED_LOOKUP."""
+    ids = np.asarray(token_ids, dtype=np.int64).ravel()
+    vocab_size = table.shape[0]
+    if np.any(ids < 0) or np.any(ids >= vocab_size):
+        raise ValueError("token_id out of bounds for embed_table")
+    selected = table[ids].astype(np.float64)
+    return _cast_output_dtype(selected, out_dtype)
+
+
+def oracle_sdpa(
+    q: np.ndarray,
+    k: np.ndarray,
+    v: np.ndarray,
+    attn_mask: np.ndarray | None = None,
+    scale: float = 0.0,
+    causal: bool = False,
+    seq_pos: int | None = None,
+    out_dtype: str = "fp32",
+) -> np.ndarray:
+    """Compute independent FP64 reference for OP_SDPA with GQA and asymmetric MLA dims."""
+    q_f = q.astype(np.float64)
+    k_f = k.astype(np.float64)
+    v_f = v.astype(np.float64)
+    if q_f.ndim == 3:
+        q_f = q_f[np.newaxis, ...]
+        k_f = k_f[np.newaxis, ...]
+        v_f = v_f[np.newaxis, ...]
+    batch, q_len, num_q_heads, qk_dim = q_f.shape
+    _, kv_len, num_kv_heads, _ = k_f.shape
+    v_dim = v_f.shape[-1]
+    if num_q_heads % num_kv_heads != 0:
+        raise ValueError("num_q_heads must be divisible by num_kv_heads")
+    gqa = num_q_heads // num_kv_heads
+    sc = (1.0 / math.sqrt(float(qk_dim))) if scale == 0.0 else float(scale)
+    base_pos = seq_pos if seq_pos is not None else (kv_len - q_len)
+    out = np.empty((batch, q_len, num_q_heads, v_dim), dtype=np.float64)
+    for b in range(batch):
+        for hq in range(num_q_heads):
+            hk = hq // gqa
+            scores = (q_f[b, :, hq, :] @ k_f[b, :, hk, :].T) * sc
+            if attn_mask is not None:
+                m_bc = np.broadcast_to(attn_mask.astype(np.float64), (batch, num_q_heads, q_len, kv_len))
+                scores = scores + m_bc[b, hq]
+            if causal:
+                for qi in range(q_len):
+                    q_abs = base_pos + qi
+                    if q_abs + 1 < kv_len:
+                        scores[qi, max(0, q_abs + 1) :] = -np.inf
+            probs = np.empty((q_len, kv_len), dtype=np.float64)
+            for qi in range(q_len):
+                row = scores[qi]
+                if np.any(np.isnan(row)) or np.any(np.isposinf(row)):
+                    probs[qi, :] = np.nan
+                elif np.all(np.isneginf(row)):
+                    probs[qi, :] = 0.0
+                else:
+                    mx = np.max(row)
+                    ex = np.exp(row - mx)
+                    probs[qi, :] = ex / np.sum(ex)
+            out[b, :, hq, :] = probs @ v_f[b, :, hk, :]
+    return _cast_output_dtype(out, out_dtype)
+
+
+def oracle_moe_route(
+    logits: np.ndarray,
+    top_k: int,
+    renorm: bool = True,
+    sigmoid_gate: bool = False,
+    eps: float = 1e-6,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Compute independent FP64 reference for OP_MOE_ROUTE with lower-index tie-breaking."""
+    if not math.isfinite(eps) or eps < 0.0:
+        raise ValueError(f"OP_MOE_ROUTE requires finite eps >= 0, got {eps}")
+    x = logits.astype(np.float64)
+    num_tokens, num_experts = x.shape
+    if top_k < 1 or top_k > num_experts:
+        raise ValueError(f"Invalid top_k={top_k} for num_experts={num_experts}")
+    if sigmoid_gate:
+        probs = 1.0 / (1.0 + np.exp(-np.clip(x, -709.0, 709.0)))
+    else:
+        probs = np.empty_like(x, dtype=np.float64)
+        for t in range(num_tokens):
+            mx = np.max(x[t])
+            ex = np.exp(x[t] - mx)
+            probs[t] = ex / np.sum(ex)
+    weights = np.empty((num_tokens, top_k), dtype=np.float32)
+    indices = np.empty((num_tokens, top_k), dtype=np.uint32)
+    for t in range(num_tokens):
+        order = sorted(range(num_experts), key=lambda idx: (-probs[t, idx], idx))
+        chosen = order[:top_k]
+        w = np.array([probs[t, idx] for idx in chosen], dtype=np.float64)
+        if renorm:
+            w = w / (np.sum(w) + np.float64(eps))
+        weights[t] = w.astype(np.float32)
+        indices[t] = np.array(chosen, dtype=np.uint32)
+    return weights, indices
+
+
+def check_inplace_layout_compatible(
+    desc_out: dict[str, Any],
+    desc_in: dict[str, Any],
+) -> tuple[bool, str]:
+    """Verify Q3.3 stride-aware exact in-place and bijective non-self-aliasing layout."""
+    for key in ("buf_handle", "byte_offset", "dtype", "rank", "dims"):
+        if desc_out[key] != desc_in[key]:
+            return False, f"Mismatch in {key}"
+    rank = int(desc_out["rank"])
+    dims = list(desc_out["dims"])[:rank]
+    s_out = list(desc_out["strides"])[:rank]
+    s_in = list(desc_in["strides"])[:rank]
+    elem_bytes = DTYPE_ELEM_BYTES.get(str(desc_out["dtype"]).lower())
+    if elem_bytes is None:
+        return False, f"In-place unsupported for block-quantized dtype {desc_out['dtype']}"
+    non_trivial: list[tuple[int, int]] = []
+    for d in range(rank):
+        if dims[d] > 1:
+            if s_out[d] != s_in[d]:
+                return False, f"Stride mismatch on non-trivial axis {d}"
+            if s_out[d] < elem_bytes:
+                return False, f"Self-aliasing or sub-element stride on axis {d}"
+            non_trivial.append((s_out[d], dims[d]))
+    non_trivial.sort(key=lambda pair: pair[0])
+    for idx in range(len(non_trivial) - 1):
+        stride_cur, dim_cur = non_trivial[idx]
+        stride_next, _ = non_trivial[idx + 1]
+        if stride_next < stride_cur * dim_cur:
+            return False, "Overlapping strided axes cause self-aliasing"
+    return True, "ok"
+
+
 def check_conformance_tolerance(
     actual: np.ndarray,
     expected: np.ndarray,
     op_class: str,
     out_dtype: str,
     k_dim: int = 1,
+    dot_abs: np.ndarray | None = None,
+    quantized_inputs: bool = False,
+    ftz_subnormals: bool = False,
 ) -> dict[str, Any]:
     """Verify actual vs. expected arrays against normative UNCP v0.2 Section 6.3.2 tolerances."""
     dt = out_dtype.lower()
     if dt in ("int8", "int4", "int32", "uint32"):
         exact = bool(np.array_equal(actual, expected))
-        return {"passed": exact, "max_abs_err": float(np.max(np.abs(actual.astype(np.int64) - expected.astype(np.int64)))) if actual.size else 0.0, "rtol": 0.0, "atol": 0.0}
+        return {
+            "passed": exact,
+            "max_abs_err": float(np.max(np.abs(actual.astype(np.int64) - expected.astype(np.int64)))) if actual.size else 0.0,
+            "rtol": 0.0,
+            "atol": 0.0,
+        }
 
     if dt == "fp32":
         if op_class == "reduction":
-            rtol = 1e-4 * math.sqrt(max(k_dim, 4096) / 4096.0)
+            rtol = 1e-4 if dot_abs is not None else 1e-4 * math.sqrt(max(k_dim, 4096) / 4096.0)
             atol = 1e-5
         else:
             rtol, atol = 1e-5, 1e-6
@@ -227,7 +575,27 @@ def check_conformance_tolerance(
 
     act_f = actual.astype(np.float64)
     exp_f = expected.astype(np.float64)
-    passed = bool(np.allclose(act_f, exp_f, rtol=rtol, atol=atol, equal_nan=True))
-    finite_mask = np.isfinite(act_f) & np.isfinite(exp_f)
-    max_abs = float(np.max(np.abs(act_f[finite_mask] - exp_f[finite_mask]))) if np.any(finite_mask) else 0.0
+    nan_match = bool(np.array_equal(np.isnan(act_f), np.isnan(exp_f)))
+    posinf_match = bool(np.array_equal(np.isposinf(act_f), np.isposinf(exp_f)))
+    neginf_match = bool(np.array_equal(np.isneginf(act_f), np.isneginf(exp_f)))
+    finite_exp = np.isfinite(exp_f)
+    finite_act = np.isfinite(act_f)
+    finite_match = bool(np.array_equal(finite_act, finite_exp))
+
+    passed = nan_match and posinf_match and neginf_match and finite_match
+    max_abs = 0.0
+    if passed and np.any(finite_exp):
+        diff = np.zeros_like(exp_f, dtype=np.float64)
+        diff[finite_exp] = np.abs(act_f[finite_exp] - exp_f[finite_exp])
+        bound = atol + rtol * np.abs(exp_f)
+        if dot_abs is not None and op_class == "reduction":
+            c_accum = 16.0 if quantized_inputs else 8.0
+            gamma_accum = c_accum * math.sqrt(float(max(k_dim, 1))) * (2.0 ** -23)
+            bound = bound + gamma_accum * np.asarray(dot_abs, dtype=np.float64)
+        if ftz_subnormals and dt in ("fp16", "bf16"):
+            min_norm = 6.103515625e-5 if dt == "fp16" else 1.17549435e-38
+            sub_mask = np.abs(exp_f) < min_norm
+            bound = np.where(sub_mask, np.maximum(bound, min_norm), bound)
+        passed = bool(np.all(diff[finite_exp] <= bound[finite_exp]))
+        max_abs = float(np.max(diff[finite_exp]))
     return {"passed": passed, "max_abs_err": max_abs, "rtol": rtol, "atol": atol}

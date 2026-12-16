@@ -4,6 +4,7 @@
  */
 
 #include "uncp_pci_dev.h"
+#include "uncp_ops.h"
 
 #include <math.h>
 #include <stdlib.h>
@@ -532,9 +533,9 @@ static void fill_identify_descriptor(const struct uncp_pci_dev *dev, struct uncp
     id->mem_min_alloc_align = 4096U;
     id->mem_max_handles = UNCP_DEV_MAX_HANDLES;
 
-    id->dtype_mask = (1ULL << UNCP_DTYPE_FP32);
+    id->dtype_mask = 0x3FFFULL;
     id->op_profile_mask = 1ULL;
-    id->llm_v1_op_mask = 1ULL;
+    id->llm_v1_op_mask = 0x0FFFULL;
     id->max_graph_nodes = 4096U;
     id->max_graph_tensors = 8192U;
     id->max_compiled_graphs = 64U;
@@ -719,12 +720,7 @@ static void exec_admin_sqe(
         uint8_t dst_dt = (uint8_t)((sqe->cdw11 >> 8U) & 0xFFU);
         uint8_t wt_dt = (uint8_t)((sqe->cdw11 >> 16U) & 0xFFU);
         uint8_t acc_dt = (uint8_t)((sqe->cdw11 >> 24U) & 0xFFU);
-        if (qop == UNCP_OP_GEMM && src_dt == UNCP_DTYPE_FP32 && dst_dt == UNCP_DTYPE_FP32
-            && wt_dt == UNCP_DTYPE_FP32 && acc_dt == UNCP_DTYPE_FP32) {
-            *out_res = 0x3ULL;
-        } else {
-            *out_res = 0ULL;
-        }
+        *out_res = uncp_query_op_support_mask(qop, src_dt, dst_dt, wt_dt, acc_dt);
         return;
     }
     default:
@@ -893,7 +889,58 @@ static void exec_io_sqe(
         }
         return;
     }
-    case UNCP_OP_GEMM: {
+    case UNCP_OP_MEM_COPY_D2D: {
+        struct uncp_handle_state *dst = lookup_handle(dev, sqe->dst_handle, sqe->ctx_id, out_sct, out_sc);
+        struct uncp_handle_state *src;
+        uint64_t dst_off = ((uint64_t)sqe->cdw11 << 32U) | (uint64_t)sqe->cdw10;
+        uint64_t src_off = ((uint64_t)sqe->cdw13 << 32U) | (uint64_t)sqe->cdw12;
+        if (dst == NULL) {
+            *out_dnr = 1U;
+            return;
+        }
+        src = lookup_handle(dev, sqe->src_handle, sqe->ctx_id, out_sct, out_sc);
+        if (src == NULL) {
+            *out_dnr = 1U;
+            return;
+        }
+        if (!check_bounds_u64(dst_off, sqe->length, dst->size)
+            || !check_bounds_u64(src_off, sqe->length, src->size)) {
+            *out_sct = UNCP_SCT_CMD_SPEC;
+            *out_sc = UNCP_SC_BOUNDS_VIOLATION;
+            *out_dnr = 1U;
+            return;
+        }
+        if (sqe->length > 0ULL) {
+            memmove(dst->data + dst_off, src->data + src_off, (size_t)sqe->length);
+        }
+        return;
+    }
+    case UNCP_OP_MEM_FILL: {
+        struct uncp_handle_state *dst = lookup_handle(dev, sqe->dst_handle, sqe->ctx_id, out_sct, out_sc);
+        uint32_t pat = sqe->cdw10;
+        uint8_t pat_bytes[4];
+        uint64_t off;
+        if (dst == NULL) {
+            *out_dnr = 1U;
+            return;
+        }
+        if (!check_bounds_u64(sqe->param_addr, sqe->length, dst->size)) {
+            *out_sct = UNCP_SCT_CMD_SPEC;
+            *out_sc = UNCP_SC_BOUNDS_VIOLATION;
+            *out_dnr = 1U;
+            return;
+        }
+        pat_bytes[0] = (uint8_t)(pat & 0xFFU);
+        pat_bytes[1] = (uint8_t)((pat >> 8U) & 0xFFU);
+        pat_bytes[2] = (uint8_t)((pat >> 16U) & 0xFFU);
+        pat_bytes[3] = (uint8_t)((pat >> 24U) & 0xFFU);
+        for (off = 0ULL; off < sqe->length; ++off) {
+            dst->data[sqe->param_addr + off] = pat_bytes[off & 3ULL];
+        }
+        return;
+    }
+    case UNCP_OP_GEMM:
+    case UNCP_OP_GEMV: {
         struct uncp_handle_state *ha = lookup_handle(dev, sqe->src_handle, sqe->ctx_id, out_sct, out_sc);
         struct uncp_handle_state *hb;
         struct uncp_handle_state *hy;
@@ -904,16 +951,6 @@ static void exec_io_sqe(
         uint8_t dst_dt = (uint8_t)((sqe->cdw13 >> 8U) & 0xFFU);
         uint8_t wt_dt = (uint8_t)((sqe->cdw13 >> 16U) & 0xFFU);
         uint8_t acc_dt = (uint8_t)((sqe->cdw13 >> 24U) & 0xFFU);
-        bool trans_a = (sqe->cdw15 & UNCP_GEMM_FLAG_TRANS_A) != 0U;
-        bool trans_b = (sqe->cdw15 & UNCP_GEMM_FLAG_TRANS_B) != 0U;
-        float alpha_f;
-        const float *pa;
-        const float *pb;
-        float *py;
-        uint32_t r;
-        uint32_t c;
-        uint32_t p;
-
         if (ha == NULL) {
             *out_dnr = 1U;
             return;
@@ -928,47 +965,315 @@ static void exec_io_sqe(
             *out_dnr = 1U;
             return;
         }
-        if (hy == ha || hy == hb) {
+        if (hy == ha || hy == hb || (sqe->opcode == UNCP_OP_GEMV && m != 1U)
+            || (sqe->cdw15 & UNCP_GEMM_FLAG_HAS_BIAS) != 0U) {
             *out_sc = UNCP_SC_INVALID_FIELD;
             *out_dnr = 1U;
             return;
         }
-        if (m == 0U || n == 0U || k == 0U || (sqe->cdw15 & UNCP_GEMM_FLAG_HAS_BIAS) != 0U) {
-            *out_sc = UNCP_SC_INVALID_FIELD;
+        uncp_exec_gemm_core(
+            ha->data, ha->size,
+            hb->data, hb->size,
+            NULL, 0ULL,
+            hy->data, hy->size,
+            m, n, k,
+            src_dt, dst_dt, wt_dt, acc_dt,
+            sqe->cdw14, sqe->cdw15,
+            out_sct, out_sc, out_dnr
+        );
+        return;
+    }
+    case UNCP_OP_RMS_NORM: {
+        struct uncp_handle_state *hx = lookup_handle(dev, sqe->src_handle, sqe->ctx_id, out_sct, out_sc);
+        struct uncp_handle_state *hw = NULL;
+        struct uncp_handle_state *hy;
+        bool no_weight = (sqe->cdw14 & UNCP_NORM_FLAG_NO_WEIGHT) != 0U;
+        uint8_t src_dt = (uint8_t)(sqe->cdw13 & 0xFFU);
+        uint8_t dst_dt = (uint8_t)((sqe->cdw13 >> 8U) & 0xFFU);
+        if (hx == NULL) {
             *out_dnr = 1U;
             return;
         }
-        if (src_dt != UNCP_DTYPE_FP32 || dst_dt != UNCP_DTYPE_FP32
-            || wt_dt != UNCP_DTYPE_FP32 || acc_dt != UNCP_DTYPE_FP32) {
-            *out_sct = UNCP_SCT_CMD_SPEC;
-            *out_sc = UNCP_SC_UNSUPPORTED_OP;
-            *out_dnr = 1U;
-            return;
-        }
-        if ((uint64_t)m * (uint64_t)k > ha->size / 4ULL
-            || (uint64_t)n * (uint64_t)k > hb->size / 4ULL
-            || (uint64_t)m * (uint64_t)n > hy->size / 4ULL) {
-            *out_sct = UNCP_SCT_CMD_SPEC;
-            *out_sc = UNCP_SC_BOUNDS_VIOLATION;
-            *out_dnr = 1U;
-            return;
-        }
-        memcpy(&alpha_f, &sqe->cdw14, sizeof(alpha_f));
-        pa = (const float *)ha->data;
-        pb = (const float *)hb->data;
-        py = (float *)hy->data;
-
-        for (r = 0U; r < m; ++r) {
-            for (c = 0U; c < n; ++c) {
-                double acc = 0.0;
-                for (p = 0U; p < k; ++p) {
-                    float va = trans_a ? pa[(size_t)p * m + r] : pa[(size_t)r * k + p];
-                    float vb = trans_b ? pb[(size_t)c * k + p] : pb[(size_t)p * n + c];
-                    acc += (double)va * (double)vb;
-                }
-                py[(size_t)r * n + c] = (float)((double)alpha_f * acc);
+        if (!no_weight) {
+            hw = lookup_handle(dev, sqe->param_addr, sqe->ctx_id, out_sct, out_sc);
+            if (hw == NULL) {
+                *out_dnr = 1U;
+                return;
             }
         }
+        hy = lookup_handle(dev, sqe->dst_handle, sqe->ctx_id, out_sct, out_sc);
+        if (hy == NULL) {
+            *out_dnr = 1U;
+            return;
+        }
+        if ((hy == hx && src_dt != dst_dt) || (!no_weight && hy == hw)) {
+            *out_sc = UNCP_SC_INVALID_FIELD;
+            *out_dnr = 1U;
+            return;
+        }
+        uncp_exec_rms_norm_core(
+            hx->data, hx->size,
+            hw != NULL ? hw->data : NULL, hw != NULL ? hw->size : 0ULL,
+            hy->data, hy->size,
+            sqe->cdw10, sqe->cdw11, sqe->cdw12,
+            src_dt, dst_dt, src_dt, sqe->cdw14,
+            out_sct, out_sc, out_dnr
+        );
+        return;
+    }
+    case UNCP_OP_LAYER_NORM: {
+        struct uncp_handle_state *hx = lookup_handle(dev, sqe->src_handle, sqe->ctx_id, out_sct, out_sc);
+        struct uncp_handle_state *hp = NULL;
+        struct uncp_handle_state *hy;
+        bool no_weight = (sqe->cdw14 & UNCP_NORM_FLAG_NO_WEIGHT) != 0U;
+        bool no_bias = (sqe->cdw14 & UNCP_NORM_FLAG_NO_BIAS) != 0U;
+        uint8_t src_dt = (uint8_t)(sqe->cdw13 & 0xFFU);
+        uint8_t dst_dt = (uint8_t)((sqe->cdw13 >> 8U) & 0xFFU);
+        if (hx == NULL) {
+            *out_dnr = 1U;
+            return;
+        }
+        if (!no_weight && !no_bias) {
+            *out_sc = UNCP_SC_INVALID_FIELD;
+            *out_dnr = 1U;
+            return;
+        }
+        if (!no_weight || !no_bias) {
+            hp = lookup_handle(dev, sqe->param_addr, sqe->ctx_id, out_sct, out_sc);
+            if (hp == NULL) {
+                *out_dnr = 1U;
+                return;
+            }
+        }
+        hy = lookup_handle(dev, sqe->dst_handle, sqe->ctx_id, out_sct, out_sc);
+        if (hy == NULL) {
+            *out_dnr = 1U;
+            return;
+        }
+        if ((hy == hx && src_dt != dst_dt) || (hp != NULL && hy == hp)) {
+            *out_sc = UNCP_SC_INVALID_FIELD;
+            *out_dnr = 1U;
+            return;
+        }
+        uncp_exec_layer_norm_core(
+            hx->data, hx->size,
+            (!no_weight && hp != NULL) ? hp->data : NULL, (!no_weight && hp != NULL) ? hp->size : 0ULL,
+            (!no_bias && hp != NULL) ? hp->data : NULL, (!no_bias && hp != NULL) ? hp->size : 0ULL,
+            hy->data, hy->size,
+            sqe->cdw10, sqe->cdw11, sqe->cdw12,
+            src_dt, dst_dt, src_dt, src_dt, sqe->cdw14,
+            out_sct, out_sc, out_dnr
+        );
+        return;
+    }
+    case UNCP_OP_ROPE: {
+        struct uncp_handle_state *hx = lookup_handle(dev, sqe->src_handle, sqe->ctx_id, out_sct, out_sc);
+        struct uncp_handle_state *hpos = NULL;
+        struct uncp_handle_state *hy;
+        uint8_t flags = (uint8_t)(sqe->cdw15 & 0xFFU);
+        uint8_t dtype = (uint8_t)((sqe->cdw15 >> 8U) & 0xFFU);
+        uint16_t rotary_dim = (uint16_t)((sqe->cdw15 >> 16U) & 0xFFFFU);
+        if (hx == NULL) {
+            *out_dnr = 1U;
+            return;
+        }
+        if ((flags & UNCP_ROPE_FLAG_EXEC_SEQ_POS) != 0U) {
+            *out_sc = UNCP_SC_INVALID_FIELD;
+            *out_dnr = 1U;
+            return;
+        }
+        if ((flags & UNCP_ROPE_FLAG_POS_IDS) != 0U) {
+            hpos = lookup_handle(dev, sqe->param_addr, sqe->ctx_id, out_sct, out_sc);
+            if (hpos == NULL) {
+                *out_dnr = 1U;
+                return;
+            }
+        }
+        hy = lookup_handle(dev, sqe->dst_handle, sqe->ctx_id, out_sct, out_sc);
+        if (hy == NULL) {
+            *out_dnr = 1U;
+            return;
+        }
+        if (hpos != NULL && hy == hpos) {
+            *out_sc = UNCP_SC_INVALID_FIELD;
+            *out_dnr = 1U;
+            return;
+        }
+        uncp_exec_rope_core(
+            hx->data, hx->size,
+            hpos != NULL ? hpos->data : NULL, hpos != NULL ? hpos->size : 0ULL, UNCP_DTYPE_UINT32,
+            hy->data, hy->size,
+            1U, sqe->cdw10, sqe->cdw11, sqe->cdw12,
+            sqe->cdw13, sqe->cdw14, rotary_dim, dtype, flags,
+            out_sct, out_sc, out_dnr
+        );
+        return;
+    }
+    case UNCP_OP_ACT: {
+        struct uncp_handle_state *hx = lookup_handle(dev, sqe->src_handle, sqe->ctx_id, out_sct, out_sc);
+        struct uncp_handle_state *hup = NULL;
+        struct uncp_handle_state *hy;
+        bool is_gated = (sqe->cdw11 == UNCP_ACT_SWIGLU_GATED || sqe->cdw11 == UNCP_ACT_GEGLU_GATED);
+        uint8_t src_dt = (uint8_t)(sqe->cdw12 & 0xFFU);
+        uint8_t dst_dt = (uint8_t)((sqe->cdw12 >> 8U) & 0xFFU);
+        if (hx == NULL) {
+            *out_dnr = 1U;
+            return;
+        }
+        if (is_gated) {
+            hup = lookup_handle(dev, sqe->param_addr, sqe->ctx_id, out_sct, out_sc);
+            if (hup == NULL) {
+                *out_dnr = 1U;
+                return;
+            }
+        }
+        hy = lookup_handle(dev, sqe->dst_handle, sqe->ctx_id, out_sct, out_sc);
+        if (hy == NULL) {
+            *out_dnr = 1U;
+            return;
+        }
+        if ((is_gated && (hy == hx || hy == hup)) || (!is_gated && hy == hx && src_dt != dst_dt)) {
+            *out_sc = UNCP_SC_INVALID_FIELD;
+            *out_dnr = 1U;
+            return;
+        }
+        uncp_exec_act_core(
+            hx->data, hx->size,
+            hup != NULL ? hup->data : NULL, hup != NULL ? hup->size : 0ULL,
+            hy->data, hy->size,
+            sqe->cdw10, sqe->cdw11, src_dt, dst_dt,
+            out_sct, out_sc, out_dnr
+        );
+        return;
+    }
+    case UNCP_OP_SOFTMAX: {
+        struct uncp_handle_state *hx = lookup_handle(dev, sqe->src_handle, sqe->ctx_id, out_sct, out_sc);
+        struct uncp_handle_state *hy;
+        uint8_t src_dt = (uint8_t)(sqe->cdw12 & 0xFFU);
+        uint8_t dst_dt = (uint8_t)((sqe->cdw12 >> 8U) & 0xFFU);
+        if (hx == NULL) {
+            *out_dnr = 1U;
+            return;
+        }
+        hy = lookup_handle(dev, sqe->dst_handle, sqe->ctx_id, out_sct, out_sc);
+        if (hy == NULL) {
+            *out_dnr = 1U;
+            return;
+        }
+        if (hy == hx && src_dt != dst_dt) {
+            *out_sc = UNCP_SC_INVALID_FIELD;
+            *out_dnr = 1U;
+            return;
+        }
+        uncp_exec_softmax_core(
+            hx->data, hx->size,
+            hy->data, hy->size,
+            sqe->cdw10, sqe->cdw11, src_dt, dst_dt, sqe->cdw13,
+            out_sct, out_sc, out_dnr
+        );
+        return;
+    }
+    case UNCP_OP_EMBED_LOOKUP: {
+        struct uncp_handle_state *hids = lookup_handle(dev, sqe->src_handle, sqe->ctx_id, out_sct, out_sc);
+        struct uncp_handle_state *htbl;
+        struct uncp_handle_state *hy;
+        uint8_t tbl_dt = (uint8_t)(sqe->cdw13 & 0xFFU);
+        uint8_t dst_dt = (uint8_t)((sqe->cdw13 >> 8U) & 0xFFU);
+        if (hids == NULL) {
+            *out_dnr = 1U;
+            return;
+        }
+        htbl = lookup_handle(dev, sqe->param_addr, sqe->ctx_id, out_sct, out_sc);
+        if (htbl == NULL) {
+            *out_dnr = 1U;
+            return;
+        }
+        hy = lookup_handle(dev, sqe->dst_handle, sqe->ctx_id, out_sct, out_sc);
+        if (hy == NULL) {
+            *out_dnr = 1U;
+            return;
+        }
+        if (hy == hids || hy == htbl) {
+            *out_sc = UNCP_SC_INVALID_FIELD;
+            *out_dnr = 1U;
+            return;
+        }
+        uncp_exec_embed_lookup_core(
+            hids->data, hids->size,
+            htbl->data, htbl->size,
+            hy->data, hy->size,
+            sqe->cdw10, sqe->cdw11, sqe->cdw12,
+            UNCP_DTYPE_INT32, tbl_dt, dst_dt,
+            out_sct, out_sc, out_dnr
+        );
+        return;
+    }
+    case UNCP_OP_ELEMWISE: {
+        struct uncp_handle_state *ha = lookup_handle(dev, sqe->src_handle, sqe->ctx_id, out_sct, out_sc);
+        struct uncp_handle_state *hb = NULL;
+        struct uncp_handle_state *hy;
+        uint8_t src_dt = (uint8_t)(sqe->cdw12 & 0xFFU);
+        uint8_t dst_dt = (uint8_t)((sqe->cdw12 >> 8U) & 0xFFU);
+        if (ha == NULL) {
+            *out_dnr = 1U;
+            return;
+        }
+        if (sqe->cdw11 != UNCP_ELEM_SCALE) {
+            hb = lookup_handle(dev, sqe->param_addr, sqe->ctx_id, out_sct, out_sc);
+            if (hb == NULL) {
+                *out_dnr = 1U;
+                return;
+            }
+        }
+        hy = lookup_handle(dev, sqe->dst_handle, sqe->ctx_id, out_sct, out_sc);
+        if (hy == NULL) {
+            *out_dnr = 1U;
+            return;
+        }
+        if ((hy == ha || (hb != NULL && hy == hb)) && src_dt != dst_dt) {
+            *out_sc = UNCP_SC_INVALID_FIELD;
+            *out_dnr = 1U;
+            return;
+        }
+        uncp_exec_elemwise_core(
+            ha->data, ha->size,
+            hb != NULL ? hb->data : NULL, hb != NULL ? hb->size : 0ULL,
+            hy->data, hy->size,
+            sqe->cdw10, sqe->cdw11, src_dt, dst_dt, sqe->cdw13,
+            out_sct, out_sc, out_dnr
+        );
+        return;
+    }
+    case UNCP_OP_QUANT_CAST: {
+        struct uncp_handle_state *hx = lookup_handle(dev, sqe->src_handle, sqe->ctx_id, out_sct, out_sc);
+        struct uncp_handle_state *hy;
+        if (hx == NULL) {
+            *out_dnr = 1U;
+            return;
+        }
+        hy = lookup_handle(dev, sqe->dst_handle, sqe->ctx_id, out_sct, out_sc);
+        if (hy == NULL) {
+            *out_dnr = 1U;
+            return;
+        }
+        if (hy == hx) {
+            *out_sc = UNCP_SC_INVALID_FIELD;
+            *out_dnr = 1U;
+            return;
+        }
+        uncp_exec_quant_cast_core(
+            hx->data, hx->size,
+            hy->data, hy->size,
+            sqe->cdw10, (uint8_t)sqe->cdw11, (uint8_t)sqe->cdw12,
+            sqe->cdw13, sqe->cdw14,
+            out_sct, out_sc, out_dnr
+        );
+        return;
+    }
+    case UNCP_OP_SDPA:
+    case UNCP_OP_MOE_ROUTE: {
+        *out_sc = UNCP_SC_INVALID_FIELD;
+        *out_dnr = 1U;
         return;
     }
     case UNCP_OP_GRAPH_COMPILE: {
