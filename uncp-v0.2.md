@@ -1,6 +1,6 @@
 # Universal Neural Compute Protocol (UNCP) — Binary Wire Specification v0.2-rc2
 
-**Status:** Gate 2A Implementation Candidate (`v0.2-rc2` — All P0/P1 Adversarial Revisions Complete; Ready for Gate 2B)
+**Status:** Stage 2B Working Specification (`v0.2-rc2` + `Q0` Protocol Safety Corrections)
 **Traceability:** [prd-prototype.md](prd-prototype.md) | [architecture-v0.1.md](architecture-v0.1.md) | [prototype-roadmap.md](prototype-roadmap.md)
 
 All wire structures are **little-endian**, naturally aligned, and explicitly padded so C compilers and FPGA/RTL decoders agree on every byte offset without compiler-specific packing attributes.
@@ -102,7 +102,8 @@ All BAR0 registers are little-endian. 64-bit registers support either a single 6
   - `[35:32] DSTRD`: Doorbell stride (`0` = 4-byte stride).
   - `[36] FLRS`: Function-Level Reset supported (`1`).
   - `[37] SRMS`: Hot-plug / tunneled-PCIe surprise-removal safe (`1`).
-  - `[39:38] RSVD`
+  - `[38] ATOMIC_CQE16`: `1` = Device supports optional single 16-byte aligned CQE publication (see `CC.EN_ATOMIC_CQE16` and §4.6.3).
+  - `[39] RSVD`
   - `[43:40] MPSMIN`: Minimum host page size (`2^(12 + MPSMIN)`, `0` = 4 KB).
   - `[47:44] MPSMAX`: Maximum host page size (`2^(12 + MPSMAX)`).
   - `[63:48] MAX_QUEUES`: Maximum number of I/O SQ/CQ pairs (`>= 16`).
@@ -116,7 +117,8 @@ All BAR0 registers are little-endian. 64-bit registers support either a single 6
   - `[15:14] SHN`: Shutdown Notification (`00b` = None, `01b` = Normal, `10b` = Abrupt).
   - `[19:16] IOSQES`: I/O SQ Entry Size (`log2`, **must be `6`** for 64B).
   - `[23:20] IOCQES`: I/O CQ Entry Size (`log2`, **must be `4`** for 16B).
-  - `[31:24] RSVD`
+  - `[24] EN_ATOMIC_CQE16`: Enable single 16B CQE write (Reset `0`; host **MAY** set `1` **ONLY** when `CAP.ATOMIC_CQE16 == 1` AND the host root complex guarantees non-tearing 16-byte aligned DMA writes).
+  - `[31:25] RSVD`
 
 - **`CSTS` (`0x001C`, 4B RO):**
   - `[0] RDY`: Ready (`1` when `CC.EN == 1` and queues are operational; `0` after `CC.EN = 0`).
@@ -168,16 +170,25 @@ All BAR0 registers are little-endian. 64-bit registers support either a single 6
   - Queue `y` (`0` = Admin, `1..N` = I/O):
     - `SQ[y]` Tail Doorbell offset = `0x1000 + (2 * y) * (4 << CAP.DSTRD)`
     - `CQ[y]` Head Doorbell offset = `0x1000 + (2 * y + 1) * (4 << CAP.DSTRD)`
-  - Writing a tail/head index `>= q_depth`, writing to an inactive/non-existent queue ID, or writing to a doorbell offset outside the configured BAR0 queue aperture **MUST NOT** index past the ring; the device **MUST** ignore the out-of-range index, latch `FAULT_INVALID_DOORBELL` (`0x0003`) in `FAULT_CODE`, set `CSTS.CFS = 1`, and emit a critical `NPU_FAULT` async event if an `OP_ADMIN_ASYNC_EVENT_REQ` is pending.
+  - **Modular Advancement Legality (`Q0.1`):**
+    - For `SQ[y]` of depth `D` (`2 <= D <= CAP.MQES + 1`), let `free_slots = (D - 1) - ((old_tail - sq_head) mod D)` and `delta = (new_tail - old_tail) mod D`. A `SQ[y].Tail` write is legal iff `new_tail < D` and `delta <= free_slots` (`delta == 0` is a no-op).
+    - For `CQ[y]` of depth `D_cq`, let `pending_cqes = (cq_tail - old_cq_head) mod D_cq` and `delta_cq = (new_cq_head - old_cq_head) mod D_cq`. A `CQ[y].Head` write is legal iff `new_cq_head < D_cq` and `delta_cq <= pending_cqes` (`delta_cq == 0` is a no-op).
+  - Any out-of-range index (`>= D`), illegal wraparound advancement (`delta > free_slots` or `delta_cq > pending_cqes`), inactive/non-existent queue ID, or out-of-aperture doorbell write **MUST NOT** index past or corrupt the ring; the device **MUST** ignore the illegal write, latch `FAULT_INVALID_DOORBELL` (`0x0003`) in `FAULT_CODE`, set `CSTS.CFS = 1`, and emit a critical `NPU_FAULT` async event if an `OP_ADMIN_ASYNC_EVENT_REQ` is pending.
   - Reading a doorbell returns undefined values (`0` recommended).
 
 ---
 
 ## 4. Queue Mechanics, 64B SQE, 16B CQE & 16B SGL
 
-### 4.1 Ring Mechanics
-- Queue depth `D` must be `2 <= D <= CAP.MQES + 1`. Host-allocated queues are physically contiguous (`CAP.CQR = 1`) and 4 KB aligned.
-- **Fullness / Emptiness:** A queue is empty when `head == tail` and full when `(tail + 1) % D == head` (maximum `D - 1` in-flight entries).
+### 4.1 Ring Mechanics (`Q0.1`)
+- Queue depth `D` **MUST** satisfy `2 <= D <= CAP.MQES + 1` (both power-of-two and non-power-of-two depths `D` are supported; all ring index arithmetic uses exact modulo `D`, never bitmasking `& (D - 1)` unless `D` is verified power-of-two). Host-allocated queues are physically contiguous (`CAP.CQR = 1`) and 4 KB aligned.
+- **Modular Ownership & Full/Empty Disambiguation:**
+  - **Empty:** `head == tail`.
+  - **Full:** `(tail + 1) mod D == head` (maximum `D - 1` occupied entries).
+  - **Device-Owned (Occupied) SQ Slots:** `{(sq_head + k) mod D : 0 <= k < ((sq_tail_obs - sq_head) mod D)}`.
+  - **Host-Owned (Reusable) SQ Slots:** Strictly `[old_sq_head .. new_sq_head) (mod D)` released by CQE `sq_head` updates, plus any never-submitted free slots ahead of `sq_tail`.
+- **Out-of-Order Execution Slot Reuse Guard:** `sq_head` (echoed in `cqe.sq_head`) **MUST** advance contiguously only past slots whose 64-byte SQEs have been fetched and snapshotted into device-internal storage (§4.7). Out-of-order completion of a later slot **MUST NOT** advance `sq_head` past an unfetched earlier slot.
+- **CQ Backpressure:** When target `CQ[y]` is full (`(cq_tail + 1) mod D_cq == cq_head`), the device **MUST NOT** overwrite unconsumed CQEs; it **MUST** stall CQE publication and backpressure bound SQs until the host advances `DOORBELL.CQ[y].Head`.
 - **Phase Tag:** CQs initialize to all-zeros in host RAM. The controller writes `Phase = 1` on the first pass (`0..D-1`) and inverts `Phase` (`1 -> 0 -> 1`) on every wrap-around. The host detects new completions when `(cqe.status & 1) == expected_phase`.
 
 ### 4.2 Submission Queue Entry (`struct uncp_sqe` — 64 Bytes)
@@ -271,14 +282,16 @@ Before notifying the device of new submissions on `SQ[y]`, the host **MUST**:
 2. Write all 64 bytes of `struct uncp_sqe` into the host-resident `SQ[y]` slot.
 3. Execute a **write-release DMA barrier** (`dma_wmb()`; e.g., ARM64 `dmb oshst`, RISC-V `fence w,w`) followed by an ordered MMIO write (`wmb()` — e.g., ARM64 `dsb st`, RISC-V `fence w,o` — + MMIO store / Linux `writel()`) to `DOORBELL.SQ[y].Tail`.
 
-#### 4.6.2 Device SQE Fetch Ordering
-Upon receiving a `DOORBELL.SQ[y].Tail` Posted Write, the device **MUST** fetch `SQ[y]` entries `[old_tail .. new_tail)` via PCIe Memory Reads causally ordered after receipt of that doorbell write. The device **MUST NOT** speculatively fetch or execute SQE slots at index `>=` the last observed doorbell tail.
+#### 4.6.2 Device SQE Fetch Ordering (`Q0.1`)
+Upon receiving a legal `DOORBELL.SQ[y].Tail` Posted Write advancing `old_tail -> new_tail` on a queue of depth `D`, the newly published SQ indices are the modular interval `{(old_tail + k) mod D : 0 <= k < ((new_tail - old_tail) mod D)}`. The device **MUST** fetch only slots within this published occupied interval (`(sq_head .. sq_tail_obs)` modulo `D`) via PCIe Memory Reads causally ordered after receipt of that doorbell write, and **MUST NOT** speculatively fetch or execute slots outside `[sq_head .. sq_tail_obs) (mod D)`.
 
-#### 4.6.3 Device Completion Publication (`Payload -> CQE Body -> Phase Tag -> IRQ`)
-Before signaling command completion on `CQ[y]`, the device **MUST**:
-1. Issue all D2H DMA, `OP_ADMIN_IDENTIFY`, and `OP_ADMIN_GET_LOG_PAGE` PCIe Memory Writes with **Relaxed Ordering cleared (`RO = 0`)** strictly ahead of the CQE write.
-2. Publish CQE bytes `0x00..0x0B` (`result`, `sq_head`, `sq_id`) with `RO = 0` **strictly before** bytes `0x0C..0x0F` (`cid`, `status` containing Phase Tag bit `[0]`, `RO = 0`), **OR** publish the 16-byte CQE via a single PCIe Memory Write (`RO = 0`) guaranteed by the root complex not to tear across `status` and payload dwords, such that no host observer can ever observe the flipped Phase Tag alongside stale `result`, `sq_head`, `sq_id`, or `cid`.
-3. Issue the MSI-X Memory Write (or assert INTx) with `RO = 0` strictly **after** the CQE `status` write.
+#### 4.6.3 Device Completion Publication (`Payload -> CQE Body -> Phase Tag -> IRQ`, `Q0.2`)
+Before signaling command completion on `CQ[y]`, the device **MUST** follow the **Ordered Two-TLP Baseline** (mandatory whenever `CC.EN_ATOMIC_CQE16 == 0`):
+1. Issue all command-produced D2H DMA, `OP_ADMIN_IDENTIFY`, and `OP_ADMIN_GET_LOG_PAGE` PCIe Memory Writes with **Relaxed Ordering cleared (`RO = 0`)** and **No Snoop cleared (`NS = 0`)** strictly ahead of any CQE write.
+2. **First CQE TLP (`RO = 0`, `NS = 0`):** Publish CQE bytes `0x00..0x0B` (`result`, `sq_head`, `sq_id`).
+3. **Second CQE TLP (`RO = 0`, `NS = 0`):** Publish naturally 4-byte-aligned CQE bytes `0x0C..0x0F` (`cid`, `status` containing Phase Tag bit `[0]`). Per PCIe Transaction Ordering (a Posted Write with `RO = 0` on the same Virtual Channel cannot pass a prior Posted Write), all D2H payloads and CQE body fields are globally visible before the Phase Tag flips.
+4. **Optional Single-Write Optimization (`CC.EN_ATOMIC_CQE16 == 1`):** Permitted **ONLY** when `CAP.ATOMIC_CQE16 == 1` and explicitly enabled by the host after verifying root-complex 16-byte non-tearing DMA write atomicity; even then, `RO = 0` and `NS = 0` remain mandatory.
+5. **Interrupt Assertion:** Issue the MSI-X Memory Write (or assert INTx) with `RO = 0`, `NS = 0` strictly **after** the CQE `status` write.
 
 #### 4.6.4 Host Completion Consumption (Acquire Semantics)
 1. When polling or handling an interrupt on `CQ[y]`, the host **MUST** read `cqe.status` and verify `(status & 1) == expected_phase`.
@@ -308,9 +321,19 @@ Before signaling command completion on `CQ[y]`, the device **MUST**:
 
 ---
 
-### 4.7 Overflow-Safe Arithmetic & Descriptor Validation
+### 4.7 Overflow-Safe Arithmetic, Descriptor Validation & TOCTOU Safety (`Q0.3`)
 
-All integer arithmetic in device firmware, RTL, emulator, and host driver **MUST** be overflow-safe. Any failed check **MUST** reject the command without performing memory reads, writes, or state mutations.
+#### 4.7.0 Access Taxonomy & Snapshot-Then-Validate Mandate
+To prevent Time-of-Check-to-Time-of-Use (TOCTOU) races while permitting descriptor fetches and error reporting, device memory/register accesses are partitioned into five categories:
+1. **Authorized Descriptor-Validation Reads:** Permitted to fetch host-resident SQEs, SGL chains, `OP_GRAPH_COMPILE` DAGs, `OP_GRAPH_EXEC` argument tables, and device-resident KV-cache page tables into a **device-private immutable snapshot** before validation.
+2. **Error Completion & Diagnostic Reporting:** Required CQE write (`status`, `cid`), `FAULT_CODE` latch, and async event reporting when validation fails.
+3. **Execution-Related Memory Accesses:** Any H2D/D2H payload DMA or compute kernel read/write **MUST NOT** begin until snapshot validation succeeds.
+4. **Unauthorized Accesses:** Out-of-bounds, cross-context, or unowned memory accesses are **MUST NOT** occur at any time.
+5. **Persistent Execution-Related Side Effects:** Allocation, context, graph, or KV-pool mutations **MUST NOT** occur if validation fails.
+
+**TOCTOU Prevention Mandate:** The device **MUST** capture an immutable device-private snapshot of (1) the 64B `uncp_sqe`, (2) all chained `uncp_sgl_desc` arrays, (3) `OP_GRAPH_COMPILE` serialized DAGs, (4) `OP_GRAPH_EXEC` runtime binding tables, and (5) `uncp_kv_page_table_hdr` / `uncp_kv_seq_desc` / `phys_block_ids[]` (protecting against concurrent host or cross-SQ writes) **before** validating any field, and **MUST** execute solely from that immutable snapshot.
+
+All integer arithmetic in device firmware, RTL, emulator, and host driver **MUST** be overflow-safe. Any failed check **MUST** reject the command via Category 2 error completion without Category 3–5 accesses or side effects.
 
 1. **Device Buffer Bounds:** Validate `offset <= allocated_size && length <= allocated_size - offset` (`STATUS_BOUNDS_VIOLATION`, `DNR=1`).
 2. **Graph Serialization (`OP_GRAPH_COMPILE`):**
@@ -716,27 +739,29 @@ where `BW_eff` is effective host-link payload bandwidth, `T_sync_barrier` is hos
 - `[15:8] severity`: `0=INFO`, `1=WARN`, `2=CRITICAL`.
 - `[63:16] event_info`: Temperature / ECC address / Link speed detail.
 
-### 8.3 DMA Safety During Reset, FLR & Surprise Removal
+### 8.3 DMA Safety During Reset, FLR & Surprise Removal (`Q0.4`)
 
 #### 8.3.1 DMA Quiescence Prerequisite
-The host driver **MUST NOT** call `dma_unmap_*()`, `unpin_user_pages()`, or free SQ/CQ rings while the device can still issue PCIe Memory Reads/Writes to those host addresses. Host-page reclamation is permitted **only after** one of the following quiescence conditions holds:
+The host driver **MUST NOT** call `dma_unmap_*()`, `dma_free_coherent()`, or `unpin_user_pages()` while the device can still issue PCIe Memory Reads/Writes to those host addresses. Fixed elapsed wall-clock delays (such as a `50 ms` wait) **NEVER** independently establish DMA quiescence. Host-page reclamation is permitted **only after** one of the following quiescence conditions holds:
 1. Normal command completion (CQE observed + `dma_rmb()` acquire barrier),
-2. Confirmed device reset (`CSTS.RDY == 0` after MMIO read-back, or PCIe `Device Status.Transactions Pending == 0` with `PCI_COMMAND.Bus Master Enable (BME) == 0`), **or**
-3. Hardware IOMMU mapping revocation + synchronous IOTLB invalidation.
+2. Confirmed device reset (`CSTS.RDY == 0` via MMIO read-back, AND `PCI_COMMAND.BME == 0` with `PCI_EXP_DEVSTA_TRPND == 0`), **or**
+3. Active hardware IOMMU isolation where Linux DMA API teardown (`dma_unmap_sgtable()` / `dma_unmap_single()` / `dma_free_coherent()`) revokes IOVAs and synchronously invalidates the IOTLB and PCIe ATS translation caches before returning.
 
-#### 8.3.2 IOMMU Isolation & Revocation (Mandatory for USB4 / Hot-Plug)
-- **IOMMU Mandate:** Hot-pluggable / USB4 deployments **MUST** operate behind a hardware IOMMU (`VT-d`, `AMD-Vi`, or `ARM SMMU`) assigning an isolated per-device IOVA domain so an unresponsive or physically pulled device cannot write to arbitrary physical RAM.
-- **Revocation Ordering:** On surprise removal or unresponsive reset, the host **MUST** execute `iommu_unmap()` + synchronous IOTLB invalidation (and PCIe ATS Invalidate Request if ATS is enabled) **strictly before** `unpin_user_pages()` or freeing backing pages.
-- **Non-IOMMU Fallback:** If a desktop host boots without an active IOMMU (`iommu=off`) on a surprise-removal event, the driver **MUST** confirm upstream root/switch port `Data Link Layer Link Active (DLLLA) == 0` and wait `>= 50 ms` for posted/completion drain; if quiescence cannot be proven (e.g., hung device on non-hotplug bus), pinned pages **MUST** be leaked/quarantined rather than freed back to the OS allocator.
+#### 8.3.2 Hardware IOMMU Mandate for Hot-Plug / Tunneled PCIe
+- **Mandatory IOMMU Isolation:** Hot-pluggable or tunneled UNCP deployments (`VSEC.TUNNELED_PCIE`, `CSTS.LINK_TUNNELED == 1`, or PCIe surprise-hotplug slots) **MUST** bind **only** behind a hardware IOMMU (`VT-d`, `AMD-Vi`, or `ARM SMMU`) providing an isolated per-device IOVA domain. If a hot-pluggable device probes on a host without an active hardware IOMMU (and without a separately validated platform hardware containment mechanism such as verified Downstream Port Containment), `probe()` **MUST** reject binding (`-EPERM` / `-ENODEV`).
+- **Linux DMA Subsystem Ownership:** Where the Linux DMA/IOMMU subsystem owns device IOVA mappings, the driver **MUST** use standard DMA API unmap/free calls rather than bypassing the DMA layer with raw `iommu_unmap()`. Synchronous IOTLB and ATS invalidation are enforced by the DMA/IOMMU layer before `unpin_user_pages()`.
+- **Non-Hotplug Non-IOMMU Quarantine:** For non-hotplug internal PCIe slots booted without an IOMMU (`iommu=off`), if a hung device fails to acknowledge `CC.EN=0` or FLR and `PCI_EXP_DEVSTA_TRPND == 0` cannot be confirmed, pinned host pages **MUST** be quarantined (leaked safely) rather than returned to the OS page allocator.
 
 #### 8.3.3 Normative Host Removal & Unresponsive-Device Sequence
-Upon `CC.EN` shutdown timeout (`CAP.TO * 500 ms`), FLR failure, PCIe AER `Surprise Down`, or MMIO `0xFFFFFFFF` read, the host driver **MUST** execute this exact order:
+Upon `CC.EN` shutdown timeout (`CAP.TO * 500 ms`), FLR failure, PCIe AER `Surprise Down`, or MMIO `0xFFFFFFFF` read, the host driver **MUST** execute this exact sequence:
 1. Atomically transition device state to `UNCP_DEV_DEAD` and reject all new user submissions immediately with `-ENODEV`.
-2. If configuration space is still reachable, clear `PCI_COMMAND.BME = 0`; call `synchronize_irq()` on all MSI-X/INTx vectors so no IRQ handler races with teardown.
-3. Establish DMA quiescence: attempt graceful/abrupt `CC.SHN` or FLR (bounded by `CAP.TO * 500 ms` or `100 ms..1 s` FLR); if the device fails to acknowledge (`0xFFFFFFFF` or timeout), revoke IOMMU IOVAs + flush IOTLB (Section 8.3.2).
-4. Unmap DMA SGLs, unpin user pages (`unpin_user_pages()`), and free `ASQ`/`ACQ`/`SQ`/`CQ` rings.
+2. **Prevent New DMA & Quiesce Races:** Clear `PCI_COMMAND.BME = 0` via `pci_clear_master()` (blocking new outbound DMA requests), cancel all deferred work/timers (`cancel_work_sync()`, `del_timer_sync()`), and drain all IRQ handlers (`synchronize_irq()` / `free_irq()`).
+3. **Contain Previously Issued Transactions:** Attempt graceful/abrupt `CC.SHN` or FLR (`PCI_EXP_DEVSTA_TRPND == 0`). If the device cannot acknowledge (`0xFFFFFFFF` or timeout), rely on hardware IOMMU DMA-API unmap + synchronous IOTLB/ATS invalidation (§8.3.2) or quarantine (§8.3.2 non-IOMMU internal slot).
+4. Unmap DMA SGLs (`dma_unmap_sgtable()`), unpin user pages (`unpin_user_pages()`), and free `ASQ`/`ACQ`/`SQ`/`CQ` rings (`dma_free_coherent()`).
 5. Wake and fail all pending user-space fences/waiters with `-ENODEV` (no task may remain blocked in `D`-state).
 6. Detach the `/dev/accel/accelX` instance cleanly.
+
+- **Physical Validation Boundary:** QEMU virtual PCIe verification validates software state-machine ordering only and does **NOT** establish physical PCIe TLP drain timing, ATS invalidation latency, DPC containment, or USB4 PHY surprise-removal safety; physical hardware qualification remains mandatory in Gates 4–5.
 
 #### 8.3.4 Outstanding PCIe Transactions, Controller Reset & FLR Interaction
 - **Controller Enable (`0 -> 1`):** Host writes `AQA`, `ASQ`, `ACQ`, zeroes all `CQ` memory (`expected_phase = 1`), then sets `CC.EN = 1` (`IOSQES=6`, `IOCQES=4`). Device asserts `CSTS.RDY = 1` within `CAP.TO * 500 ms`.
@@ -752,7 +777,7 @@ Upon `CC.EN` shutdown timeout (`CAP.TO * 500 ms`), FLR failure, PCIe AER `Surpri
 
 | Responsibility Domain | Guaranteed Behavior |
 | :--- | :--- |
-| **Host Driver (`drivers/accel/uncp`)** | Enforces `DEAD -> BME=0 + sync_irq -> IOMMU unmap + IOTLB flush -> unpin pages -> fail waiters (-ENODEV)` even if the device is physically unplugged or completely hung. |
+| **Host Driver (`drivers/accel/uncp`)** | Enforces `DEAD -> BME=0 + cancel_work/sync_irq -> DMA-API unmap + synchronous IOTLB/ATS invalidation (or quarantine) -> unpin pages -> fail waiters (-ENODEV)` even if the device is physically unplugged or completely hung. |
 | **Device Controller** | On `DL_Down` / tunneled-link drop / FLR / `CC.EN=0`: halts DMA (`<= 50 ms` hot-plug / `<= 100 ms` FLR), aborts active kernels, scrubs/reclaims all contexts & handles, increments `DEV_GEN`, sets `CSTS.SURPRISE_RST = 1` (hot-plug), and preserves clean replug without cycling main system power. |
 
 ---
