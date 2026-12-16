@@ -4,3 +4,11 @@ __pycache__/
 *.pyc
 *.pyo
 .DS_Store
+build/
+driver/linux/*.o
+driver/linux/*.ko
+driver/linux/*.mod
+driver/linux/*.mod.c
+driver/linux/.*.cmd
+driver/linux/Module.symvers
+driver/linux/modules.order
