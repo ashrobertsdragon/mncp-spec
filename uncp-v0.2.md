@@ -489,7 +489,34 @@ _Static_assert(sizeof(struct uncp_identify) == 4096, "uncp_identify must be 4096
 | `0x09` | `OP_ADMIN_SET_POWER_LIMIT` | `cdw10`: target TDP in mW (clamped to `[min_tdp_mw, max_tdp_mw]`); returns applied mW in `cqe.result`. |
 | `0x0A` | `OP_ADMIN_GET_LOG_PAGE` | `dst_handle`: host IOVA/SGL; `length`: bytes; `cdw10`: log page ID (`1`=Error Log, `2`=Thermal/Power History). |
 | `0x0B` | `OP_ADMIN_ABORT` | `cdw10=[31:16] target_cid, [15:0] target_sqid`. |
-| `0x0C` | `OP_ADMIN_QUERY_OP_SUPPORT` | `cdw10=opcode (0x20..0x2B)`; `cdw11=[31:24] accum_dtype, [23:16] wt_dtype, [15:8] dst_dtype, [7:0] src_dtype`; `cdw12=op_flags` (or `act_type` for `0x26 OP_ACT`, `subop` for `0x29 OP_ELEMWISE`). Returns bitmask in `cqe.result`: `[0] SUPPORTED`, `[1] NATIVE_FAST_PATH`, `[2] EMULATED_MICROCODE`, `[3] SUPPORTS_DYNAMIC_SHAPE`, `[4] SUPPORTS_PAGED_KV`, `[31:5] RSVD`, `[63:32] max_supported_dim` (`0` = memory-limited). |
+| `0x0C` | `OP_ADMIN_QUERY_OP_SUPPORT` | `cdw10=opcode (0x20..0x2E)`; `cdw11=[31:24] accum_dtype, [23:16] wt_dtype, [15:8] dst_dtype, [7:0] src_dtype`; `cdw12=op_flags` (or `act_type` for `0x26 OP_ACT`, `subop` for `0x29 OP_ELEMWISE`). Returns bitmask in `cqe.result`: `[0] SUPPORTED`, `[1] NATIVE_FAST_PATH`, `[2] EMULATED_MICROCODE`, `[3] SUPPORTS_DYNAMIC_SHAPE`, `[4] SUPPORTS_PAGED_KV`, `[31:5] RSVD`, `[63:32] max_supported_dim` (`0` = memory-limited). |
+| `0x0D` | `OP_ADMIN_QUERY_OP_CAPS` | `dst_handle`: host 256 B IOVA (or SGL if `flags.DST_IS_SGL`); `length >= 256`; `cdw10=[31:16] RSVD (0), [15:8] cap_page (0), [7:0] opcode (0x20..0x2E)`; `cdw11=[31:24] accum_dtype, [23:16] wt_dtype, [15:8] dst_dtype, [7:0] src_dtype`; `cdw12=[31:1] RSVD (0), [0] FILTER_DTYPES`. Writes `struct uncp_op_cap_desc` (`256 B`) via DMA and returns `256` in `cqe.result`. |
+
+#### 6.1.1 Extensible Per-Operator Capability Descriptor (`struct uncp_op_cap_desc`, `0x0D`)
+```c
+struct uncp_op_cap_desc {
+    uint32_t magic;               /* 0x43504355 ("UCPC") */
+    uint16_t struct_ver;          /* 0x0002 */
+    uint16_t desc_bytes;          /* 256 */
+    uint8_t  opcode;              /* Queried UNCP_LLM_V1 opcode (0x20..0x2E) */
+    uint8_t  supported;           /* 0=UNSUPPORTED, 1=EMULATED, 2=NATIVE_FAST_PATH */
+    uint8_t  max_rank;            /* Maximum tensor rank (e.g., 4) */
+    uint8_t  layout_flags;        /* [0] CONTIG_ROW_MAJOR, [1] STRIDED_READ, [2] STRIDED_WRITE, [3] EXACT_INPLACE, [4] BROADCAST */
+    uint32_t min_buf_align_bytes; /* Minimum buffer alignment in bytes */
+    uint32_t min_stride_align;    /* Minimum innermost/row stride alignment in bytes */
+    uint32_t dynamic_cap_flags;   /* [0] DYN_BATCH, [1] DYN_SEQ, [2] DYN_KV_LEN, [3] DYN_BINDING, [4] PAGED_KV, [5] HETERO_BATCH */
+    uint32_t max_dims[4];         /* Per-axis max dimensions (0 = memory-limited) */
+    uint32_t max_batch_size;      /* Maximum batch size (0 = memory-limited) */
+    uint32_t quant_block_mask;    /* [0] 2_INT4, [1] 32_Q8_MXFP4, [2] 256_Q4K_Q5K_Q6K */
+    uint64_t src_dtype_mask;      /* Supported source dtypes (bit index = dtype ID) */
+    uint64_t dst_dtype_mask;      /* Supported destination dtypes */
+    uint64_t wt_dtype_mask;       /* Supported weight/index dtypes */
+    uint64_t accum_dtype_mask;    /* Supported accumulation dtypes */
+    uint64_t op_feature_flags;    /* Opcode-specific feature bits (e.g., HAS_ROUTER_BIAS, FIXED_BATCH_EXPERTS) */
+    uint64_t reserved[21];        /* Zero-filled for future extensible pages */
+};
+_Static_assert(sizeof(struct uncp_op_cap_desc) == 256, "uncp_op_cap_desc must be 256 bytes");
+```
 
 ### 6.2 Memory & DMA Commands (`I/O Queues`)
 
@@ -502,9 +529,9 @@ _Static_assert(sizeof(struct uncp_identify) == 4096, "uncp_identify must be 4096
 | `0x14` | `OP_MEM_COPY_D2D` | `dst_handle`/`src_handle`: device handles; `cdw10..11`: 64-bit `dst_offset`; `cdw12..13`: 64-bit `src_offset`; `length`: bytes. |
 | `0x15` | `OP_MEM_FILL` | `dst_handle`: device handle; `param_addr`: byte offset; `length`: bytes; `cdw10`: 32-bit fill pattern. |
 
-### 6.3 `UNCP_LLM_V1` Normative Primitive Semantics (`0x20–0x2B`)
+### 6.3 `UNCP_LLM_V1` Normative Primitive Semantics (`0x20–0x2E`)
 
-All `0x20–0x2B` opcodes are valid inside `struct uncp_graph_node` (`OP_GRAPH_COMPILE` + `OP_GRAPH_EXEC`). Standalone I/O SQE execution is restricted to simple contiguous offset-0 ops with `<= 2` inputs and `1` output (`dst_handle` = output, `src_handle` = `inputs[0]`, `param_addr` = `inputs[1]` handle or `0` if unused); standalone SQEs for multi-input/output or runtime-bound ops (`OP_SDPA`, `OP_MOE_ROUTE`, `OP_GEMM`/`OP_GEMV` with `HAS_BIAS=1`, `OP_LAYER_NORM` with `NO_WEIGHT=0 && NO_BIAS=0`, `OP_ROPE` with `USE_EXEC_SEQ_POS=1`, or any strided/broadcast/offset tensor) **MUST** fail with `STATUS_INVALID_FIELD` (`DNR=1`) and use `OP_GRAPH_COMPILE` + `OP_GRAPH_EXEC`.
+All `0x20–0x2E` opcodes are valid inside `struct uncp_graph_node` (`OP_GRAPH_COMPILE` + `OP_GRAPH_EXEC`). Standalone I/O SQE execution is restricted to simple contiguous offset-0 ops with `<= 2` inputs and `1` output (`dst_handle` = output, `src_handle` = `inputs[0]`, `param_addr` = `inputs[1]` handle or `0` if unused); standalone SQEs for multi-input/output or graph-only ops (`OP_SDPA`, `OP_MOE_ROUTE`, `OP_MOE_GROUPED_GEMM`, `OP_MOE_COMBINE`, `OP_TENSOR_CONCAT`, `OP_GEMM`/`OP_GEMV` with `HAS_BIAS=1`, `OP_LAYER_NORM` with `NO_WEIGHT=0 && NO_BIAS=0`, `OP_ROPE` with `USE_EXEC_SEQ_POS=1`, or any strided/broadcast/offset tensor) **MUST** fail with `STATUS_INVALID_FIELD` (`DNR=1`) and use `OP_GRAPH_COMPILE` + `OP_GRAPH_EXEC`.
 
 #### 6.3.1 Normative Data Types, Quantization Blocks & Strides
 - **Pinned External Format Standards (Normative References):**
@@ -577,14 +604,14 @@ All `0x20–0x2B` opcodes are valid inside `struct uncp_graph_node` (`OP_GRAPH_C
   - **Exact In-Place Permitted:** `OP_RMS_NORM`, `OP_LAYER_NORM`, `OP_ROPE`, unary `OP_ACT` (`SiLU`, `GELU_*`, `ReLU`), `OP_SOFTMAX`, and non-broadcasting `OP_ELEMWISE` **ONLY** when output and input have identical `(buf_handle, byte_offset, dtype, rank, dims[0..rank-1])`, identical `strides[d]` for every axis `d` with `dims[d] > 1`, **AND** a strictly bijective non-self-aliasing layout (`strides[d] >= elem_bytes` for `dims[d] > 1`, and sorted non-trivial axes satisfy `strides[a_next] >= dims[a_prev] * strides[a_prev]`). Partial overlap or mismatched/self-aliasing strides **MUST** fail with `STATUS_INVALID_FIELD` (`DNR=1`) or `STATUS_GRAPH_INVALID`.
 - **Invalid-Input Handling:** Unsupported opcode/dtype -> `STATUS_UNSUPPORTED_OP` (`0x0101`); invalid dims, `alpha` non-finite, `eps` non-finite or `<= 0`, `theta` non-finite or `<= 0`, odd `rotary_dim` (or `rotary_dim == 0` with odd `head_dim`), `USE_POS_IDS_TENSOR && USE_EXEC_SEQ_POS` both set, non-finite/negative `scale`, `top_k > num_experts`, `num_q_heads % num_kv_heads != 0`, non-divisible quant block, or non-zero reserved flags -> `STATUS_INVALID_FIELD` (`0x0002`, `DNR=1`, or `STATUS_GRAPH_INVALID` in `OP_GRAPH_COMPILE`); runtime `token_id < 0 || token_id >= vocab_size` in `OP_EMBED_LOOKUP` -> `STATUS_BOUNDS_VIOLATION` (`0x0104`, `DNR=1`).
 
-#### 6.3.3 Per-Opcode Normative Definitions (`0x20–0x2B`)
+#### 6.3.3 Per-Opcode Normative Definitions (`0x20–0x2E`)
 
 - **`0x20 OP_GEMM`:** `inputs=[A, B]` (or `[A, B, bias]` if `HAS_BIAS=1`, `bias` shape `[N]` or `[1, N]` in `dst_dtype` or `FP32`), `outputs=[Y]`. Computes `Y[M, N] = alpha * (op(A) @ op(B)) + bias` (`alpha` as IEEE FP32 bit pattern, e.g., `0x3F800000` = `1.0f`). Block-quantized `B` requires `TRANS_B=1` (`[N, K]` row-major, quantized along `K`).
   `cdw10=M (u32)`, `cdw11=N (u32)`, `cdw12=K (u32)`, `cdw13=[31:24] accum_dtype, [23:16] wt_dtype, [15:8] dst_dtype, [7:0] src_dtype`, `cdw14=alpha_fp32_bits`, `cdw15=flags` (`[0] TRANS_A`, `[1] TRANS_B`, `[2] HAS_BIAS`, `[3] SATURATE_OUT`).
 - **`0x21 OP_GEMV`:** Decode specialization of `OP_GEMM` with `M == 1` (`cdw10 != 1` fails with `STATUS_INVALID_FIELD`). Identical `inputs`, `outputs`, and `cdw10..cdw15` layout.
-- **`0x22 OP_RMS_NORM`:** `inputs=[X]` (`NO_WEIGHT=1`) or `[X, weight]` (`NO_WEIGHT=0`, `weight` shape `[hidden_dim]`, dtype `FP32` or `src_dtype`), `outputs=[Y]`. For each row `r in [0, rows)`: `y[r, i] = (x[r, i] / sqrt((1/D) * sum_j x[r, j]^2 + eps)) * (w[i] + unit_offset)` in `FP32` (`unit_offset = 1.0` if `UNIT_OFFSET_GEMMA=1`, else `0.0`; `w[i] = 1.0` if `NO_WEIGHT=1`).
+- **`0x22 OP_RMS_NORM`:** `inputs=[X]` (`NO_WEIGHT=1`) or `[X, weight]` (`NO_WEIGHT=0`, `weight` shape `[hidden_dim]`, dtype `FP32` or `src_dtype`), `outputs=[Y]`. Supports rank `2..4` tensors normalized along the innermost axis `hidden_dim = dims[rank-1]` with `rows = prod(dims[0..rank-2])` (e.g., per-head QK-RMSNorm `[B, S, H, D]`). For each row `r in [0, rows)`: `y[r, i] = (x[r, i] / sqrt((1/D) * sum_j x[r, j]^2 + eps)) * (w[i] + unit_offset)` in `FP32` (`unit_offset = 1.0` if `UNIT_OFFSET_GEMMA=1`, else `0.0`; `w[i] = 1.0` if `NO_WEIGHT=1`).
   `cdw10=rows`, `cdw11=hidden_dim`, `cdw12=eps_fp32_bits` (`> 0`), `cdw13=[15:8] dst_dtype, [7:0] src_dtype`, `cdw14=flags` (`[0] NO_WEIGHT`, `[1] UNIT_OFFSET_GEMMA`).
-- **`0x23 OP_LAYER_NORM`:** `inputs=[X, weight?, bias?]` (packed in order; e.g., if `NO_WEIGHT=1 && NO_BIAS=0`, `inputs=[X, bias]`; `weight`/`bias` shape `[hidden_dim]`, dtype `FP32` or `src_dtype`), `outputs=[Y]`. For each row `r`: `mu = mean(x[r, :])`, `var = mean((x[r, :] - mu)^2)`, `y[r, i] = ((x[r, i] - mu) / sqrt(var + eps)) * w[i] + b[i]` in `FP32` (`w[i]=1` if `NO_WEIGHT=1`, `b[i]=0` if `NO_BIAS=1`).
+- **`0x23 OP_LAYER_NORM`:** `inputs=[X, weight?, bias?]` (packed in order; e.g., if `NO_WEIGHT=1 && NO_BIAS=0`, `inputs=[X, bias]`; `weight`/`bias` shape `[hidden_dim]`, dtype `FP32` or `src_dtype`), `outputs=[Y]`. Supports rank `2..4` tensors normalized along the innermost axis `hidden_dim = dims[rank-1]`. For each row `r`: `mu = mean(x[r, :])`, `var = mean((x[r, :] - mu)^2)`, `y[r, i] = ((x[r, i] - mu) / sqrt(var + eps)) * w[i] + b[i]` in `FP32` (`w[i]=1` if `NO_WEIGHT=1`, `b[i]=0` if `NO_BIAS=1`).
   `cdw10=rows`, `cdw11=hidden_dim`, `cdw12=eps_fp32_bits` (`> 0`), `cdw13=[15:8] dst_dtype, [7:0] src_dtype`, `cdw14=flags` (`[0] NO_WEIGHT`, `[1] NO_BIAS`).
 - **`0x24 OP_ROPE`:** `inputs=[X]` (or `[X, pos_ids]` when `USE_POS_IDS_TENSOR=1`, `pos_ids` `INT32`/`UINT32`), `outputs=[Y]`. Canonical shape `[batch, seq_len, num_heads, head_dim]` (rank 3 `[seq_len, num_heads, head_dim]` implies `batch=1`). Rotates `rotary_dim` (`d_r`, even, `<= head_dim`; `0` means `head_dim`; dims `[d_r..head_dim-1]` pass through) using `angle(p, j) = p * theta^(-2j / d_r)`: interleaved `(2j, 2j+1)` if `NEOX_STYLE=0`, split-half `(j, j + d_r/2)` if `NEOX_STYLE=1`; `(x'_a, x'_b) = (x_a cos - x_b sin, x_a sin + x_b cos)` in `FP32`. Position `p = pos_ids[b, t]` if `USE_POS_IDS_TENSOR=1`, else `args.seq_pos + t` if `USE_EXEC_SEQ_POS=1`, else `(uint32_t)pos_offset + t`.
   `cdw10=seq_len`, `cdw11=num_heads`, `cdw12=head_dim`, `cdw13=theta_fp32_bits` (`> 0`), `cdw14=pos_offset (u32)`, `cdw15=[31:16] rotary_dim, [15:8] dtype, [2] USE_EXEC_SEQ_POS, [1] USE_POS_IDS_TENSOR, [0] NEOX_STYLE`.
@@ -598,10 +625,18 @@ All `0x20–0x2B` opcodes are valid inside `struct uncp_graph_node` (`OP_GRAPH_C
   `cdw10=num_tokens`, `cdw11=hidden_dim`, `cdw12=vocab_size`, `cdw13=[15:8] dst_dtype, [7:0] table_dtype`.
 - **`0x29 OP_ELEMWISE`:** `inputs=[A, B]` (or `[A]` for `SCALE`), `outputs=[Y]`. `0=ADD`, `1=SUB`, `2=MUL`, `3=SCALE` (`a * scalar` promoted to `FP32` for float dtypes), `4=DIV` (integer `DIV` by `0` deterministically returns `0`), `5=MAX`, `6=MIN` using standard NumPy/ONNX right-aligned multidirectional broadcasting (`1` broadcasts to `D`). `cdw10=elem_count` is the **output** element count.
   `cdw10=elem_count`, `cdw11=subop`, `cdw12=[15:8] dst_dtype, [7:0] src_dtype`, `cdw13=scalar_fp32_bits`.
-- **`0x2A OP_MOE_ROUTE`:** Graph-only (`OP_GRAPH_COMPILE`/`OP_GRAPH_EXEC`). `inputs=[logits]`, `outputs=[topk_weights (FP32, [M, top_k]), topk_indices (UINT32, [M, top_k])]`. Applies Softmax (`flags[1]=0`) or Sigmoid (`flags[1]=1`) across `num_experts` in `FP32`, selects `top_k` (`1 <= top_k <= num_experts`) largest scores with **deterministic tie-breaking (lower expert index wins)**, and optionally renormalizes `w_i / (sum(w) + eps)` when `flags[0] RENORM_WEIGHTS=1` (`eps` MUST be finite and `>= 0.0f`).
-  `cdw10=num_tokens`, `cdw11=num_experts`, `cdw12=top_k`, `cdw13=flags`, `cdw14=eps_fp32_bits`.
+- **`0x2A OP_MOE_ROUTE`:** Graph-only (`OP_GRAPH_COMPILE`/`OP_GRAPH_EXEC`). `inputs=[logits]` (plus `inputs[1] = router_bias` `[num_experts]` when `flags[2] HAS_ROUTER_BIAS=1`), `outputs=[topk_weights (FP32, [M, top_k]), topk_indices (UINT32, [M, top_k])]`. Applies Softmax (`flags[1]=0`) or Sigmoid (`flags[1]=1`) across `num_experts` in `FP32` to form base scores `s`. Selection scores are `s_sel = s + router_bias` when `HAS_ROUTER_BIAS=1` (else `s`). If `n_group > 0` (`num_experts % n_group == 0`, `1 <= topk_group <= n_group`, `top_k <= topk_group * (num_experts / n_group)`), ranks groups by the sum of the top-2 `s_sel` values per group (`top-1` if group size `< 2`) and restricts candidate experts to the top `topk_group` groups. Selects `top_k` (`1 <= top_k <= num_experts`) largest `s_sel` values with **deterministic tie-breaking (lower expert index wins)**, gathers **unbiased** weights `w_i = s[chosen_i]`, optionally renormalizes `w_i / (sum(w) + eps)` when `flags[0] RENORM_WEIGHTS=1` (`eps` finite `>= 0.0f`), and scales by `route_scale` (`cdw15 == 0` -> `1.0f`, else finite `> 0.0f`).
+  `cdw10=num_tokens`, `cdw11=num_experts`, `cdw12=[31:24] topk_group, [23:16] n_group, [15:0] top_k`, `cdw13=flags` (`[0] RENORM_WEIGHTS`, `[1] SIGMOID_GATE`, `[2] HAS_ROUTER_BIAS`), `cdw14=eps_fp32_bits`, `cdw15=route_scale_fp32_bits`.
 - **`0x2B OP_QUANT_CAST`:** `inputs=[X]`, `outputs=[Y]`. Elementwise dtype conversion / quantization / dequantization between supported `dtype_mask` formats using RNE + integer saturation. For scalar `INT8`/`INT4`: quantizing (`float -> int`) computes `clamp_sat(round_rne(x / scale))` and dequantizing (`int -> float`) computes `(float)x * scale` (`scale` MUST be finite and `> 0.0f`); `scale` is ignored for `MXFP4`, `GGUF_*`, and float-to-float casts.
   `cdw10=elem_count`, `cdw11=src_dtype`, `cdw12=dst_dtype`, `cdw13=scale_fp32_bits`, `cdw14=flags` (`[0] SATURATE`).
+- **`0x2C OP_MOE_GROUPED_GEMM`:** Graph-only (`OP_GRAPH_COMPILE`/`OP_GRAPH_EXEC`). Strictly disjoint output required. Two modes via `flags[4] FIXED_BATCH_EXPERTS`:
+  - `FIXED_BATCH_EXPERTS=0` (Indexed MoE): `inputs=[A ([M, K] if INPUT_PER_TOPK=0 else [M, top_k, K]), B_experts ([num_experts, N, K] with TRANS_B=1), expert_indices ([M, top_k], UINT32)]`, `outputs=[Y ([M, top_k, N])]`. Computes `Y[t, r, :] = A_in[t, r, :] @ op(B_experts[expert_indices[t, r]])` in `FP32`. Runtime `expert_indices[t, r] >= num_experts` fails with `STATUS_BOUNDS_VIOLATION`.
+  - `FIXED_BATCH_EXPERTS=1` (Static Batched GEMM for MLA `W_UK`/`W_UV` per-head absorption): `inputs=[A ([G, M, K]), B ([G, N, K] if TRANS_B=1 else [G, K, N])]`, `outputs=[Y ([G, M, N])]`. Computes `Y[g] = op(A[g]) @ op(B[g])` for `g in [0, G)`.
+  - `cdw10=M`, `cdw11=N`, `cdw12=K`, `cdw13=[31:24] accum_dtype, [23:16] wt_dtype, [15:8] dst_dtype, [7:0] src_dtype`, `cdw14=[31:16] num_experts_or_G, [15:0] top_k`, `cdw15=flags` (`[0] TRANS_A`, `[1] TRANS_B`, `[3] SATURATE_OUT`, `[4] FIXED_BATCH_EXPERTS`, `[5] INPUT_PER_TOPK`).
+- **`0x2D OP_MOE_COMBINE`:** Graph-only (`OP_GRAPH_COMPILE`/`OP_GRAPH_EXEC`). Strictly disjoint output required. `inputs=[expert_out ([M, top_k, hidden_dim]), topk_weights ([M, top_k], FP32)]` (plus `inputs[2] = shared_out ([M, hidden_dim])` if `flags[0] ADD_SHARED=1`), `outputs=[Y ([M, hidden_dim])]`. Computes `Y[t, d] = sum_{r=0..top_k-1} topk_weights[t, r] * expert_out[t, r, d] (+ shared_out[t, d])` in `FP32`.
+  `cdw10=num_tokens`, `cdw11=top_k`, `cdw12=hidden_dim`, `cdw13=[15:8] dst_dtype, [7:0] src_dtype`, `cdw14=flags` (`[0] ADD_SHARED`).
+- **`0x2E OP_TENSOR_CONCAT`:** Graph-only (`OP_GRAPH_COMPILE`/`OP_GRAPH_EXEC`). Strictly disjoint output required. `inputs=[A, B]` (matching rank `1..4`, matching dtype, matching dims except `concat_axis`), `outputs=[Y]`. Concatenates `A` and `B` along `concat_axis` (`Y[..., 0:a_axis_dim, ...] = A`, `Y[..., a_axis_dim:a_axis_dim+b_axis_dim, ...] = B`).
+  `cdw10=outer_count`, `cdw11=a_axis_dim`, `cdw12=b_axis_dim`, `cdw13=inner_count`, `cdw14=[15:8] dtype, [7:0] concat_axis`, `cdw15=flags` (`0`).
 
 ### 6.4 Graph & Synchronization Commands (`0x30–0x34`)
 
@@ -648,7 +683,7 @@ struct uncp_tensor_desc {
 _Static_assert(sizeof(struct uncp_tensor_desc) == 64, "uncp_tensor_desc must be 64 bytes");
 
 struct uncp_graph_node {
-    uint8_t  opcode;      /* UNCP_LLM_V1 opcode (0x20..0x2B) */
+    uint8_t  opcode;      /* UNCP_LLM_V1 opcode (0x20..0x2E) */
     uint8_t  flags;
     uint16_t num_inputs;  /* 1..4 */
     uint16_t num_outputs; /* 1..2 */
@@ -747,7 +782,7 @@ Runtimes (`libuncp` / `ggml-uncp`) **MUST** classify every compiled workload int
 | **`UNSUPPORTED`** | Exceeds device memory/shape envelope or unpartitionable op | Fail fast before execution |
 
 #### 7.4.2 Pre-Execution Capability Discovery
-Before compiling or running a model, the host runtime **MUST** inspect `IDENTIFY` (`op_profile_mask`, `llm_v1_op_mask`, `dtype_mask`) and issue `OP_ADMIN_QUERY_OP_SUPPORT` (`0x0C`) for every `(opcode, dtype_tuple, flags)` combination in the model graph so unsupported ops are detected and cost-modeled **before** `OP_GRAPH_COMPILE`.
+Before compiling or running a model, the host runtime **MUST** inspect `IDENTIFY` (`op_profile_mask`, `llm_v1_op_mask`, `dtype_mask`) and issue `OP_ADMIN_QUERY_OP_CAPS` (`0x0D`, or `OP_ADMIN_QUERY_OP_SUPPORT` `0x0C` for lightweight probes) for every `(opcode, dtype_tuple, flags)` combination in the model graph so unsupported ops, axis limits, layout/alignment restrictions, or missing feature flags are detected and cost-modeled **before** `OP_GRAPH_COMPILE`.
 
 #### 7.4.3 Graph-Partitioning Cost Model
 For `N_fb` host-CPU fallback cuts per decode step transferring `B_xfer` bytes each way (D2H activation + H2D result = `2 * B_xfer * N_fb`), effective step latency is:

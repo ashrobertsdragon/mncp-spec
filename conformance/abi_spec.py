@@ -14,6 +14,7 @@ VSEC_MAGIC = 0x50434E55
 SPEC_VERSION_0_2 = 0x00000200
 GRAPH_MAGIC = 0x47504355
 KV_TABLE_MAGIC = 0x50564B55
+OP_CAP_MAGIC = 0x43504355
 
 BAR0_OFFSETS: dict[str, int] = {
     "CAP": 0x0000,
@@ -51,6 +52,7 @@ OP_ADMIN_SET_POWER_LIMIT = 0x09
 OP_ADMIN_GET_LOG_PAGE = 0x0A
 OP_ADMIN_ABORT = 0x0B
 OP_ADMIN_QUERY_OP_SUPPORT = 0x0C
+OP_ADMIN_QUERY_OP_CAPS = 0x0D
 
 OP_MEM_ALLOC = 0x10
 OP_MEM_FREE = 0x11
@@ -71,6 +73,9 @@ OP_EMBED_LOOKUP = 0x28
 OP_ELEMWISE = 0x29
 OP_MOE_ROUTE = 0x2A
 OP_QUANT_CAST = 0x2B
+OP_MOE_GROUPED_GEMM = 0x2C
+OP_MOE_COMBINE = 0x2D
+OP_TENSOR_CONCAT = 0x2E
 
 OP_GRAPH_COMPILE = 0x30
 OP_GRAPH_EXEC = 0x31
@@ -379,6 +384,32 @@ UNCP_KV_SEQ_DESC_LAYOUT = _build_layout(
     ],
 )
 
+UNCP_OP_CAP_DESC_LAYOUT = _build_layout(
+    "uncp_op_cap_desc",
+    256,
+    [
+        ("magic", 4, "I"),
+        ("struct_ver", 2, "H"),
+        ("desc_bytes", 2, "H"),
+        ("opcode", 1, "B"),
+        ("supported", 1, "B"),
+        ("max_rank", 1, "B"),
+        ("layout_flags", 1, "B"),
+        ("min_buf_align_bytes", 4, "I"),
+        ("min_stride_align", 4, "I"),
+        ("dynamic_cap_flags", 4, "I"),
+        ("max_dims", 16, "4I"),
+        ("max_batch_size", 4, "I"),
+        ("quant_block_mask", 4, "I"),
+        ("src_dtype_mask", 8, "Q"),
+        ("dst_dtype_mask", 8, "Q"),
+        ("wt_dtype_mask", 8, "Q"),
+        ("accum_dtype_mask", 8, "Q"),
+        ("op_feature_flags", 8, "Q"),
+        ("reserved", 168, "168s"),
+    ],
+)
+
 STRUCT_SPECS: dict[str, StructLayout] = {
     layout.name: layout
     for layout in (
@@ -394,6 +425,7 @@ STRUCT_SPECS: dict[str, StructLayout] = {
         UNCP_BINDING_ENTRY_LAYOUT,
         UNCP_KV_PAGE_TABLE_HDR_LAYOUT,
         UNCP_KV_SEQ_DESC_LAYOUT,
+        UNCP_OP_CAP_DESC_LAYOUT,
     )
 }
 
@@ -450,6 +482,13 @@ def validate_kv_seq_reserved(seq_bytes: bytes) -> bool:
         return False
     _, _, _, flags = UNCP_KV_SEQ_DESC_LAYOUT.packer.unpack(seq_bytes)
     return (flags & 0xFFFFFFFE) == 0
+
+
+def validate_op_cap_desc_reserved(cap_bytes: bytes) -> bool:
+    """Return True iff uncp_op_cap_desc trailing reserved[21] u64 array is all zero."""
+    if len(cap_bytes) != 256:
+        return False
+    return cap_bytes[88:256] == b"\x00" * 168
 
 
 def extract_c11_structs_from_spec(spec_path: Path | None = None) -> str:

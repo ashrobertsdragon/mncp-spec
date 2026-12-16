@@ -535,7 +535,7 @@ static void fill_identify_descriptor(const struct uncp_pci_dev *dev, struct uncp
 
     id->dtype_mask = 0x3FFFULL;
     id->op_profile_mask = 1ULL;
-    id->llm_v1_op_mask = 0x0FFFULL;
+    id->llm_v1_op_mask = 0x7FFFULL;
     id->max_graph_nodes = 4096U;
     id->max_graph_tensors = 8192U;
     id->max_compiled_graphs = 64U;
@@ -721,6 +721,53 @@ static void exec_admin_sqe(
         uint8_t wt_dt = (uint8_t)((sqe->cdw11 >> 16U) & 0xFFU);
         uint8_t acc_dt = (uint8_t)((sqe->cdw11 >> 24U) & 0xFFU);
         *out_res = uncp_query_op_support_mask(qop, src_dt, dst_dt, wt_dt, acc_dt);
+        return;
+    }
+    case UNCP_OP_ADMIN_QUERY_OP_CAPS: {
+        uint8_t qop = (uint8_t)(sqe->cdw10 & 0xFFU);
+        uint8_t cap_page = (uint8_t)((sqe->cdw10 >> 8U) & 0xFFU);
+        uint16_t rsvd_top = (uint16_t)((sqe->cdw10 >> 16U) & 0xFFFFU);
+        bool filter_dt = (sqe->cdw12 & 0x1U) != 0U;
+        uint8_t src_dt = (uint8_t)(sqe->cdw11 & 0xFFU);
+        uint8_t dst_dt = (uint8_t)((sqe->cdw11 >> 8U) & 0xFFU);
+        uint8_t wt_dt = (uint8_t)((sqe->cdw11 >> 16U) & 0xFFU);
+        uint8_t acc_dt = (uint8_t)((sqe->cdw11 >> 24U) & 0xFFU);
+        struct uncp_op_cap_desc desc;
+
+        if (sqe->length < sizeof(desc) || cap_page != 0U || rsvd_top != 0U
+            || (sqe->cdw12 & 0xFFFFFFFEU) != 0U
+            || qop < UNCP_OP_GEMM || qop > UNCP_OP_TENSOR_CONCAT) {
+            *out_sc = UNCP_SC_INVALID_FIELD;
+            *out_dnr = 1U;
+            return;
+        }
+        uncp_fill_op_cap_desc(qop, filter_dt, src_dt, dst_dt, wt_dt, acc_dt, &desc);
+        if ((sqe->flags & UNCP_SQE_FLAG_DST_SGL) != 0U) {
+            struct uncp_sgl_chunk chunks[UNCP_MAX_SGL_DESCS];
+            uint32_t count = 0U;
+            uint32_t c;
+            uint64_t off = 0ULL;
+            const uint8_t *raw = (const uint8_t *)&desc;
+            if (snapshot_and_validate_sgl(dev, sqe->dst_handle, sizeof(desc), chunks, &count, out_sct, out_sc) != 0) {
+                *out_dnr = 1U;
+                return;
+            }
+            for (c = 0U; c < count; ++c) {
+                if (!chunks[c].is_bit_bucket) {
+                    if (dev->bus.dma_write(dev->bus.opaque, chunks[c].host_addr, raw + off, chunks[c].length) != 0) {
+                        *out_sc = UNCP_SC_DATA_XFER_ERR;
+                        *out_dnr = 1U;
+                        return;
+                    }
+                }
+                off += chunks[c].length;
+            }
+        } else if (dev->bus.dma_write(dev->bus.opaque, sqe->dst_handle, &desc, sizeof(desc)) != 0) {
+            *out_sc = UNCP_SC_DATA_XFER_ERR;
+            *out_dnr = 1U;
+            return;
+        }
+        *out_res = (uint64_t)sizeof(desc);
         return;
     }
     default:
@@ -1271,7 +1318,10 @@ static void exec_io_sqe(
         return;
     }
     case UNCP_OP_SDPA:
-    case UNCP_OP_MOE_ROUTE: {
+    case UNCP_OP_MOE_ROUTE:
+    case UNCP_OP_MOE_GROUPED_GEMM:
+    case UNCP_OP_MOE_COMBINE:
+    case UNCP_OP_TENSOR_CONCAT: {
         *out_sc = UNCP_SC_INVALID_FIELD;
         *out_dnr = 1U;
         return;

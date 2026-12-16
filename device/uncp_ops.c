@@ -603,21 +603,34 @@ uint64_t uncp_query_op_support_mask(
     }
     case UNCP_OP_RMS_NORM:
     case UNCP_OP_LAYER_NORM:
+        return (is_scalar_float_dtype(src_dt) && is_scalar_float_dtype(dst_dt)
+                && (wt_dt == UNCP_DTYPE_FP32 || wt_dt == src_dt)
+                && acc_dt == UNCP_DTYPE_FP32) ? 0x0BULL : 0ULL;
     case UNCP_OP_ACT:
     case UNCP_OP_SOFTMAX:
-        return (is_scalar_float_dtype(src_dt) && is_scalar_float_dtype(dst_dt)) ? 0x0BULL : 0ULL;
+        return (is_scalar_float_dtype(src_dt) && is_scalar_float_dtype(dst_dt)
+                && acc_dt == UNCP_DTYPE_FP32) ? 0x0BULL : 0ULL;
     case UNCP_OP_ROPE:
-        return (is_scalar_float_dtype(src_dt) && src_dt == dst_dt) ? 0x0BULL : 0ULL;
+        return (is_scalar_float_dtype(src_dt) && src_dt == dst_dt
+                && (wt_dt == UNCP_DTYPE_INT32 || wt_dt == UNCP_DTYPE_UINT32)
+                && acc_dt == UNCP_DTYPE_FP32) ? 0x0BULL : 0ULL;
     case UNCP_OP_SDPA:
-        return (is_scalar_float_dtype(src_dt) && is_scalar_float_dtype(dst_dt)) ? 0x1BULL : 0ULL;
+        return (is_scalar_float_dtype(src_dt) && is_scalar_float_dtype(dst_dt)
+                && is_scalar_float_dtype(wt_dt)
+                && acc_dt == UNCP_DTYPE_FP32) ? 0x1BULL : 0ULL;
     case UNCP_OP_EMBED_LOOKUP:
         return ((is_scalar_float_dtype(src_dt) || (uncp_dtype_is_block_quant(src_dt) && src_dt != UNCP_DTYPE_INT4))
-                && is_scalar_float_dtype(dst_dt)) ? 0x0BULL : 0ULL;
+                && is_scalar_float_dtype(dst_dt)
+                && (wt_dt == UNCP_DTYPE_INT32 || wt_dt == UNCP_DTYPE_UINT32)) ? 0x0BULL : 0ULL;
     case UNCP_OP_ELEMWISE:
-        return ((is_scalar_float_dtype(src_dt) && is_scalar_float_dtype(dst_dt))
-                || (is_scalar_int_dtype(src_dt) && src_dt == dst_dt)) ? 0x0BULL : 0ULL;
+        return (((is_scalar_float_dtype(src_dt) && is_scalar_float_dtype(dst_dt) && acc_dt == UNCP_DTYPE_FP32)
+                 || (is_scalar_int_dtype(src_dt) && src_dt == dst_dt
+                     && (acc_dt == UNCP_DTYPE_FP32 || acc_dt == UNCP_DTYPE_INT32)))
+                && wt_dt == src_dt) ? 0x0BULL : 0ULL;
     case UNCP_OP_MOE_ROUTE:
-        return (is_scalar_float_dtype(src_dt) && dst_dt == UNCP_DTYPE_FP32) ? 0x0BULL : 0ULL;
+        return (is_scalar_float_dtype(src_dt) && dst_dt == UNCP_DTYPE_FP32
+                && (wt_dt == UNCP_DTYPE_FP32 || wt_dt == src_dt)
+                && acc_dt == UNCP_DTYPE_FP32) ? 0x0BULL : 0ULL;
     case UNCP_OP_QUANT_CAST:
         if ((dst_dt == UNCP_DTYPE_GGUF_Q4_K || dst_dt == UNCP_DTYPE_GGUF_Q5_K
              || dst_dt == UNCP_DTYPE_GGUF_Q6_K)
@@ -625,8 +638,181 @@ uint64_t uncp_query_op_support_mask(
             return 0ULL;
         }
         return 0x0BULL;
+    case UNCP_OP_MOE_GROUPED_GEMM: {
+        bool src_ok = src_dt == UNCP_DTYPE_FP32 || src_dt == UNCP_DTYPE_FP16 || src_dt == UNCP_DTYPE_BF16;
+        bool dst_ok = is_scalar_float_dtype(dst_dt);
+        bool wt_ok = wt_dt == UNCP_DTYPE_FP32 || wt_dt == UNCP_DTYPE_FP16 || wt_dt == UNCP_DTYPE_BF16
+                     || wt_dt == UNCP_DTYPE_MXFP4 || wt_dt == UNCP_DTYPE_GGUF_Q8_0
+                     || wt_dt == UNCP_DTYPE_GGUF_Q4_K || wt_dt == UNCP_DTYPE_GGUF_Q5_K
+                     || wt_dt == UNCP_DTYPE_GGUF_Q6_K;
+        return (src_ok && dst_ok && wt_ok && acc_dt == UNCP_DTYPE_FP32) ? 0x0BULL : 0ULL;
+    }
+    case UNCP_OP_MOE_COMBINE:
+        return (is_scalar_float_dtype(src_dt) && is_scalar_float_dtype(dst_dt)
+                && wt_dt == UNCP_DTYPE_FP32 && acc_dt == UNCP_DTYPE_FP32) ? 0x0BULL : 0ULL;
+    case UNCP_OP_TENSOR_CONCAT:
+        return (!uncp_dtype_is_block_quant(src_dt) && uncp_dtype_is_valid(src_dt)
+                && src_dt == dst_dt) ? 0x0BULL : 0ULL;
     default:
         return 0ULL;
+    }
+}
+
+void uncp_fill_op_cap_desc(
+    uint8_t opcode,
+    bool filter_dtypes,
+    uint8_t src_dt,
+    uint8_t dst_dt,
+    uint8_t wt_dt,
+    uint8_t acc_dt,
+    struct uncp_op_cap_desc *out
+) {
+    uint64_t all_float = (1ULL << UNCP_DTYPE_FP32) | (1ULL << UNCP_DTYPE_BF16)
+                         | (1ULL << UNCP_DTYPE_FP16) | (1ULL << UNCP_DTYPE_FP8_E4M3)
+                         | (1ULL << UNCP_DTYPE_FP8_E5M2);
+    uint64_t act_float = (1ULL << UNCP_DTYPE_FP32) | (1ULL << UNCP_DTYPE_BF16) | (1ULL << UNCP_DTYPE_FP16);
+    uint64_t quant_wt = (1ULL << UNCP_DTYPE_MXFP4) | (1ULL << UNCP_DTYPE_GGUF_Q4_K)
+                        | (1ULL << UNCP_DTYPE_GGUF_Q8_0) | (1ULL << UNCP_DTYPE_GGUF_Q6_K)
+                        | (1ULL << UNCP_DTYPE_GGUF_Q5_K);
+    uint64_t all_int = (1ULL << UNCP_DTYPE_INT8) | (1ULL << UNCP_DTYPE_INT32) | (1ULL << UNCP_DTYPE_UINT32);
+    uint64_t all_scalar = all_float | all_int;
+
+    memset(out, 0, sizeof(*out));
+    out->magic = UNCP_OP_CAP_MAGIC;
+    out->struct_ver = 0x0002U;
+    out->desc_bytes = (uint16_t)sizeof(*out);
+    out->opcode = opcode;
+    out->max_rank = 4U;
+    out->min_buf_align_bytes = 16U;
+    out->min_stride_align = 1U;
+    out->dynamic_cap_flags = 0x0FU;
+
+    switch (opcode) {
+    case UNCP_OP_GEMM:
+    case UNCP_OP_GEMV:
+        out->supported = 2U;
+        out->layout_flags = 0x01U;
+        out->quant_block_mask = 0x06U;
+        out->src_dtype_mask = act_float;
+        out->dst_dtype_mask = all_float;
+        out->wt_dtype_mask = act_float | quant_wt;
+        out->accum_dtype_mask = (1ULL << UNCP_DTYPE_FP32);
+        out->op_feature_flags = 0x0FU;
+        break;
+    case UNCP_OP_RMS_NORM:
+    case UNCP_OP_LAYER_NORM:
+    case UNCP_OP_ACT:
+    case UNCP_OP_SOFTMAX:
+        out->supported = 2U;
+        out->layout_flags = 0x09U;
+        out->src_dtype_mask = all_float;
+        out->dst_dtype_mask = all_float;
+        out->wt_dtype_mask = all_float;
+        out->accum_dtype_mask = (1ULL << UNCP_DTYPE_FP32);
+        out->op_feature_flags = (opcode == UNCP_OP_ACT) ? 0x3FU : 0x03U;
+        break;
+    case UNCP_OP_ROPE:
+        out->supported = 2U;
+        out->layout_flags = 0x09U;
+        out->src_dtype_mask = all_float;
+        out->dst_dtype_mask = all_float;
+        out->wt_dtype_mask = (1ULL << UNCP_DTYPE_INT32) | (1ULL << UNCP_DTYPE_UINT32);
+        out->accum_dtype_mask = (1ULL << UNCP_DTYPE_FP32);
+        out->op_feature_flags = 0x07U;
+        break;
+    case UNCP_OP_SDPA:
+        out->supported = 2U;
+        out->layout_flags = 0x01U;
+        out->dynamic_cap_flags = 0x3FU;
+        out->src_dtype_mask = all_float;
+        out->dst_dtype_mask = all_float;
+        out->wt_dtype_mask = all_float;
+        out->accum_dtype_mask = (1ULL << UNCP_DTYPE_FP32);
+        out->op_feature_flags = 0x0FU;
+        break;
+    case UNCP_OP_EMBED_LOOKUP:
+        out->supported = 2U;
+        out->layout_flags = 0x01U;
+        out->quant_block_mask = 0x06U;
+        out->src_dtype_mask = all_float | quant_wt;
+        out->dst_dtype_mask = all_float;
+        out->wt_dtype_mask = (1ULL << UNCP_DTYPE_INT32) | (1ULL << UNCP_DTYPE_UINT32);
+        out->accum_dtype_mask = (1ULL << UNCP_DTYPE_FP32);
+        break;
+    case UNCP_OP_ELEMWISE:
+        out->supported = 2U;
+        out->layout_flags = 0x19U;
+        out->src_dtype_mask = all_scalar;
+        out->dst_dtype_mask = all_scalar;
+        out->wt_dtype_mask = all_scalar;
+        out->accum_dtype_mask = (1ULL << UNCP_DTYPE_FP32) | (1ULL << UNCP_DTYPE_INT32);
+        out->op_feature_flags = 0x7FU;
+        break;
+    case UNCP_OP_MOE_ROUTE:
+        out->supported = 2U;
+        out->layout_flags = 0x01U;
+        out->src_dtype_mask = all_float;
+        out->dst_dtype_mask = (1ULL << UNCP_DTYPE_FP32);
+        out->wt_dtype_mask = all_float;
+        out->accum_dtype_mask = (1ULL << UNCP_DTYPE_FP32);
+        out->op_feature_flags = 0x0FU;
+        break;
+    case UNCP_OP_QUANT_CAST:
+        out->supported = 2U;
+        out->layout_flags = 0x01U;
+        out->quant_block_mask = 0x07U;
+        out->src_dtype_mask = 0x3FFFULL;
+        out->dst_dtype_mask = all_scalar | (1ULL << UNCP_DTYPE_INT4) | (1ULL << UNCP_DTYPE_MXFP4) | (1ULL << UNCP_DTYPE_GGUF_Q8_0);
+        out->wt_dtype_mask = 0x3FFFULL;
+        out->accum_dtype_mask = (1ULL << UNCP_DTYPE_FP32);
+        out->op_feature_flags = 0x01U;
+        break;
+    case UNCP_OP_MOE_GROUPED_GEMM:
+        out->supported = 2U;
+        out->layout_flags = 0x01U;
+        out->quant_block_mask = 0x06U;
+        out->src_dtype_mask = act_float;
+        out->dst_dtype_mask = all_float;
+        out->wt_dtype_mask = act_float | quant_wt;
+        out->accum_dtype_mask = (1ULL << UNCP_DTYPE_FP32);
+        out->op_feature_flags = 0x3BU;
+        break;
+    case UNCP_OP_MOE_COMBINE:
+        out->supported = 2U;
+        out->layout_flags = 0x01U;
+        out->src_dtype_mask = all_float;
+        out->dst_dtype_mask = all_float;
+        out->wt_dtype_mask = (1ULL << UNCP_DTYPE_FP32);
+        out->accum_dtype_mask = (1ULL << UNCP_DTYPE_FP32);
+        out->op_feature_flags = 0x01U;
+        break;
+    case UNCP_OP_TENSOR_CONCAT:
+        out->supported = 2U;
+        out->layout_flags = 0x01U;
+        out->src_dtype_mask = all_scalar;
+        out->dst_dtype_mask = all_scalar;
+        out->wt_dtype_mask = all_scalar;
+        out->accum_dtype_mask = (1ULL << UNCP_DTYPE_FP32);
+        break;
+    default:
+        out->supported = 0U;
+        break;
+    }
+
+    if (filter_dtypes && out->supported != 0U) {
+        if ((opcode == UNCP_OP_RMS_NORM || opcode == UNCP_OP_LAYER_NORM) && uncp_dtype_is_valid(src_dt)) {
+            out->wt_dtype_mask = (1ULL << UNCP_DTYPE_FP32) | (1ULL << src_dt);
+        }
+        if (uncp_query_op_support_mask(opcode, src_dt, dst_dt, wt_dt, acc_dt) == 0ULL) {
+            out->supported = 0U;
+        } else if (!uncp_dtype_is_valid(src_dt) || !uncp_dtype_is_valid(dst_dt)
+                   || !uncp_dtype_is_valid(wt_dt) || !uncp_dtype_is_valid(acc_dt)
+                   || (out->src_dtype_mask & (1ULL << src_dt)) == 0ULL
+                   || (out->dst_dtype_mask & (1ULL << dst_dt)) == 0ULL
+                   || (out->wt_dtype_mask & (1ULL << wt_dt)) == 0ULL
+                   || (out->accum_dtype_mask & (1ULL << acc_dt)) == 0ULL) {
+            out->supported = 0U;
+        }
     }
 }
 
@@ -1151,7 +1337,7 @@ int uncp_exec_embed_lookup_core(
         || (ids_dt != UNCP_DTYPE_INT32 && ids_dt != UNCP_DTYPE_UINT32)) {
         return set_err(out_sct, out_sc, out_dnr, UNCP_SCT_GENERIC, UNCP_SC_INVALID_FIELD, 1U);
     }
-    if (uncp_query_op_support_mask(UNCP_OP_EMBED_LOOKUP, table_dt, dst_dt, table_dt, UNCP_DTYPE_FP32) == 0ULL) {
+    if (uncp_query_op_support_mask(UNCP_OP_EMBED_LOOKUP, table_dt, dst_dt, ids_dt, UNCP_DTYPE_FP32) == 0ULL) {
         return set_err(out_sct, out_sc, out_dnr, UNCP_SCT_CMD_SPEC, UNCP_SC_UNSUPPORTED_OP, 1U);
     }
     if (uncp_dtype_is_block_quant(table_dt) && (hidden_dim % uncp_dtype_block_elems(table_dt)) != 0U) {
@@ -1644,6 +1830,9 @@ int uncp_exec_sdpa_core(
 int uncp_exec_moe_route_core(
     const uint8_t *logits_buf,
     uint64_t logits_bytes,
+    const uint8_t *bias_buf,
+    uint64_t bias_bytes,
+    uint8_t bias_dt,
     uint8_t *weights_buf,
     uint64_t weights_bytes,
     uint8_t *indices_buf,
@@ -1651,8 +1840,11 @@ int uncp_exec_moe_route_core(
     uint32_t num_tokens,
     uint32_t num_experts,
     uint32_t top_k,
+    uint32_t n_group,
+    uint32_t topk_group,
     uint32_t flags,
     uint32_t eps_bits,
+    uint32_t route_scale_bits,
     uint8_t logits_dt,
     uint8_t *out_sct,
     uint8_t *out_sc,
@@ -1660,32 +1852,60 @@ int uncp_exec_moe_route_core(
 ) {
     bool renorm = (flags & UNCP_MOE_FLAG_RENORM) != 0U;
     bool use_sigmoid = (flags & UNCP_MOE_FLAG_SIGMOID) != 0U;
+    bool has_bias = (flags & UNCP_MOE_FLAG_HAS_BIAS) != 0U;
     float eps = bits_to_f32(eps_bits);
+    float route_scale = (route_scale_bits == 0U) ? 1.0f : bits_to_f32(route_scale_bits);
+    uint64_t logits_elems;
+    uint64_t out_elems;
     uint64_t req;
     float *probs;
+    float *sel_scores;
     bool *used;
+    bool *group_allowed;
     uint32_t t;
     uint32_t e;
     uint32_t k;
 
     if ((flags & UNCP_MOE_FLAG_RSVD_MASK) != 0U || num_tokens == 0U || num_experts == 0U
-        || top_k == 0U || top_k > num_experts || !isfinite(eps) || eps < 0.0f) {
+        || top_k == 0U || top_k > num_experts || !isfinite(eps) || eps < 0.0f
+        || !isfinite(route_scale) || route_scale <= 0.0f || (has_bias && bias_buf == NULL)) {
         return set_err(out_sct, out_sc, out_dnr, UNCP_SCT_GENERIC, UNCP_SC_INVALID_FIELD, 1U);
     }
-    if (!is_scalar_float_dtype(logits_dt)) {
+    if (n_group > 0U) {
+        uint32_t g_sz;
+        if ((num_experts % n_group) != 0U || topk_group == 0U || topk_group > n_group) {
+            return set_err(out_sct, out_sc, out_dnr, UNCP_SCT_GENERIC, UNCP_SC_INVALID_FIELD, 1U);
+        }
+        g_sz = num_experts / n_group;
+        if (top_k > topk_group * g_sz) {
+            return set_err(out_sct, out_sc, out_dnr, UNCP_SCT_GENERIC, UNCP_SC_INVALID_FIELD, 1U);
+        }
+    }
+    if (!is_scalar_float_dtype(logits_dt) || (has_bias && !is_scalar_float_dtype(bias_dt))) {
         return set_err(out_sct, out_sc, out_dnr, UNCP_SCT_CMD_SPEC, UNCP_SC_UNSUPPORTED_OP, 1U);
     }
-    if (!uncp_tensor_byte_size(logits_dt, (uint64_t)num_tokens * num_experts, &req) || req > logits_bytes
-        || !uncp_tensor_byte_size(UNCP_DTYPE_FP32, (uint64_t)num_tokens * top_k, &req) || req > weights_bytes
-        || !uncp_tensor_byte_size(UNCP_DTYPE_UINT32, (uint64_t)num_tokens * top_k, &req) || req > indices_bytes) {
+    if (!mul_u64(num_tokens, num_experts, &logits_elems)
+        || !mul_u64(num_tokens, top_k, &out_elems)
+        || !uncp_tensor_byte_size(logits_dt, logits_elems, &req) || req > logits_bytes
+        || !uncp_tensor_byte_size(UNCP_DTYPE_FP32, out_elems, &req) || req > weights_bytes
+        || !uncp_tensor_byte_size(UNCP_DTYPE_UINT32, out_elems, &req) || req > indices_bytes) {
         return set_err(out_sct, out_sc, out_dnr, UNCP_SCT_CMD_SPEC, UNCP_SC_BOUNDS_VIOLATION, 1U);
+    }
+    if (has_bias) {
+        if (!uncp_tensor_byte_size(bias_dt, num_experts, &req) || req > bias_bytes) {
+            return set_err(out_sct, out_sc, out_dnr, UNCP_SCT_CMD_SPEC, UNCP_SC_BOUNDS_VIOLATION, 1U);
+        }
     }
 
     probs = (float *)malloc((size_t)num_experts * sizeof(float));
+    sel_scores = (float *)malloc((size_t)num_experts * sizeof(float));
     used = (bool *)malloc((size_t)num_experts * sizeof(bool));
-    if (probs == NULL || used == NULL) {
+    group_allowed = (bool *)malloc((size_t)num_experts * sizeof(bool));
+    if (probs == NULL || sel_scores == NULL || used == NULL || group_allowed == NULL) {
         free(probs);
+        free(sel_scores);
         free(used);
+        free(group_allowed);
         return set_err(out_sct, out_sc, out_dnr, UNCP_SCT_CMD_SPEC, UNCP_SC_OUT_OF_MEMORY, 0U);
     }
 
@@ -1695,6 +1915,7 @@ int uncp_exec_moe_route_core(
                 float v = read_scalar_as_f32(logits_buf, logits_dt, (size_t)t * num_experts + e);
                 probs[e] = 1.0f / (1.0f + expf(-v));
                 used[e] = false;
+                group_allowed[e] = (n_group == 0U);
             }
         } else {
             float mx = -INFINITY;
@@ -1705,6 +1926,7 @@ int uncp_exec_moe_route_core(
                     mx = v;
                 }
                 used[e] = false;
+                group_allowed[e] = (n_group == 0U);
             }
             for (e = 0U; e < num_experts; ++e) {
                 float v = read_scalar_as_f32(logits_buf, logits_dt, (size_t)t * num_experts + e);
@@ -1716,32 +1938,335 @@ int uncp_exec_moe_route_core(
             }
         }
 
+        for (e = 0U; e < num_experts; ++e) {
+            float bv = has_bias ? read_scalar_as_f32(bias_buf, bias_dt, e) : 0.0f;
+            sel_scores[e] = probs[e] + bv;
+        }
+
+        if (n_group > 0U) {
+            uint32_t g_sz = num_experts / n_group;
+            uint32_t g;
+            uint32_t tg;
+            bool *g_picked = (bool *)calloc(n_group, sizeof(bool));
+            float *g_scores = (float *)malloc((size_t)n_group * sizeof(float));
+            if (g_picked == NULL || g_scores == NULL) {
+                free(g_picked);
+                free(g_scores);
+                free(probs);
+                free(sel_scores);
+                free(used);
+                free(group_allowed);
+                return set_err(out_sct, out_sc, out_dnr, UNCP_SCT_CMD_SPEC, UNCP_SC_OUT_OF_MEMORY, 0U);
+            }
+            for (g = 0U; g < n_group; ++g) {
+                float top1 = -INFINITY;
+                float top2 = -INFINITY;
+                uint32_t idx;
+                for (idx = 0U; idx < g_sz; ++idx) {
+                    float sv = sel_scores[g * g_sz + idx];
+                    if (sv > top1) {
+                        top2 = top1;
+                        top1 = sv;
+                    } else if (sv > top2) {
+                        top2 = sv;
+                    }
+                }
+                g_scores[g] = (g_sz >= 2U) ? (top1 + top2) : top1;
+            }
+            for (tg = 0U; tg < topk_group; ++tg) {
+                uint32_t best_g = 0U;
+                float best_gs = -INFINITY;
+                bool g_found = false;
+                for (g = 0U; g < n_group; ++g) {
+                    if (!g_picked[g] && (!g_found || (!isnan(g_scores[g]) && (isnan(best_gs) || g_scores[g] > best_gs)))) {
+                        best_gs = g_scores[g];
+                        best_g = g;
+                        g_found = true;
+                    }
+                }
+                g_picked[best_g] = true;
+                for (e = best_g * g_sz; e < (best_g + 1U) * g_sz; ++e) {
+                    group_allowed[e] = true;
+                }
+            }
+            free(g_picked);
+            free(g_scores);
+        }
+
         float w_sum = 0.0f;
         for (k = 0U; k < top_k; ++k) {
             uint32_t best_e = 0U;
-            float best_p = -INFINITY;
+            float best_s = -INFINITY;
             bool found = false;
             for (e = 0U; e < num_experts; ++e) {
-                if (!used[e] && (!found || (!isnan(probs[e]) && (isnan(best_p) || probs[e] > best_p)))) {
-                    best_p = probs[e];
+                if (group_allowed[e] && !used[e]
+                    && (!found || (!isnan(sel_scores[e]) && (isnan(best_s) || sel_scores[e] > best_s)))) {
+                    best_s = sel_scores[e];
                     best_e = e;
                     found = true;
                 }
             }
             used[best_e] = true;
-            write_f32_as_scalar(weights_buf, UNCP_DTYPE_FP32, (size_t)t * top_k + k, best_p, true);
+            write_f32_as_scalar(weights_buf, UNCP_DTYPE_FP32, (size_t)t * top_k + k, probs[best_e], true);
             write_u32_le(indices_buf + ((size_t)t * top_k + k) * 4U, best_e);
-            w_sum += best_p;
+            w_sum += probs[best_e];
         }
-        if (renorm) {
-            float denom = w_sum + eps;
-            for (k = 0U; k < top_k; ++k) {
-                float wv = read_scalar_as_f32(weights_buf, UNCP_DTYPE_FP32, (size_t)t * top_k + k);
-                write_f32_as_scalar(weights_buf, UNCP_DTYPE_FP32, (size_t)t * top_k + k, wv / denom, true);
+        for (k = 0U; k < top_k; ++k) {
+            float wv = read_scalar_as_f32(weights_buf, UNCP_DTYPE_FP32, (size_t)t * top_k + k);
+            if (renorm) {
+                wv = wv / (w_sum + eps);
             }
+            wv *= route_scale;
+            write_f32_as_scalar(weights_buf, UNCP_DTYPE_FP32, (size_t)t * top_k + k, wv, true);
         }
     }
     free(probs);
+    free(sel_scores);
     free(used);
+    free(group_allowed);
+    return 0;
+}
+
+int uncp_exec_moe_grouped_gemm_core(
+    const uint8_t *a_buf,
+    uint64_t a_bytes,
+    const uint8_t *b_buf,
+    uint64_t b_bytes,
+    const uint8_t *idx_buf,
+    uint64_t idx_bytes,
+    uint8_t *y_buf,
+    uint64_t y_bytes,
+    uint32_t m,
+    uint32_t n,
+    uint32_t k,
+    uint32_t num_experts_or_g,
+    uint32_t top_k,
+    uint8_t src_dt,
+    uint8_t dst_dt,
+    uint8_t wt_dt,
+    uint8_t acc_dt,
+    uint32_t flags,
+    uint8_t *out_sct,
+    uint8_t *out_sc,
+    uint8_t *out_dnr
+) {
+    bool fixed_batch = (flags & UNCP_GGEMM_FLAG_FIXED_BATCH) != 0U;
+    bool input_per_topk = (flags & UNCP_GGEMM_FLAG_INPUT_PER_TOPK) != 0U;
+    bool trans_a = (flags & UNCP_GEMM_FLAG_TRANS_A) != 0U;
+    bool trans_b = (flags & UNCP_GEMM_FLAG_TRANS_B) != 0U;
+    bool sat = (flags & UNCP_GEMM_FLAG_SATURATE) != 0U;
+    uint64_t a_elems;
+    uint64_t b_elems;
+    uint64_t y_elems;
+    uint64_t req;
+    uint64_t t1;
+
+    if ((flags & UNCP_GGEMM_FLAG_RSVD_MASK) != 0U || m == 0U || n == 0U || k == 0U || num_experts_or_g == 0U) {
+        return set_err(out_sct, out_sc, out_dnr, UNCP_SCT_GENERIC, UNCP_SC_INVALID_FIELD, 1U);
+    }
+    if (acc_dt != UNCP_DTYPE_FP32) {
+        return set_err(out_sct, out_sc, out_dnr, UNCP_SCT_GENERIC, UNCP_SC_INVALID_FIELD, 1U);
+    }
+    if (uncp_query_op_support_mask(UNCP_OP_MOE_GROUPED_GEMM, src_dt, dst_dt, wt_dt, acc_dt) == 0ULL) {
+        return set_err(out_sct, out_sc, out_dnr, UNCP_SCT_CMD_SPEC, UNCP_SC_UNSUPPORTED_OP, 1U);
+    }
+    if (uncp_dtype_is_block_quant(wt_dt) && (!trans_b || (k % uncp_dtype_block_elems(wt_dt)) != 0U)) {
+        return set_err(out_sct, out_sc, out_dnr, UNCP_SCT_GENERIC, UNCP_SC_INVALID_FIELD, 1U);
+    }
+
+    if (fixed_batch) {
+        uint64_t a_slice_bytes = 0ULL;
+        uint64_t b_slice_bytes = 0ULL;
+        uint64_t y_slice_bytes = 0ULL;
+        uint32_t g;
+        if (!mul_u64(num_experts_or_g, m, &t1) || !mul_u64(t1, k, &a_elems)
+            || !mul_u64(num_experts_or_g, n, &t1) || !mul_u64(t1, k, &b_elems)
+            || !mul_u64(num_experts_or_g, m, &t1) || !mul_u64(t1, n, &y_elems)
+            || !uncp_tensor_byte_size(src_dt, a_elems, &req) || req > a_bytes
+            || !uncp_tensor_byte_size(wt_dt, b_elems, &req) || req > b_bytes
+            || !uncp_tensor_byte_size(dst_dt, y_elems, &req) || req > y_bytes) {
+            return set_err(out_sct, out_sc, out_dnr, UNCP_SCT_CMD_SPEC, UNCP_SC_BOUNDS_VIOLATION, 1U);
+        }
+        uncp_tensor_byte_size(src_dt, (uint64_t)m * k, &a_slice_bytes);
+        uncp_tensor_byte_size(wt_dt, (uint64_t)n * k, &b_slice_bytes);
+        uncp_tensor_byte_size(dst_dt, (uint64_t)m * n, &y_slice_bytes);
+        uint32_t sub_flags = (trans_a ? UNCP_GEMM_FLAG_TRANS_A : 0U)
+                             | (trans_b ? UNCP_GEMM_FLAG_TRANS_B : 0U)
+                             | (sat ? UNCP_GEMM_FLAG_SATURATE : 0U);
+        for (g = 0U; g < num_experts_or_g; ++g) {
+            if (uncp_exec_gemm_core(
+                    a_buf + (size_t)g * (size_t)a_slice_bytes, a_slice_bytes,
+                    b_buf + (size_t)g * (size_t)b_slice_bytes, b_slice_bytes,
+                    NULL, 0ULL,
+                    y_buf + (size_t)g * (size_t)y_slice_bytes, y_slice_bytes,
+                    m, n, k, src_dt, dst_dt, wt_dt, acc_dt, 0x3F800000U, sub_flags,
+                    out_sct, out_sc, out_dnr) != 0) {
+                return -1;
+            }
+        }
+        return 0;
+    }
+
+    if (top_k == 0U || idx_buf == NULL) {
+        return set_err(out_sct, out_sc, out_dnr, UNCP_SCT_GENERIC, UNCP_SC_INVALID_FIELD, 1U);
+    }
+    uint64_t idx_elems;
+    if (!mul_u64(m, top_k, &idx_elems)
+        || !mul_u64(input_per_topk ? idx_elems : (uint64_t)m, k, &a_elems)
+        || !mul_u64(num_experts_or_g, n, &t1) || !mul_u64(t1, k, &b_elems)
+        || !mul_u64(idx_elems, n, &y_elems)
+        || !uncp_tensor_byte_size(src_dt, a_elems, &req) || req > a_bytes
+        || !uncp_tensor_byte_size(wt_dt, b_elems, &req) || req > b_bytes
+        || !uncp_tensor_byte_size(UNCP_DTYPE_UINT32, idx_elems, &req) || req > idx_bytes
+        || !uncp_tensor_byte_size(dst_dt, y_elems, &req) || req > y_bytes) {
+        return set_err(out_sct, out_sc, out_dnr, UNCP_SCT_CMD_SPEC, UNCP_SC_BOUNDS_VIOLATION, 1U);
+    }
+
+    uint64_t a_vec_bytes = 0ULL;
+    uint64_t b_mat_bytes = 0ULL;
+    uint64_t y_vec_bytes = 0ULL;
+    uncp_tensor_byte_size(src_dt, k, &a_vec_bytes);
+    uncp_tensor_byte_size(wt_dt, (uint64_t)n * k, &b_mat_bytes);
+    uncp_tensor_byte_size(dst_dt, n, &y_vec_bytes);
+    uint32_t sub_flags = (trans_b ? UNCP_GEMM_FLAG_TRANS_B : 0U) | (sat ? UNCP_GEMM_FLAG_SATURATE : 0U);
+    uint32_t t;
+    uint32_t r;
+    for (t = 0U; t < m; ++t) {
+        for (r = 0U; r < top_k; ++r) {
+            size_t slot = (size_t)t * top_k + r;
+            uint32_t e_idx = read_u32_le(idx_buf + slot * 4U);
+            if (e_idx >= num_experts_or_g) {
+                return set_err(out_sct, out_sc, out_dnr, UNCP_SCT_CMD_SPEC, UNCP_SC_BOUNDS_VIOLATION, 1U);
+            }
+            size_t a_slot = input_per_topk ? slot : (size_t)t;
+            if (uncp_exec_gemm_core(
+                    a_buf + a_slot * (size_t)a_vec_bytes, a_vec_bytes,
+                    b_buf + (size_t)e_idx * (size_t)b_mat_bytes, b_mat_bytes,
+                    NULL, 0ULL,
+                    y_buf + slot * (size_t)y_vec_bytes, y_vec_bytes,
+                    1U, n, k, src_dt, dst_dt, wt_dt, acc_dt, 0x3F800000U, sub_flags,
+                    out_sct, out_sc, out_dnr) != 0) {
+                return -1;
+            }
+        }
+    }
+    return 0;
+}
+
+int uncp_exec_moe_combine_core(
+    const uint8_t *expert_out_buf,
+    uint64_t expert_out_bytes,
+    const uint8_t *weights_buf,
+    uint64_t weights_bytes,
+    const uint8_t *shared_buf,
+    uint64_t shared_bytes,
+    uint8_t *y_buf,
+    uint64_t y_bytes,
+    uint32_t num_tokens,
+    uint32_t top_k,
+    uint32_t hidden_dim,
+    uint8_t src_dt,
+    uint8_t dst_dt,
+    uint32_t flags,
+    uint8_t *out_sct,
+    uint8_t *out_sc,
+    uint8_t *out_dnr
+) {
+    bool add_shared = (flags & UNCP_MOE_COMBINE_FLAG_ADD_SHARED) != 0U;
+    uint64_t t1;
+    uint64_t e_elems;
+    uint64_t w_elems;
+    uint64_t y_elems;
+    uint64_t req;
+    uint32_t t;
+    uint32_t d;
+    uint32_t r;
+
+    if ((flags & UNCP_MOE_COMBINE_FLAG_RSVD_MASK) != 0U || num_tokens == 0U
+        || top_k == 0U || hidden_dim == 0U || (add_shared && shared_buf == NULL)) {
+        return set_err(out_sct, out_sc, out_dnr, UNCP_SCT_GENERIC, UNCP_SC_INVALID_FIELD, 1U);
+    }
+    if (!is_scalar_float_dtype(src_dt) || !is_scalar_float_dtype(dst_dt)) {
+        return set_err(out_sct, out_sc, out_dnr, UNCP_SCT_CMD_SPEC, UNCP_SC_UNSUPPORTED_OP, 1U);
+    }
+    if (!mul_u64(num_tokens, top_k, &w_elems)
+        || !mul_u64(w_elems, hidden_dim, &e_elems)
+        || !mul_u64(num_tokens, hidden_dim, &y_elems)
+        || !uncp_tensor_byte_size(src_dt, e_elems, &req) || req > expert_out_bytes
+        || !uncp_tensor_byte_size(UNCP_DTYPE_FP32, w_elems, &req) || req > weights_bytes
+        || !uncp_tensor_byte_size(dst_dt, y_elems, &req) || req > y_bytes) {
+        return set_err(out_sct, out_sc, out_dnr, UNCP_SCT_CMD_SPEC, UNCP_SC_BOUNDS_VIOLATION, 1U);
+    }
+    if (add_shared) {
+        if (!uncp_tensor_byte_size(src_dt, y_elems, &t1) || t1 > shared_bytes) {
+            return set_err(out_sct, out_sc, out_dnr, UNCP_SCT_CMD_SPEC, UNCP_SC_BOUNDS_VIOLATION, 1U);
+        }
+    }
+
+    for (t = 0U; t < num_tokens; ++t) {
+        for (d = 0U; d < hidden_dim; ++d) {
+            float acc = 0.0f;
+            for (r = 0U; r < top_k; ++r) {
+                float wv = read_scalar_as_f32(weights_buf, UNCP_DTYPE_FP32, (size_t)t * top_k + r);
+                float ev = read_scalar_as_f32(expert_out_buf, src_dt, (((size_t)t * top_k + r) * hidden_dim) + d);
+                acc += wv * ev;
+            }
+            if (add_shared) {
+                acc += read_scalar_as_f32(shared_buf, src_dt, (size_t)t * hidden_dim + d);
+            }
+            write_f32_as_scalar(y_buf, dst_dt, (size_t)t * hidden_dim + d, acc, true);
+        }
+    }
+    return 0;
+}
+
+int uncp_exec_tensor_concat_core(
+    const uint8_t *a_buf,
+    uint64_t a_bytes,
+    const uint8_t *b_buf,
+    uint64_t b_bytes,
+    uint8_t *y_buf,
+    uint64_t y_bytes,
+    uint32_t outer_count,
+    uint32_t a_axis_dim,
+    uint32_t b_axis_dim,
+    uint32_t inner_count,
+    uint8_t dtype,
+    uint32_t flags,
+    uint8_t *out_sct,
+    uint8_t *out_sc,
+    uint8_t *out_dnr
+) {
+    uint64_t t1;
+    uint64_t a_elems;
+    uint64_t b_elems;
+    uint64_t y_elems;
+    uint64_t req;
+    uint32_t elem_bytes;
+    uint32_t o;
+
+    if (flags != 0U || outer_count == 0U || a_axis_dim == 0U || b_axis_dim == 0U || inner_count == 0U) {
+        return set_err(out_sct, out_sc, out_dnr, UNCP_SCT_GENERIC, UNCP_SC_INVALID_FIELD, 1U);
+    }
+    if (!uncp_dtype_is_valid(dtype) || uncp_dtype_is_block_quant(dtype)) {
+        return set_err(out_sct, out_sc, out_dnr, UNCP_SCT_CMD_SPEC, UNCP_SC_UNSUPPORTED_OP, 1U);
+    }
+    uint64_t y_axis_dim = (uint64_t)a_axis_dim + (uint64_t)b_axis_dim;
+    if (!mul_u64(outer_count, a_axis_dim, &t1) || !mul_u64(t1, inner_count, &a_elems)
+        || !mul_u64(outer_count, b_axis_dim, &t1) || !mul_u64(t1, inner_count, &b_elems)
+        || !mul_u64(outer_count, y_axis_dim, &t1) || !mul_u64(t1, inner_count, &y_elems)
+        || !uncp_tensor_byte_size(dtype, a_elems, &req) || req > a_bytes
+        || !uncp_tensor_byte_size(dtype, b_elems, &req) || req > b_bytes
+        || !uncp_tensor_byte_size(dtype, y_elems, &req) || req > y_bytes) {
+        return set_err(out_sct, out_sc, out_dnr, UNCP_SCT_CMD_SPEC, UNCP_SC_BOUNDS_VIOLATION, 1U);
+    }
+    elem_bytes = uncp_dtype_block_bytes(dtype);
+    size_t a_chunk = (size_t)a_axis_dim * (size_t)inner_count * (size_t)elem_bytes;
+    size_t b_chunk = (size_t)b_axis_dim * (size_t)inner_count * (size_t)elem_bytes;
+    size_t y_chunk = a_chunk + b_chunk;
+    for (o = 0U; o < outer_count; ++o) {
+        memcpy(y_buf + (size_t)o * y_chunk, a_buf + (size_t)o * a_chunk, a_chunk);
+        memcpy(y_buf + (size_t)o * y_chunk + a_chunk, b_buf + (size_t)o * b_chunk, b_chunk);
+    }
     return 0;
 }

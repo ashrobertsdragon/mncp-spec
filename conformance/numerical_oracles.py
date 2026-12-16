@@ -474,14 +474,27 @@ def oracle_moe_route(
     renorm: bool = True,
     sigmoid_gate: bool = False,
     eps: float = 1e-6,
+    router_bias: np.ndarray | None = None,
+    n_group: int = 0,
+    topk_group: int = 0,
+    route_scale: float = 1.0,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Compute independent FP64 reference for OP_MOE_ROUTE with lower-index tie-breaking."""
+    """Compute independent FP64 reference for OP_MOE_ROUTE with bias, group-topK, and tie-breaking."""
     if not math.isfinite(eps) or eps < 0.0:
         raise ValueError(f"OP_MOE_ROUTE requires finite eps >= 0, got {eps}")
+    if not math.isfinite(route_scale) or route_scale <= 0.0:
+        raise ValueError(f"OP_MOE_ROUTE requires finite route_scale > 0, got {route_scale}")
     x = logits.astype(np.float64)
     num_tokens, num_experts = x.shape
     if top_k < 1 or top_k > num_experts:
         raise ValueError(f"Invalid top_k={top_k} for num_experts={num_experts}")
+    if n_group > 0:
+        if num_experts % n_group != 0 or topk_group < 1 or topk_group > n_group:
+            raise ValueError(f"Invalid n_group={n_group}, topk_group={topk_group}")
+        group_size = num_experts // n_group
+        if top_k > topk_group * group_size:
+            raise ValueError("top_k exceeds topk_group * group_size")
+
     if sigmoid_gate:
         probs = 1.0 / (1.0 + np.exp(-np.clip(x, -709.0, 709.0)))
     else:
@@ -490,17 +503,95 @@ def oracle_moe_route(
             mx = np.max(x[t])
             ex = np.exp(x[t] - mx)
             probs[t] = ex / np.sum(ex)
+
+    sel_scores = probs.copy()
+    if router_bias is not None:
+        sel_scores = sel_scores + router_bias.astype(np.float64)
+
     weights = np.empty((num_tokens, top_k), dtype=np.float32)
     indices = np.empty((num_tokens, top_k), dtype=np.uint32)
     for t in range(num_tokens):
-        order = sorted(range(num_experts), key=lambda idx: (-probs[t, idx], idx))
+        if n_group > 0:
+            group_size = num_experts // n_group
+            g_scores: list[tuple[float, int]] = []
+            for g in range(n_group):
+                seg = sel_scores[t, g * group_size : (g + 1) * group_size]
+                top2 = sorted(seg.tolist(), reverse=True)[: min(2, group_size)]
+                g_scores.append((float(sum(top2)), g))
+            g_scores.sort(key=lambda item: (-item[0], item[1]))
+            allowed = []
+            for _, g in g_scores[:topk_group]:
+                allowed.extend(range(g * group_size, (g + 1) * group_size))
+        else:
+            allowed = list(range(num_experts))
+        order = sorted(allowed, key=lambda idx: (-sel_scores[t, idx], idx))
         chosen = order[:top_k]
         w = np.array([probs[t, idx] for idx in chosen], dtype=np.float64)
         if renorm:
             w = w / (np.sum(w) + np.float64(eps))
+        w = w * np.float64(route_scale)
         weights[t] = w.astype(np.float32)
         indices[t] = np.array(chosen, dtype=np.uint32)
     return weights, indices
+
+
+def oracle_moe_grouped_gemm(
+    a: np.ndarray,
+    b_experts: np.ndarray,
+    expert_indices: np.ndarray | None = None,
+    trans_a: bool = False,
+    trans_b: bool = True,
+    fixed_batch: bool = False,
+    input_per_topk: bool = False,
+    out_dtype: str = "fp32",
+) -> np.ndarray:
+    """Compute independent FP64 reference for OP_MOE_GROUPED_GEMM (indexed MoE or batched MLA)."""
+    a_f = a.astype(np.float64)
+    b_f = b_experts.astype(np.float64)
+    if fixed_batch:
+        groups = a_f.shape[0]
+        res_list = []
+        for g in range(groups):
+            op_a = a_f[g].T if trans_a else a_f[g]
+            op_b = b_f[g].T if trans_b else b_f[g]
+            res_list.append(op_a @ op_b)
+        return _cast_output_dtype(np.stack(res_list, axis=0), out_dtype)
+
+    assert expert_indices is not None
+    idx = np.asarray(expert_indices, dtype=np.int64)
+    num_tokens, top_k = idx.shape
+    num_experts = b_f.shape[0]
+    if np.any(idx < 0) or np.any(idx >= num_experts):
+        raise ValueError("expert_index out of bounds")
+    n_dim = b_f.shape[1] if trans_b else b_f.shape[2]
+    out = np.empty((num_tokens, top_k, n_dim), dtype=np.float64)
+    for t in range(num_tokens):
+        for r in range(top_k):
+            vec_a = a_f[t, r] if input_per_topk else a_f[t]
+            w_mat = b_f[idx[t, r]]
+            op_b = w_mat.T if trans_b else w_mat
+            out[t, r] = vec_a @ op_b
+    return _cast_output_dtype(out, out_dtype)
+
+
+def oracle_moe_combine(
+    expert_out: np.ndarray,
+    topk_weights: np.ndarray,
+    shared_out: np.ndarray | None = None,
+    out_dtype: str = "fp32",
+) -> np.ndarray:
+    """Compute independent FP64 reference for OP_MOE_COMBINE with optional shared expert sum."""
+    e_f = expert_out.astype(np.float64)
+    w_f = topk_weights.astype(np.float64)[..., np.newaxis]
+    res = np.sum(e_f * w_f, axis=1)
+    if shared_out is not None:
+        res = res + shared_out.astype(np.float64)
+    return _cast_output_dtype(res, out_dtype)
+
+
+def oracle_tensor_concat(a: np.ndarray, b: np.ndarray, axis: int = -1) -> np.ndarray:
+    """Compute independent reference for OP_TENSOR_CONCAT."""
+    return np.concatenate([a, b], axis=axis)
 
 
 def check_inplace_layout_compatible(

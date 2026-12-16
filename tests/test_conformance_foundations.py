@@ -8,6 +8,7 @@ from conformance.abi_spec import (
     STRUCT_SPECS,
     validate_graph_hdr_reserved,
     validate_kv_seq_reserved,
+    validate_op_cap_desc_reserved,
     validate_sgl_reserved,
     validate_sqe_reserved,
     verify_c11_abi_with_gcc,
@@ -38,7 +39,7 @@ from conformance.numerical_oracles import (
 def test_q1_1_golden_binary_abi_and_c11_gcc_match() -> None:
     """Verify all 12 golden binary fixtures, reserved-bit validators, and C11 gcc ABI offsets."""
     fixtures = build_all_golden_fixtures()
-    assert len(fixtures) == 12
+    assert len(fixtures) == len(STRUCT_SPECS)
 
     for name, fx in fixtures.items():
         layout = STRUCT_SPECS[name]
@@ -56,9 +57,11 @@ def test_q1_1_golden_binary_abi_and_c11_gcc_match() -> None:
     assert not validate_graph_hdr_reserved(fixtures["uncp_graph_hdr"].negative_reserved_bytes or b"")
     assert validate_kv_seq_reserved(fixtures["uncp_kv_seq_desc"].raw_bytes)
     assert not validate_kv_seq_reserved(fixtures["uncp_kv_seq_desc"].negative_reserved_bytes or b"")
+    assert validate_op_cap_desc_reserved(fixtures["uncp_op_cap_desc"].raw_bytes)
+    assert not validate_op_cap_desc_reserved(fixtures["uncp_op_cap_desc"].negative_reserved_bytes or b"")
 
     abi = verify_c11_abi_with_gcc()
-    assert len(abi["sizes"]) == 12
+    assert len(abi["sizes"]) == len(STRUCT_SPECS)
     assert abi["offsets_checked"] > 100
 
 

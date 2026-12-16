@@ -243,10 +243,24 @@ int uncp_exec_sdpa_core(
     uint8_t *out_dnr
 );
 
-/** @brief Execute OP_MOE_ROUTE core. */
+/** @brief Populate 256-byte extensible operator capability descriptor (0x0D). */
+void uncp_fill_op_cap_desc(
+    uint8_t opcode,
+    bool filter_dtypes,
+    uint8_t src_dt,
+    uint8_t dst_dt,
+    uint8_t wt_dt,
+    uint8_t acc_dt,
+    struct uncp_op_cap_desc *out
+);
+
+/** @brief Execute OP_MOE_ROUTE core with optional router bias, group top-K, and route_scale. */
 int uncp_exec_moe_route_core(
     const uint8_t *logits_buf,
     uint64_t logits_bytes,
+    const uint8_t *bias_buf,
+    uint64_t bias_bytes,
+    uint8_t bias_dt,
     uint8_t *weights_buf,
     uint64_t weights_bytes,
     uint8_t *indices_buf,
@@ -254,9 +268,77 @@ int uncp_exec_moe_route_core(
     uint32_t num_tokens,
     uint32_t num_experts,
     uint32_t top_k,
+    uint32_t n_group,
+    uint32_t topk_group,
     uint32_t flags,
     uint32_t eps_bits,
+    uint32_t route_scale_bits,
     uint8_t logits_dt,
+    uint8_t *out_sct,
+    uint8_t *out_sc,
+    uint8_t *out_dnr
+);
+
+/** @brief Execute OP_MOE_GROUPED_GEMM core (indexed MoE or static batched GEMM). */
+int uncp_exec_moe_grouped_gemm_core(
+    const uint8_t *a_buf,
+    uint64_t a_bytes,
+    const uint8_t *b_buf,
+    uint64_t b_bytes,
+    const uint8_t *idx_buf,
+    uint64_t idx_bytes,
+    uint8_t *y_buf,
+    uint64_t y_bytes,
+    uint32_t m,
+    uint32_t n,
+    uint32_t k,
+    uint32_t num_experts_or_g,
+    uint32_t top_k,
+    uint8_t src_dt,
+    uint8_t dst_dt,
+    uint8_t wt_dt,
+    uint8_t acc_dt,
+    uint32_t flags,
+    uint8_t *out_sct,
+    uint8_t *out_sc,
+    uint8_t *out_dnr
+);
+
+/** @brief Execute OP_MOE_COMBINE core with optional shared expert residual addition. */
+int uncp_exec_moe_combine_core(
+    const uint8_t *expert_out_buf,
+    uint64_t expert_out_bytes,
+    const uint8_t *weights_buf,
+    uint64_t weights_bytes,
+    const uint8_t *shared_buf,
+    uint64_t shared_bytes,
+    uint8_t *y_buf,
+    uint64_t y_bytes,
+    uint32_t num_tokens,
+    uint32_t top_k,
+    uint32_t hidden_dim,
+    uint8_t src_dt,
+    uint8_t dst_dt,
+    uint32_t flags,
+    uint8_t *out_sct,
+    uint8_t *out_sc,
+    uint8_t *out_dnr
+);
+
+/** @brief Execute OP_TENSOR_CONCAT core along a specified axis. */
+int uncp_exec_tensor_concat_core(
+    const uint8_t *a_buf,
+    uint64_t a_bytes,
+    const uint8_t *b_buf,
+    uint64_t b_bytes,
+    uint8_t *y_buf,
+    uint64_t y_bytes,
+    uint32_t outer_count,
+    uint32_t a_axis_dim,
+    uint32_t b_axis_dim,
+    uint32_t inner_count,
+    uint8_t dtype,
+    uint32_t flags,
     uint8_t *out_sct,
     uint8_t *out_sc,
     uint8_t *out_dnr

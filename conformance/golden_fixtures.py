@@ -8,6 +8,7 @@ from .abi_spec import (
     DTYPE_FP32,
     GRAPH_MAGIC,
     KV_TABLE_MAGIC,
+    OP_CAP_MAGIC,
     OP_DMA_H2D,
     OP_GEMM,
     SPEC_VERSION_0_2,
@@ -20,6 +21,7 @@ from .abi_spec import (
     UNCP_IDENTIFY_LAYOUT,
     UNCP_KV_PAGE_TABLE_HDR_LAYOUT,
     UNCP_KV_SEQ_DESC_LAYOUT,
+    UNCP_OP_CAP_DESC_LAYOUT,
     UNCP_SGL_DESC_LAYOUT,
     UNCP_SQE_LAYOUT,
     UNCP_TENSOR_DESC_LAYOUT,
@@ -256,8 +258,34 @@ def _build_kv_seq_fixture() -> GoldenFixture:
     return GoldenFixture("uncp_kv_seq_desc", raw, UNCP_KV_SEQ_DESC_LAYOUT.field_offsets(), bytes(bad))
 
 
+def _build_op_cap_desc_fixture() -> GoldenFixture:
+    """Build 256-byte uncp_op_cap_desc fixture from Section 6.1.1 offsets."""
+    raw = (
+        OP_CAP_MAGIC.to_bytes(4, "little")
+        + (0x0002).to_bytes(2, "little")
+        + (256).to_bytes(2, "little")
+        + bytes([OP_GEMM, 2, 4, 0x0F])
+        + (16).to_bytes(4, "little")
+        + (4).to_bytes(4, "little")
+        + (0x0F).to_bytes(4, "little")
+        + (0).to_bytes(16, "little")
+        + (0).to_bytes(4, "little")
+        + (0x06).to_bytes(4, "little")
+        + (0x0007).to_bytes(8, "little")
+        + (0x001F).to_bytes(8, "little")
+        + (0x0FC7).to_bytes(8, "little")
+        + (0x0001).to_bytes(8, "little")
+        + (0x000F).to_bytes(8, "little")
+        + b"\x00" * 168
+    )
+    bad = bytearray(raw)
+    bad[88] = 0x01
+    assert len(raw) == 256
+    return GoldenFixture("uncp_op_cap_desc", raw, UNCP_OP_CAP_DESC_LAYOUT.field_offsets(), bytes(bad))
+
+
 def build_all_golden_fixtures() -> dict[str, GoldenFixture]:
-    """Return independently constructed golden binary fixtures for all 12 UNCP v0.2 structs."""
+    """Return independently constructed golden binary fixtures for all 13 UNCP v0.2 structs."""
     fixtures = [
         _build_vsec_fixture(),
         _build_sqe_fixture(),
@@ -271,6 +299,7 @@ def build_all_golden_fixtures() -> dict[str, GoldenFixture]:
         _build_binding_entry_fixture(),
         _build_kv_hdr_fixture(),
         _build_kv_seq_fixture(),
+        _build_op_cap_desc_fixture(),
     ]
     result = {f.struct_name: f for f in fixtures}
     assert set(result.keys()) == set(STRUCT_SPECS.keys())

@@ -26,6 +26,7 @@
 #define UNCP_SPEC_VERSION_0_2       0x00000200U
 #define UNCP_GRAPH_MAGIC            0x47504355U
 #define UNCP_KV_MAGIC               0x50564B55U
+#define UNCP_OP_CAP_MAGIC           0x43504355U
 
 #define UNCP_BAR0_MIN_SIZE          0x4000U
 
@@ -95,6 +96,7 @@
 #define UNCP_OP_ADMIN_GET_LOG_PAGE      0x0AU
 #define UNCP_OP_ADMIN_ABORT             0x0BU
 #define UNCP_OP_ADMIN_QUERY_OP_SUPPORT  0x0CU
+#define UNCP_OP_ADMIN_QUERY_OP_CAPS     0x0DU
 
 #define UNCP_OP_MEM_ALLOC               0x10U
 #define UNCP_OP_MEM_FREE                0x11U
@@ -115,6 +117,9 @@
 #define UNCP_OP_ELEMWISE                0x29U
 #define UNCP_OP_MOE_ROUTE               0x2AU
 #define UNCP_OP_QUANT_CAST              0x2BU
+#define UNCP_OP_MOE_GROUPED_GEMM        0x2CU
+#define UNCP_OP_MOE_COMBINE             0x2DU
+#define UNCP_OP_TENSOR_CONCAT           0x2EU
 
 #define UNCP_OP_GRAPH_COMPILE           0x30U
 #define UNCP_OP_GRAPH_EXEC              0x31U
@@ -206,7 +211,15 @@
 
 #define UNCP_MOE_FLAG_RENORM            (1U << 0)
 #define UNCP_MOE_FLAG_SIGMOID           (1U << 1)
-#define UNCP_MOE_FLAG_RSVD_MASK         0xFFFFFFFCU
+#define UNCP_MOE_FLAG_HAS_BIAS          (1U << 2)
+#define UNCP_MOE_FLAG_RSVD_MASK         0xFFFFFFF8U
+
+#define UNCP_GGEMM_FLAG_FIXED_BATCH     (1U << 4)
+#define UNCP_GGEMM_FLAG_INPUT_PER_TOPK  (1U << 5)
+#define UNCP_GGEMM_FLAG_RSVD_MASK       0xFFFFFFC4U
+
+#define UNCP_MOE_COMBINE_FLAG_ADD_SHARED (1U << 0)
+#define UNCP_MOE_COMBINE_FLAG_RSVD_MASK  0xFFFFFFFEU
 
 #define UNCP_QCAST_FLAG_SATURATE        (1U << 0)
 #define UNCP_QCAST_FLAG_RSVD_MASK       0xFFFFFFFEU
@@ -416,6 +429,30 @@ struct uncp_kv_seq_desc {
     uint32_t flags;
 };
 _Static_assert(sizeof(struct uncp_kv_seq_desc) == 16, "uncp_kv_seq_desc must be 16 bytes");
+
+/** @brief 256-byte Extensible Per-Operator Capability Descriptor (OP_ADMIN_QUERY_OP_CAPS). */
+struct uncp_op_cap_desc {
+    uint32_t magic;
+    uint16_t struct_ver;
+    uint16_t desc_bytes;
+    uint8_t  opcode;
+    uint8_t  supported;
+    uint8_t  max_rank;
+    uint8_t  layout_flags;
+    uint32_t min_buf_align_bytes;
+    uint32_t min_stride_align;
+    uint32_t dynamic_cap_flags;
+    uint32_t max_dims[4];
+    uint32_t max_batch_size;
+    uint32_t quant_block_mask;
+    uint64_t src_dtype_mask;
+    uint64_t dst_dtype_mask;
+    uint64_t wt_dtype_mask;
+    uint64_t accum_dtype_mask;
+    uint64_t op_feature_flags;
+    uint64_t reserved[21];
+};
+_Static_assert(sizeof(struct uncp_op_cap_desc) == 256, "uncp_op_cap_desc must be 256 bytes");
 
 /** @brief Encode a 16-bit CQE status word from SCT, SC, phase, more, and DNR. */
 static inline uint16_t uncp_encode_cqe_status(
