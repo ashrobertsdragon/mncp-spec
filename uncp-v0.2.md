@@ -483,7 +483,7 @@ _Static_assert(sizeof(struct uncp_identify) == 4096, "uncp_identify must be 4096
 | `0x03` | `OP_ADMIN_CREATE_SQ` | `dst_handle`: SQ host IOVA; `cdw10=[31:16] q_depth-1, [15:0] qid`; `cdw11=[31:16] cqid, [2:1] qprio, [0] pc`. |
 | `0x04` | `OP_ADMIN_DELETE_SQ` | `cdw10=[15:0] qid`. Aborts remaining entries on `qid`. |
 | `0x05` | `OP_ADMIN_CREATE_CTX` | Allocates isolated execution context; returns `ctx_id` (`!= 0`) in `cqe.result`. |
-| `0x06` | `OP_ADMIN_DESTROY_CTX` | `cdw10=ctx_id`. Destroys graphs and frees all `buffer_handle`s owned by `ctx_id`. |
+| `0x06` | `OP_ADMIN_DESTROY_CTX` | `cdw10=ctx_id`. Fails with `STATUS_HANDLE_BUSY` (`0x0103`) if any `buffer_handle` owned by `ctx_id` has `refcount > 0` (graphs referencing owned handles must be destroyed first). Otherwise aborts any stalled `OP_FENCE` waiters for `ctx_id` with `STATUS_ABORTED`, destroys remaining graphs owned by `ctx_id`, and frees all owned `buffer_handle`s. |
 | `0x07` | `OP_ADMIN_ASYNC_EVENT_REQ` | Posted continuously by driver (up to 4 outstanding); completes only when async event occurs (`cqe.result` carries event payload). |
 | `0x08` | `OP_ADMIN_PROFILE_LOAD` | `src_handle`: signed Translation Profile image IOVA/SGL; `length`: byte size; `cdw10`: profile ID. Fails with `STATUS_HANDLE_BUSY` (`0x0103`) if any active `ctx_id` or `graph_handle` exists. |
 | `0x09` | `OP_ADMIN_SET_POWER_LIMIT` | `cdw10`: target TDP in mW (clamped to `[min_tdp_mw, max_tdp_mw]`); returns applied mW in `cqe.result`. |
@@ -698,7 +698,7 @@ _Static_assert(sizeof(struct uncp_graph_node) == 56, "uncp_graph_node must be 56
 - **Graceful Fallback Contract:** If node `k` cannot be lowered by the active NPU Translation Profile, `OP_GRAPH_COMPILE` fails with `STATUS_UNSUPPORTED_OP` (`0x0101`) and sets `cqe.result = k` (`node_idx`). The host runtime (`ggml-uncp`) partitions node `k` to host CPU and recompiles the remaining subgraphs.
 
 ### 7.2 `OP_GRAPH_EXEC` Runtime Argument Table
-Buffer layout: `[uncp_graph_exec_args_hdr (32B)]` followed by `num_bindings * uncp_binding_entry (24B)`.
+Buffer layout: `[uncp_graph_exec_args_hdr (32B)]` followed by `num_bindings * uncp_binding_entry (24B)`, and when `args.flags[0] (EXEC_FLAG_HETERO_BATCH) == 1`, followed immediately by `batch_size * uncp_seq_exec_desc (16B)`.
 
 ```c
 struct uncp_graph_exec_args_hdr {
@@ -708,7 +708,7 @@ struct uncp_graph_exec_args_hdr {
     uint32_t num_bindings;
     uint64_t kv_page_table_handle;
     uint32_t kv_page_table_bytes;
-    uint32_t flags;
+    uint32_t flags;       /* [0] EXEC_FLAG_HETERO_BATCH, [31:1] RSVD (0) */
 };
 _Static_assert(sizeof(struct uncp_graph_exec_args_hdr) == 32, "uncp_graph_exec_args_hdr must be 32 bytes");
 
@@ -719,9 +719,23 @@ struct uncp_binding_entry {
     uint64_t byte_offset;
 };
 _Static_assert(sizeof(struct uncp_binding_entry) == 24, "uncp_binding_entry must be 24 bytes");
+
+struct uncp_seq_exec_desc {
+    uint32_t seq_pos;     /* Starting token position for this sequence */
+    uint32_t q_len;       /* Active query tokens for this sequence (1 <= q_len <= args.seq_len) */
+    uint32_t kv_len;      /* Total valid KV context length for this sequence */
+    uint32_t flags;       /* Reserved (must be 0) */
+};
+_Static_assert(sizeof(struct uncp_seq_exec_desc) == 16, "uncp_seq_exec_desc must be 16 bytes");
 ```
 
-#### 7.2.1 Dynamic Shape Envelopes, Recompilation Triggers & Concurrency
+#### 7.2.1 Heterogeneous Batch Semantics (`Q4.1`)
+- **Homogeneous Mode (`EXEC_FLAG_HETERO_BATCH == 0`):** All `batch_size` sequences share `(args.seq_pos, args.seq_len)` and `kv_seq_desc[b].seq_kv_len` (or `OP_SDPA` `kv_len`).
+- **Heterogeneous / Continuous-Batch Mode (`EXEC_FLAG_HETERO_BATCH == 1`):** `args.batch_size * uncp_seq_exec_desc (16B)` follows the binding table. Every `seq_desc[b]` **MUST** satisfy `1 <= seq_desc[b].q_len <= args.seq_len`, `seq_desc[b].flags == 0`, `seq_desc[b].kv_len >= 1`, and when `CAUSAL=1` (`OP_SDPA`), `seq_desc[b].kv_len >= seq_desc[b].seq_pos + seq_desc[b].q_len`. When `PAGED_KV=1`, `seq_desc[b].kv_len` **MUST** equal `kv_seq_desc[b].seq_kv_len`.
+  - `OP_ROPE` (`USE_EXEC_SEQ_POS=1`): sequence `b`, token `t in [0, seq_desc[b].q_len)` uses position `seq_desc[b].seq_pos + t`.
+  - `OP_SDPA`: sequence `b` executes attention over `q_len = seq_desc[b].q_len`, `kv_len = seq_desc[b].kv_len`, and `q_abs_pos = seq_desc[b].seq_pos + qi`.
+
+#### 7.2.2 Dynamic Shape Envelopes, Recompilation Triggers & Concurrent Memory Access (`Q4.3`)
 - **Static vs. Dynamic Dimensions (`DYNAMIC_DIM_MASK`):** In `uncp_tensor_desc.flags`, bits `[4:1]` form `DYNAMIC_DIM_MASK` (bit `1 + d` corresponds to axis `d`). Axes with bit `1 + d == 0` are **static** and immutable. Axes with bit `1 + d == 1` are **dynamic**, and `dims[d]` declares the **maximum shape envelope** `max_dim[d]` for which `strides[d]` and `byte_size` are pre-allocated and validated at `OP_GRAPH_COMPILE`. For dynamic axes, `args.batch_size`, `args.seq_len`, and `args.seq_pos` override compile-time `uncp_graph_node.op_params` (`M`, `rows`, `seq_len`, `num_tokens`, `elem_count`, `kv_len`) at `OP_GRAPH_EXEC` runtime.
 - **Canonical Dynamic Axis Mapping (Fixed Compile-Time Strides):**
   - Rank-4 `[B, S, H, D]`: axis `0` = `args.batch_size` (`1 <= B <= dims[0]`), axis `1` = `args.seq_len` (`1 <= S <= dims[1]`), axes `2, 3` static. (Exception: `OP_SDPA` `attn_mask` `[B, H_q, S, kv_len]` maps axis `0` = `B`, axis `1` static `H_q`, axis `2` = `S`, axis `3` = `kv_len`.)
@@ -732,7 +746,14 @@ _Static_assert(sizeof(struct uncp_binding_entry) == 24, "uncp_binding_entry must
 - **Permitted Without Recompilation:** Autoregressive decode graphs execute repeatedly across growing context lengths with **zero recompilation** while varying `args.seq_pos`, `args.seq_len` (`<= max_seq`), `args.batch_size` (`<= max_batch`), KV page-table contents/`block_tokens`, and dynamic `buf_handle`/`byte_offset` bindings (`DYNAMIC_BINDING_ALLOWED == 1`).
 - **Recompilation Required (else `STATUS_GRAPH_INVALID`, `DNR=1`):** Exceeding any compile-time `max_dim[d]`, changing any static dimension or `dtype`, or violating node specialization (e.g., `OP_GEMV` node when `batch_size * seq_len > 1`).
 - **Graph Cache Invalidation & Refcounting:** Compiled `graph_handle`s are immutable; invalidated only by `OP_GRAPH_DESTROY`, `OP_ADMIN_DESTROY_CTX`, `CC.EN=0`, `NSSR`, FLR, or surprise removal (`DEV_GEN++`). `OP_ADMIN_PROFILE_LOAD` is forbidden (`STATUS_HANDLE_BUSY`) while any `ctx_id` or `graph_handle` is active. Static `buf_handle != 0` tensors hold a refcount for the graph's lifetime; dynamic bindings, `kv_page_table_handle`, `k_pool_handle`, and `v_pool_handle` hold refcounts for the duration of `OP_GRAPH_EXEC`.
-- **Concurrent `OP_GRAPH_EXEC` Synchronization:** Concurrent executions of the same or different `graph_handle`s on separate SQs (or out-of-order on the same SQ) are permitted **only** when their writable `OUTPUT`, `SCRATCH`, and `KV_WRITE_NEW_TOKENS` physical KV blocks are disjoint. Overlapping writes **MUST** be serialized by the host via `sqe.flags.FENCE` or `OP_FENCE (SIGNAL/WAIT)`.
+- **Concurrent Memory Access & Hazard Contract (`Q4.3`):**
+
+| Hazard / Access Pattern | Responsibility Domain | Normative Rule |
+| :--- | :--- | :--- |
+| **WAW (overlapping `OUTPUT`, `SCRATCH`, or `KV_WRITE_NEW_TOKENS`)** | Host runtime across SQs; Device intra-batch KV | Host **MUST** serialize overlapping writes via `sqe.flags.FENCE` or `OP_FENCE (SIGNAL/WAIT)`. Device rejects intra-batch KV tail-block write collisions (`STATUS_GRAPH_INVALID`). |
+| **RAW / WAR across SQs or DMA + Graph** | Host runtime (`OP_FENCE` / `sqe.flags.FENCE`) | Unsynchronized concurrent `OP_DMA_H2D`/`D2H` or `OP_GRAPH_EXEC` against a buffer being written produces undefined data unless serialized by `OP_FENCE (SIGNAL/WAIT)` or separate completion epochs. |
+| **Page-table / Exec-args modification during execution** | Device (`Q0.3` snapshot) | Device **MUST** capture an immutable snapshot of `uncp_graph_exec_args_hdr`, `binding_entry[]`, `seq_exec_desc[]`, and `kv_page_table` before executing node `0`; subsequent host/DMA mutations do not affect the in-flight execution. |
+| **Buffer / Pool / Graph reclamation during pending ops** | Device (`STATUS_HANDLE_BUSY`) + Host | Static `buf_handle`s hold a refcount for `graph_handle` lifetime; `OP_MEM_FREE` / `OP_GRAPH_DESTROY` while refcount `> 0` fails with `STATUS_HANDLE_BUSY` (`0x0103`). |
 
 ---
 
@@ -764,7 +785,11 @@ _Static_assert(sizeof(struct uncp_kv_seq_desc) == 16, "uncp_kv_seq_desc must be 
 - **Physical Pool Layout:**
   - **Separate Pools (`k_pool_handle != v_pool_handle`):** Physical block `p` in K pool resides at byte offset `p * k_block_bytes` with contiguous layout `[num_kv_heads, block_tokens, qk_head_dim]`; physical block `p` in V pool resides at `p * v_block_bytes` with layout `[num_kv_heads, block_tokens, v_head_dim]` (natively supporting MLA `qk_head_dim != v_head_dim`).
   - **Unified Pool (`k_pool_handle == v_pool_handle`):** Physical block `p` resides at `p * (k_block_bytes + v_block_bytes)` storing `[K_block, V_block]` contiguously.
-- **Lifecycle (Host-Managed Slab Allocator):** The host allocates KV pools via `OP_MEM_ALLOC`, assigns physical blocks on prompt/token growth, shares read-only prefix blocks across sequences by referencing the same `phys_block_id` (`KV_WRITE_NEW_TOKENS` writes only to newly allocated tail slots), and reclaims/reuses freed blocks in host slab tables.
+- **Lifecycle & Shared Prefix Copy-on-Write (`Q4.2`):** The host allocates KV pools via `OP_MEM_ALLOC`, tracks `refcnt[phys_block_id]` in host slab tables, and shares read-only prefix blocks across sequences by referencing the same `phys_block_id`. When two sequences share a partially populated prefix block `p_shared` (e.g., `prev_len % block_tokens != 0`) and diverge:
+  1. The host allocates a fresh physical block `p_new`, copies `p_shared` -> `p_new` via `OP_MEM_COPY_D2D` (before appending divergent tokens), decrements `refcnt[p_shared]`, and updates the diverging sequence's page-table entry to `p_new`.
+  2. Host **MUST** serialize `OP_MEM_COPY_D2D` before the subsequent `OP_GRAPH_EXEC` using `sqe.flags.FENCE` or `OP_FENCE`.
+  3. **Device-Side Write-Target Aliasing Guard:** If two distinct sequences in the same batch both set `KV_WRITE_NEW_TOKENS=1` and their writable tail physical block ranges `[seq_pos / block_tokens .. (seq_pos + q_len - 1) / block_tokens]` share any `phys_block_id`, the device **MUST** reject `OP_GRAPH_EXEC` with `STATUS_GRAPH_INVALID` (`DNR=1`) before modifying any KV pool bytes.
+  4. **Safe Reclamation:** A freed physical block `p` may be reassigned only when host `refcnt[p] == 0` AND all `OP_GRAPH_EXEC` CQEs referencing `p` have been observed.
 - **Validation:** Device **MUST** verify `32 <= args.kv_page_table_bytes <= alloc_size`, `magic == 0x50564B55`, `version == 0x0002`, `block_tokens` is a power of two `>= 1`, `num_seqs == args.batch_size`, `32ULL + (uint64_t)num_seqs * 16ULL <= args.kv_page_table_bytes`, `rem = args.kv_page_table_bytes - 32ULL - (uint64_t)num_seqs * 16ULL` has `rem % 4ULL == 0` with `total_entries = rem / 4ULL`, `k_pool_handle` and `v_pool_handle` belong to `ctx_id`, every `uncp_kv_seq_desc` satisfies `seq_kv_len >= 1`, `num_blocks == ((seq_kv_len - 1) / block_tokens) + 1`, `num_blocks <= max_blocks_per_seq`, `block_table_offset <= total_entries && num_blocks <= total_entries - block_table_offset`, and every `phys_block_id` satisfies separate/unified pool bounds (Section 4.7.8) before executing `OP_SDPA`.
 
 ---
@@ -875,7 +900,7 @@ Gate 2B implementation **MUST** maintain four strictly decoupled components so a
 
 | # | Category | Required Conformance Verification |
 | :---: | :--- | :--- |
-| **1** | **Golden Binary Fixtures** | Byte-for-byte fixtures with exact expected offsets for all 12 C structs (`uncp_vsec` through `uncp_kv_seq_desc`). |
+| **1** | **Golden Binary Fixtures** | Byte-for-byte fixtures with exact expected offsets for all 14 C structs (`uncp_vsec` through `uncp_op_cap_desc` and `uncp_seq_exec_desc`). |
 | **2** | **Endianness & Alignment** | Little-endian wire encoding and zero hidden padding verified via `_Static_assert` and cross-endian/unaligned tests. |
 | **3** | **Reserved-Bit Handling** | Non-zero reserved fields in `CC`, `SQE`, `SGL`, `GRAPH`, and `KV` descriptors rejected (`STATUS_INVALID_FIELD`, `DNR=1`). |
 | **4** | **Queue Wraparound & Exhaustion** | Submit `> 2 * depth` ops (`OP_NOP`), full-ring `(tail + 1) % D == head` backpressure, and Phase Tag `1 -> 0 -> 1` wrap. |

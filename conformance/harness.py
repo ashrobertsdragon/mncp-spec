@@ -23,6 +23,7 @@ from .abi_spec import (
     OP_MEM_FREE,
     OP_NOP,
     STATUS_BOUNDS_VIOLATION,
+    STATUS_GRAPH_INVALID,
     STATUS_INVALID_CTX,
     STATUS_INVALID_FIELD,
     STATUS_INVALID_HANDLE,
@@ -320,10 +321,14 @@ def run_bounds_and_isolation_conformance(dut: UncpDeviceUnderTest) -> None:
 
 
 def run_completion_ordering_conformance(dut: UncpDeviceUnderTest) -> None:
-    """Verify result payload and CQE fields are fully visible when Phase Tag flips."""
+    """Verify DMA payload and CQE fields are fully visible when Phase Tag flips."""
     dut.trigger_controller_reset()
     client = _QueueControllerClient(dut, admin_depth=16)
     client.create_io_pair(1, 16)
+    ctx_id = client.exec_cmd(0, OP_ADMIN_CREATE_CTX)["result"]
+    h_buf = client.exec_cmd(1, OP_MEM_ALLOC, ctx_id=ctx_id, length=4096)["result"]
+    src_iova = client.dut.host_mem_alloc(4096)
+    dst_iova = client.dut.host_mem_alloc(4096)
 
     for i in range(1, 10):
         cqe = client.exec_cmd(1, OP_NOP, cdw10=0xCAFE0000 + i, cdw11=0xBEEF0000 + i)
@@ -331,60 +336,74 @@ def run_completion_ordering_conformance(dut: UncpDeviceUnderTest) -> None:
         expected_res = ((0xBEEF0000 + i) << 32) | (0xCAFE0000 + i)
         assert cqe["result"] == expected_res, f"Observed stale/corrupt CQE result: {cqe['result']:#x} != {expected_res:#x}"
 
+        payload = bytes([(i * 37 + j) & 0xFF for j in range(1024)])
+        client.dut.host_mem_write(src_iova, payload)
+        client.dut.host_mem_write(dst_iova, b"\xA5" * 1024)
+        cqe_h2d = client.exec_cmd(1, OP_DMA_H2D, ctx_id=ctx_id, dst_handle=h_buf, src_handle=src_iova, length=1024)
+        assert (cqe_h2d["sct"], cqe_h2d["sc"]) == STATUS_SUCCESS
+        cqe_d2h = client.exec_cmd(1, OP_DMA_D2H, ctx_id=ctx_id, dst_handle=dst_iova, src_handle=h_buf, length=1024)
+        assert (cqe_d2h["sct"], cqe_d2h["sc"]) == STATUS_SUCCESS
+        observed = client.dut.host_mem_read(dst_iova, 1024)
+        assert observed == payload, f"DMA payload not visible upon CQE phase flip on iter {i}!"
+
 
 def run_numerical_gemm_conformance(dut: UncpDeviceUnderTest) -> None:
-    """Execute FP32 GEMM on DUT and compare against independent FP64 oracle_gemm."""
+    """Execute multi-shape FP32 GEMMs on DUT and compare against FP64 oracle with dot_abs."""
     dut.trigger_controller_reset()
     client = _QueueControllerClient(dut, admin_depth=16)
     client.create_io_pair(1, 16)
     ctx_id = client.exec_cmd(0, OP_ADMIN_CREATE_CTX)["result"]
 
-    rng = np.random.default_rng(1234)
-    m, n, k = 4, 5, 6
-    a = rng.standard_normal((m, k), dtype=np.float32)
-    b = rng.standard_normal((n, k), dtype=np.float32)
-    expected = oracle_gemm(a, b, alpha=1.0, trans_a=False, trans_b=True, out_dtype="fp32")
+    ha = client.exec_cmd(1, OP_MEM_ALLOC, ctx_id=ctx_id, length=8192)["result"]
+    hb = client.exec_cmd(1, OP_MEM_ALLOC, ctx_id=ctx_id, length=8192)["result"]
+    hy = client.exec_cmd(1, OP_MEM_ALLOC, ctx_id=ctx_id, length=8192)["result"]
 
-    ha = client.exec_cmd(1, OP_MEM_ALLOC, ctx_id=ctx_id, length=4096)["result"]
-    hb = client.exec_cmd(1, OP_MEM_ALLOC, ctx_id=ctx_id, length=4096)["result"]
-    hy = client.exec_cmd(1, OP_MEM_ALLOC, ctx_id=ctx_id, length=4096)["result"]
-
-    host_a = client.dut.host_mem_alloc(4096)
-    host_b = client.dut.host_mem_alloc(4096)
-    host_y = client.dut.host_mem_alloc(4096)
-    client.dut.host_mem_write(host_a, a.tobytes())
-    client.dut.host_mem_write(host_b, b.tobytes())
-
-    assert (client.exec_cmd(1, OP_DMA_H2D, ctx_id=ctx_id, dst_handle=ha, src_handle=host_a, length=a.nbytes)["sct"], 0) == (0, 0)
-    assert (client.exec_cmd(1, OP_DMA_H2D, ctx_id=ctx_id, dst_handle=hb, src_handle=host_b, length=b.nbytes)["sct"], 0) == (0, 0)
-
+    host_a = client.dut.host_mem_alloc(8192)
+    host_b = client.dut.host_mem_alloc(8192)
+    host_y = client.dut.host_mem_alloc(8192)
     cdw13 = (DTYPE_FP32 << 24) | (DTYPE_FP32 << 16) | (DTYPE_FP32 << 8) | DTYPE_FP32
     alpha_bits = struct.unpack("<I", struct.pack("<f", 1.0))[0]
-    cqe_gemm = client.exec_cmd(
-        1,
-        OP_GEMM,
-        ctx_id=ctx_id,
-        dst_handle=hy,
-        src_handle=ha,
-        param_addr=hb,
-        cdw10=m,
-        cdw11=n,
-        cdw12=k,
-        cdw13=cdw13,
-        cdw14=alpha_bits,
-        cdw15=0x02,
-    )
-    assert (cqe_gemm["sct"], cqe_gemm["sc"]) == STATUS_SUCCESS
-    assert (client.exec_cmd(1, OP_DMA_D2H, ctx_id=ctx_id, dst_handle=host_y, src_handle=hy, length=expected.nbytes)["sct"], 0) == (0, 0)
 
-    raw_y = client.dut.host_mem_read(host_y, expected.nbytes)
-    actual = np.frombuffer(raw_y, dtype=np.float32).reshape((m, n))
-    tol = check_conformance_tolerance(actual, expected, op_class="reduction", out_dtype="fp32", k_dim=k)
-    assert tol["passed"], f"GEMM failed independent FP64 oracle check: {tol}"
+    rng = np.random.default_rng(1234)
+    for m, n, k in ((4, 5, 6), (1, 16, 32), (7, 3, 19)):
+        a = rng.standard_normal((m, k), dtype=np.float32)
+        b = rng.standard_normal((n, k), dtype=np.float32)
+        expected = oracle_gemm(a, b, alpha=1.0, trans_a=False, trans_b=True, out_dtype="fp32")
+        dot_abs = np.abs(a.astype(np.float64)) @ np.abs(b.astype(np.float64)).T
+
+        client.dut.host_mem_write(host_a, a.tobytes())
+        client.dut.host_mem_write(host_b, b.tobytes())
+        cqe_h_a = client.exec_cmd(1, OP_DMA_H2D, ctx_id=ctx_id, dst_handle=ha, src_handle=host_a, length=a.nbytes)
+        assert (cqe_h_a["sct"], cqe_h_a["sc"]) == STATUS_SUCCESS
+        cqe_h_b = client.exec_cmd(1, OP_DMA_H2D, ctx_id=ctx_id, dst_handle=hb, src_handle=host_b, length=b.nbytes)
+        assert (cqe_h_b["sct"], cqe_h_b["sc"]) == STATUS_SUCCESS
+
+        cqe_gemm = client.exec_cmd(
+            1,
+            OP_GEMM,
+            ctx_id=ctx_id,
+            dst_handle=hy,
+            src_handle=ha,
+            param_addr=hb,
+            cdw10=m,
+            cdw11=n,
+            cdw12=k,
+            cdw13=cdw13,
+            cdw14=alpha_bits,
+            cdw15=0x02,
+        )
+        assert (cqe_gemm["sct"], cqe_gemm["sc"]) == STATUS_SUCCESS
+        cqe_d_y = client.exec_cmd(1, OP_DMA_D2H, ctx_id=ctx_id, dst_handle=host_y, src_handle=hy, length=expected.nbytes)
+        assert (cqe_d_y["sct"], cqe_d_y["sc"]) == STATUS_SUCCESS
+
+        raw_y = client.dut.host_mem_read(host_y, expected.nbytes)
+        actual = np.frombuffer(raw_y, dtype=np.float32).reshape((m, n))
+        tol = check_conformance_tolerance(actual, expected, op_class="reduction", out_dtype="fp32", k_dim=k, dot_abs=dot_abs)
+        assert tol["passed"], f"GEMM ({m},{n},{k}) failed independent FP64 oracle check: {tol}"
 
 
 def run_descriptor_fuzz_conformance(dut: UncpDeviceUnderTest, seed: int = 42, iterations: int = 250) -> None:
-    """Run deterministic structure-aware descriptor fuzzer across SQEs, SGLs, DAGs, and KV headers."""
+    """Run deterministic structure-aware descriptor fuzzer with strict expected (SCT, SC) checks."""
     dut.trigger_controller_reset()
     client = _QueueControllerClient(dut, admin_depth=16)
     client.create_io_pair(1, 16)
@@ -399,7 +418,7 @@ def run_descriptor_fuzz_conformance(dut: UncpDeviceUnderTest, seed: int = 42, it
             bad_flags = int(rng.integers(1, 4, dtype=np.uint8)) << 6
             bad_op = int(rng.choice([OP_NOP, 0x7F, 0xFE]))
             cqe = client.exec_cmd(1, bad_op, ctx_id=ctx_id, flags=bad_flags)
-            assert (cqe["sct"], cqe["sc"]) != STATUS_SUCCESS
+            assert (cqe["sct"], cqe["sc"]) == STATUS_INVALID_FIELD
         elif mode == 1:
             bad_len = 0 if rng.random() < 0.5 else int(rng.integers(1, 16))
             bad_ts = int(rng.choice([0x08, 0x09, 0x58, 0x20])) if bad_len == 0 else int(rng.choice([0x09, 0x20]))
@@ -409,17 +428,19 @@ def run_descriptor_fuzz_conformance(dut: UncpDeviceUnderTest, seed: int = 42, it
             assert (cqe["sct"], cqe["sc"]) == STATUS_SGL_INVALID
         elif mode == 2:
             bad_magic = int(rng.integers(0, 0xFFFFFFFF, dtype=np.uint32))
+            if bad_magic == 0x47504355:
+                bad_magic ^= 1
             bad_dag = UNCP_GRAPH_HDR_LAYOUT.packer.pack(bad_magic, 2, 0, 1, 1, 152, 0, 0)
             client.dut.host_mem_write(host_scratch, bad_dag)
             cqe = client.exec_cmd(1, OP_GRAPH_COMPILE, ctx_id=ctx_id, src_handle=host_scratch, length=152)
-            assert (cqe["sct"], cqe["sc"]) != STATUS_SUCCESS
+            assert (cqe["sct"], cqe["sc"]) == STATUS_GRAPH_INVALID
         else:
             bad_kv_magic = int(rng.integers(0, 0xFFFFFFFF, dtype=np.uint32))
             bad_bt = int(rng.choice([0, 3, 16, 32]))
             bad_kv = UNCP_KV_PAGE_TABLE_HDR_LAYOUT.packer.pack(bad_kv_magic, 2, bad_bt, 1, 4, h_buf, h_buf)
             client.dut.host_mem_write(host_scratch, bad_kv)
             cqe = client.exec_cmd(1, OP_GRAPH_EXEC, ctx_id=ctx_id, dst_handle=0x123456, param_addr=host_scratch, length=32)
-            assert (cqe["sct"], cqe["sc"]) in (STATUS_INVALID_HANDLE, STATUS_INVALID_FIELD)
+            assert (cqe["sct"], cqe["sc"]) == STATUS_INVALID_HANDLE
 
 
 def run_resource_leak_conformance(dut: UncpDeviceUnderTest, cycles: int = 50) -> None:

@@ -182,6 +182,13 @@ def test_q2_c11_end_to_end_vertical_slice(tmp_path: Path) -> None:
     assert payload["spec_version"] == SPEC_VERSION_0_2
     assert payload["mem_type"] == 1
     assert payload["mem_channels"] == 12
+    assert payload["op_caps_ok"] == 1
+    assert payload["graph_ok"] == 1
+    assert payload["fence_ok"] == 1
+    assert payload["power_cap_mw"] == 250000
+    assert payload["log_page_ok"] == 1
+    assert payload["abort_ok"] == 1
+    assert payload["libuncp_neg_ok"] == 1
     assert (payload["neg_rsvd_sct"], payload["neg_rsvd_sc"]) == STATUS_INVALID_FIELD
     assert (payload["neg_handle_sct"], payload["neg_handle_sc"]) == STATUS_INVALID_HANDLE
     assert (payload["neg_ovf_sct"], payload["neg_ovf_sc"]) == STATUS_BOUNDS_VIOLATION

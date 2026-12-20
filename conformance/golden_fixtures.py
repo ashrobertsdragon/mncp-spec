@@ -1,4 +1,4 @@
-"""Independent hand-derived golden binary fixtures for all 12 UNCP v0.2 wire structures."""
+"""Independent hand-derived golden binary fixtures for all 14 UNCP v0.2 wire structures."""
 
 from __future__ import annotations
 
@@ -22,6 +22,7 @@ from .abi_spec import (
     UNCP_KV_PAGE_TABLE_HDR_LAYOUT,
     UNCP_KV_SEQ_DESC_LAYOUT,
     UNCP_OP_CAP_DESC_LAYOUT,
+    UNCP_SEQ_EXEC_DESC_LAYOUT,
     UNCP_SGL_DESC_LAYOUT,
     UNCP_SQE_LAYOUT,
     UNCP_TENSOR_DESC_LAYOUT,
@@ -284,8 +285,22 @@ def _build_op_cap_desc_fixture() -> GoldenFixture:
     return GoldenFixture("uncp_op_cap_desc", raw, UNCP_OP_CAP_DESC_LAYOUT.field_offsets(), bytes(bad))
 
 
+def _build_seq_exec_desc_fixture() -> GoldenFixture:
+    """Build 16-byte uncp_seq_exec_desc fixture from Section 7.2 offsets."""
+    raw = (
+        (17).to_bytes(4, "little")
+        + (1).to_bytes(4, "little")
+        + (18).to_bytes(4, "little")
+        + (0).to_bytes(4, "little")
+    )
+    bad = bytearray(raw)
+    bad[12] = 0x01
+    assert len(raw) == 16
+    return GoldenFixture("uncp_seq_exec_desc", raw, UNCP_SEQ_EXEC_DESC_LAYOUT.field_offsets(), bytes(bad))
+
+
 def build_all_golden_fixtures() -> dict[str, GoldenFixture]:
-    """Return independently constructed golden binary fixtures for all 13 UNCP v0.2 structs."""
+    """Return independently constructed golden binary fixtures for all 14 UNCP v0.2 structs."""
     fixtures = [
         _build_vsec_fixture(),
         _build_sqe_fixture(),
@@ -299,6 +314,7 @@ def build_all_golden_fixtures() -> dict[str, GoldenFixture]:
         _build_binding_entry_fixture(),
         _build_kv_hdr_fixture(),
         _build_kv_seq_fixture(),
+        _build_seq_exec_desc_fixture(),
         _build_op_cap_desc_fixture(),
     ]
     result = {f.struct_name: f for f in fixtures}

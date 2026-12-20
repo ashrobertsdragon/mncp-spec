@@ -18,6 +18,15 @@ bool uncp_dtype_is_valid(uint8_t dt);
 /** @brief Return true if dtype ID is block-packed (INT4, MXFP4, GGUF_*). */
 bool uncp_dtype_is_block_quant(uint8_t dt);
 
+/** @brief Return true if dtype ID is a scalar floating-point type (FP32/BF16/FP16/FP8). */
+bool uncp_dtype_is_scalar_float(uint8_t dt);
+
+/** @brief Decode scalar element `idx` of dtype `dt` to FP32. */
+float uncp_read_scalar_f32(const uint8_t *buf, uint8_t dt, size_t idx);
+
+/** @brief Encode FP32 value to scalar element `idx` of dtype `dt`. */
+void uncp_write_scalar_f32(uint8_t *buf, uint8_t dt, size_t idx, float val, bool saturate);
+
 /** @brief Return elements per storage block (1 for scalar, 2 for INT4, 32 or 256). */
 uint32_t uncp_dtype_block_elems(uint8_t dt);
 
@@ -222,6 +231,8 @@ int uncp_exec_sdpa_core(
     uint64_t v_bytes,
     const uint8_t *mask_buf,
     uint64_t mask_bytes,
+    const uint32_t mask_dims[4],
+    uint8_t mask_dt,
     uint8_t *o_buf,
     uint64_t o_bytes,
     uint32_t batch,

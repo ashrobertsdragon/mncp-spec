@@ -115,6 +115,79 @@ DTYPE_GGUF_Q5_K = 11
 DTYPE_INT32 = 12
 DTYPE_UINT32 = 13
 
+NSSR_TRIGGER = 0x50434E55
+
+SGL_TYPE_DATA_BLOCK = 0x0
+SGL_TYPE_BIT_BUCKET = 0x1
+SGL_TYPE_SEGMENT = 0x2
+SGL_TYPE_LAST_SEGMENT = 0x3
+SGL_LAST_DESC = 1 << 3
+SGL_TYPE_SHIFT = 4
+SGL_SUBTYPE_MASK = 0x07
+
+SQE_FLAG_FENCE = 1 << 0
+SQE_FLAG_SGL_IN_PARAM = 1 << 1
+SQE_FLAG_SGL_PARAM = SQE_FLAG_SGL_IN_PARAM
+SQE_FLAG_SRC_SGL = 1 << 2
+SQE_FLAG_DST_SGL = 1 << 3
+SQE_PRIO_SHIFT = 4
+SQE_PRIO_MASK = 0x30
+SQE_FLAG_RSVD_MASK = 0xC0
+
+TENSOR_ROLE_WEIGHT = 0
+TENSOR_ROLE_ACT = 1
+TENSOR_ROLE_INPUT = 2
+TENSOR_ROLE_OUTPUT = 3
+TENSOR_ROLE_KV_CACHE = 4
+TENSOR_ROLE_SCRATCH = 5
+
+TENSOR_FLAG_DYN_BIND = 1 << 0
+TENSOR_FLAG_DYN_DIM_MASK = 0x1E
+
+BRIDGE_CAP_DISCRETE_BRIDGE = 1 << 0
+BRIDGE_CAP_SOCKETED_COMPUTE = 1 << 1
+BRIDGE_CAP_PROFILE_LOAD_SUPPORTED = 1 << 2
+BRIDGE_CAP_INTERNAL_FABRIC_PCIE = 1 << 3
+BRIDGE_CAP_SRAM_PINNING_SUPPORTED = 1 << 4
+BRIDGE_CAP_EXTERNAL_HOST_XPORT = 1 << 5
+BRIDGE_CAP_FTZ_SUBNORMALS = 1 << 6
+
+MEM_TYPE_UNKNOWN = 0
+MEM_TYPE_DDR5_RDIMM = 1
+MEM_TYPE_MRDIMM = 2
+MEM_TYPE_SOCAMM2_LP5X = 3
+MEM_TYPE_LPDDR5X_SOLDERED = 4
+MEM_TYPE_DDR5_UDIMM_CUDIMM = 5
+MEM_TYPE_HBM3_HBM3E = 6
+MEM_TYPE_HBM4 = 7
+MEM_TYPE_GDDR6_GDDR7 = 8
+MEM_TYPE_UNIFIED_SHARED = 9
+MEM_TYPE_SRAM_ONLY = 10
+MEM_TYPE_VENDOR_DEFINED = 0xFFFF
+
+COOLING_UNKNOWN = 0
+COOLING_AIR_OPEN = 1
+COOLING_AIR_DUCTED = 2
+COOLING_AIO_ONLY = 3
+COOLING_AIO_DUCTED = 4
+COOLING_PASSIVE = 5
+COOLING_DIRECT_LIQUID = 6
+COOLING_IMMERSION = 7
+
+AER_EVENT_THERMAL_THROTTLE = 1
+AER_EVENT_ECC_UE = 2
+AER_EVENT_AUX_PWR_FAULT = 3
+AER_EVENT_NPU_FAULT = 4
+AER_EVENT_LINK_DEGRADED = 5
+AER_EVENT_PROFILE_CHANGED = 6
+
+AER_SEV_INFO = 0
+AER_SEV_WARN = 1
+AER_SEV_CRITICAL = 2
+
+LOG_PAGE_ERROR = 1
+LOG_PAGE_THERMAL_PWR = 2
+
 
 @dataclass(frozen=True)
 class FieldLayout:
@@ -384,6 +457,17 @@ UNCP_KV_SEQ_DESC_LAYOUT = _build_layout(
     ],
 )
 
+UNCP_SEQ_EXEC_DESC_LAYOUT = _build_layout(
+    "uncp_seq_exec_desc",
+    16,
+    [
+        ("seq_pos", 4, "I"),
+        ("q_len", 4, "I"),
+        ("kv_len", 4, "I"),
+        ("flags", 4, "I"),
+    ],
+)
+
 UNCP_OP_CAP_DESC_LAYOUT = _build_layout(
     "uncp_op_cap_desc",
     256,
@@ -425,6 +509,7 @@ STRUCT_SPECS: dict[str, StructLayout] = {
         UNCP_BINDING_ENTRY_LAYOUT,
         UNCP_KV_PAGE_TABLE_HDR_LAYOUT,
         UNCP_KV_SEQ_DESC_LAYOUT,
+        UNCP_SEQ_EXEC_DESC_LAYOUT,
         UNCP_OP_CAP_DESC_LAYOUT,
     )
 }
@@ -489,6 +574,14 @@ def validate_op_cap_desc_reserved(cap_bytes: bytes) -> bool:
     if len(cap_bytes) != 256:
         return False
     return cap_bytes[88:256] == b"\x00" * 168
+
+
+def validate_seq_exec_desc_reserved(seq_bytes: bytes) -> bool:
+    """Return True iff uncp_seq_exec_desc flags field is zero."""
+    if len(seq_bytes) != 16:
+        return False
+    _, _, _, flags = UNCP_SEQ_EXEC_DESC_LAYOUT.packer.unpack(seq_bytes)
+    return flags == 0
 
 
 def extract_c11_structs_from_spec(spec_path: Path | None = None) -> str:

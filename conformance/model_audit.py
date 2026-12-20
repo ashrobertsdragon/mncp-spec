@@ -833,9 +833,27 @@ def build_model_graph_ops(
     return ops
 
 
+def _required_quant_bit(dtype_id: int) -> int:
+    """Return required quant_block_mask bit for a block-quantized dtype, or 0 for scalar."""
+    if dtype_id == 6:
+        return 1 << 0
+    if dtype_id in (7, 9):
+        return 1 << 1
+    if dtype_id in (8, 10, 11):
+        return 1 << 2
+    return 0
+
+
 def _op_supported_by_cap(op: ModelOpSpec, cap: dict[str, Any] | None) -> bool:
-    """Check whether a ModelOpSpec satisfies every constraint in a queried uncp_op_cap_desc."""
+    """Check whether a ModelOpSpec satisfies every field in a queried uncp_op_cap_desc."""
     if cap is None or cap["supported"] == 0:
+        return False
+    if (cap["layout_flags"] & 0x01) == 0:
+        return False
+    min_align = int(cap["min_buf_align_bytes"])
+    if min_align < 1 or min_align > 4096 or (min_align & (min_align - 1)) != 0:
+        return False
+    if int(cap["min_stride_align"]) < 1:
         return False
     if len(op.dims) > cap["max_rank"]:
         return False
@@ -843,6 +861,12 @@ def _op_supported_by_cap(op: ModelOpSpec, cap: dict[str, Any] | None) -> bool:
         max_d = cap["max_dims"][axis]
         if max_d != 0 and dim_val > max_d:
             return False
+    max_batch = int(cap["max_batch_size"])
+    if max_batch != 0 and len(op.dims) == 4 and op.dims[0] > max_batch:
+        return False
+    req_qbit = _required_quant_bit(op.src_dtype) | _required_quant_bit(op.wt_dtype)
+    if req_qbit != 0 and (int(cap["quant_block_mask"]) & req_qbit) != req_qbit:
+        return False
     if (cap["src_dtype_mask"] & (1 << op.src_dtype)) == 0:
         return False
     if (cap["dst_dtype_mask"] & (1 << op.dst_dtype)) == 0:

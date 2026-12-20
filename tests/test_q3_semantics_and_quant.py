@@ -512,3 +512,102 @@ def test_q3_5_quantization_and_operator_mutation_campaign() -> None:
     _, moe_idx = oracle_moe_route(np.array([[1.0, 1.0, 1.0]], dtype=np.float32), top_k=2)
     assert list(moe_idx[0]) == [0, 1]
     assert list(moe_idx[0]) != [2, 1]
+
+
+def test_q3_6_fp8_grid_oracle_and_rework_live_branches(tmp_path: Path) -> None:
+    """Verify OFP8 grid-rounding oracle, quant divisibility error code, negative INT32 RoPE, and live branches."""
+    e4m3_vals = oracle_quant_cast(np.array([0.0, 0.001, 1.0625, 1.1875, 448.0, 600.0], dtype=np.float32), "fp32", "fp8_e4m3", saturate=True)
+    assert float(e4m3_vals[2]) == 1.0
+    assert float(e4m3_vals[3]) == 1.25
+    assert float(e4m3_vals[5]) == 448.0
+
+    e4m3_unsat = oracle_quant_cast(np.array([500.0], dtype=np.float32), "fp32", "fp8_e4m3", saturate=False)
+    assert np.isnan(e4m3_unsat[0])
+
+    devd, dut, ctrl, ctx_id = _setup_ctrl(tmp_path, "q3_rework")
+    try:
+        hx_small = _alloc_and_h2d(ctrl, ctx_id, 1, np.zeros(31, dtype=np.float32).tobytes())
+        hy_out = int(ctrl.exec_cmd(1, opcode=0x10, cid=2, ctx_id=ctx_id, length=4096)["result"])
+        cqe_ndiv = ctrl.exec_cmd(1, opcode=0x2B, cid=3, ctx_id=ctx_id, dst_handle=hy_out, src_handle=hx_small, cdw10=31, cdw11=0, cdw12=DTYPE_IDS["gguf_q8_0"], cdw13=_f32_bits(1.0))
+        assert (cqe_ndiv["sct"], cqe_ndiv["sc"]) == STATUS_INVALID_FIELD
+
+        rng = np.random.default_rng(77)
+        x_q8_raw = rng.normal(0.0, 1.0, size=(2, 64)).astype(np.float32)
+        x_q8_raw[1] *= 5.0
+        q8_blocks = bytearray()
+        for row in x_q8_raw:
+            q8_blocks.extend(encode_gguf_q8_0(row))
+        h_q8 = _alloc_and_h2d(ctrl, ctx_id, 4, bytes(q8_blocks))
+        cqe_dq = ctrl.exec_cmd(1, opcode=0x2B, cid=5, ctx_id=ctx_id, dst_handle=hy_out, src_handle=h_q8, cdw10=128, cdw11=DTYPE_IDS["gguf_q8_0"], cdw12=0, cdw13=_f32_bits(1.0))
+        assert (cqe_dq["sct"], cqe_dq["sc"]) == STATUS_SUCCESS
+        dq_act = np.frombuffer(_d2h(ctrl, ctx_id, 6, hy_out, 128 * 4), dtype=np.float32)
+        dq_exp = dequant_gguf_q8_0(bytes(q8_blocks), 4).astype(np.float32)
+        assert check_conformance_tolerance(dq_act, dq_exp, "elementwise", "fp32")["passed"]
+
+        rope_x = rng.normal(0.0, 1.0, size=(1, 2, 1, 4)).astype(np.float32)
+        pos_ids = np.array([-3, 2], dtype=np.int32)
+        h_rx = _alloc_and_h2d(ctrl, ctx_id, 7, rope_x.tobytes())
+        h_pids = _alloc_and_h2d(ctrl, ctx_id, 8, pos_ids.tobytes())
+        cqe_rope = ctrl.exec_cmd(
+            1, opcode=0x24, cid=9, ctx_id=ctx_id, dst_handle=hy_out, src_handle=h_rx, param_addr=h_pids,
+            cdw10=2, cdw11=1, cdw12=4, cdw13=_f32_bits(10000.0), cdw14=0, cdw15=0x02,
+        )
+        assert (cqe_rope["sct"], cqe_rope["sc"]) == STATUS_SUCCESS
+        rope_act = np.frombuffer(_d2h(ctrl, ctx_id, 10, hy_out, rope_x.nbytes), dtype=np.float32).reshape(rope_x.shape)
+        rope_exp = oracle_rope(rope_x, theta=10000.0, pos_ids=pos_ids.reshape(1, 2), neox_style=False, out_dtype="fp32")
+        assert check_conformance_tolerance(rope_act, rope_exp, "elementwise", "fp32")["passed"]
+
+        rms_x = rng.normal(0.0, 1.0, size=(2, 4)).astype(np.float32)
+        rms_w = np.array([1.5, -0.5, 0.25, 2.0], dtype=np.float32)
+        h_rmsx = _alloc_and_h2d(ctrl, ctx_id, 11, rms_x.tobytes())
+        h_rmsw = _alloc_and_h2d(ctrl, ctx_id, 12, rms_w.tobytes())
+        cqe_rms = ctrl.exec_cmd(
+            1, opcode=0x22, cid=13, ctx_id=ctx_id, dst_handle=hy_out, src_handle=h_rmsx, param_addr=h_rmsw,
+            cdw10=2, cdw11=4, cdw12=_f32_bits(1e-5), cdw13=0, cdw14=0,
+        )
+        assert (cqe_rms["sct"], cqe_rms["sc"]) == STATUS_SUCCESS
+        rms_act = np.frombuffer(_d2h(ctrl, ctx_id, 14, hy_out, rms_x.nbytes), dtype=np.float32).reshape(rms_x.shape)
+        rms_exp = oracle_rms_norm(rms_x, weight=rms_w, eps=1e-5, unit_offset_gemma=False, out_dtype="fp32")
+        assert check_conformance_tolerance(rms_act, rms_exp, "elementwise", "fp32")["passed"]
+
+        cqe_ln = ctrl.exec_cmd(
+            1, opcode=0x23, cid=15, ctx_id=ctx_id, dst_handle=hy_out, src_handle=h_rmsx, param_addr=h_rmsw,
+            cdw10=2, cdw11=4, cdw12=_f32_bits(1e-5), cdw13=0, cdw14=0x02,
+        )
+        assert (cqe_ln["sct"], cqe_ln["sc"]) == STATUS_SUCCESS
+        ln_act = np.frombuffer(_d2h(ctrl, ctx_id, 16, hy_out, rms_x.nbytes), dtype=np.float32).reshape(rms_x.shape)
+        ln_exp = oracle_layer_norm(rms_x, weight=rms_w, bias=None, eps=1e-5, out_dtype="fp32")
+        assert check_conformance_tolerance(ln_act, ln_exp, "elementwise", "fp32")["passed"]
+
+        ua = np.array([1, 4000000000, 17], dtype=np.uint32)
+        ub = np.array([5, 123, 17], dtype=np.uint32)
+        h_ua = _alloc_and_h2d(ctrl, ctx_id, 17, ua.tobytes())
+        h_ub = _alloc_and_h2d(ctrl, ctx_id, 18, ub.tobytes())
+        dt_u32 = DTYPE_IDS["uint32"] | (DTYPE_IDS["uint32"] << 8)
+        for subop in (SUBOP_MAX, SUBOP_MIN):
+            cqe_u = ctrl.exec_cmd(
+                1, opcode=0x29, cid=19 + subop, ctx_id=ctx_id, dst_handle=hy_out, src_handle=h_ua, param_addr=h_ub,
+                cdw10=3, cdw11=subop, cdw12=dt_u32, cdw13=0,
+            )
+            assert (cqe_u["sct"], cqe_u["sc"]) == STATUS_SUCCESS
+            u_act = np.frombuffer(_d2h(ctrl, ctx_id, 30 + subop, hy_out, ua.nbytes), dtype=np.uint32)
+            u_exp = oracle_elemwise(ua, ub, subop=subop, out_dtype="uint32", is_integer=True)
+            assert np.array_equal(u_act, u_exp)
+
+        ma = rng.normal(0.0, 1.0, size=(3, 16)).astype(np.float32)
+        mb = rng.normal(0.0, 1.0, size=(5, 16)).astype(np.float32)
+        h_ma = _alloc_and_h2d(ctrl, ctx_id, 40, ma.tobytes())
+        h_mb = _alloc_and_h2d(ctrl, ctx_id, 41, mb.tobytes())
+        cqe_gm = ctrl.exec_cmd(
+            1, opcode=0x20, cid=42, ctx_id=ctx_id, dst_handle=hy_out, src_handle=h_ma, param_addr=h_mb,
+            cdw10=3, cdw11=5, cdw12=16, cdw13=0, cdw14=_f32_bits(1.0), cdw15=0x02,
+        )
+        assert (cqe_gm["sct"], cqe_gm["sc"]) == STATUS_SUCCESS
+        gm_act = np.frombuffer(_d2h(ctrl, ctx_id, 43, hy_out, 3 * 5 * 4), dtype=np.float32).reshape((3, 5))
+        gm_exp = oracle_gemm(ma, mb, alpha=1.0, trans_a=False, trans_b=True, out_dtype="fp32")
+        dot_abs = oracle_gemm_dot_abs(ma, mb, alpha=1.0, trans_a=False, trans_b=True)
+        assert check_conformance_tolerance(gm_act, gm_exp, "reduction", "fp32", k_dim=16, dot_abs=dot_abs)["passed"]
+    finally:
+        dut.close()
+        devd.terminate()
+        devd.wait(timeout=5)

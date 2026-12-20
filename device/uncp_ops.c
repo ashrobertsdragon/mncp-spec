@@ -420,6 +420,18 @@ static void write_f32_as_scalar(uint8_t *buf, uint8_t dt, size_t idx, float val,
     }
 }
 
+bool uncp_dtype_is_scalar_float(uint8_t dt) {
+    return is_scalar_float_dtype(dt);
+}
+
+float uncp_read_scalar_f32(const uint8_t *buf, uint8_t dt, size_t idx) {
+    return read_scalar_as_f32(buf, dt, idx);
+}
+
+void uncp_write_scalar_f32(uint8_t *buf, uint8_t dt, size_t idx, float val, bool saturate) {
+    write_f32_as_scalar(buf, dt, idx, val, saturate);
+}
+
 static void dequant_mxfp4_block(const uint8_t *blk, float *dst) {
     static const float e2m1_lut[16] = {
         0.0f, 0.5f, 1.0f, 1.5f, 2.0f, 3.0f, 4.0f, 6.0f,
@@ -803,6 +815,9 @@ void uncp_fill_op_cap_desc(
         if ((opcode == UNCP_OP_RMS_NORM || opcode == UNCP_OP_LAYER_NORM) && uncp_dtype_is_valid(src_dt)) {
             out->wt_dtype_mask = (1ULL << UNCP_DTYPE_FP32) | (1ULL << src_dt);
         }
+        if (opcode == UNCP_OP_QUANT_CAST && src_dt == dst_dt && uncp_dtype_is_valid(src_dt)) {
+            out->dst_dtype_mask |= (1ULL << dst_dt);
+        }
         if (uncp_query_op_support_mask(opcode, src_dt, dst_dt, wt_dt, acc_dt) == 0ULL) {
             out->supported = 0U;
         } else if (!uncp_dtype_is_valid(src_dt) || !uncp_dtype_is_valid(dst_dt)
@@ -1148,7 +1163,7 @@ int uncp_exec_rope_core(
                               ? (double)(int32_t)read_u32_le(pos_buf + pidx * 4U)
                               : (double)read_u32_le(pos_buf + pidx * 4U);
             } else {
-                pos_val = (double)(pos_offset + t);
+                pos_val = (double)((uint64_t)pos_offset + (uint64_t)t);
             }
             for (h = 0U; h < num_heads; ++h) {
                 size_t base = (((size_t)b * seq_len + t) * num_heads + h) * head_dim;
@@ -1515,14 +1530,26 @@ static void encode_mxfp4_block(const float *src, uint8_t *blk) {
     int e8m0;
     float scale;
 
+    bool has_nan = false;
     for (j = 0U; j < 32U; ++j) {
+        if (isnan(src[j])) {
+            has_nan = true;
+            break;
+        }
         float av = fabsf(src[j]);
         if (av > amax) {
             amax = av;
         }
     }
+    if (has_nan) {
+        memset(blk, 0, 17U);
+        blk[0] = 0xFFU;
+        return;
+    }
     if (amax == 0.0f) {
         e8m0 = 127;
+    } else if (!isfinite(amax)) {
+        e8m0 = 254;
     } else {
         int exp = (int)ceilf(log2f(amax / 6.0f));
         e8m0 = exp + 127;
@@ -1611,6 +1638,10 @@ int uncp_exec_quant_cast_core(
     if ((src_scalar_int ^ dst_scalar_int) && (!isfinite(scale) || scale <= 0.0f)) {
         return set_err(out_sct, out_sc, out_dnr, UNCP_SCT_GENERIC, UNCP_SC_INVALID_FIELD, 1U);
     }
+    if ((elem_count % uncp_dtype_block_elems(src_dt)) != 0U
+        || (elem_count % uncp_dtype_block_elems(dst_dt)) != 0U) {
+        return set_err(out_sct, out_sc, out_dnr, UNCP_SCT_GENERIC, UNCP_SC_INVALID_FIELD, 1U);
+    }
     if (!uncp_tensor_byte_size(src_dt, elem_count, &req_x)
         || !uncp_tensor_byte_size(dst_dt, elem_count, &req_y)
         || req_x > x_bytes || req_y > y_bytes) {
@@ -1690,6 +1721,8 @@ int uncp_exec_sdpa_core(
     uint64_t v_bytes,
     const uint8_t *mask_buf,
     uint64_t mask_bytes,
+    const uint32_t mask_dims[4],
+    uint8_t mask_dt,
     uint8_t *o_buf,
     uint64_t o_bytes,
     uint32_t batch,
@@ -1714,6 +1747,11 @@ int uncp_exec_sdpa_core(
     bool has_mask = (flags & UNCP_SDPA_FLAG_HAS_MASK) != 0U;
     uint32_t eff_v_dim = v_head_dim == 0U ? qk_head_dim : v_head_dim;
     float scale = (scale_bits == 0U) ? (1.0f / sqrtf((float)qk_head_dim)) : bits_to_f32(scale_bits);
+    uint32_t m0 = 1U;
+    uint32_t m1 = 1U;
+    uint32_t m2 = q_len;
+    uint32_t m3 = kv_len;
+    uint64_t base_pos = 0ULL;
     uint32_t gqa;
     uint64_t req;
     float *scores;
@@ -1723,6 +1761,7 @@ int uncp_exec_sdpa_core(
     uint32_t kj;
     uint32_t d;
 
+    (void)seq_pos;
     if ((flags & UNCP_SDPA_FLAG_PAGED_KV) != 0U) {
         return set_err(out_sct, out_sc, out_dnr, UNCP_SCT_CMD_SPEC, UNCP_SC_UNSUPPORTED_OP, 1U);
     }
@@ -1730,6 +1769,12 @@ int uncp_exec_sdpa_core(
         || num_q_heads == 0U || num_kv_heads == 0U || (num_q_heads % num_kv_heads) != 0U
         || qk_head_dim == 0U || eff_v_dim == 0U || !isfinite(scale) || (has_mask && mask_buf == NULL)) {
         return set_err(out_sct, out_sc, out_dnr, UNCP_SCT_GENERIC, UNCP_SC_INVALID_FIELD, 1U);
+    }
+    if (causal) {
+        if (kv_len < q_len) {
+            return set_err(out_sct, out_sc, out_dnr, UNCP_SCT_GENERIC, UNCP_SC_INVALID_FIELD, 1U);
+        }
+        base_pos = (uint64_t)(kv_len - q_len);
     }
     if (!is_scalar_float_dtype(q_dt) || !is_scalar_float_dtype(k_dt)
         || !is_scalar_float_dtype(v_dt) || !is_scalar_float_dtype(o_dt)) {
@@ -1755,8 +1800,21 @@ int uncp_exec_sdpa_core(
     }
     if (has_mask) {
         uint64_t m_elems;
-        if (!mul_u64(q_len, kv_len, &m_elems)
-            || !uncp_tensor_byte_size(q_dt, m_elems, &req) || req > mask_bytes) {
+        if (!is_scalar_float_dtype(mask_dt)) {
+            return set_err(out_sct, out_sc, out_dnr, UNCP_SCT_CMD_SPEC, UNCP_SC_UNSUPPORTED_OP, 1U);
+        }
+        if (mask_dims != NULL) {
+            m0 = mask_dims[0];
+            m1 = mask_dims[1];
+            m2 = mask_dims[2];
+            m3 = mask_dims[3];
+            if ((m0 != 1U && m0 != batch) || (m1 != 1U && m1 != num_q_heads)
+                || (m2 != 1U && m2 != q_len) || (m3 != 1U && m3 != kv_len)) {
+                return set_err(out_sct, out_sc, out_dnr, UNCP_SCT_GENERIC, UNCP_SC_INVALID_FIELD, 1U);
+            }
+        }
+        if (!mul_u64(m0, m1, &t1) || !mul_u64(t1, m2, &t2) || !mul_u64(t2, m3, &m_elems)
+            || !uncp_tensor_byte_size(mask_dt, m_elems, &req) || req > mask_bytes) {
             return set_err(out_sct, out_sc, out_dnr, UNCP_SCT_CMD_SPEC, UNCP_SC_BOUNDS_VIOLATION, 1U);
         }
     }
@@ -1773,7 +1831,7 @@ int uncp_exec_sdpa_core(
                 float mx = -INFINITY;
                 bool has_bad = false;
                 for (kj = 0U; kj < kv_len; ++kj) {
-                    if (causal && (uint64_t)kj > ((uint64_t)seq_pos + (uint64_t)qi)) {
+                    if (causal && (uint64_t)kj > (base_pos + (uint64_t)qi)) {
                         scores[kj] = -INFINITY;
                         continue;
                     }
@@ -1786,7 +1844,12 @@ int uncp_exec_sdpa_core(
                     }
                     float sc = dot * scale;
                     if (has_mask) {
-                        sc += read_scalar_as_f32(mask_buf, q_dt, (size_t)qi * kv_len + kj);
+                        size_t mb = (m0 == 1U) ? 0U : (size_t)b;
+                        size_t mh = (m1 == 1U) ? 0U : (size_t)hq;
+                        size_t mq = (m2 == 1U) ? 0U : (size_t)qi;
+                        size_t mk = (m3 == 1U) ? 0U : (size_t)kj;
+                        size_t m_idx = (((mb * m1 + mh) * m2 + mq) * m3 + mk);
+                        sc += read_scalar_as_f32(mask_buf, mask_dt, m_idx);
                     }
                     scores[kj] = sc;
                     if (isnan(sc) || (isinf(sc) && sc > 0.0f)) {
@@ -2052,9 +2115,9 @@ int uncp_exec_moe_grouped_gemm_core(
 ) {
     bool fixed_batch = (flags & UNCP_GGEMM_FLAG_FIXED_BATCH) != 0U;
     bool input_per_topk = (flags & UNCP_GGEMM_FLAG_INPUT_PER_TOPK) != 0U;
-    bool trans_a = (flags & UNCP_GEMM_FLAG_TRANS_A) != 0U;
-    bool trans_b = (flags & UNCP_GEMM_FLAG_TRANS_B) != 0U;
-    bool sat = (flags & UNCP_GEMM_FLAG_SATURATE) != 0U;
+    bool trans_a = (flags & UNCP_GGEMM_FLAG_TRANS_A) != 0U;
+    bool trans_b = (flags & UNCP_GGEMM_FLAG_TRANS_B) != 0U;
+    bool sat = (flags & UNCP_GGEMM_FLAG_SATURATE) != 0U;
     uint64_t a_elems;
     uint64_t b_elems;
     uint64_t y_elems;
@@ -2128,7 +2191,9 @@ int uncp_exec_moe_grouped_gemm_core(
     uncp_tensor_byte_size(src_dt, k, &a_vec_bytes);
     uncp_tensor_byte_size(wt_dt, (uint64_t)n * k, &b_mat_bytes);
     uncp_tensor_byte_size(dst_dt, n, &y_vec_bytes);
-    uint32_t sub_flags = (trans_b ? UNCP_GEMM_FLAG_TRANS_B : 0U) | (sat ? UNCP_GEMM_FLAG_SATURATE : 0U);
+    uint32_t sub_flags = (trans_a ? UNCP_GGEMM_FLAG_TRANS_A : 0U)
+                         | (trans_b ? UNCP_GGEMM_FLAG_TRANS_B : 0U)
+                         | (sat ? UNCP_GGEMM_FLAG_SATURATE : 0U);
     uint32_t t;
     uint32_t r;
     for (t = 0U; t < m; ++t) {

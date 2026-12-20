@@ -46,6 +46,88 @@ def _round_rne_float_to_int(arr: np.ndarray, bits: int, signed: bool) -> np.ndar
     return clipped.astype(np.int64)
 
 
+def _fp8_e4m3_to_f64(code: int) -> float:
+    """Decode one OCP OFP8 v1.0 E4M3 byte to float64."""
+    sign = -1.0 if (code & 0x80) else 1.0
+    exp = (code >> 3) & 0x0F
+    mant = code & 0x07
+    if exp == 0:
+        return sign * (mant * (2.0 ** -9))
+    if exp == 15 and mant == 7:
+        return float("nan")
+    return sign * (1.0 + mant / 8.0) * (2.0 ** (exp - 7))
+
+
+def _fp8_e5m2_to_f64(code: int) -> float:
+    """Decode one OCP OFP8 v1.0 E5M2 byte to float64."""
+    sign = -1.0 if (code & 0x80) else 1.0
+    exp = (code >> 2) & 0x1F
+    mant = code & 0x03
+    if exp == 0:
+        return sign * (mant * (2.0 ** -16))
+    if exp == 31:
+        if mant == 0:
+            return sign * float("inf")
+        return float("nan")
+    return sign * (1.0 + mant / 4.0) * (2.0 ** (exp - 15))
+
+
+def _round_fp8_scalar(val: float, is_e4m3: bool, saturate: bool) -> float:
+    """Round one scalar float64 value onto the exact OCP OFP8 v1.0 RNE representable grid."""
+    if math.isnan(val):
+        return float("nan")
+    sign = -1.0 if math.copysign(1.0, val) < 0.0 else 1.0
+    aval = abs(val)
+    max_val = 448.0 if is_e4m3 else 57344.0
+    if math.isinf(aval):
+        if saturate:
+            return sign * max_val
+        return float("nan") if is_e4m3 else sign * float("inf")
+    if aval > max_val:
+        if saturate:
+            return sign * max_val
+        return float("nan") if is_e4m3 else sign * float("inf")
+    min_normal = 2.0 ** -6 if is_e4m3 else 2.0 ** -14
+    step_sub = 2.0 ** -9 if is_e4m3 else 2.0 ** -16
+    if aval < min_normal:
+        q = aval / step_sub
+        fl = math.floor(q)
+        frac = q - fl
+        if frac > 0.5 or (frac == 0.5 and (int(fl) & 1) == 1):
+            fl += 1.0
+        return sign * (fl * step_sub)
+    bias = 7 if is_e4m3 else 15
+    mant_bits = 3 if is_e4m3 else 2
+    mant_scale = 1 << mant_bits
+    exp_u = math.floor(math.log2(aval))
+    exp_field = exp_u + bias
+    sig = aval / (2.0 ** exp_u)
+    q = (sig - 1.0) * mant_scale
+    fl = math.floor(q)
+    frac = q - fl
+    if frac > 0.5 or (frac == 0.5 and (int(fl) & 1) == 1):
+        fl += 1.0
+    if fl >= mant_scale:
+        fl = 0.0
+        exp_field += 1
+    max_exp = 15 if is_e4m3 else 30
+    max_mant = 6 if is_e4m3 else 3
+    if exp_field > max_exp or (is_e4m3 and exp_field == 15 and fl > max_mant):
+        if saturate:
+            return sign * max_val
+        return float("nan") if is_e4m3 else sign * float("inf")
+    return sign * (1.0 + fl / float(mant_scale)) * (2.0 ** (exp_field - bias))
+
+
+def _round_fp8_array(arr_f64: np.ndarray, is_e4m3: bool, saturate: bool) -> np.ndarray:
+    """Round an array of float64 values onto the exact OCP OFP8 v1.0 RNE grid."""
+    flat = np.asarray(arr_f64, dtype=np.float64).ravel()
+    out = np.empty(flat.shape, dtype=np.float32)
+    for idx in range(flat.size):
+        out[idx] = np.float32(_round_fp8_scalar(float(flat[idx]), is_e4m3=is_e4m3, saturate=saturate))
+    return out.reshape(arr_f64.shape)
+
+
 def _cast_output_dtype(arr_f64: np.ndarray, out_dtype: str, saturate: bool = True) -> np.ndarray:
     """Convert FP64 reference result to target UNCP output dtype."""
     dt = out_dtype.lower()
@@ -64,18 +146,9 @@ def _cast_output_dtype(arr_f64: np.ndarray, out_dtype: str, saturate: bool = Tru
             truncated[nan_mask] = np.nan
         return truncated
     if dt == "fp8_e4m3":
-        if saturate:
-            return np.clip(arr_f64, -448.0, 448.0).astype(np.float32)
-        out = arr_f64.astype(np.float32).copy()
-        out[np.abs(arr_f64) > 448.0] = np.nan
-        return out
+        return _round_fp8_array(arr_f64, is_e4m3=True, saturate=saturate)
     if dt == "fp8_e5m2":
-        if saturate:
-            return np.clip(arr_f64, -57344.0, 57344.0).astype(np.float32)
-        out = arr_f64.astype(np.float32).copy()
-        out[arr_f64 > 57344.0] = np.inf
-        out[arr_f64 < -57344.0] = -np.inf
-        return out
+        return _round_fp8_array(arr_f64, is_e4m3=False, saturate=saturate)
     if dt == "int8":
         return _round_rne_float_to_int(arr_f64, 8, signed=True).astype(np.int8)
     if dt == "int4":

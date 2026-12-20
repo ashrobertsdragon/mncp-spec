@@ -75,6 +75,59 @@
 #define UNCP_FAULT_INVALID_DOORBELL 0x0003U
 #define UNCP_FAULT_DMA_FATAL        0x0004U
 #define UNCP_FAULT_AUX_PWR_LOSS     0x0005U
+#define UNCP_NSSR_TRIGGER           0x50434E55U
+
+#define UNCP_SGL_TYPE_DATA_BLOCK    0x0U
+#define UNCP_SGL_TYPE_BIT_BUCKET    0x1U
+#define UNCP_SGL_TYPE_SEGMENT       0x2U
+#define UNCP_SGL_TYPE_LAST_SEGMENT  0x3U
+#define UNCP_SGL_LAST_DESC          (1U << 3)
+#define UNCP_SGL_TYPE_SHIFT         4U
+#define UNCP_SGL_SUBTYPE_MASK       0x07U
+
+#define UNCP_BRIDGE_CAP_DISCRETE_BRIDGE        (1U << 0)
+#define UNCP_BRIDGE_CAP_SOCKETED_COMPUTE       (1U << 1)
+#define UNCP_BRIDGE_CAP_PROFILE_LOAD_SUPPORTED (1U << 2)
+#define UNCP_BRIDGE_CAP_INTERNAL_FABRIC_PCIE   (1U << 3)
+#define UNCP_BRIDGE_CAP_SRAM_PINNING_SUPPORTED (1U << 4)
+#define UNCP_BRIDGE_CAP_EXTERNAL_HOST_XPORT    (1U << 5)
+#define UNCP_BRIDGE_CAP_FTZ_SUBNORMALS         (1U << 6)
+
+#define UNCP_MEM_TYPE_UNKNOWN           0U
+#define UNCP_MEM_TYPE_DDR5_RDIMM        1U
+#define UNCP_MEM_TYPE_MRDIMM            2U
+#define UNCP_MEM_TYPE_SOCAMM2_LP5X      3U
+#define UNCP_MEM_TYPE_LPDDR5X_SOLDERED  4U
+#define UNCP_MEM_TYPE_DDR5_UDIMM_CUDIMM 5U
+#define UNCP_MEM_TYPE_HBM3_HBM3E        6U
+#define UNCP_MEM_TYPE_HBM4              7U
+#define UNCP_MEM_TYPE_GDDR6_GDDR7       8U
+#define UNCP_MEM_TYPE_UNIFIED_SHARED    9U
+#define UNCP_MEM_TYPE_SRAM_ONLY         10U
+#define UNCP_MEM_TYPE_VENDOR_DEFINED    0xFFFFU
+
+#define UNCP_COOLING_UNKNOWN        0U
+#define UNCP_COOLING_AIR_OPEN       1U
+#define UNCP_COOLING_AIR_DUCTED     2U
+#define UNCP_COOLING_AIO_ONLY       3U
+#define UNCP_COOLING_AIO_DUCTED     4U
+#define UNCP_COOLING_PASSIVE        5U
+#define UNCP_COOLING_DIRECT_LIQUID  6U
+#define UNCP_COOLING_IMMERSION      7U
+
+#define UNCP_AER_EVENT_THERMAL_THROTTLE 1U
+#define UNCP_AER_EVENT_ECC_UE           2U
+#define UNCP_AER_EVENT_AUX_PWR_FAULT    3U
+#define UNCP_AER_EVENT_NPU_FAULT        4U
+#define UNCP_AER_EVENT_LINK_DEGRADED    5U
+#define UNCP_AER_EVENT_PROFILE_CHANGED  6U
+
+#define UNCP_AER_SEV_INFO           0U
+#define UNCP_AER_SEV_WARN           1U
+#define UNCP_AER_SEV_CRITICAL       2U
+
+#define UNCP_LOG_PAGE_ERROR         1U
+#define UNCP_LOG_PAGE_THERMAL_PWR   2U
 
 #define UNCP_VSEC_CAP_NATIVE_PCIE   (1U << 0)
 #define UNCP_VSEC_CAP_TUNNELED_PCIE (1U << 1)
@@ -166,9 +219,12 @@
 #define UNCP_DTYPE_UINT32               13U
 
 #define UNCP_SQE_FLAG_FENCE             (1U << 0)
-#define UNCP_SQE_FLAG_SGL_PARAM         (1U << 1)
+#define UNCP_SQE_FLAG_SGL_IN_PARAM      (1U << 1)
+#define UNCP_SQE_FLAG_SGL_PARAM         UNCP_SQE_FLAG_SGL_IN_PARAM
 #define UNCP_SQE_FLAG_SRC_SGL           (1U << 2)
 #define UNCP_SQE_FLAG_DST_SGL           (1U << 3)
+#define UNCP_SQE_PRIO_SHIFT             4U
+#define UNCP_SQE_PRIO_MASK              0x30U
 #define UNCP_SQE_FLAG_RSVD_MASK         0xC0U
 
 #define UNCP_GEMM_FLAG_TRANS_A          (1U << 0)
@@ -185,6 +241,7 @@
 #define UNCP_ROPE_FLAG_NEOX             (1U << 0)
 #define UNCP_ROPE_FLAG_POS_IDS          (1U << 1)
 #define UNCP_ROPE_FLAG_EXEC_SEQ_POS     (1U << 2)
+#define UNCP_ROPE_FLAG_RSVD_MASK        0xF8U
 
 #define UNCP_SDPA_FLAG_CAUSAL           (1U << 0)
 #define UNCP_SDPA_FLAG_PAGED_KV         (1U << 1)
@@ -214,12 +271,33 @@
 #define UNCP_MOE_FLAG_HAS_BIAS          (1U << 2)
 #define UNCP_MOE_FLAG_RSVD_MASK         0xFFFFFFF8U
 
+#define UNCP_GGEMM_FLAG_TRANS_A         UNCP_GEMM_FLAG_TRANS_A
+#define UNCP_GGEMM_FLAG_TRANS_B         UNCP_GEMM_FLAG_TRANS_B
+#define UNCP_GGEMM_FLAG_SATURATE        UNCP_GEMM_FLAG_SATURATE
 #define UNCP_GGEMM_FLAG_FIXED_BATCH     (1U << 4)
 #define UNCP_GGEMM_FLAG_INPUT_PER_TOPK  (1U << 5)
 #define UNCP_GGEMM_FLAG_RSVD_MASK       0xFFFFFFC4U
 
 #define UNCP_MOE_COMBINE_FLAG_ADD_SHARED (1U << 0)
 #define UNCP_MOE_COMBINE_FLAG_RSVD_MASK  0xFFFFFFFEU
+
+#define UNCP_TENSOR_ROLE_WEIGHT         0U
+#define UNCP_TENSOR_ROLE_ACT            1U
+#define UNCP_TENSOR_ROLE_INPUT          2U
+#define UNCP_TENSOR_ROLE_OUTPUT         3U
+#define UNCP_TENSOR_ROLE_KV_CACHE       4U
+#define UNCP_TENSOR_ROLE_SCRATCH        5U
+
+#define UNCP_TENSOR_FLAG_DYN_BIND       (1U << 0)
+#define UNCP_TENSOR_FLAG_DYN_DIM_MASK   0x1EU
+#define UNCP_TENSOR_FLAG_DYN_DIM(d)     (1U << (1U + (d)))
+#define UNCP_TENSOR_FLAG_RSVD_MASK      0xE0U
+
+#define UNCP_EXEC_FLAG_HETERO_BATCH     (1U << 0)
+#define UNCP_EXEC_FLAG_RSVD_MASK        0xFFFFFFFEU
+
+#define UNCP_KV_SEQ_FLAG_WRITE_NEW      (1U << 0)
+#define UNCP_KV_SEQ_FLAG_RSVD_MASK      0xFFFFFFFEU
 
 #define UNCP_QCAST_FLAG_SATURATE        (1U << 0)
 #define UNCP_QCAST_FLAG_RSVD_MASK       0xFFFFFFFEU
@@ -409,6 +487,15 @@ struct uncp_binding_entry {
 };
 _Static_assert(sizeof(struct uncp_binding_entry) == 24, "uncp_binding_entry must be 24 bytes");
 
+/** @brief 16-byte Per-Sequence Execution Descriptor (EXEC_FLAG_HETERO_BATCH=1). */
+struct uncp_seq_exec_desc {
+    uint32_t seq_pos;
+    uint32_t q_len;
+    uint32_t kv_len;
+    uint32_t flags;
+};
+_Static_assert(sizeof(struct uncp_seq_exec_desc) == 16, "uncp_seq_exec_desc must be 16 bytes");
+
 /** @brief 32-byte Paged KV-Cache Page Table Header. */
 struct uncp_kv_page_table_hdr {
     uint32_t magic;
@@ -477,6 +564,41 @@ static inline uint8_t uncp_cqe_sct(uint16_t status) {
 /** @brief Extract SC from a 16-bit CQE status word. */
 static inline uint8_t uncp_cqe_sc(uint16_t status) {
     return (uint8_t)((status >> 1U) & 0xFFU);
+}
+
+/** @brief Pack four dtypes into cdw13 for OP_GEMM / OP_GEMV / OP_MOE_GROUPED_GEMM. */
+static inline uint32_t uncp_pack_gemm_dtypes(uint8_t src, uint8_t dst, uint8_t wt, uint8_t acc) {
+    return (uint32_t)src
+           | ((uint32_t)dst << 8U)
+           | ((uint32_t)wt << 16U)
+           | ((uint32_t)acc << 24U);
+}
+
+/** @brief Pack src and dst dtypes into a single cdw field. */
+static inline uint32_t uncp_pack_2dt(uint8_t lo_dt, uint8_t hi_dt) {
+    return (uint32_t)lo_dt | ((uint32_t)hi_dt << 8U);
+}
+
+/** @brief Pack queue ID and (depth - 1) into cdw10 for CREATE_SQ / CREATE_CQ. */
+static inline uint32_t uncp_pack_q_cdw10(uint16_t qid, uint32_t depth) {
+    return (uint32_t)qid | (((depth - 1U) & 0xFFFFU) << 16U);
+}
+
+/** @brief Pack fence_id and op (0=WAIT, 1=SIGNAL) into cdw10 for OP_FENCE. */
+static inline uint32_t uncp_pack_fence_cdw10(uint16_t fence_id, uint8_t is_signal) {
+    return (uint32_t)fence_id | (((uint32_t)(is_signal & 1U)) << 16U);
+}
+
+/** @brief Pack target SQID and CID into cdw10 for OP_ADMIN_ABORT. */
+static inline uint32_t uncp_pack_abort_cdw10(uint16_t target_sqid, uint16_t target_cid) {
+    return (uint32_t)target_sqid | ((uint32_t)target_cid << 16U);
+}
+
+/** @brief Pack AER event payload into 64-bit cqe.result. */
+static inline uint64_t uncp_pack_aer_payload(uint8_t event_type, uint8_t severity, uint64_t info) {
+    return (uint64_t)event_type
+           | ((uint64_t)severity << 8U)
+           | ((info & 0x0000FFFFFFFFFFFFULL) << 16U);
 }
 
 #endif

@@ -15,7 +15,9 @@ from conformance.abi_spec import (
     DTYPE_FP16,
     DTYPE_FP32,
     DTYPE_GGUF_Q4_K,
+    DTYPE_GGUF_Q8_0,
     DTYPE_INT32,
+    DTYPE_MXFP4,
     OP_ADMIN_QUERY_OP_CAPS,
     OP_GEMM,
     OP_MOE_COMBINE,
@@ -145,11 +147,19 @@ def test_q5_2_flagship_model_graphs_100pct_native_against_c11_caps(tmp_path: Pat
 
     for model_name in MODEL_CONFIGS:
         for mode in ("prefill", "decode"):
-            rep = audit_model_against_caps(model_name, mode, caps, wt_dtype=DTYPE_GGUF_Q4_K, act_dtype=DTYPE_BF16)
-            assert rep.native_coverage_pct == 100.0, f"{model_name} {mode} failed: {rep.unsupported_nodes}"
-            assert rep.fallback_op_instances == 0
-            assert rep.estimated_fallback_xfer_bytes == 0
-            assert rep.total_op_instances > 0
+            for act_dt, wt_dt in (
+                (DTYPE_BF16, DTYPE_GGUF_Q4_K),
+                (DTYPE_FP16, DTYPE_GGUF_Q8_0),
+                (DTYPE_FP32, DTYPE_FP32),
+                (DTYPE_BF16, DTYPE_MXFP4),
+            ):
+                rep = audit_model_against_caps(model_name, mode, caps, wt_dtype=wt_dt, act_dtype=act_dt)
+                assert rep.native_coverage_pct == 100.0, (
+                    f"{model_name} {mode} ({act_dt},{wt_dt}) failed: {rep.unsupported_nodes}"
+                )
+                assert rep.fallback_op_instances == 0
+                assert rep.estimated_fallback_xfer_bytes == 0
+                assert rep.total_op_instances > 0
 
 
 def test_q5_3_absorbed_mla_and_moe_oracles_equivalence() -> None:
@@ -237,3 +247,113 @@ def test_q5_4_capability_audit_mutation_detection(tmp_path: Path) -> None:
     rep_ds_bias = audit_model_against_caps("deepseek_v3_671b", "decode", caps_no_bias)
     assert rep_ds_bias.native_coverage_pct < 100.0
     assert "moe_route:OP_MOE_ROUTE" in rep_ds_bias.unsupported_nodes
+
+    caps_no_qblock = dict(caps)
+    caps_no_qblock[OP_GEMM] = {**caps[OP_GEMM], "quant_block_mask": 0x03}
+    caps_no_qblock[0x21] = {**caps[0x21], "quant_block_mask": 0x03}
+    assert audit_model_against_caps("llama3_3_70b", "prefill", caps_no_qblock, wt_dtype=DTYPE_GGUF_Q4_K, act_dtype=DTYPE_BF16).native_coverage_pct < 100.0
+    assert audit_model_against_caps("llama3_3_70b", "decode", caps_no_qblock, wt_dtype=DTYPE_GGUF_Q4_K, act_dtype=DTYPE_BF16).native_coverage_pct < 100.0
+
+    caps_bad_layout = dict(caps)
+    caps_bad_layout[OP_GEMM] = {**caps[OP_GEMM], "layout_flags": 0}
+    caps_bad_layout[0x21] = {**caps[0x21], "layout_flags": 0}
+    assert audit_model_against_caps("llama3_3_70b", "prefill", caps_bad_layout).native_coverage_pct < 100.0
+    assert audit_model_against_caps("llama3_3_70b", "decode", caps_bad_layout).native_coverage_pct < 100.0
+
+    caps_bad_align = dict(caps)
+    caps_bad_align[OP_GEMM] = {**caps[OP_GEMM], "min_buf_align_bytes": 3}
+    caps_bad_align[0x21] = {**caps[0x21], "min_buf_align_bytes": 3}
+    assert audit_model_against_caps("llama3_3_70b", "prefill", caps_bad_align).native_coverage_pct < 100.0
+    assert audit_model_against_caps("llama3_3_70b", "decode", caps_bad_align).native_coverage_pct < 100.0
+
+
+def test_q5_5_caps_predict_live_execution_and_detect_lying_caps(tmp_path: Path) -> None:
+    """Verify 0x0D capability claims predict live C11 GEMM execution across dtype combos."""
+    subprocess.run(["make", "-C", str(REPO_ROOT)], check=True, capture_output=True, text=True)
+    sock_path = tmp_path / "q5_live_caps.sock"
+    devd = _spawn_devd(sock_path)
+    dut = _C11IpcDeviceClient(sock_path, shm_size=4 * 1024 * 1024)
+    try:
+        ctrl = _QueueControllerClient(dut, admin_depth=64)
+        ctrl.create_io_pair(1, 32)
+        ctx_id = int(ctrl.exec_cmd(0, opcode=0x05)["result"])
+        iova = dut.host_mem_alloc(256)
+        ha = int(ctrl.exec_cmd(1, opcode=0x10, ctx_id=ctx_id, length=4096)["result"])
+        hb = int(ctrl.exec_cmd(1, opcode=0x10, ctx_id=ctx_id, length=4096)["result"])
+        hy = int(ctrl.exec_cmd(1, opcode=0x10, ctx_id=ctx_id, length=4096)["result"])
+
+        combos = [
+            (DTYPE_FP32, DTYPE_FP32, DTYPE_FP32, DTYPE_FP32, 32, True),
+            (DTYPE_FP16, DTYPE_FP16, DTYPE_FP16, DTYPE_FP32, 32, True),
+            (DTYPE_BF16, DTYPE_BF16, DTYPE_BF16, DTYPE_FP32, 32, True),
+            (DTYPE_FP32, DTYPE_FP32, DTYPE_GGUF_Q8_0, DTYPE_FP32, 32, True),
+            (DTYPE_FP32, DTYPE_FP32, DTYPE_MXFP4, DTYPE_FP32, 32, True),
+            (DTYPE_FP32, DTYPE_FP32, DTYPE_FP32, DTYPE_INT32, 32, False),
+            (DTYPE_INT32, DTYPE_INT32, DTYPE_INT32, DTYPE_INT32, 32, False),
+        ]
+        one_bits = int(struct.unpack("<I", struct.pack("<f", 1.0))[0])
+        for s_dt, d_dt, w_dt, a_dt, k_dim, expect_ok in combos:
+            cdw11 = s_dt | (d_dt << 8) | (w_dt << 16) | (a_dt << 24)
+            cqe_cap = ctrl.exec_cmd(0, opcode=OP_ADMIN_QUERY_OP_CAPS, dst_handle=iova, length=256, cdw10=OP_GEMM, cdw11=cdw11, cdw12=1)
+            assert (cqe_cap["sct"], cqe_cap["sc"]) == STATUS_SUCCESS
+            cap = decode_op_cap_desc(dut.host_mem_read(iova, 256))
+            assert (cap["supported"] > 0) == expect_ok
+
+            cqe_exec = ctrl.exec_cmd(
+                1,
+                opcode=OP_GEMM,
+                ctx_id=ctx_id,
+                dst_handle=hy,
+                src_handle=ha,
+                param_addr=hb,
+                cdw10=1,
+                cdw11=4,
+                cdw12=k_dim,
+                cdw13=cdw11,
+                cdw14=one_bits,
+                cdw15=0x02,
+            )
+            if expect_ok:
+                assert (cqe_exec["sct"], cqe_exec["sc"]) == STATUS_SUCCESS
+            else:
+                assert (cqe_exec["sct"], cqe_exec["sc"]) != STATUS_SUCCESS
+
+        def _verify_cap_matches_exec(cap_dict: dict[str, Any], exec_cqe: dict[str, int]) -> bool:
+            """Return True iff advertised capability matches actual execution success."""
+            return (cap_dict["supported"] > 0) == ((exec_cqe["sct"], exec_cqe["sc"]) == STATUS_SUCCESS)
+
+        cqe_q4k_id = ctrl.exec_cmd(
+            0, opcode=OP_ADMIN_QUERY_OP_CAPS, dst_handle=iova, length=256,
+            cdw10=OP_QUANT_CAST,
+            cdw11=DTYPE_GGUF_Q4_K | (DTYPE_GGUF_Q4_K << 8) | (DTYPE_FP32 << 24),
+            cdw12=1,
+        )
+        assert (cqe_q4k_id["sct"], cqe_q4k_id["sc"]) == STATUS_SUCCESS
+        cap_q4k_id = decode_op_cap_desc(dut.host_mem_read(iova, 256))
+        cqe_q4k_exec = ctrl.exec_cmd(
+            1, opcode=OP_QUANT_CAST, ctx_id=ctx_id, dst_handle=hy, src_handle=ha,
+            cdw10=256, cdw11=DTYPE_GGUF_Q4_K, cdw12=DTYPE_GGUF_Q4_K, cdw13=one_bits, cdw14=0,
+        )
+        assert _verify_cap_matches_exec(cap_q4k_id, cqe_q4k_exec)
+
+        lying_cap = dict(decode_op_cap_desc(dut.host_mem_read(iova, 256)))
+        lying_cap["supported"] = 2
+        cqe_lied = ctrl.exec_cmd(
+            1,
+            opcode=OP_GEMM,
+            ctx_id=ctx_id,
+            dst_handle=hy,
+            src_handle=ha,
+            param_addr=hb,
+            cdw10=1,
+            cdw11=4,
+            cdw12=32,
+            cdw13=DTYPE_INT32 | (DTYPE_INT32 << 8) | (DTYPE_INT32 << 16) | (DTYPE_INT32 << 24),
+            cdw14=one_bits,
+            cdw15=0x02,
+        )
+        assert not _verify_cap_matches_exec(lying_cap, cqe_lied)
+    finally:
+        dut.close()
+        devd.terminate()
+        devd.wait(timeout=5)
