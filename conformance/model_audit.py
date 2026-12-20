@@ -603,15 +603,28 @@ def build_model_graph_ops(
             )
             ops.append(
                 ModelOpSpec(
-                    stage="mla_concat_q_and_kv",
+                    stage="mla_concat_q",
                     opcode=OP_TENSOR_CONCAT,
-                    count=cfg.num_layers * 2,
+                    count=cfg.num_layers,
                     src_dtype=act_dtype,
                     dst_dtype=act_dtype,
                     wt_dtype=act_dtype,
                     accum_dtype=DTYPE_FP32,
                     dims=(1, s_len, cfg.num_q_heads, cfg.kv_lora_rank + cfg.qk_rope_dim),
                     activation_xfer_bytes=s_len * cfg.num_q_heads * (cfg.kv_lora_rank + cfg.qk_rope_dim) * b_elem,
+                )
+            )
+            ops.append(
+                ModelOpSpec(
+                    stage="mla_concat_kv",
+                    opcode=OP_TENSOR_CONCAT,
+                    count=cfg.num_layers,
+                    src_dtype=act_dtype,
+                    dst_dtype=act_dtype,
+                    wt_dtype=act_dtype,
+                    accum_dtype=DTYPE_FP32,
+                    dims=(1, s_len, 1, cfg.kv_lora_rank + cfg.qk_rope_dim),
+                    activation_xfer_bytes=s_len * (cfg.kv_lora_rank + cfg.qk_rope_dim) * b_elem,
                 )
             )
             ops.append(

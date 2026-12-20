@@ -796,23 +796,32 @@ _Static_assert(sizeof(struct uncp_kv_seq_desc) == 16, "uncp_kv_seq_desc must be 
 
 ### 7.4 Fallback Execution Tiers, Capability Discovery & Partitioning Cost Model
 
-#### 7.4.1 Four-Tier Acceleration Classification
-Runtimes (`libuncp` / `ggml-uncp`) **MUST** classify every compiled workload into one of four normative tiers:
+#### 7.4.1 Separated Runtime Execution Metrics & Summary Tiers (`Q6.2`)
+Runtimes (`libuncp` / `ggml-uncp`) **MUST** report the following seven dimensions independently for every compiled workload, accompanied by explicit reference context (`model`, `mode`, `dtypes`, `host_cpu_profile`, `accelerator_profile`, `host_link`, `evidence_category`, and per-parameter provenance `measured` / `calibrated` / `calibrated_indirect` / `literature_estimate` / `assumed`):
+1. **Functional Compatibility:** Boolean (`true` iff the workload fits device memory/shape envelopes and every node has a native or fallback execution path).
+2. **Native Device Operation Coverage:** `native_op_instances / total_op_instances` (`0–100%`).
+3. **Host Fallback Frequency:** `host_fallback_cuts_per_token` and `host_fallback_op_pct`.
+4. **Directional Host-Device Transfer Volume:** Separate `d2h_mb_per_token` and `h2d_mb_per_token` (plus `total_xfer_mb_per_token`).
+5. **Native Performance Retention:** Effective `tok/s` relative to unpartitioned local accelerator `tok/s` (`p10`/`p50`/`p90` under simulation).
+6. **Host CPU-Relative Speedup:** Effective `tok/s` relative to the stated reference host CPU baseline (`p10`/`p50`/`p90`).
+7. **Predicted vs. Measured Performance:** `predicted_tok_s` and `measured_tok_s` (strictly `null`/`None` until physically measured on hardware).
 
-| Tier | Normative Criteria | Runtime Reporting Requirement |
+A simplified summary tier (`FULLY_ACCELERATED`, `PARTIALLY_ACCELERATED`, `FUNCTIONAL_COMPATIBILITY`, `UNSUPPORTED`) **MAY** be emitted as a user-facing summary **alongside** — never replacing — the seven independent metrics:
+
+| Summary Tier | Normative Criteria | Runtime Reporting Requirement |
 | :--- | :--- | :--- |
-| **`FULLY_ACCELERATED`** | `0` CPU fallback cuts per decode step and `>= 90%` link retention | Standard accelerated execution |
-| **`PARTIALLY_ACCELERATED`** | `>= 1` fallback cuts (or `0` cuts with `< 90%` link retention), retention `>= 50%` of native device `tok/s` **AND** `>= 1.5x` host CPU baseline | Flagged as degraded partial offload |
-| **`FUNCTIONAL_COMPATIBILITY`** | Executes on device/host, but retention `< 50%` **OR** `< 1.5x` host CPU baseline | **MUST** emit `UNCP_EXEC_COMPAT_DEGRADED`; **MUST NOT** advertise efficient acceleration |
+| **`FULLY_ACCELERATED`** | `0` CPU fallback cuts/step, retention `>= 90%`, **AND** CPU speedup `>= 1.5x` | Standard accelerated execution |
+| **`PARTIALLY_ACCELERATED`** | `(retention >= 50% && speedup >= 1.5x)` **OR** `(speedup >= 2.0x && retention >= 25%)` **OR** `speedup >= 5.0x` | Flagged as degraded partial offload (still meaningful acceleration) |
+| **`FUNCTIONAL_COMPATIBILITY`** | Executable, but `speedup < 1.2x` (even if `100%` native!), or `1.2x <= speedup < 1.5x`, or `(retention < 25% && speedup < 5.0x)`, or `(retention < 50% && speedup < 2.0x)` | **MUST** emit `UNCP_EXEC_COMPAT_DEGRADED`; **MUST NOT** advertise efficient acceleration |
 | **`UNSUPPORTED`** | Exceeds device memory/shape envelope or unpartitionable op | Fail fast before execution |
 
 #### 7.4.2 Pre-Execution Capability Discovery
 Before compiling or running a model, the host runtime **MUST** inspect `IDENTIFY` (`op_profile_mask`, `llm_v1_op_mask`, `dtype_mask`) and issue `OP_ADMIN_QUERY_OP_CAPS` (`0x0D`, or `OP_ADMIN_QUERY_OP_SUPPORT` `0x0C` for lightweight probes) for every `(opcode, dtype_tuple, flags)` combination in the model graph so unsupported ops, axis limits, layout/alignment restrictions, or missing feature flags are detected and cost-modeled **before** `OP_GRAPH_COMPILE`.
 
-#### 7.4.3 Graph-Partitioning Cost Model
-For `N_fb` host-CPU fallback cuts per decode step transferring `B_xfer` bytes each way (D2H activation + H2D result = `2 * B_xfer * N_fb`), effective step latency is:
-`T_step = T_dev_compute + N_fb * (2 * B_xfer / BW_eff + T_sync_barrier + T_cpu_op + T_frag)`
-where `BW_eff` is effective host-link payload bandwidth, `T_sync_barrier` is host-device round-trip synchronization latency, `T_cpu_op` is host CPU operator time, and `T_frag` is subgraph relaunch fragmentation overhead. See **Sim 2** (`sims/sim_fabric.py`) for calibrated CopprLink vs. USB4 fallback curves.
+#### 7.4.3 Graph-Partitioning Cost Model (`Q6.1`)
+For `N_fb` host-CPU fallback cuts per decode step derived from real model graphs with **asymmetric** D2H (`B_d2h`) and H2D (`B_h2d`) transfer volumes (including paged KV-cache traffic for offloaded `OP_SDPA` and weight D2H traffic whenever `weights_replicated_on_host == false`) and subtracted offloaded device weight-streaming compute `T_dev_saved = T_dev_wt * offloaded_wt_frac`, effective step latency is:
+`T_step = (T_dev_wt - T_dev_saved) + T_dev_fixed + T_host_overhead + (B_d2h + B_h2d) / BW_eff + N_sync * T_sync_barrier + sum_k(T_cpu_op_k) + N_fb * T_frag`
+where `N_sync = N_fb` when the single final op (e.g., `lm_head`) executes on host without returning to device, else `N_fb + 1`, `offloaded_wt_frac = offloaded_weight_bytes / total_active_weight_bytes` (so zero-weight ops do not spuriously subtract device weight-streaming time), `BW_eff` is effective end-to-end link payload bandwidth, `T_sync_barrier` is host-device round-trip synchronization latency, `T_cpu_op_k` combines single-threaded measured host CPU operator latency (scaled by actual FLOP/element count) with offloaded DRAM streaming, and `T_frag` is subgraph relaunch fragmentation overhead. See **Sim 2** (`sims/sim_fabric.py`) and `conformance/fallback_model.py` for Monte Carlo uncertainty propagation across multiple decoupled host CPU and accelerator profiles.
 
 ---
 

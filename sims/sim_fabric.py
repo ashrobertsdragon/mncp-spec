@@ -14,8 +14,20 @@ import numpy as np
 
 try:
     from .common import load_toml, oat_sensitivity, parse_param, summarize_samples
-except ImportError:  # pragma: no cover
+except ImportError:
     from common import load_toml, oat_sensitivity, parse_param, summarize_samples
+
+from conformance.abi_spec import (
+    OP_ACT,
+    OP_MOE_ROUTE,
+    OP_TENSOR_CONCAT,
+)
+from conformance.fallback_model import (
+    classify_summary_tier,
+    evaluate_fallback_scenario,
+    extract_fallback_profile_from_model,
+    measure_host_cpu_op_timings,
+)
 
 
 def effective_dma_bw_gbs(
@@ -71,7 +83,6 @@ def simulate_decode_stream(
         (sqe_bytes / (internal_bw_gbs * 1e9)) * 1e6 if has_discrete_bridge else 0.0
     )
 
-    # Background link contention (occasional KV-paging / prompt burst sharing the link)
     bg_burst_us = ((bg_burst_mb * 1e6) / (host_bw_gbs * 1e9)) * 1e6
 
     one_way_us = 0.5 * host_rtt_us + (bridge_hop_us if has_discrete_bridge else 0.0)
@@ -141,15 +152,9 @@ def classify_execution_tier(
     host_cpu_baseline_tok_s: float,
     is_supported: bool = True,
 ) -> str:
-    """Classify graph execution into the four normative UNCP v0.2 acceleration tiers."""
-    if not is_supported:
-        return "UNSUPPORTED"
-    if fallback_cuts == 0 and retention_pct >= 90.0:
-        return "FULLY_ACCELERATED"
+    """Classify graph execution into the four summary tiers without conflating coverage and speedup."""
     speedup_vs_cpu = effective_tok_s / max(host_cpu_baseline_tok_s, 1e-9)
-    if retention_pct >= 50.0 and speedup_vs_cpu >= 1.5:
-        return "PARTIALLY_ACCELERATED"
-    return "FUNCTIONAL_COMPATIBILITY"
+    return classify_summary_tier(retention_pct, fallback_cuts, speedup_vs_cpu, is_supported=is_supported)
 
 
 def simulate_fallback_partitioning(
@@ -167,9 +172,15 @@ def simulate_fallback_partitioning(
     xfer_bytes_per_cut: int,
     cpu_op_us: float,
     frag_relaunch_us: float = 12.0,
+    d2h_bytes_per_cut: int | None = None,
+    h2d_bytes_per_cut: int | None = None,
+    offloaded_dev_work_frac: float = 0.0,
 ) -> dict[str, Any]:
-    """Model D2H/H2D transfer, sync barriers, CPU op time, and fragmentation for partitioned graphs."""
+    """Model asymmetric D2H/H2D transfers, subtracted device work, sync, CPU op time, and fragmentation."""
     dev_step_us = 1e6 / local_npu_tok_s
+    clamped_frac = max(0.0, min(1.0, offloaded_dev_work_frac))
+    dev_compute_saved_us = dev_step_us * clamped_frac
+    dev_remaining_us = dev_step_us - dev_compute_saved_us
     e2e_bw_gbs = min(host_bw_gbs, internal_bw_gbs) if has_discrete_bridge else host_bw_gbs
     base_sync_us = (
         host_rtt_us
@@ -178,19 +189,29 @@ def simulate_fallback_partitioning(
         + wake_us
     )
     if fallback_cuts_per_token <= 0:
+        d2h_bytes = 0
+        h2d_bytes = 0
         total_xfer_bytes = 0
+        d2h_us = 0.0
+        h2d_us = 0.0
         xfer_us = 0.0
         sync_us = base_sync_us
         cpu_total_us = 0.0
         frag_us = 0.0
     else:
-        total_xfer_bytes = 2 * fallback_cuts_per_token * xfer_bytes_per_cut
-        xfer_us = (total_xfer_bytes / (e2e_bw_gbs * 1e9)) * 1e6
+        b_d2h = xfer_bytes_per_cut if d2h_bytes_per_cut is None else d2h_bytes_per_cut
+        b_h2d = xfer_bytes_per_cut if h2d_bytes_per_cut is None else h2d_bytes_per_cut
+        d2h_bytes = fallback_cuts_per_token * b_d2h
+        h2d_bytes = fallback_cuts_per_token * b_h2d
+        total_xfer_bytes = d2h_bytes + h2d_bytes
+        d2h_us = (d2h_bytes / (e2e_bw_gbs * 1e9)) * 1e6
+        h2d_us = (h2d_bytes / (e2e_bw_gbs * 1e9)) * 1e6
+        xfer_us = d2h_us + h2d_us
         sync_us = (fallback_cuts_per_token + 1) * base_sync_us
         cpu_total_us = fallback_cuts_per_token * cpu_op_us
         frag_us = fallback_cuts_per_token * frag_relaunch_us
 
-    total_step_us = dev_step_us + host_token_overhead_us + xfer_us + sync_us + cpu_total_us + frag_us
+    total_step_us = dev_remaining_us + host_token_overhead_us + xfer_us + sync_us + cpu_total_us + frag_us
     eff_tok_s = 1e6 / total_step_us
     retention_pct = 100.0 * (eff_tok_s / local_npu_tok_s)
     speedup_vs_cpu = eff_tok_s / host_cpu_baseline_tok_s
@@ -204,13 +225,55 @@ def simulate_fallback_partitioning(
         "effective_tok_s": float(eff_tok_s),
         "retention_pct": float(retention_pct),
         "speedup_vs_cpu": float(speedup_vs_cpu),
+        "d2h_mb_per_tok": float(d2h_bytes / 1e6),
+        "h2d_mb_per_tok": float(h2d_bytes / 1e6),
         "total_xfer_mb_per_tok": float(total_xfer_bytes / 1e6),
+        "dev_compute_saved_us": float(dev_compute_saved_us),
+        "d2h_us": float(d2h_us),
+        "h2d_us": float(h2d_us),
         "xfer_us": float(xfer_us),
         "sync_us": float(sync_us),
         "cpu_total_us": float(cpu_total_us),
         "frag_us": float(frag_us),
         "execution_tier": tier,
     }
+
+
+def _build_synthetic_full_caps() -> dict[int, dict[str, Any]]:
+    """Construct full-native UNCP_LLM_V1 capability map for Q6 model-graph scenario analysis."""
+    full_mask = 0x3FFF
+    caps: dict[int, dict[str, Any]] = {}
+    for op in range(0x20, 0x2F):
+        caps[op] = {
+            "supported": 2,
+            "max_rank": 4,
+            "layout_flags": 0x1F,
+            "min_buf_align_bytes": 64,
+            "min_stride_align": 1,
+            "dynamic_cap_flags": 0x3F,
+            "max_dims": (0, 0, 0, 0),
+            "max_batch_size": 0,
+            "quant_block_mask": 0x07,
+            "src_dtype_mask": full_mask,
+            "dst_dtype_mask": full_mask,
+            "wt_dtype_mask": full_mask,
+            "accum_dtype_mask": full_mask,
+            "op_feature_flags": 0xFF,
+        }
+    return caps
+
+
+def _caps_for_profile(cap_profile: str) -> dict[int, dict[str, Any]]:
+    """Return capability map modified according to the named fallback scenario profile."""
+    caps = _build_synthetic_full_caps()
+    if cap_profile == "strip_act":
+        caps.pop(OP_ACT, None)
+    elif cap_profile == "strip_moe_route":
+        caps.pop(OP_MOE_ROUTE, None)
+    elif cap_profile == "strip_concat_and_bias":
+        caps.pop(OP_TENSOR_CONCAT, None)
+        caps[OP_MOE_ROUTE] = {**caps[OP_MOE_ROUTE], "op_feature_flags": 0x01}
+    return caps
 
 
 def _eval_benchmark_set(
@@ -286,13 +349,11 @@ def run_sim(config_path: Path | None = None, output_dir: Path | None = None) -> 
     u_params = {k: parse_param(k, v) for k, v in raw["uncertainty_params"].items()}
     u_samples = {k: p.sample(rng, n_mc) for k, p in u_params.items()}
 
-    # 1. Disjoint Calibration vs. Held-Out Validation
     cal_rows = _eval_benchmark_set(raw["calibration_benchmarks"], raw, u_params, n_tok, seed, default_token_io, bg_burst_mb)
     val_rows = _eval_benchmark_set(raw["validation_benchmarks"], raw, u_params, n_tok, seed, default_token_io, bg_burst_mb)
     cal_mape = round(float(np.mean([abs(r["rel_err_pct"]) for r in cal_rows])), 2)
     val_mape = round(float(np.mean([abs(r["rel_err_pct"]) for r in val_rows])), 2)
 
-    # 2. Sample Host-Link, Storage-Link & Internal-Fabric Bandwidths
     link_bw_samples: dict[str, np.ndarray] = {}
     link_rtt_samples: dict[str, np.ndarray] = {}
     for lname, hl in raw["host_links"].items():
@@ -322,7 +383,6 @@ def run_sim(config_path: Path | None = None, output_dir: Path | None = None) -> 
             if bool(fab["has_discrete_bridge"]) else np.zeros(n_mc)
         )
 
-    # 3. End-to-End Cold-Load & Payload Transfers
     transfer_results: dict[str, Any] = {"host_x_internal": {}, "local_p2p_storage": {}}
     for lname, hl in raw["host_links"].items():
         for fname, fab in raw["internal_fabrics"].items():
@@ -344,7 +404,6 @@ def run_sim(config_path: Path | None = None, output_dir: Path | None = None) -> 
                 s_entry[f"{wname}_s"] = summarize_samples(float(wl["payload_gb"]) / sbw)
         transfer_results["local_p2p_storage"][sname] = s_entry
 
-    # 4. Full Decode Stream Matrix
     decode_matrix: list[dict[str, Any]] = []
     decode_workloads = [(wn, wv) for wn, wv in raw["workloads"].items() if wv["kind"] == "decode_stream"]
 
@@ -396,7 +455,6 @@ def run_sim(config_path: Path | None = None, output_dir: Path | None = None) -> 
                             }
                         )
 
-    # 5. Focused OAT Sensitivity (Separate MSI-X vs Poll on USB4-40G-TB4)
     hl_tb4 = raw["host_links"]["USB4-40G-TB4"]
     fab_x16 = raw["internal_fabrics"]["Internal-PCIe5-x16"]
     sm_graph = raw["submission_modes"]["OP_GRAPH_EXEC"]
@@ -470,6 +528,98 @@ def run_sim(config_path: Path | None = None, output_dir: Path | None = None) -> 
                 }
             )
 
+    q6_reports: list[dict[str, Any]] = []
+    cpu_bench = measure_host_cpu_op_timings(repeats=5)
+    frag_cfg = raw.get("frag_params", {"low_us": 6.0, "nom_us": 12.0, "high_us": 25.0, "category": "assumed"})
+    jitter_cfg = raw.get("jitter_params", {})
+    dev_j_cfg = jitter_cfg.get("dev_jitter", {"low": 0.95, "nom": 1.0, "high": 1.05, "category": "assumed"})
+    cpu_j_cfg = jitter_cfg.get("cpu_jitter", {"low": 0.85, "nom": 1.0, "high": 1.15, "category": "assumed"})
+    cat_map = {
+        "empirical_measurement": "calibrated_indirect",
+        "engineering_assumption": "assumed",
+        "literature_estimate": "literature_estimate",
+        "calibrated": "calibrated",
+        "calibrated_indirect": "calibrated_indirect",
+        "measured": "measured",
+        "assumed": "assumed",
+    }
+    cpu_profiles = raw.get("host_cpu_profiles", {})
+    accel_profiles = raw.get("accelerator_profiles", {})
+    model_scenarios = raw.get("model_fallback_scenarios", {})
+    for sc_name, sc_cfg in model_scenarios.items():
+        caps = _caps_for_profile(str(sc_cfg["cap_profile"]))
+        prof = extract_fallback_profile_from_model(
+            str(sc_cfg["model_name"]),
+            str(sc_cfg["mode"]),
+            caps,
+        )
+        for cpu_name, cpu_cfg in cpu_profiles.items():
+            for acc_name, acc_cfg in accel_profiles.items():
+                for lname in fallback_links:
+                    prov_ovr = {
+                        "host_link_bw_gbs": cat_map.get(str(raw["host_links"][lname].get("category", "calibrated_indirect")), "calibrated_indirect"),
+                        "host_link_rtt_us": cat_map.get(str(raw["host_links"][lname].get("category", "calibrated_indirect")), "calibrated_indirect"),
+                        "wake_us": cat_map.get(str(raw["uncertainty_params"]["poll_wake_us"]["category"]), "assumed"),
+                        "driver_doorbell_us": cat_map.get(str(raw["uncertainty_params"]["driver_doorbell_us"]["category"]), "assumed"),
+                        "host_token_overhead_us": cat_map.get(str(raw["uncertainty_params"]["host_token_overhead_us"]["category"]), "assumed"),
+                        "frag_relaunch_us": cat_map.get(str(frag_cfg.get("category", "assumed")), "assumed"),
+                        "host_cpu_dram_bw_gbs": cat_map.get(str(cpu_cfg.get("category", "assumed")), "assumed"),
+                        "host_cpu_fixed_step_us": cat_map.get(str(cpu_cfg.get("category", "assumed")), "assumed"),
+                        "host_cpu_compute_scale": cat_map.get(str(cpu_cfg.get("category", "assumed")), "assumed"),
+                        "accel_sustained_bw_gbs": cat_map.get(str(acc_cfg.get("category", "assumed")), "assumed"),
+                        "accel_fixed_step_us": cat_map.get(str(acc_cfg.get("category", "assumed")), "assumed"),
+                        "dev_jitter": cat_map.get(str(dev_j_cfg.get("category", "assumed")), "assumed"),
+                        "cpu_jitter": cat_map.get(str(cpu_j_cfg.get("category", "assumed")), "assumed"),
+                    }
+                    rep = evaluate_fallback_scenario(
+                        prof,
+                        cpu_bench,
+                        cpu_name,
+                        float(cpu_cfg["dram_bw_gbs"]),
+                        float(cpu_cfg["compute_scale"]),
+                        acc_name,
+                        float(acc_cfg["sustained_bw_gbs"]),
+                        float(acc_cfg["fixed_step_us"]),
+                        lname,
+                        link_bw_samples[lname],
+                        link_rtt_samples[lname],
+                        fab_bw_samples["Internal-PCIe5-x16"],
+                        fab_hop_samples["Internal-PCIe5-x16"],
+                        bool(fab_x16["has_discrete_bridge"]),
+                        u_samples["poll_wake_us"],
+                        u_samples["driver_doorbell_us"],
+                        u_samples["host_token_overhead_us"],
+                        host_cpu_fixed_step_us=float(cpu_cfg.get("fixed_step_us", 2200.0)),
+                        frag_relaunch_low_us=float(frag_cfg["low_us"]),
+                        frag_relaunch_nom_us=float(frag_cfg["nom_us"]),
+                        frag_relaunch_high_us=float(frag_cfg["high_us"]),
+                        dev_jitter_bounds=(float(dev_j_cfg["low"]), float(dev_j_cfg["nom"]), float(dev_j_cfg["high"])),
+                        cpu_jitter_bounds=(float(cpu_j_cfg["low"]), float(cpu_j_cfg["nom"]), float(cpu_j_cfg["high"])),
+                        provenance_overrides=prov_ovr,
+                        seed=seed,
+                    )
+                    q6_reports.append(
+                        {
+                            "scenario": sc_name,
+                            "functional_compatible": rep.functional_compatible,
+                            "native_op_coverage_pct": rep.native_op_coverage_pct,
+                            "host_fallback_cuts_per_token": rep.host_fallback_cuts_per_token,
+                            "host_fallback_op_pct": rep.host_fallback_op_pct,
+                            "d2h_mb_per_token": rep.d2h_mb_per_token,
+                            "h2d_mb_per_token": rep.h2d_mb_per_token,
+                            "total_xfer_mb_per_token": rep.total_xfer_mb_per_token,
+                            "native_performance_retention_pct": rep.native_performance_retention_pct,
+                            "cpu_relative_speedup": rep.cpu_relative_speedup,
+                            "predicted_tok_s": rep.predicted_tok_s,
+                            "measured_tok_s": rep.measured_tok_s,
+                            "dev_compute_saved_us_p50": rep.dev_compute_saved_us_p50,
+                            "summary_tier": rep.summary_tier,
+                            "compat_warnings": list(rep.compat_warnings),
+                            "reference_context": rep.reference_context,
+                            "parameter_provenance": rep.parameter_provenance,
+                        }
+                    )
+
     results = {
         "metadata": {
             "config": str(config_path),
@@ -478,12 +628,20 @@ def run_sim(config_path: Path | None = None, output_dir: Path | None = None) -> 
             "graph_compile_ms_nom": float(sim_cfg["graph_compile_ms_nom"]),
             "calibration_mape_pct": cal_mape,
             "validation_mape_pct": val_mape,
+            "host_cpu_microbench": {
+                "op_us": cpu_bench.op_us,
+                "host_cpu_info": cpu_bench.host_cpu_info,
+                "cpu_count": cpu_bench.cpu_count,
+                "blas_threads": cpu_bench.blas_threads,
+                "provenance": cpu_bench.provenance,
+            },
         },
         "calibration_results": cal_rows,
         "validation_results": val_rows,
         "link_transfers": transfer_results,
         "decode_matrix": decode_matrix,
         "fallback_matrix": fallback_matrix,
+        "q6_model_fallback_reports": q6_reports,
         "oat_sensitivity": {"usb4_msix_retention": oat_usb4_msix, "usb4_poll_retention": oat_usb4_poll},
     }
     (output_dir / "sim2_results.json").write_text(json.dumps(results, indent=2))
@@ -544,9 +702,20 @@ def _print_summary(results: dict[str, Any]) -> None:
     for r in results["decode_matrix"]:
         if r["workload"] == "Decode-MoE235B-30toks" and r["internal_fabric"] == "Internal-PCIe5-x16" and r["wake_mode"] == "poll":
             print(f"  {r['host_link']:20s} + {r['submission_mode']:23s} | Retention={r['retention_pct']['p50']:5.2f}% | P99={r['p99_token_ms']['p50']:5.1f}ms")
-    print("\nCPU-Fallback Partitioning Cost Model (Internal-PCIe5-x16, Poll):")
+    print("\nCPU-Fallback Partitioning Cost Model — Legacy Symmetric Sweep (Internal-PCIe5-x16, Poll):")
     for r in results.get("fallback_matrix", []):
         print(f"  {r['workload']:28s} | {r['host_link']:20s} | {r['effective_tok_s']:5.2f} tok/s ({r['retention_pct']:5.1f}%) | {r['execution_tier']}")
+    print("\nQ6 Graph-Derived Asymmetric Model Fallback Reports (MNCP-Ref-12ch-DDR5, Workstation-DDR5-2ch):")
+    for r in results.get("q6_model_fallback_reports", []):
+        ctx = r["reference_context"]
+        if ctx["accelerator_profile"] == "MNCP-Ref-12ch-DDR5" and ctx["host_cpu_profile"] == "Workstation-DDR5-2ch":
+            print(
+                f"  {r['scenario']:28s} | {ctx['host_link']:20s} | cov={r['native_op_coverage_pct']:5.1f}% "
+                f"| cuts={r['host_fallback_cuts_per_token']:3d} "
+                f"| D2H={r['d2h_mb_per_token']:6.3f}MB H2D={r['h2d_mb_per_token']:6.3f}MB "
+                f"| {r['predicted_tok_s']['p50']:5.2f} tok/s ({r['native_performance_retention_pct']['p50']:5.1f}%, {r['cpu_relative_speedup']['p50']:4.2f}x) "
+                f"| meas={r['measured_tok_s']} | warn={','.join(r['compat_warnings']) or 'none'} | {r['summary_tier']}"
+            )
 
 
 if __name__ == "__main__":

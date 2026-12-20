@@ -310,7 +310,7 @@ local_npu_tok_s = 15.0
 token_io_bytes = 4096
 provenance = "Dense-70B 80-layer autoregressive decode at 15 tok/s local NPU speed"
 
-# --- CPU-Fallback Graph-Partitioning Cost Model Workloads (UNCP v0.2 P1.3) ---
+# --- CPU-Fallback Graph-Partitioning Cost Model Workloads (Legacy Symmetric Sensitivity Sweep; superseded by q6_model_fallback_reports) ---
 [fallback_workloads.Zero-Fallback-Full-Accel]
 local_npu_tok_s = 30.0
 host_cpu_baseline_tok_s = 6.5
@@ -355,3 +355,91 @@ xfer_bytes_per_cut = 524288
 cpu_op_us = 600.0
 frag_relaunch_us = 12.0
 provenance = "94 cuts/token with 512 KB activation tensor round-trips"
+
+[host_cpu_profiles.Workstation-DDR5-2ch]
+dram_bw_gbs = 85.0
+compute_scale = 1.0
+fixed_step_us = 2200.0
+category = "assumed"
+provenance = "Typical dual-channel DDR5 desktop CPU sustained inference BW"
+
+[host_cpu_profiles.HEDT-DDR5-8ch]
+dram_bw_gbs = 280.0
+compute_scale = 0.75
+fixed_step_us = 1400.0
+category = "assumed"
+provenance = "8-channel DDR5 HEDT/workstation CPU sustained inference BW"
+
+[host_cpu_profiles.Laptop-LPDDR5X]
+dram_bw_gbs = 100.0
+compute_scale = 1.35
+fixed_step_us = 2800.0
+category = "assumed"
+provenance = "LPDDR5X ultrabook host CPU sustained inference BW"
+
+[accelerator_profiles.Entry-NPU-200GBs]
+sustained_bw_gbs = 200.0
+fixed_step_us = 1800.0
+category = "assumed"
+provenance = "Entry-class discrete NPU profile (200 GB/s sustained DRAM BW)"
+
+[accelerator_profiles.MNCP-Ref-12ch-DDR5]
+sustained_bw_gbs = 480.0
+fixed_step_us = 1200.0
+category = "assumed"
+provenance = "MNCP Gen-1 locked reference hardware (12ch DDR5 RDIMM, 480 GB/s sustained)"
+
+[accelerator_profiles.HighEnd-HBM3-1200GBs]
+sustained_bw_gbs = 1200.0
+fixed_step_us = 650.0
+category = "assumed"
+provenance = "High-end HBM3 accelerator profile (1.2 TB/s sustained BW)"
+
+[model_fallback_scenarios.Llama33-70B-Full]
+model_name = "llama3_3_70b"
+mode = "decode"
+cap_profile = "full_native"
+category = "assumed"
+provenance = "Llama-3.3-70B decode fully native UNCP_LLM_V1"
+
+[model_fallback_scenarios.Qwen3-32B-NoAct]
+model_name = "qwen3_32b"
+mode = "decode"
+cap_profile = "strip_act"
+category = "assumed"
+provenance = "Qwen3-32B decode with OP_ACT falling back to host CPU"
+
+[model_fallback_scenarios.Qwen3-235B-NoMoERoute]
+model_name = "qwen3_235b_a22b"
+mode = "decode"
+cap_profile = "strip_moe_route"
+category = "assumed"
+provenance = "Qwen3-235B MoE decode with OP_MOE_ROUTE falling back to host CPU"
+
+[model_fallback_scenarios.DeepSeekV3-671B-NoMLAConcat]
+model_name = "deepseek_v3_671b"
+mode = "decode"
+cap_profile = "strip_concat_and_bias"
+category = "assumed"
+provenance = "DeepSeek-V3 MLA decode with OP_TENSOR_CONCAT and biased OP_MOE_ROUTE on host CPU"
+
+[frag_params]
+low_us = 6.0
+nom_us = 12.0
+high_us = 25.0
+category = "engineering_assumption"
+provenance = "Subgraph relaunch fragmentation overhead per fallback cut"
+
+[jitter_params.dev_jitter]
+low = 0.95
+nom = 1.0
+high = 1.05
+category = "assumed"
+provenance = "Accelerator step-to-step scheduling and memory-controller jitter factor"
+
+[jitter_params.cpu_jitter]
+low = 0.85
+nom = 1.0
+high = 1.15
+category = "assumed"
+provenance = "Host CPU step-to-step OS scheduler and frequency jitter factor"

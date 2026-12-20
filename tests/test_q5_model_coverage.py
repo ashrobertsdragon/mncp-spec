@@ -238,7 +238,8 @@ def test_q5_4_capability_audit_mutation_detection(tmp_path: Path) -> None:
     caps_no_concat.pop(OP_TENSOR_CONCAT)
     rep_ds_mla = audit_model_against_caps("deepseek_v3_671b", "decode", caps_no_concat)
     assert rep_ds_mla.native_coverage_pct < 100.0
-    assert "mla_concat_q_and_kv:OP_TENSOR_CONCAT" in rep_ds_mla.unsupported_nodes
+    assert "mla_concat_q:OP_TENSOR_CONCAT" in rep_ds_mla.unsupported_nodes
+    assert "mla_concat_kv:OP_TENSOR_CONCAT" in rep_ds_mla.unsupported_nodes
     rep_ds_prefill = audit_model_against_caps("deepseek_v3_671b", "prefill", caps_no_concat)
     assert "mla_concat_q_and_k_prefill:OP_TENSOR_CONCAT" in rep_ds_prefill.unsupported_nodes
 
