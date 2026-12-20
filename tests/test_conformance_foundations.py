@@ -111,9 +111,9 @@ def test_q1_3_protocol_harness_and_descriptor_fuzzing() -> None:
     run_resource_leak_conformance(dut, cycles=50)
 
 
-def test_q1_4_mutation_campaign_kills_all_six_defects() -> None:
-    """Verify independent conformance suite kills 6/6 representative defect mutants."""
+def test_q1_4_mutation_campaign_kills_all_ten_defects() -> None:
+    """Verify independent conformance suite kills 10/10 representative defect mutants."""
     results = run_mutation_campaign()
-    assert len(results) == 6
+    assert len(results) == 10
     for mutant_name, killed in results.items():
         assert killed, f"Mutation escaped conformance suite: {mutant_name}"

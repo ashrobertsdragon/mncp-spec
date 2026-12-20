@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -14,7 +15,10 @@ try:
     from .sim_pcb_si import run_sim as run_sim3
     from .sim_pdn import run_sim as run_sim5
     from .sim_thermal import run_sim as run_sim4
-except ImportError:  # pragma: no cover
+except ImportError:
+    repo_root = str(Path(__file__).resolve().parent.parent)
+    if repo_root not in sys.path:
+        sys.path.insert(0, repo_root)
     from sim_economics import run_sim as run_sim6
     from sim_fabric import run_sim as run_sim2
     from sim_inference import run_sim as run_sim1

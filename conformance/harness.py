@@ -461,3 +461,41 @@ def run_resource_leak_conformance(dut: UncpDeviceUnderTest, cycles: int = 50) ->
     assert counts["contexts"] == 0, f"Leaked contexts: {counts}"
     assert counts["handles"] == 0, f"Leaked handles: {counts}"
     assert counts["allocated_bytes"] == 0, f"Leaked memory: {counts}"
+
+
+def run_memory_scrub_and_devgen_conformance(dut: UncpDeviceUnderTest) -> None:
+    """Verify cross-context zero-scrubbing on buffer reuse and monotonic DEV_GEN advance on FLR."""
+    dut.trigger_controller_reset()
+    gen_before = dut.read_bar0(BAR0_OFFSETS["DEV_GEN"], 4)
+    client = _QueueControllerClient(dut, admin_depth=16)
+    client.create_io_pair(1, 16)
+
+    cqe_ca = client.exec_cmd(0, OP_ADMIN_CREATE_CTX)
+    assert (cqe_ca["sct"], cqe_ca["sc"]) == STATUS_SUCCESS
+    ctx_a = cqe_ca["result"]
+    cqe_hs = client.exec_cmd(1, OP_MEM_ALLOC, ctx_id=ctx_a, length=4096)
+    assert (cqe_hs["sct"], cqe_hs["sc"]) == STATUS_SUCCESS
+    h_secret = cqe_hs["result"]
+    host_src = client.dut.host_mem_alloc(4096)
+    host_dst = client.dut.host_mem_alloc(4096)
+    secret = b"\x5A" * 4096
+    client.dut.host_mem_write(host_src, secret)
+    cqe_w = client.exec_cmd(1, OP_DMA_H2D, ctx_id=ctx_a, dst_handle=h_secret, src_handle=host_src, length=4096)
+    assert (cqe_w["sct"], cqe_w["sc"]) == STATUS_SUCCESS
+    cqe_f = client.exec_cmd(1, OP_MEM_FREE, ctx_id=ctx_a, dst_handle=h_secret)
+    assert (cqe_f["sct"], cqe_f["sc"]) == STATUS_SUCCESS
+
+    cqe_cb = client.exec_cmd(0, OP_ADMIN_CREATE_CTX)
+    assert (cqe_cb["sct"], cqe_cb["sc"]) == STATUS_SUCCESS
+    ctx_b = cqe_cb["result"]
+    cqe_hf = client.exec_cmd(1, OP_MEM_ALLOC, ctx_id=ctx_b, length=4096)
+    assert (cqe_hf["sct"], cqe_hf["sc"]) == STATUS_SUCCESS
+    h_fresh = cqe_hf["result"]
+    cqe_r = client.exec_cmd(1, OP_DMA_D2H, ctx_id=ctx_b, dst_handle=host_dst, src_handle=h_fresh, length=4096)
+    assert (cqe_r["sct"], cqe_r["sc"]) == STATUS_SUCCESS
+    observed = client.dut.host_mem_read(host_dst, 4096)
+    assert observed == b"\x00" * 4096, "Reused device buffer leaked non-zero bytes across contexts!"
+
+    dut.trigger_flr()
+    gen_after = dut.read_bar0(BAR0_OFFSETS["DEV_GEN"], 4)
+    assert gen_after != 0 and gen_after != gen_before, f"DEV_GEN did not advance across FLR: {gen_before} -> {gen_after}"

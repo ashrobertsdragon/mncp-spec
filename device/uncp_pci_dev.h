@@ -59,6 +59,9 @@ void uncp_pci_dev_flr(struct uncp_pci_dev *dev);
 /** @brief Execute controller reset (CC.EN 1 -> 0), incrementing DEV_GEN. */
 void uncp_pci_dev_controller_reset(struct uncp_pci_dev *dev);
 
+/** @brief Simulate hot-plug/tunneled-PCIe surprise removal, asserting CSTS.SURPRISE_RST. */
+void uncp_pci_dev_surprise_remove(struct uncp_pci_dev *dev);
+
 /** @brief Query active device contexts, handles, and allocated bytes. */
 struct uncp_resource_stats uncp_pci_dev_stats(const struct uncp_pci_dev *dev);
 

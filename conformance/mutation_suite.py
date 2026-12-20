@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import struct
+import traceback
 from typing import Any
 
 import numpy as np
@@ -43,6 +44,7 @@ from .harness import (
     run_circular_queue_conformance,
     run_completion_ordering_conformance,
     run_descriptor_fuzz_conformance,
+    run_memory_scrub_and_devgen_conformance,
     run_numerical_gemm_conformance,
     run_resource_leak_conformance,
 )
@@ -69,6 +71,7 @@ class SpecCompliantTestTarget:
         self.pending_cqes: dict[int, list[tuple[int, int, int, int, int, int, int]]] = {}
         self.contexts: set[int] = set()
         self.handles: dict[int, dict[str, Any]] = {}
+        self.freed_pool: list[bytearray] = []
         self.next_ctx_id = 1
         self.next_handle = 1
 
@@ -334,7 +337,12 @@ class SpecCompliantTestTarget:
             aligned = ((length + 4095) // 4096) * 4096
             h_new = (self.dev_gen << 32) | self.next_handle
             self.next_handle += 1
-            self.handles[h_new] = {"ctx_id": ctx_id, "size": aligned, "data": bytearray(aligned)}
+            if self.freed_pool and len(self.freed_pool[-1]) == aligned:
+                buf = self.freed_pool.pop()
+                buf[:] = b"\x00" * aligned
+            else:
+                buf = bytearray(aligned)
+            self.handles[h_new] = {"ctx_id": ctx_id, "size": aligned, "data": buf}
             return h_new, STATUS_SUCCESS, 0
 
         if opcode == OP_MEM_FREE:
@@ -343,6 +351,7 @@ class SpecCompliantTestTarget:
                 return 0, STATUS_INVALID_HANDLE, 1
             if meta["ctx_id"] != ctx_id:
                 return 0, STATUS_INVALID_CTX, 1
+            self.freed_pool.append(meta["data"])
             del self.handles[dst_h]
             return 0, STATUS_SUCCESS, 0
 
@@ -410,6 +419,7 @@ class SpecCompliantTestTarget:
         """Simulate PCIe FLR clearing contexts, handles, queues, and advancing DEV_GEN."""
         self.contexts.clear()
         self.handles.clear()
+        self.freed_pool.clear()
         self.sq_meta.clear()
         self.cq_meta.clear()
         self.pending_cqes.clear()
@@ -470,7 +480,7 @@ class MutantQueueWraparoundBug(SpecCompliantTestTarget):
 
 
 class MutantCompletionOrderingBug(SpecCompliantTestTarget):
-    """Mutant 4: Publishes Phase Tag with corrupted CQE result payload."""
+    """Mutant 4: Publishes Phase Tag with corrupted I/O CQE result payload."""
 
     def _publish_cqe(
         self,
@@ -483,8 +493,13 @@ class MutantCompletionOrderingBug(SpecCompliantTestTarget):
         sc: int,
         dnr: int,
     ) -> None:
-        """Corrupt result on OP_NOP while flipping Phase Tag."""
-        super()._publish_cqe(cq_id, sq_id, sq_head, cid, result ^ 0x1, sct, sc, dnr)
+        """Corrupt result on I/O OP_NOP completion-ordering probe while flipping Phase Tag."""
+        corrupted = (
+            (result ^ 0x1)
+            if (sq_id != 0 and (result & 0xFFFFFFFF) >= 0xCAFE0000 and (result >> 32) >= 0xBEEF0000)
+            else result
+        )
+        super()._publish_cqe(cq_id, sq_id, sq_head, cid, corrupted, sct, sc, dnr)
 
 
 class MutantNumericalGemmError(SpecCompliantTestTarget):
@@ -516,35 +531,90 @@ class MutantStaleHandlePostReset(SpecCompliantTestTarget):
         self.fault_code = 0
 
 
+class MutantReservedBitAccepted(SpecCompliantTestTarget):
+    """Mutant 7: Silently accepts non-zero reserved SQE flags bits."""
+
+    def _execute_sqe(self, sq_id: int, raw_sqe: bytes) -> tuple[int, tuple[int, int], int]:
+        """Clear reserved bits before delegating so reserved-bit validation is bypassed."""
+        unpacked = list(UNCP_SQE_LAYOUT.packer.unpack(raw_sqe))
+        unpacked[1] &= ~0xC0
+        return super()._execute_sqe(sq_id, UNCP_SQE_LAYOUT.packer.pack(*unpacked))
+
+
+class MutantCyclicSglAccepted(SpecCompliantTestTarget):
+    """Mutant 8: Fails to detect cyclic SGL segment chains."""
+
+    def _parse_sgl(self, root_addr: int, total_len: int) -> list[tuple[int, int]] | tuple[int, int]:
+        """Accept malformed/cyclic SGL by returning empty valid chunk list."""
+        return []
+
+
+class MutantNoMemoryScrubOnReuse(SpecCompliantTestTarget):
+    """Mutant 9: Reuses freed device memory across contexts without zero-scrubbing."""
+
+    def _execute_sqe(self, sq_id: int, raw_sqe: bytes) -> tuple[int, tuple[int, int], int]:
+        """Reuse dirty freed buffer on OP_MEM_ALLOC without clearing contents."""
+        opcode, flags, _, ctx_id, _, _, _, length, *_ = UNCP_SQE_LAYOUT.packer.unpack(raw_sqe)
+        if sq_id != 0 and (flags & 0xC0) == 0 and opcode == OP_MEM_ALLOC and ctx_id in self.contexts and length > 0:
+            aligned = ((length + 4095) // 4096) * 4096
+            if self.freed_pool and len(self.freed_pool[-1]) == aligned:
+                h_new = (self.dev_gen << 32) | self.next_handle
+                self.next_handle += 1
+                self.handles[h_new] = {"ctx_id": ctx_id, "size": aligned, "data": self.freed_pool.pop()}
+                return h_new, STATUS_SUCCESS, 0
+        return super()._execute_sqe(sq_id, raw_sqe)
+
+
+class MutantDevGenNotIncremented(SpecCompliantTestTarget):
+    """Mutant 10: Resets state on FLR without incrementing DEV_GEN."""
+
+    def trigger_flr(self) -> None:
+        """Clear contexts/handles/queues while keeping DEV_GEN stale."""
+        prev_gen = self.dev_gen
+        super().trigger_flr()
+        self.dev_gen = prev_gen
+
+
 def _run_all_conformance_checks(dut: UncpDeviceUnderTest) -> None:
-    """Execute full Q1 conformance suite against a DUT."""
+    """Execute full Q1/Q7 conformance suite against a DUT."""
     run_circular_queue_conformance(dut)
     run_bounds_and_isolation_conformance(dut)
     run_completion_ordering_conformance(dut)
     run_numerical_gemm_conformance(dut)
     run_descriptor_fuzz_conformance(dut)
     run_resource_leak_conformance(dut)
+    run_memory_scrub_and_devgen_conformance(dut)
 
 
-def run_mutation_campaign() -> dict[str, bool]:
-    """Verify SpecCompliantTestTarget passes and all 6 representative mutants are detected."""
+def run_mutation_campaign_with_sites() -> dict[str, tuple[bool, str]]:
+    """Verify baseline passes and each of 10 mutants is killed inside its intended conformance check."""
     baseline = SpecCompliantTestTarget()
     _run_all_conformance_checks(baseline)
 
-    mutants: dict[str, type[SpecCompliantTestTarget]] = {
-        "MutantBufferBoundsOverflow": MutantBufferBoundsOverflow,
-        "MutantCrossContextLeak": MutantCrossContextLeak,
-        "MutantQueueWraparoundBug": MutantQueueWraparoundBug,
-        "MutantCompletionOrderingBug": MutantCompletionOrderingBug,
-        "MutantNumericalGemmError": MutantNumericalGemmError,
-        "MutantStaleHandlePostReset": MutantStaleHandlePostReset,
+    mutants: dict[str, tuple[type[SpecCompliantTestTarget], str]] = {
+        "MutantBufferBoundsOverflow": (MutantBufferBoundsOverflow, "run_bounds_and_isolation_conformance"),
+        "MutantCrossContextLeak": (MutantCrossContextLeak, "run_bounds_and_isolation_conformance"),
+        "MutantQueueWraparoundBug": (MutantQueueWraparoundBug, "run_circular_queue_conformance"),
+        "MutantCompletionOrderingBug": (MutantCompletionOrderingBug, "run_completion_ordering_conformance"),
+        "MutantNumericalGemmError": (MutantNumericalGemmError, "run_numerical_gemm_conformance"),
+        "MutantStaleHandlePostReset": (MutantStaleHandlePostReset, "run_bounds_and_isolation_conformance"),
+        "MutantReservedBitAccepted": (MutantReservedBitAccepted, "run_descriptor_fuzz_conformance"),
+        "MutantCyclicSglAccepted": (MutantCyclicSglAccepted, "run_bounds_and_isolation_conformance"),
+        "MutantNoMemoryScrubOnReuse": (MutantNoMemoryScrubOnReuse, "run_memory_scrub_and_devgen_conformance"),
+        "MutantDevGenNotIncremented": (MutantDevGenNotIncremented, "run_memory_scrub_and_devgen_conformance"),
     }
-    killed: dict[str, bool] = {}
-    for name, cls in mutants.items():
-        detected = False
+    results: dict[str, tuple[bool, str]] = {}
+    for name, (cls, expected_fn) in mutants.items():
+        killed_by = ""
         try:
             _run_all_conformance_checks(cls())
-        except AssertionError:
-            detected = True
-        killed[name] = detected
-    return killed
+        except AssertionError as exc:
+            frames = [frame.name for frame in traceback.extract_tb(exc.__traceback__)]
+            killed_by = next((fn for fn in frames if fn.startswith("run_") and fn.endswith("_conformance")), "")
+        results[name] = (killed_by == expected_fn, killed_by)
+    return results
+
+
+def run_mutation_campaign() -> dict[str, bool]:
+    """Verify SpecCompliantTestTarget passes and all 10 representative mutants are detected."""
+    return {name: ok for name, (ok, _) in run_mutation_campaign_with_sites().items()}

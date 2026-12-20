@@ -15,9 +15,11 @@
 #define UNCP_IPC_CFG_WRITE    3U
 #define UNCP_IPC_BAR0_READ    4U
 #define UNCP_IPC_BAR0_WRITE   5U
-#define UNCP_IPC_FLR          6U
-#define UNCP_IPC_CTRL_RESET   7U
-#define UNCP_IPC_STATS        8U
+#define UNCP_IPC_FLR             6U
+#define UNCP_IPC_CTRL_RESET      7U
+#define UNCP_IPC_STATS           8U
+#define UNCP_IPC_SURPRISE_REMOVE 9U
+#define UNCP_IPC_IRQ_COUNT       10U
 
 /** @brief Fixed 32-byte IPC request header over UNIX stream socket. */
 struct uncp_ipc_req {

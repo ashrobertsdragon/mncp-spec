@@ -214,11 +214,11 @@ static void abort_all_sq_entries(struct uncp_pci_dev *dev, uint16_t sq_id) {
     sq->stalled = false;
 }
 
-/** @brief Release and zero-scrub all handles, contexts, and queues on reset/FLR. */
-static void reset_internal_state(struct uncp_pci_dev *dev, bool advance_gen) {
+/** @brief Release and zero-scrub all handles, contexts, and queues on reset/FLR/surprise removal. */
+static void reset_internal_state(struct uncp_pci_dev *dev, bool advance_gen, bool emit_aborts) {
     uint32_t i;
 
-    if (advance_gen) {
+    if (advance_gen && emit_aborts) {
         for (i = 0U; i < UNCP_MAX_AER_SLOTS; ++i) {
             if (dev->aer_slots[i].active) {
                 enqueue_cqe(
@@ -329,7 +329,7 @@ void uncp_pci_dev_destroy(struct uncp_pci_dev *dev) {
     if (dev == NULL) {
         return;
     }
-    reset_internal_state(dev, false);
+    reset_internal_state(dev, false, false);
     free(dev);
 }
 
@@ -2098,22 +2098,29 @@ void uncp_pci_dev_bar0_write(struct uncp_pci_dev *dev, uint64_t offset, uint64_t
         break;
     case UNCP_REG_NSSR:
         if ((uint32_t)val == UNCP_NSSR_TRIGGER) {
-            reset_internal_state(dev, true);
+            reset_internal_state(dev, true, true);
         }
         break;
     case UNCP_REG_CC: {
         uint32_t old_en = dev->cc & UNCP_CC_EN;
         uint32_t new_cc = (uint32_t)val;
         uint32_t new_en = new_cc & UNCP_CC_EN;
-        if ((new_cc & UNCP_CC_SHN_MASK) != 0U) {
-            dev->csts |= UNCP_CSTS_SHST_COMPLETE;
+        bool bad_cc_bits = ((new_cc & 0xFE00000EU) != 0U)
+            || ((new_cc & 0x00003870U) != 0U)
+            || ((new_cc & 0x00000780U) != 0U)
+            || ((new_cc & UNCP_CC_SHN_MASK) == UNCP_CC_SHN_MASK);
+        if (bad_cc_bits) {
+            dev->csts |= UNCP_CSTS_CFS;
+            dev->fault_code = UNCP_FAULT_DMA_FATAL;
+            return;
         }
         if (old_en == 0U && new_en == 1U) {
             uint32_t asqs = (dev->aqa & 0xFFFU) + 1U;
             uint32_t acqs = ((dev->aqa >> 16U) & 0xFFFU) + 1U;
             uint32_t iosqes = (new_cc >> UNCP_CC_IOSQES_SHIFT) & 0xFU;
             uint32_t iocqes = (new_cc >> UNCP_CC_IOCQES_SHIFT) & 0xFU;
-            if (asqs < 2U || acqs < 2U || (dev->asq % 4096ULL) != 0ULL
+            if ((new_cc & UNCP_CC_SHN_MASK) != 0U
+                || asqs < 2U || acqs < 2U || (dev->asq % 4096ULL) != 0ULL
                 || (dev->acq % 4096ULL) != 0ULL || iosqes != 6U || iocqes != 4U) {
                 dev->csts |= UNCP_CSTS_CFS;
                 dev->fault_code = UNCP_FAULT_DMA_FATAL;
@@ -2147,8 +2154,24 @@ void uncp_pci_dev_bar0_write(struct uncp_pci_dev *dev, uint64_t offset, uint64_t
             dev->cc = new_cc;
             dev->csts = UNCP_CSTS_RDY | UNCP_CSTS_NPU_RDY;
         } else if (old_en == 1U && new_en == 0U) {
-            reset_internal_state(dev, true);
+            bool is_shn = (new_cc & UNCP_CC_SHN_MASK) != 0U;
+            reset_internal_state(dev, true, true);
+            if (is_shn) {
+                dev->csts |= UNCP_CSTS_SHST_COMPLETE;
+            }
         } else {
+            if (old_en == 1U && new_en == 1U) {
+                uint32_t iosqes = (new_cc >> UNCP_CC_IOSQES_SHIFT) & 0xFU;
+                uint32_t iocqes = (new_cc >> UNCP_CC_IOCQES_SHIFT) & 0xFU;
+                if (iosqes != 6U || iocqes != 4U) {
+                    dev->csts |= UNCP_CSTS_CFS;
+                    dev->fault_code = UNCP_FAULT_DMA_FATAL;
+                    return;
+                }
+            }
+            if ((new_cc & UNCP_CC_SHN_MASK) != 0U) {
+                dev->csts |= UNCP_CSTS_SHST_COMPLETE;
+            }
             dev->cc = new_cc;
         }
         break;
@@ -2162,14 +2185,22 @@ void uncp_pci_dev_flr(struct uncp_pci_dev *dev) {
     if (dev == NULL) {
         return;
     }
-    reset_internal_state(dev, true);
+    reset_internal_state(dev, true, true);
 }
 
 void uncp_pci_dev_controller_reset(struct uncp_pci_dev *dev) {
     if (dev == NULL) {
         return;
     }
-    reset_internal_state(dev, true);
+    reset_internal_state(dev, true, true);
+}
+
+void uncp_pci_dev_surprise_remove(struct uncp_pci_dev *dev) {
+    if (dev == NULL) {
+        return;
+    }
+    reset_internal_state(dev, true, false);
+    dev->csts |= UNCP_CSTS_SURPRISE_RST;
 }
 
 struct uncp_resource_stats uncp_pci_dev_stats(const struct uncp_pci_dev *dev) {

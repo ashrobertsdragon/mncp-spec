@@ -23,6 +23,7 @@ struct uncp_shm_dma_ctx {
     uint8_t *base;
     size_t   size;
     uint64_t iova_base;
+    uint64_t irq_count;
 };
 
 /** @brief Read bytes from client-shared host DMA aperture. */
@@ -57,10 +58,13 @@ static int shm_dma_write(void *opaque, uint64_t iova, const void *src, size_t le
     return 0;
 }
 
-/** @brief No-op IRQ callback for synchronous polling IPC daemon. */
+/** @brief Track IRQ assertions delivered while unmasked by INTMS. */
 static void shm_raise_irq(void *opaque, uint16_t vector) {
-    (void)opaque;
+    struct uncp_shm_dma_ctx *ctx = (struct uncp_shm_dma_ctx *)opaque;
     (void)vector;
+    if (ctx != NULL) {
+        ctx->irq_count += 1ULL;
+    }
 }
 
 /** @brief Receive exact byte count and optional SCM_RIGHTS fd from UNIX socket. */
@@ -158,6 +162,7 @@ static void serve_client(int client_fd, struct uncp_pci_dev *dev, struct uncp_sh
             }
             if (passed_fd >= 0) {
                 close(passed_fd);
+                passed_fd = -1;
             }
             break;
         case UNCP_IPC_CFG_READ:
@@ -180,9 +185,19 @@ static void serve_client(int client_fd, struct uncp_pci_dev *dev, struct uncp_sh
             break;
         case UNCP_IPC_STATS:
             break;
+        case UNCP_IPC_SURPRISE_REMOVE:
+            uncp_pci_dev_surprise_remove(dev);
+            break;
+        case UNCP_IPC_IRQ_COUNT:
+            resp.value = shm->irq_count;
+            break;
         default:
             resp.status = -ENOSYS;
             break;
+        }
+
+        if (passed_fd >= 0) {
+            close(passed_fd);
         }
 
         st = uncp_pci_dev_stats(dev);
