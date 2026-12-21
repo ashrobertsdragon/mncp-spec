@@ -1,0 +1,48 @@
+{
+  "gate": "gate1",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "Trigger 'Trigger 4 (Math-vs-Code-vs-Prose Contradiction)' triggered REJECT: Verified passing: 32-byte struct uncp_rope_scale_params (gcc -std=c11 -Wall -Wextra -Werror -Wpadded: sizeof=32, alignof=4, zero holes); UNCP_ROPE_FLAG_SCALED=(1U<<3) & RSVD_MASK=0xF0U match include/uncp_abi.h:241-244; op_feature_flags 0x07U->0xFFU matches device/uncp_ops.c:733; attn_factor 0.1*1.0*ln(40)+1.0=1.3688879454113936; YaRN high clamp (d_r-1) matches HF modeling_deepseek.py and llama.cpp ggml_rope_yarn_corr_dims; \u00a76.3.2 tolerances match uncp-v0.2.md:603-605 verbatim; 157/160=0.98125; 14->15 structs and 10/10 mutants verified. CRITICAL DEFECT: docs/stage2c-plan.md:193 (Section 4.1) maps llama.cpp GGML_OP_ROPE with ext_factor > 0.0f to UNCP_ROPE_SCALE_YARN with 'attn_factor = attn_factor' ('Maps llama.cpp YaRN parameters verbatim'). In llama.cpp (ggml-cpu/ops.cpp, ggml-cuda/rope.cu rope_yarn()), ext_factor != 0.0f executes 'mscale *= 1.0f + 0.1f * logf(1.0f / freq_scale);' before scaling cos/sin. Passing ggml's attn_factor verbatim into UNCP's precomputed linear scalar attn_factor omits the 1 + 0.1*ln(factor) term, causing a 36.9% magnitude error at factor=40 (1.0 vs 1.3688879) vs ggml-cpu. The same row also ignores 0 < ext_factor != 1.0 (ggml scales ramp_mix by ext_factor; UNCP mode 4 has no ext_factor field). Additionally, lines 191-194 leave ext_factor==0 && freq_scale==1 && attn_factor!=1 unmapped, omit attn_factor forwarding for LINEAR, and omit interaction rules when freq_factors is combined with freq_scale/ext_factor/attn_factor.",
+    "Checklist 'Domain-Specific Acceptance Criteria Specification: concrete thresholds and verification methods for materiality, solver-failure treatment, leakage invariance, statistical estimators, and physical/domain invariant tolerances' triggered REJECT: Most ACs are now rigorously quantified (AC-C0-1..4, AC-C1-1..C4-1, AC-C6-1), but AC-C5-1 (line 219) omits the reduced-layer/short-context bounds and <=600 s timeout stated at line 40, and Section 4.1 (line 193) contradicts the UNCP attn_factor contract relative to llama.cpp rope_yarn.",
+    "Checklist 'Physical equations, solver formulations, and domain invariants are mathematically consistent and computationally tractable within the target budget' triggered REJECT: Section 2.2-2.4 (32B struct, canonical FP64 RoPE formulas, \u00a76.3.2 tolerances) and Section 1.3 budgets are mathematically sound and verified, but Section 4.1 (line 193) maps llama.cpp YaRN attn_factor verbatim without multiplying by (1.0f + 0.1f * logf(1.0f / freq_scale)), creating a 36.9% amplitude contradiction at factor=40, and omits ext_factor != 1.0f and combined freq_factors rules.",
+    "AcceptanceCriterion 'AC-C4-1: Pinned upstream llama.cpp ggml-uncp & scaled-RoPE mapping' triggered REJECT: docs/stage2c-plan.md:218 relies on Section 4.1 (lines 189-194) for mapping GGML_OP_ROPE to UNCP v0.3. Section 4.1 line 193 erroneously passes ggml attn_factor verbatim for YaRN without multiplying by (1.0f + 0.1f * logf(1.0f / freq_scale)), omits ext_factor != 1.0f handling, leaves ext_factor==0 && freq_scale==1 && attn_factor!=1 unmapped, omits attn_factor forwarding for LINEAR, and omits combined freq_factors + freq_scale/ext_factor/attn_factor rules.",
+    "AcceptanceCriterion 'AC-C5-1: Real LLM inference, 0% compute fallback & logit parity' triggered REJECT: Core criteria are strong (157/160 = 98.125%, 5 prompts x 32 tokens, KL direction/eps/T/mean/max, min/mean cosine, 0% compute fallback, isolated -DGGML_UNCP=OFF build, poisoned-future causal mask, kernel mutation check, measured_hw_tok_s == null). Blocking discrepancy: line 40 describes QEMU /dev/accel/accel0 parity as 'reduced-layer/short-context' under <=600 s timeout, whereas line 165 and AC-C5-1 (line 219) state 'real-weight prefill+decode logit parity smoke (>=1 prompt, prefill+4 decode tokens, same cosine/KL bar)' without pinning layer count, max prompt length, or the <=600 s timeout in AC-C5-1.",
+    "1 CRITICAL defect(s) reported.",
+    "2 MAJOR defect(s) reported."
+  ],
+  "deferred_obligations": [
+    {
+      "source_section": "Checklist",
+      "label": "Reproducibility & Archival Plan: pinning source revisions, configs, dependencies, dataset hashes, random seeds, execution commands, and archiving superseded/failed runs",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Gate 1 audits the plan before network fetches; concrete external commit SHAs and SHA-256 digests in locks/stage2c-inputs.json must be recorded and verified during implementation WPs C1-C5 at Gate 2."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-C7-1: Reproducible Vendor SDK",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "SDK packaging and clean-room verification depend on implemented C0-C6 artifacts and belong strictly to Gate 2 verification."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-C8-1: Consolidation & Final Acceptance Gate",
+      "deferred_from": "gate1",
+      "deferred_to": "gate3",
+      "justification": "Final consolidation and acceptance sign-off depend on completed C0-C7 results and belong strictly to Gate 3."
+    }
+  ],
+  "snapshot_id": "4616b487c2669c90a07994555bbb4ba135f4e6033b928b56d893b923c4c4cc60",
+  "counts": {
+    "critical": 1,
+    "major": 2,
+    "minor": 3,
+    "triggers_audited": 7,
+    "checklist_items": 7,
+    "acceptance_criteria_items": 12,
+    "verification_commands": 6
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "gate": "gate1",
+  "workspace": "/home/ashlynn/projects/research/aipliance",
+  "git": {
+    "available": true,
+    "head": "fb31cdc06fdfd3af34f7c89acc6dc890ae912b72",
+    "branch": "main",
+    "is_dirty": true,
+    "dirty_entries": [
+      "M skills-lock.json",
+      "?? .agents/skills/castor/",
+      "?? .agents/skills/embedded-architect/",
+      "?? .agents/skills/embedded-developer/",
+      "?? .agents/skills/embedded-qa/",
+      "?? docs/code-review-rework.md",
+      "?? docs/stage2c-plan.md",
+      "?? reviews/"
+    ]
+  },
+  "artifacts": [
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/docs/stage2c-plan.md",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/docs/stage2c-plan.md",
+      "exists": true,
+      "kind": "file",
+      "sha256": "7767576e9947c7fbf6a2e36d65037991a68d89adc18bf8e7534ef29f6f4be98c",
+      "size_bytes": 32307
+    }
+  ],
+  "configs": [],
+  "datasets": [],
+  "dependency_files": [
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/uv.lock",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/uv.lock",
+      "exists": true,
+      "kind": "file",
+      "sha256": "423fb5abafaad5d8d5919c77a3b0d0fa14275e24e024a9039765fa96410e57b9",
+      "size_bytes": 59521
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/pyproject.toml",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/pyproject.toml",
+      "exists": true,
+      "kind": "file",
+      "sha256": "b6f5213195c16ad30e022afc5a670603a17ecd0c398e33c8d9a22ed3c599adbe",
+      "size_bytes": 258
+    }
+  ],
+  "python_version": "3.15.2",
+  "random_seeds": [
+    "2026"
+  ],
+  "execution_commands": [
+    "uv run /home/ashlynn/.gemini/skills/hostile-scientific-review/scripts/gate_enforcer.py enforce --gate gate1 --audit-json reviews/stage2c-gate1/round2_audit.json --pre-snapshot reviews/stage2c-gate1/round2_pre_snapshot.json --post-snapshot reviews/stage2c-gate1/round2_post_snapshot.json --out reviews/stage2c-gate1/round2_decision.json"
+  ],
+  "snapshot_id": "4616b487c2669c90a07994555bbb4ba135f4e6033b928b56d893b923c4c4cc60",
+  "captured_at_utc": "2026-12-21T05:02:29.988791+00:00"
+}

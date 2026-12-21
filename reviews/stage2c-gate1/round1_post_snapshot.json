@@ -1,0 +1,59 @@
+{
+  "gate": "gate1",
+  "workspace": "/home/ashlynn/projects/research/aipliance",
+  "git": {
+    "available": true,
+    "head": "fb31cdc06fdfd3af34f7c89acc6dc890ae912b72",
+    "branch": "main",
+    "is_dirty": true,
+    "dirty_entries": [
+      "M skills-lock.json",
+      "?? .agents/skills/castor/",
+      "?? .agents/skills/embedded-architect/",
+      "?? .agents/skills/embedded-developer/",
+      "?? .agents/skills/embedded-qa/",
+      "?? docs/code-review-rework.md",
+      "?? docs/stage2c-plan.md",
+      "?? reviews/"
+    ]
+  },
+  "artifacts": [
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/docs/stage2c-plan.md",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/docs/stage2c-plan.md",
+      "exists": true,
+      "kind": "file",
+      "sha256": "8f045c2d19ff33dcd31eba0911949d399d9d64c4df4095d0667d11eedab3e34c",
+      "size_bytes": 22289
+    }
+  ],
+  "configs": [],
+  "datasets": [],
+  "dependency_files": [
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/uv.lock",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/uv.lock",
+      "exists": true,
+      "kind": "file",
+      "sha256": "423fb5abafaad5d8d5919c77a3b0d0fa14275e24e024a9039765fa96410e57b9",
+      "size_bytes": 59521
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/pyproject.toml",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/pyproject.toml",
+      "exists": true,
+      "kind": "file",
+      "sha256": "b6f5213195c16ad30e022afc5a670603a17ecd0c398e33c8d9a22ed3c599adbe",
+      "size_bytes": 258
+    }
+  ],
+  "python_version": "3.15.2",
+  "random_seeds": [
+    "2026"
+  ],
+  "execution_commands": [
+    "docs/stage2c-plan.md Gate 1 audit"
+  ],
+  "snapshot_id": "ec3a828885911f4489151acb989e78af7d7a524730fa51a384dbd32b5321c44d",
+  "captured_at_utc": "2026-12-21T05:01:38.700369+00:00"
+}

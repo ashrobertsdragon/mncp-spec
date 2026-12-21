@@ -1,0 +1,26 @@
+{
+  "gate": "gate1",
+  "recommended_verdict": "PASS",
+  "computed_verdict": "PASS",
+  "verdict_override": false,
+  "blocking_reasons": [],
+  "deferred_obligations": [
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "External dependency pin lockfile (locks/stage2c-inputs.json)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "External QEMU/Linux/BusyBox/llama.cpp/SmolLM2 SHAs and tarball digests require fetching during implementation WPs C1-C5 and cannot be fabricated during offline Gate 1."
+    }
+  ],
+  "snapshot_id": "f155ed94afdd1c49211cecbc6afaddcec4f52c6bdfaebf501fe7a05855c98c76",
+  "counts": {
+    "critical": 0,
+    "major": 0,
+    "minor": 2,
+    "triggers_audited": 7,
+    "checklist_items": 7,
+    "acceptance_criteria_items": 13,
+    "verification_commands": 9
+  }
+}

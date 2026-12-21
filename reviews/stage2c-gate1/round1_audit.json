@@ -1,0 +1,329 @@
+{
+  "recommended_verdict": "REJECT",
+  "trigger_audit": [
+    {
+      "trigger_id": 1,
+      "trigger_name": "Pareto / Trivial-Win / Truncated Frontier",
+      "status": "MISSING_EVIDENCE",
+      "evidence": "docs/stage2c-plan.md:109 (AC-C5-1) evaluates ggml-uncp vs ggml-cpu solely on greedy tokens (temperature=0) on SmolLM2-135M-Instruct Q4_K_M without defining context-length sweeps (short vs near-max ctx where RoPE/KV drift appears), prompt diversity, or requiring all 7 uncp-v0.2.md Section 7.4.1 dimensions (d2h_mb_per_token, h2d_mb_per_token, host_fallback_cuts_per_token, UNCP_EXEC_COMPAT_DEGRADED tier classification). Note: measured_hw_tok_s == null (line 36, line 109) properly prevents fake throughput claims.",
+      "justification": "",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 2,
+      "trigger_name": "Data & Forecast Leakage / Synthetic Circularity",
+      "status": "REJECT",
+      "evidence": "docs/stage2c-plan.md:109 (AC-C5-1) permits native_op_coverage >= 95% without an explicit allowlist restricting the <=5% fallback slack to non-compute/view ops (or bounding FLOP/byte share). Logging a fallback does not prevent a broken UNCP compute op (e.g., OP_ROPE, OP_SDPA, OP_RMS_NORM, lm_head) from falling back to ggml-cpu while still passing logit parity. Plan also omits build/runtime isolation proof for 'independent ggml-cpu' (e.g., separate -DGGML_UNCP=OFF build), omits a poisoned-future causal-mask leakage test in C5 prefill, and omits canonical RoPE formulas so Python oracle and C11 kernel risk shared mis-specification (CE1.2).",
+      "justification": "",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 3,
+      "trigger_name": "Attribution & Ablation Failure",
+      "status": "REJECT",
+      "evidence": "C0 (docs/stage2c-plan.md:43,134-135) headlines 6 parameterized RoPE scaling modes (NONE, LINEAR, NTK, LLAMA3, YARN, FREQ_FACTORS), yet C5's sole required real LLM (SmolLM2-135M-Instruct Q4_K_M, line 109) uses standard unscaled RoPE, leaving 5 of 6 scaling modes dormant in end-to-end real-model validation. C4 (line 108,139) does not specify mapping ggml GGML_ROPE_TYPE_* / YaRN parameters to struct uncp_rope_scale_params. C0 isolation (line 135) does not isolate YaRN mscale vs attn_factor vs ramp interpolation, and C5 does not specify which transport (ipc:// vs /dev/accel/accel0) runs full >=32-token decode parity.",
+      "justification": "",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 4,
+      "trigger_name": "Math-vs-Code-vs-Prose Contradiction",
+      "status": "REJECT",
+      "evidence": "Four verified contradictions against repository code/spec: (1) docs/stage2c-plan.md:120 passes struct uncp_rope_scale_params as a 'sqe.length handle standalone', violating uncp-v0.2.md:543 (standalone SQEs have <=2 inputs via src_handle/param_addr and sqe.length is byte count per uncp-v0.2.md:271,351,362,365) and leaving zero slot for FREQ_FACTORS (FP32[d_r/2]) in standalone mode because device/uncp_pci_dev.c:1487-1528 already fills cdw10..15, src_handle, dst_handle, and param_addr. (2) Plan omits struct uncp_rope_scale_params 32B field layout, magic, mode enum, UNCP_ROPE_FLAG_* bit / RSVD_MASK update (include/uncp_abi.h:244 is 0xF8U), op_feature_flags bits (device/uncp_ops.c:733 is 0x07U), and exact formulas; 32B (8x u32) cannot separately hold magic, mode/flags/rsvd, factor, orig_max_pos, low_freq_factor, high_freq_factor, beta_fast, beta_slow, mscale, mscale_all_dim, and reserved1; line 51 ('mscale_eff') vs line 102/135 ('mscale=1.0 and mscale=1.3689') conflates HF mscale exponent with precomputed scalar multiplier (0.1*ln(40)+1=1.3689 vs 0.1*1.3689*ln(40)+1=1.5050, a 10% error). (3) AC-C0-2 (line 102) relaxes uncp-v0.2.md:603-605 RoPE tolerances by up to 10x (FP32 atol 1e-6->1e-5, FP16 1e-3->1e-2, BF16 1e-2->2e-2) without justification and omits FP8_E4M3/FP8_E5M2 even though device/uncp_ops.c:723,1132 enables all_float. (4) Wire versions hdr.version (device/uncp_graph.c:578), khdr.version (device/uncp_graph.c:839), and struct_ver (device/uncp_ops.c:694) are hardcoded 0x0002U with no decision on staying 0x0002U vs bumping to 0x0003U; AC-C5-1 'top-1 >= 98%' over 32 tokens mathematically requires 32/32=100% (31/32=96.875%). Confirmed accurate: 14->15 ABI structs (conformance/abi_spec.py:514-530), 56B uncp_graph_node with inputs[4] (include/uncp_abi.h:455-465), UNCP_DEV_MAX_HANDLES=512U & 64MB default (device/uncp_pci_dev.h:17,19), UNCP_HOST_SHM_SIZE=4MB (runtime/libuncp.c:23), 10/10 mutants (conformance/mutation_suite.py:589-615).",
+      "justification": "",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 5,
+      "trigger_name": "Physical / Domain Plausibility & Conservation Laws",
+      "status": "REJECT",
+      "evidence": "Good: Section 1.4 (lines 30-36) properly defers physical PCIe/IOMMU/DPC/thermal/PDN/weak-ordering checks to Gates 4-5 with measured_hw_tok_s == null. Defects: (1) device/uncp_pci_dev.c:16 hardcodes UNCP_MAX_SGL_DESCS=1024U; with 4 KB guest pages, a single drm_gem_shmem_object + dma_map_sgtable transfer is capped at 4 MB unless the kernel driver chunks, coalesces contiguous pages, or lifts the cap — unaddressed for SmolLM2-135M tensors (>15 MB embedding/lm_head). (2) Host verified at 4 CPUs, 15 GiB RAM (8.0 GiB available, 8.9 GiB swap used); plan proposes ram_bytes up to 2-4 GB (line 27) inside Docker + QEMU 8.2 TCG without guest -m RAM, container memory ceiling, or peak RSS budget. (3) uncp_exec_gemm_core (device/uncp_ops.c:917-935) is a single-threaded scalar C triple loop; running ~135M MACs/token inside QEMU TCG (no host SIMD) lacks any runtime feasibility estimate. (4) No concrete new caps specified for UNCP_DEV_MAX_HANDLES (512U), max_graph_nodes (4096U), max_graph_tensors (8192U), or UNCP_DEV_MAX_GRAPHS (64U, device/uncp_graph.h:15).",
+      "justification": "",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 6,
+      "trigger_name": "Statistical Power, Sample Size & Generalization",
+      "status": "REJECT",
+      "evidence": "(1) AC-C5-1 (docs/stage2c-plan.md:109) defines no prompt suite (count, text, categories, chat template, context lengths) and '>= 32 tokens' with 'top-1 >= 98%' gives zero margin for a single mismatch (31/32=96.875% fails). (2) KL divergence <= 1e-4 lacks direction (KL(P_cpu||P_uncp) vs reverse/JS), temperature, log-zero epsilon/clamp, aggregation (mean vs max over tokens/prompts), and NaN/Inf check; cosine >= 0.9999 lacks per-token min vs mean specification. (3) AC-C1-1 (line 105) relies on a flaky wall-clock assertion ('boots Linux 6.8 TCG guest in <= 60 s') without fixed vCPU/RAM/kernel-config specs. (4) libFuzzer targets (fuzz_bar0_sqe, fuzz_sgl_dma, fuzz_graph_kv; line 110) omit corpus/seed/max_len/per-exec timeout/wall-clock budget on a 4-CPU host and omit dedicated OP_ROPE scale_params and DRM IOCTL fuzz targets. (5) SIGKILL 50-cycle test (line 64,106) omits randomized kill-phase timing (alloc/DMA/IRQ/post-submit) and sample-size rationale.",
+      "justification": "",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 7,
+      "trigger_name": "Hypothesis Protection and Confirmation Bias",
+      "status": "MISSING_EVIDENCE",
+      "evidence": "Plan includes strong competing explanations (CE1.1-CE4.3), disconfirming tests, and an archival policy against deleting failed runs (Section 2.5). However, H1's assumption audit (line 51) fails to validate standalone FREQ_FACTORS slot availability or 32B YaRN field capacity; H3 omits the dormant RoPE-scaling limitation of SmolLM2-135M; Section 4 (line 121) claims version bumping prevents misinterpretation by v0.2 peers without a negative v0.2-vs-v0.3 handshake test; and gate_enforcer.py referenced in Section 6 (line 152) is absent from the repository.",
+      "justification": "",
+      "deferred_to_gate": ""
+    }
+  ],
+  "checklist_audit": [
+    {
+      "item": "Hypotheses are falsifiable, paired with competing explanations, and accompanied by disconfirming tests and assumption-validity checks",
+      "status": "MISSING_EVIDENCE",
+      "evidence": "H1-H4 have CE1.1-CE4.3 and disconfirming tests (docs/stage2c-plan.md Section 2), but H1 assumption audit omits standalone FREQ_FACTORS and 32B YaRN field capacity, H3 omits unscaled-RoPE dormancy on SmolLM2-135M, and v0.2-vs-v0.3 mismatch disconfirmation is absent.",
+      "justification": "",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Domain-Specific Acceptance Criteria Specification: concrete thresholds and verification methods for materiality, solver-failure treatment, leakage invariance, statistical estimators, and physical/domain invariant tolerances",
+      "status": "REJECT",
+      "evidence": "AC-C0-2 relaxes uncp-v0.2.md:603-605 tolerances up to 10x and omits FP8; AC-C5-1 omits prompt suite, KL direction/epsilon/aggregation, fallback allowlist, and has discontinuous 32-token 98% threshold; AC-C1-1 uses flaky 60s wall-clock boot time; handle/node/tensor/SGL/ram_bytes target caps are unquantified.",
+      "justification": "",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Baselines are competitive, well-tuned, and swept over non-truncated operating ranges",
+      "status": "MISSING_EVIDENCE",
+      "evidence": "Build isolation of independent ggml-cpu is unspecified; no prompt/context-length sweep is defined for SmolLM2-135M-Instruct Q4_K_M; no scaled-RoPE real-weight baseline is included.",
+      "justification": "",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Ablation matrix isolates every proposed component individually",
+      "status": "REJECT",
+      "evidence": "SmolLM2-135M-Instruct leaves 5/6 new RoPE scaling modes dormant in C5; C0 does not isolate YaRN mscale vs attn_factor vs ramp interpolation; C4 lacks ggml-to-UNCP RoPE parameter mapping; C5 does not run full decode parity on both ipc:// and /dev/accel/accel0.",
+      "justification": "",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Data provenance is real/traceable with a concrete zero-leakage barrier",
+      "status": "REJECT",
+      "evidence": "No actual pinned SHAs or SHA-256 digests are provided for SmolLM2-135M-Instruct Q4_K_M, Qwen2.5-0.5B-Instruct, llama.cpp, QEMU 8.2, Linux 6.8, BusyBox, or Docker base images (only policy intent at line 150). AC-C5-1's 5% fallback slack lacks a non-compute allowlist barrier, and causal-mask leakage verification is missing.",
+      "justification": "",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Physical equations, solver formulations, and domain invariants are mathematically consistent and computationally tractable within the target budget",
+      "status": "REJECT",
+      "evidence": "RoPE scaling formulas, 32B struct layout, magic, enum, flag bits, UNCP_ROPE_SCALE_NONE semantics, mscale vs mscale_eff formula, FREQ_FACTORS standalone slot, sqe.length overloading conflict, UNCP_MAX_SGL_DESCS=1024 (4 MB/SGL) limit, and 4-CPU/8 GiB-available-RAM/TCG-compute budget are missing or contradictory.",
+      "justification": "",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Reproducibility & Archival Plan: pinning source revisions, configs, dependencies, dataset hashes, random seeds, execution commands, and archiving superseded/failed runs",
+      "status": "MISSING_EVIDENCE",
+      "evidence": "docs/stage2c-plan.md Section 6 and Section 2.5 define the archival workflow and seed 2026, but pinned SHAs/checksums are empty placeholders, pre_snapshot.json has empty configs/datasets, reviews/ is untracked post-snapshot, and referenced gate_enforcer.py is absent from the repository.",
+      "justification": "",
+      "deferred_to_gate": ""
+    }
+  ],
+  "acceptance_criteria_audit": [
+    {
+      "criterion": "AC-C0-1: Version & ABI struct lock (UNCP_SPEC_VERSION_0_3, 15/15 ABI structs)",
+      "status": "REJECT",
+      "evidence": "14->15 struct count matches conformance/abi_spec.py:514-530, but struct uncp_rope_scale_params fields/offsets/magic/enum/UNCP_ROPE_FLAG_* bit are unspecified, sqe.length handle overloading conflicts with uncp-v0.2.md:543, and hdr.version/khdr.version/struct_ver (0x0002U at device/uncp_graph.c:578,839 and device/uncp_ops.c:694) are not decided.",
+      "justification": "",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-C0-2: RoPE scaling numerical accuracy across all 6 modes",
+      "status": "REJECT",
+      "evidence": "docs/stage2c-plan.md:102 relaxes uncp-v0.2.md:603-605 tolerances by up to 10x (FP32 atol 1e-6->1e-5, FP16 1e-3->1e-2, BF16 1e-2->2e-2), omits FP8_E4M3/FP8_E5M2 (supported in device/uncp_ops.c:723,1132), omits exact scaling formulas, and conflates mscale vs mscale_eff.",
+      "justification": "",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-C0-3: RoPE negative & TOCTOU validation",
+      "status": "REJECT",
+      "evidence": "Missing UNCP_ROPE_SCALE_NONE validation semantics (e.g., factor==1.0 requirement), missing sqe.length!=0 when SCALED=0 rejection rule, missing standalone FREQ_FACTORS decision, and missing k==0 guard in device/uncp_graph.c:663-674,1301-1317 so trailing FP32 inputs cannot bypass in-place checks.",
+      "justification": "",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-C0-4: Flagship coverage & mutation regression",
+      "status": "MISSING_EVIDENCE",
+      "evidence": "10/10 mutants confirmed in conformance/mutation_suite.py:589-615, but new OP_ROPE op_feature_flags bit assignments for LLAMA3/YARN (currently 0x07U at device/uncp_ops.c:733) are not specified.",
+      "justification": "",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-C1-1: QEMU Linux 6.8 enumeration (<= 60 s TCG boot)",
+      "status": "REJECT",
+      "evidence": "Flaky wall-clock boot budget (<= 60 s) lacks guest -m RAM, vCPU count, kernel config, initramfs details, and pinned QEMU 8.2 / Linux 6.8 SHA-256 digests.",
+      "justification": "",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-C2-1: Kernel driver build, security, SIGKILL & surprise removal",
+      "status": "MISSING_EVIDENCE",
+      "evidence": "Omits chunking/coalescing strategy for UNCP_MAX_SGL_DESCS=1024U (4 MB/SGL with 4 KB pages at device/uncp_pci_dev.c:16), randomized SIGKILL phase coverage, and negative v0.2-vs-v0.3 driver/device handshake test.",
+      "justification": "",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-C3-1: Transport parity & reusable DMA staging pool",
+      "status": "MISSING_EVIDENCE",
+      "evidence": "Pool test (>=64 transfers, >32 MB over 4 MB aperture) is well framed, but device/uncp_dev_ipc.c:254 hardcodes UNCP_DEV_DEFAULT_MEM (omitted from C0/C3 file lists) and no CLI/IPC contract or new numeric cap for ram_bytes / UNCP_DEV_MAX_HANDLES is specified.",
+      "justification": "",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-C4-1: Upstream llama.cpp ggml-uncp & test-backend-ops",
+      "status": "MISSING_EVIDENCE",
+      "evidence": "Pinned upstream llama.cpp commit SHA is absent, and mapping of ggml GGML_ROPE_TYPE_* / YaRN ext_factor / attn_factor / beta_fast / beta_slow to struct uncp_rope_scale_params is unspecified.",
+      "justification": "",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-C5-1: Real LLM inference (SmolLM2-135M-Instruct Q4_K_M) & logit parity",
+      "status": "REJECT",
+      "evidence": "Undefined prompt suite, discontinuous 32-token >=98% top-1 bar (requires 32/32), unspecified KL direction/epsilon/aggregation, unguarded 5% fallback slack, unscaled-RoPE dormancy, missing GGUF SHA-256, unspecified full-decode transport, and unbudgeted QEMU TCG compute time.",
+      "justification": "",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-C6-1: Sanitizers, libFuzzer (3x 1M) & cross-arch qemu-user",
+      "status": "MISSING_EVIDENCE",
+      "evidence": "Sanitizer matrix and cross-arch caveats are sound, but fuzz targets lack seeds/max_len/timeout/runtime budget on 4 CPUs and omit OP_ROPE scale_params and DRM IOCTL parsing harnesses.",
+      "justification": "",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-C7-1: Reproducible Vendor SDK tarball & clean-room verify_sdk.sh",
+      "status": "DEFERRED",
+      "evidence": "Deterministic tar and clean-room /tmp verification criteria are specified in docs/stage2c-plan.md:111; artifact generation requires completed C0-C6.",
+      "justification": "SDK packaging and clean-room verification require implemented C0-C6 artifacts and belong to Gate 2 verification.",
+      "deferred_to_gate": "gate2"
+    },
+    {
+      "criterion": "AC-C8-1: Consolidation & Final Acceptance Gate",
+      "status": "DEFERRED",
+      "evidence": "Final report, traceability updates, zero-DEFERRED check, and Final Acceptance Referee belong to Stage 2C completion.",
+      "justification": "Final consolidation and sign-off depend on all C0-C7 results and belong strictly to Gate 3.",
+      "deferred_to_gate": "gate3"
+    }
+  ],
+  "falsification_analysis": {
+    "competing_explanations": [
+      "CE-NEW-1: SmolLM2-135M-Instruct Q4_K_M passes logit parity using unscaled RoPE and/or up to 5% silent compute-op fallback to ggml-cpu, creating a false pass for UNCP v0.3 RoPE scaling and compute kernels.",
+      "CE-NEW-2: Misinterpreting mscale (HF exponent 1.0 -> 1.3689 vs precomputed multiplier 1.3689) passes both the C11 kernel and Python oracle if both are coded from the same ambiguous prose.",
+      "CE-NEW-3: Single-BO DMA transfers >4 MB fail or corrupt SGL chains on Linux 6.8 drm_gem_shmem_object due to UNCP_MAX_SGL_DESCS=1024U even when small-buffer C2 tests pass.",
+      "CE-NEW-4: Unpinned upstream llama.cpp/QEMU/Linux revisions cause silent API drift or non-reproducible Docker builds across runs."
+    ],
+    "disconfirming_tests": [
+      "Add a real-weight or ggml-backend scaled-RoPE parity test exercising YaRN (non-unit mscale and mscale_all_dim), Llama-3, NTK, Linear, and FREQ_FACTORS against pinned HF transformers and llama.cpp reference vectors.",
+      "Enforce 0% compute-op fallback (strict allowlist of non-compute/view ops only) and run an independent -DGGML_UNCP=OFF ggml-cpu binary; inject a poisoned OP_ROPE/OP_SDPA kernel mutation and confirm C5 fails loudly.",
+      "Test DMA H2D/D2H of a >=16 MB non-contiguous drm_gem_shmem_object BO (>4096 guest 4 KB pages) over /dev/accel/accel0 to stress UNCP_MAX_SGL_DESCS chunking/coalescing.",
+      "Add negative v0.2-device vs v0.3-driver and v0.3-device vs v0.2-driver probe/open rejection tests.",
+      "Add a poisoned-future causal-mask test in C5 prefill verifying token t logits are bit-identical/within tolerance when prompt tokens >t are perturbed."
+    ],
+    "assumption_audit": "H1 assumes 32 bytes suffices for all RoPE scaling parameters (without verifying beta_fast/beta_slow/mscale_all_dim/orig_max_pos/low_freq/high_freq/magic/flags fit) and assumes standalone OP_ROPE can overload sqe.length as a device handle without losing FREQ_FACTORS or violating §6.3. H2/C2 assumes drm_gem_shmem SGLs work without addressing UNCP_MAX_SGL_DESCS=1024U (4 MB/SGL). H3 assumes 95% op-count coverage prevents masked compute bugs and assumes SmolLM2-135M validates v0.3 end-to-end.",
+    "excluded_results_check": "Section 2.5 explicitly forbids deleting failed/superseded runs and requires status metadata in reviews/stage2c-<wp>/, which is good. However, it does not specify archival locations for fuzz crash artifacts, failed QEMU dmesg/serial logs, or skipped model prompts, and gate_enforcer.py is not present in the repository."
+  },
+  "provenance_audit": {
+    "manifest_verified": false,
+    "artifact_revision_id": "e253140d528c722b9a0d4ba01d24830ff478ae7b91aba9edae64eca07b30dab8",
+    "gaps": [
+      "docs/stage2c-plan.md Section 6 omits concrete pinned SHAs/digests for llama.cpp, QEMU 8.2.x, Linux 6.8.x, BusyBox, SmolLM2-135M-Instruct Q4_K_M, Qwen2.5-0.5B-Instruct Q4_K_M, and Docker base images; pre_snapshot.json has configs: [] and datasets: [].",
+      "Working tree is dirty (M skills-lock.json, untracked .agents/skills/*, docs/code-review-rework.md, docs/stage2c-plan.md), and untracked reviews/ directory exists on disk after snapshot capture.",
+      "execution_commands in the manifest is descriptive ('docs/stage2c-plan.md Gate 1 audit') rather than exact runnable commands, and gate_enforcer.py referenced in Section 6 is not present in this repository."
+    ]
+  },
+  "critical": [
+    {
+      "summary": "Standalone OP_ROPE sqe.length handle overloading conflicts with §6.3/§4.4/§4.7 and leaves zero slot for FREQ_FACTORS",
+      "location": "docs/stage2c-plan.md:120; device/uncp_pci_dev.c:1487-1528; uncp-v0.2.md:543",
+      "evidence": "Plan specifies passing struct uncp_rope_scale_params as a 'sqe.length handle standalone'. Standalone OP_ROPE already uses dst_handle (Y), src_handle (X), param_addr (pos_ids), and all cdw10..15. uncp-v0.2.md:543 restricts standalone SQEs to <=2 inputs with sqe.length reserved for byte counts (checked against SGL totals in §4.4/§4.7). Overloading sqe.length leaves no field for FP32[d_r/2] freq_factors in standalone mode, and plan omits whether FREQ_FACTORS is graph-only and whether sqe.length!=0 with SCALED=0 must fail."
+    },
+    {
+      "summary": "Incomplete struct uncp_rope_scale_params ABI (32B capacity shortage, missing formulas, magic, enum, flags, and mscale vs mscale_eff conflation)",
+      "location": "docs/stage2c-plan.md:43-51,102-104,135; include/uncp_abi.h:241-244; device/uncp_ops.c:726-734",
+      "evidence": "Plan omits exact C struct definition, field offsets, magic constant, UNCP_ROPE_SCALE_* enum, UNCP_ROPE_FLAG_* bit / RSVD_MASK update (currently 0xF8U), op_feature_flags bits (currently 0x07U), UNCP_ROPE_SCALE_NONE semantics, and canonical formulas for all 6 modes. 32B (8x u32) cannot separately hold magic, mode/flags/rsvd, factor, orig_max_pos, low_freq_factor, high_freq_factor, beta_fast, beta_slow, mscale, mscale_all_dim, and reserved1. Line 51 uses 'mscale_eff' while lines 102/135 pass 'mscale=1.0 and mscale=1.3689', risking a 10% error (0.1*ln(40)+1=1.3689 vs 0.1*1.3689*ln(40)+1=1.5050)."
+    },
+    {
+      "summary": "AC-C0-2 relaxes normative §6.3.2 RoPE tolerances up to 10x and omits FP8 dtypes",
+      "location": "docs/stage2c-plan.md:102; uncp-v0.2.md:603-605; device/uncp_ops.c:723,1132",
+      "evidence": "AC-C0-2 specifies FP32 <= 1e-5, FP16 <= 1e-2, BF16 <= 2e-2 without justification, contradicting uncp-v0.2.md §6.3.2 (FP32 rtol<=1e-5, atol<=1e-6; FP16 rtol<=2e-3, atol<=1e-3; BF16 rtol<=1.6e-2, atol<=1e-2). FP8_E4M3 and FP8_E5M2 are omitted despite OP_ROPE enabling all_float in device/uncp_ops.c."
+    },
+    {
+      "summary": "AC-C5-1 lacks prompt suite, fallback allowlist, KL/cosine estimator specs, real scaled-RoPE coverage, and has discontinuous 32-token 98% threshold",
+      "location": "docs/stage2c-plan.md:68-78,109,141",
+      "evidence": "SmolLM2-135M-Instruct uses standard unscaled RoPE (5/6 C0 scaling modes dormant). native_op_coverage >= 95% has no allowlist barrier against compute ops falling back to ggml-cpu. top-1 >= 98% over 32 tokens requires 32/32=100% (31/32=96.875% fails). KL <= 1e-4 omits direction, epsilon, temperature, and aggregation; prompt suite, context lengths, independent ggml-cpu build isolation, and full-decode transport are all unspecified."
+    }
+  ],
+  "major": [
+    {
+      "summary": "UNCP_MAX_SGL_DESCS=1024U caps single kernel SGL DMA transfers at 4 MB with 4 KB pages",
+      "location": "device/uncp_pci_dev.c:16; docs/stage2c-plan.md:27,106,122",
+      "evidence": "Plan adopts drm_gem_shmem_object + dma_map_sgtable for multi-MB model weights (~105-400 MB) without addressing the 1024-descriptor SGL limit (4 MB at 4 KB page size) via chunking, contiguous coalescing, or lifting UNCP_MAX_SGL_DESCS."
+    },
+    {
+      "summary": "Host RAM, configurable ram_bytes, handle/graph caps, and QEMU TCG compute time are unbudgeted",
+      "location": "docs/stage2c-plan.md:27,105,109; device/uncp_dev_ipc.c:254; device/uncp_graph.h:15; device/uncp_ops.c:917-935",
+      "evidence": "Verified host has 4 CPUs, 15 GiB RAM (8.0 GiB available, 8.9 GiB swap used). Plan proposes ram_bytes up to 2-4 GB inside Docker + QEMU TCG without guest -m RAM or container RSS limits, omits concrete caps for UNCP_DEV_MAX_HANDLES (512U)/graphs (64U)/nodes (4096U)/tensors (8192U), uses a flaky <=60 s TCG boot wall-clock check, and omits runtime feasibility for single-threaded scalar uncp_exec_gemm_core running ~135M MACs/token in TCG."
+    },
+    {
+      "summary": "No pinned commit SHAs, tarball checksums, model SHA-256s, or Docker base digests are recorded",
+      "location": "docs/stage2c-plan.md:108-109,150; reviews/stage2c-gate1/pre_snapshot.json",
+      "evidence": "Section 6 states a pinning policy without supplying actual hashes for llama.cpp, QEMU 8.2.x, Linux 6.8.x, BusyBox, SmolLM2-135M-Instruct Q4_K_M, Qwen2.5-0.5B-Instruct Q4_K_M, or Docker base images. pre_snapshot.json records configs: [] and datasets: []."
+    },
+    {
+      "summary": "Wire struct versions (0x0002U vs 0x0003U) and v0.2-vs-v0.3 compatibility tests are unspecified",
+      "location": "device/uncp_graph.c:578,839; device/uncp_ops.c:694; runtime/libuncp.c:396; driver/linux/uncp_accel.c:79; docs/stage2c-plan.md:121,134",
+      "evidence": "hdr.version, khdr.version, and op_cap_desc.struct_ver check/emit hardcoded 0x0002U; plan does not state whether they stay 0x0002U or bump to 0x0003U. Claimed protection against v0.2 peers lacks negative version-mismatch tests."
+    },
+    {
+      "summary": "Existing graph in-place check loops over all inputs without restricting k==0 for OP_ROPE",
+      "location": "device/uncp_graph.c:663-674,1301-1317",
+      "evidence": "op_allows_inplace(UNCP_OP_ROPE, ...) is evaluated for every k in 0..num_inputs-1 without restricting in-place aliasing to k==0. When adding trailing FP32 inputs (freq_factors), C0 must explicitly disallow aliasing outputs[0] with inputs[k] for k>0."
+    },
+    {
+      "summary": "ggml-uncp RoPE parameter mapping from upstream llama.cpp is omitted",
+      "location": "docs/stage2c-plan.md:108,139",
+      "evidence": "Plan does not define how llama.cpp GGML_OP_ROPE variants (GGML_ROPE_TYPE_NORM/NEOX/MROPE/VISION, freq_base, freq_scale, ext_factor, attn_factor, beta_fast, beta_slow) map to struct uncp_rope_scale_params or are rejected cleanly via supports_op()."
+    }
+  ],
+  "minor": [
+    {
+      "summary": "C0 file list omits affected files with hardcoded limits or SPEC_VERSION_0_2 assertions",
+      "location": "docs/stage2c-plan.md:134",
+      "evidence": "Missing device/uncp_dev_ipc.c (hardcodes UNCP_DEV_DEFAULT_MEM at line 254), device/uncp_pci_dev.h, device/uncp_graph.h (UNCP_DEV_MAX_GRAPHS=64U), tests/test_q2_vertical_slice.py:19,182, and tests/test_q7_full_conformance.py:44,228."
+    },
+    {
+      "summary": "Fuzzing and SIGKILL stress test specifications omit seeds, timeouts, and phase randomization",
+      "location": "docs/stage2c-plan.md:64,106,110",
+      "evidence": "libFuzzer targets (3x 1M execs) omit seed corpus, max_len, timeout-per-exec, wall-clock budget, and OP_ROPE/DRM IOCTL fuzz coverage. SIGKILL 50-cycle test omits randomized kill timing across alloc/DMA/IRQ/post-submit phases."
+    },
+    {
+      "summary": "Referenced gate_enforcer.py is not present in repository and reviews/ archival excludes fuzz/QEMU logs",
+      "location": "docs/stage2c-plan.md:152",
+      "evidence": "find confirmed no gate_enforcer.py in repo; Section 2.5 should explicitly archive fuzz crash artifacts, failed QEMU serial/dmesg logs, and skipped model prompts."
+    }
+  ],
+  "verification_commands": [
+    {
+      "command": "git rev-parse HEAD && git branch --show-current && git status --short && sha256sum docs/stage2c-plan.md",
+      "observed_output": "HEAD=fb31cdc06fdfd3af34f7c89acc6dc890ae912b72, branch=main, dirty (M skills-lock.json, ?? .agents/skills/*, ?? docs/code-review-rework.md, ?? docs/stage2c-plan.md, ?? reviews/), sha256=8f045c2d19ff33dcd31eba0911949d399d9d64c4df4095d0667d11eedab3e34c"
+    },
+    {
+      "command": "uv run python --version && sha256sum pyproject.toml uv.lock",
+      "observed_output": "Python 3.15.2; pyproject.toml=b6f5213195c16ad30e022afc5a670603a17ecd0c398e33c8d9a22ed3c599adbe; uv.lock=423fb5abafaad5d8d5919c77a3b0d0fa14275e24e024a9039765fa96410e57b9"
+    },
+    {
+      "command": "uname -r && gcc --version | head -n 1 && cmake --version | head -n 1 && uv --version && docker --version && test -r /dev/kvm && echo kvm readable || echo kvm NOT readable && which clang meson ninja aarch64-linux-gnu-gcc riscv64-linux-gnu-gcc qemu-aarch64 qemu-riscv64",
+      "observed_output": "6.8.0-147-generic; gcc 13.3.0; cmake 3.28.3; uv 0.13.15; Docker 29.10.0; kvm NOT readable; none of clang/meson/ninja/cross-compilers/qemu-user present"
+    },
+    {
+      "command": "nproc && free -h && df -h .",
+      "observed_output": "4 CPUs; Mem 15Gi total / 7.3Gi used / 8.0Gi available, Swap 31Gi total / 8.9Gi used; 178G free disk"
+    },
+    {
+      "command": "grep -n -E \"0x0002U|struct_ver|hdr\\.version|UNCP_ROPE_FLAG|UNCP_DEV_MAX_GRAPHS\" device/*.c device/*.h include/*.h",
+      "observed_output": "device/uncp_graph.c:578 hdr.version!=0x0002U; device/uncp_graph.c:839 khdr.version!=0x0002U; device/uncp_ops.c:694 out->struct_ver=0x0002U; include/uncp_abi.h:244 UNCP_ROPE_FLAG_RSVD_MASK 0xF8U; device/uncp_graph.h:15 UNCP_DEV_MAX_GRAPHS 64U"
+    },
+    {
+      "command": "grep -n -E \"UNCP_SPEC_VERSION_0_2|SPEC_VERSION_0_2\" conformance/*.py tests/*.py device/*.c include/*.h runtime/*.c driver/linux/*.c qemu/hw/misc/*.c",
+      "observed_output": "Matched in conformance/abi_spec.py, conformance/golden_fixtures.py, tests/test_q2_vertical_slice.py, tests/test_q7_full_conformance.py, device/uncp_pci_dev.c, include/uncp_abi.h, runtime/libuncp.c, driver/linux/uncp_accel.c, qemu/hw/misc/uncp_pci.c"
+    },
+    {
+      "command": "grep -n -C 5 \"run_mutation_campaign_with_sites\" -A 30 conformance/mutation_suite.py",
+      "observed_output": "Confirmed 10 mutants in run_mutation_campaign_with_sites() (lines 589-615)"
+    },
+    {
+      "command": "find driver qemu runtime device include conformance docs tests reviews -maxdepth 4 -type f | sort",
+      "observed_output": "Confirmed 32 files+pycache; driver/linux/uncp_accel.c (238L v0.2 skeleton), qemu/hw/misc/uncp_pci.c (177L adapter), reviews/stage2c-gate1/pre_snapshot.json; no gate_enforcer.py in repo"
+    }
+  ]
+}

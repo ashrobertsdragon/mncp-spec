@@ -1,0 +1,285 @@
+{
+  "recommended_verdict": "PASS",
+  "trigger_audit": [
+    {
+      "trigger_id": 1,
+      "trigger_name": "Pareto / Trivial-Win / Truncated Frontier",
+      "status": "PASS",
+      "evidence": "docs/stage2c-plan.md §3.3 & AC-C5-1 compare ggml-uncp against an isolated -DGGML_UNCP=OFF ggml-cpu build on identical GGUF SHA-256, prompts, context length, and temperature=0 across 5 prompt regimes (~16 to ~512 tokens, 160 decode tokens). Full 7-dimension uncp-v0.2.md §7.4.1 metrics (including d2h/h2d MB/token, fallback cuts, and measured_tok_s: null) are required alongside summary_tier.",
+      "justification": "Balanced operating-range comparison with no truncated baseline sweep or hidden degradation metrics.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 2,
+      "trigger_name": "Data & Forecast Leakage / Synthetic Circularity",
+      "status": "PASS",
+      "evidence": "docs/stage2c-plan.md §3.1, §3.3, AC-C0-2, and AC-C5-1 define an independent FP64 Python oracle, HF-verified golden vectors, real open GGUF weights (SmolLM2-135M-Instruct Q4_K_M), isolated -DGGML_UNCP=OFF baseline, and a poisoned-future prefill causal-mask perturbation test (atol <= 1e-5 for positions <= t when tokens > t change).",
+      "justification": "Zero-leakage causal invariance barrier and independent reference oracles are explicitly specified before coding; runtime execution belongs to Gate 2.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 3,
+      "trigger_name": "Attribution & Ablation Failure",
+      "status": "PASS",
+      "evidence": "docs/stage2c-plan.md §3.1 isolates YaRN ramp-only (attn_factor=1.0) vs attn_factor=1.3688879f across all 6 scaling modes and 5 float dtypes. §3.3 explicitly discloses that standard-RoPE SmolLM2-135M leaves 5/6 RoPE scaling modes dormant and adds dedicated scaled-RoPE GGML_OP_ROPE parity tests, a 0% compute fallback allowlist (metadata-only VIEW/RESHAPE/PERMUTE/TRANSPOSE/CONT), and a kernel-mutation sensitivity check.",
+      "justification": "Components are individually isolated with explicit dormant-path disclosure and fallback-prevention controls.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 4,
+      "trigger_name": "Math-vs-Code-vs-Prose Contradiction",
+      "status": "PASS",
+      "evidence": "Verified 32B struct uncp_rope_scale_params field offsets (0x00..0x1C, zero implicit padding, 15th normative struct matching 14 existing _Static_assert structs in include/uncp_abi.h and 14 entries in conformance/abi_spec.py). Verified YaRN attn_factor = 0.1*1.0*ln(40)+1.0 = 1.3688879; top-1 threshold 157/160 = 98.125%; §6.3.2 tolerances match uncp-v0.2.md:603-606; llama.cpp GGML_OP_ROPE mapping matches rope_yarn() and FREQ_FACTORS order; cited lines match repo (runtime/libuncp.c:24,396; driver/linux/uncp_accel.c:79; device/uncp_pci_dev.h:17,19; device/uncp_pci_dev.c:16,782-783,1692-1699; device/uncp_graph.h:15; device/uncp_graph.c:77-88,578,581,691-701,839,1315-1331; device/uncp_ops.c:694,733).",
+      "justification": "All ABI layouts, formulas, tolerances, and core source citations are mutually consistent with the codebase and math (two minor non-blocking wording notes logged under minor).",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 5,
+      "trigger_name": "Physical / Domain Plausibility & Conservation Laws",
+      "status": "PASS",
+      "evidence": "docs/stage2c-plan.md §1.3 sizes budgets to the host envelope (--memory=4g --cpus=2, VM -smp 2 -m 1024, ram_bytes <= 1024 MB, UNCP_DEV_MAX_HANDLES=2048U, UNCP_DEV_MAX_GRAPHS=128U, max_graph_nodes=8192U, max_graph_tensors=16384U, UNCP_MAX_SGL_DESCS=1024U with kernel chunking/coalescing, reusable 4 MB staging pool replacing bump allocator at runtime/libuncp.c:170-185, and bounded QEMU 2-layer 16+4 token parity <= 600 s). §1.4 & AC-C5-1 enforce Gates 4-5 physical hardware boundaries with measured_hw_tok_s/measured_tok_s strictly null.",
+      "justification": "Resource ceilings, software/physical boundaries, and hardware-measurement nulls are plausible and consistently enforced.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 6,
+      "trigger_name": "Statistical Power, Sample Size & Generalization",
+      "status": "PASS",
+      "evidence": "docs/stage2c-plan.md §3.2-§3.4 and AC-C2-1/C5-1/C6-1 specify concrete sample counts and deterministic seed 2026: 5 prompts x 32 greedy decode tokens (160 tokens, >= 157/160 top-1, min cosine >= 0.9999, mean >= 0.99995, KL mean <= 1e-4 & max <= 5e-4), N=100 seeded randomized-phase SIGKILL cycles, 5 libFuzzer targets (>= 1M execs each, -max_len=8192 -timeout=5 -seed=2026), and explicit loud failure policies (0% compute fallback, immediate mid-chunk errno/-ENODEV abort with zero leaked DMA mappings).",
+      "justification": "Sample sizes, deterministic seeds, dual-transport coverage, and loud failure policies are well-specified with no silent fallbacks.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 7,
+      "trigger_name": "Hypothesis Protection and Confirmation Bias",
+      "status": "PASS",
+      "evidence": "docs/stage2c-plan.md §3.1-§3.5 enumerates H1-H4 with concrete competing explanations (CE1.1-CE3.4), disconfirming tests (HF golden checks, k=1/2/3 aliasing rejections, v0.2 peer rejection, mid-flight device_del surprise removal, kernel-mutation kill check, poisoned-future mask test, cross-arch qemu-user caveats), and a non-deletion archival policy. reviews/stage2c-gate1/round1_decision.json and round2_decision.json remain archived (both computed_verdict: REJECT).",
+      "justification": "Falsification plan and archival record directly address competing explanations and prevent silent exclusion of failed runs.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "checklist_audit": [
+    {
+      "item": "Hypotheses are falsifiable, paired with competing explanations, disconfirming tests, and assumption-validity checks",
+      "status": "PASS",
+      "evidence": "docs/stage2c-plan.md §3.1-§3.4 defines H1-H4, CE1.1-CE3.4, and explicit negative/disconfirming tests plus §1.4 hardware boundary and qemu-user weak-memory caveat (§3.4).",
+      "justification": "All four work-stream hypotheses can be concretely falsified.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Domain-Specific Acceptance Criteria Specification",
+      "status": "PASS",
+      "evidence": "docs/stage2c-plan.md §5 specifies AC-C0-1 through AC-C8-1 with exact numeric thresholds, error codes, timeouts, tolerances, and verification methods.",
+      "justification": "Every WP has concrete, testable acceptance criteria locked at Gate 1.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Baselines are competitive, well-tuned, and swept over non-truncated operating ranges",
+      "status": "PASS",
+      "evidence": "docs/stage2c-plan.md §3.3 & AC-C5-1 specify an independent -DGGML_UNCP=OFF ggml-cpu build over identical model/tokens across ~16 to ~512 prompt lengths and dual transports (ipc:// and /dev/accel/accel0).",
+      "justification": "Baseline isolation and operating-range breadth are appropriately defined.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Ablation matrix isolates every proposed component individually",
+      "status": "PASS",
+      "evidence": "docs/stage2c-plan.md §3.1 isolates all 6 RoPE modes, interleaved vs NeoX, partial rotary_dim, and YaRN ramp-only vs attn_factor=1.3688879f; §3.3 isolates standard vs scaled GGML_OP_ROPE and dual transports.",
+      "justification": "Each ABI feature and transport path is independently tested.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Data provenance is real/traceable with a concrete zero-leakage barrier",
+      "status": "PASS",
+      "evidence": "docs/stage2c-plan.md §3.3, §4.1, §7 specify Apache-2.0 SmolLM2-135M-Instruct Q4_K_M, upstream llama.cpp, HF reference formulas, FP64 oracle, and poisoned-future causal-mask test.",
+      "justification": "Model/oracle provenance and causal leakage barriers are defined; exact external digests are deferred to locks/stage2c-inputs.json in C1-C5.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Physical equations, solver formulations, and domain invariants are mathematically consistent and tractable within target budget",
+      "status": "PASS",
+      "evidence": "docs/stage2c-plan.md §1.3, §2.2-§2.4, §4.1 match uncp-v0.2.md §6.3.2, llama.cpp rope_yarn()/FREQ_FACTORS, and verified host 4 CPU / ~8.0 GiB avail RAM envelope.",
+      "justification": "Equations, ABI layout, and compute/memory budgets are coherent and tractable.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Reproducibility & Archival Plan",
+      "status": "PASS",
+      "evidence": "docs/stage2c-plan.md §3.5 & §7 specify seed 2026, greedy decoding, deterministic SDK packaging, non-deletion archival under reviews/stage2c-<wp>/, and locks/stage2c-inputs.json; round1_decision.json and round2_decision.json remain archived.",
+      "justification": "Pinning, seed, and archival procedures are explicitly documented for Gate 2/3.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "acceptance_criteria_audit": [
+    {
+      "criterion": "AC-C0-1: Version bump, v0.2 rejection & 15/15 ABI structs",
+      "status": "PASS",
+      "evidence": "docs/stage2c-plan.md §2.1-§2.2, §5; verified 14 existing structs in include/uncp_abi.h and conformance/abi_spec.py, sub-struct versions 0x0002U at device/uncp_graph.c:578,839 and device/uncp_ops.c:694, handshake checks at runtime/libuncp.c:396 and driver/linux/uncp_accel.c:79.",
+      "justification": "Gate 1 specification is complete and matches current repo baseline.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-C0-2: RoPE scaling §6.3.2 numerical accuracy (all 6 modes, 5 float dtypes)",
+      "status": "PASS",
+      "evidence": "docs/stage2c-plan.md §2.3-§2.4, §5 match uncp-v0.2.md:603-606 exact tolerances (FP32 1e-5/1e-6, FP16 2e-3/1e-3, BF16 1.6e-2/1e-2, FP8_E4M3 6.25e-2/1e-2, FP8_E5M2 1.25e-1/1e-2) and YaRN attn_factor=1.3688879f.",
+      "justification": "No tolerance relaxation; all 6 modes and 5 dtypes covered against FP64 oracle.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-C0-3: RoPE negative, standalone & k==0 in-place validation",
+      "status": "PASS",
+      "evidence": "docs/stage2c-plan.md §2.2, §3.1, §5; verified device/uncp_graph.c:77-88,691-701,1315-1331 currently lack k parameter in op_allows_inplace and device/uncp_pci_dev.c:1488-1530 lacks sqe.length check, confirming exact C0 change targets.",
+      "justification": "Negative validation and k==0 aliasing rules are precisely targeted.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-C0-4: Flagship coverage & mutation regression",
+      "status": "PASS",
+      "evidence": "Verified device/uncp_ops.c:733 (0x07U -> 0xFFU), 4 flagship models in conformance/model_audit.py:81,109,137,165, and 10 mutants in conformance/mutation_suite.py:589-605.",
+      "justification": "Targets and regression counts accurately match the codebase.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-C1-1: QEMU 8.2 Linux 6.8 enumeration & IOMMU",
+      "status": "PASS",
+      "evidence": "docs/stage2c-plan.md §1.3, §5 specify -smp 2 -m 1024, Class 1200 + 24B VSEC v0.3, intel-iommu creation and no-IOMMU -EPERM rejection, <= 180 s timeout.",
+      "justification": "Bounded, deterministic Gate 1 spec; execution belongs to C1/Gate 2.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-C2-1: Kernel driver build, >=16 MB SGL, security, SIGKILL & surprise removal",
+      "status": "PASS",
+      "evidence": "docs/stage2c-plan.md §1.3, §3.2, §5 specify -Wall -Wextra -Werror, >=16 MB SGL chunking/coalescing with immediate abort/errno/-ENODEV and zero leaked DMA mappings on mid-chunk failure, v0.2 -ENODEV rejection, 100-cycle seeded (2026) SIGKILL stress, and mid-flight QMP device_del.",
+      "justification": "Mid-chunk failure rollback and security/removal requirements are explicit and testable.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-C3-1: Dual transport parity & reusable DMA staging pool",
+      "status": "PASS",
+      "evidence": "docs/stage2c-plan.md §1.3, §5; verified runtime/libuncp.c:24 (UNCP_HOST_SHM_SIZE 4 MB) and lines 170-185 bump allocator, plus device/uncp_dev_ipc.c:253 default RAM call site.",
+      "justification": "Exact refactor target and >=64 transfers / >32 MB reuse acceptance bar are defined.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-C4-1: Pinned upstream llama.cpp ggml-uncp & scaled-RoPE mapping",
+      "status": "PASS",
+      "evidence": "docs/stage2c-plan.md §4.1 & §5 map NORM/NEOX, reject MROPE/VISION, handle standalone attn_factor, LINEAR attn_factor forwarding, ext_factor==1.0f YaRN mscale formula, partial ext_factor rejection/lowering, and combined freq_factors pre-folding, with ggml_rope_yarn_corr_dims truncate check.",
+      "justification": "GGML_OP_ROPE mapping matches upstream llama.cpp formulas and rejects unsupported modes explicitly.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-C5-1: Real LLM inference, 0% compute fallback & logit parity",
+      "status": "PASS",
+      "evidence": "docs/stage2c-plan.md §1.3, §3.3, §5 are mutually consistent: QEMU 2-layer SmolLM2-135M (16 prompt + 4 decode tokens, <= 600 s), full 5x32=160 ipc:// suite, strict non-compute allowlist excluding GLU/CPY/SET_ROWS and other compute ops, 7-dim §7.4.1 report + summary_tier with measured_tok_s == null.",
+      "justification": "All AC-C5-1 parameters align across §1.3, §3.3, and §5 with concrete thresholds.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-C6-1: Sanitizers, 5x libFuzzer & cross-arch qemu-user",
+      "status": "PASS",
+      "evidence": "docs/stage2c-plan.md §3.4 & §5 enumerate all 5 libFuzzer targets (incl. fuzz_rope_scale and fuzz_drm_ioctl_validate), ASan/UBSan/LSan/TSan, seed 2026, >= 1M execs, and aarch64/riscv64 qemu-user caveat.",
+      "justification": "Comprehensive security and portability verification criteria defined.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-C7-1: Reproducible Vendor SDK",
+      "status": "PASS",
+      "evidence": "docs/stage2c-plan.md §3.4 & §5 specify deterministic dist/uncp-v0.3-sdk.tar.gz, MANIFEST.sha256, locks/stage2c-inputs.json, and clean-room /tmp unpack verification via sdk/verify_sdk.sh.",
+      "justification": "Reproducible packaging acceptance bar is complete.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-C8-1: Consolidation & Final Acceptance Gate",
+      "status": "PASS",
+      "evidence": "docs/stage2c-plan.md §5 & §6 specify doc consolidation, full suite green, zero unresolved DEFERRED items, and Fresh Final Acceptance Referee PASS.",
+      "justification": "End-of-stage gate closure criteria are properly defined.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "External dependency pin lockfile (locks/stage2c-inputs.json)",
+      "status": "DEFERRED",
+      "evidence": "docs/stage2c-plan.md §4.2, §5 (AC-C1-1, AC-C4-1, AC-C5-1, AC-C7-1), and §7 assign lockfile creation to WPs C1-C5 at fetch time.",
+      "justification": "External QEMU/Linux/BusyBox/llama.cpp/SmolLM2 SHAs and tarball digests require fetching during implementation WPs C1-C5 and cannot be fabricated during offline Gate 1.",
+      "deferred_to_gate": "gate2"
+    }
+  ],
+  "falsification_analysis": {
+    "competing_explanations": [
+      "CE1.1: FP32 angle precision drift at large positions (pos = 32768, 131072).",
+      "CE1.2: Shared mis-specification between C11 kernel and Python oracle (e.g., YaRN mscale exponent vs linear attn_factor, Llama-3 smooth blend, or YaRN ramp).",
+      "CE1.3: Hetero-batch graph path ignoring scale_params/attn_factor, or in-place check allowing aliasing on k > 0 inputs.",
+      "CE2.1: Resource leaks on abnormal FD close / SIGKILL across alloc, DMA, IRQ, or post-submit wait.",
+      "CE2.2: Userspace-supplied offsets/contexts/opcodes permitting OOB DMA, cross-FD access, or forged Admin commands.",
+      "CE2.3: Single-BO transfers > 4 MB (> 1024 4 KB pages) failing or corrupting SGL chains against UNCP_MAX_SGL_DESCS=1024U.",
+      "CE2.4: Mid-flight device_del racing submit/IRQ/wait causing oops, hang, or post-DL_Down IRQs, or missing no-IOMMU/v0.2 probe rejection.",
+      "CE3.1: Silent fallback of compute/data-movement ops (incl. GLU, CPY, SET_ROWS) masking broken UNCP kernels.",
+      "CE3.2: Standard-RoPE SmolLM2-135M leaving 5 of 6 v0.3 RoPE scaling modes dormant.",
+      "CE3.3: Causal-mask bug leaking future prompt tokens into earlier prefill logits.",
+      "CE3.4: ipc:// passing while kernel DRM transport (/dev/accel/accel0) fails due to SGL chunking or drm_syncobj semantics."
+    ],
+    "disconfirming_tests": [
+      "Live C11 uncp-devd (homogeneous & hetero-batch) vs independent FP64 oracle across 6 modes, 5 dtypes, pos up to 131072, YaRN ramp-only vs attn_factor=1.3688879f, HF-verified golden vectors, negative standalone/field checks, k=1/2/3 aliasing checks, and v0.2 handshake rejection.",
+      "Negative probe tests (-EPERM without IOMMU, -ENODEV for v0.2 peer), >=16 MB non-contiguous BO round-trip + mid-chunk failure rollback, forged/cross-FD/overflow rejections, 100-cycle seeded (2026) randomized-phase SIGKILL zero-leak stress, and mid-flight QMP device_del.",
+      "0% compute fallback allowlist barrier, isolated -DGGML_UNCP=OFF ggml-cpu reference, kernel-mutation sensitivity check, poisoned-future causal-mask test (atol <= 1e-5), scaled-RoPE GGML_OP_ROPE backend parity test, 5x32 ipc:// parity suite, and QEMU 2-layer 16+4 token /dev/accel/accel0 parity check (<= 600 s).",
+      "ASan/UBSan/LSan/TSan, 5x libFuzzer (>=1M execs, seed 2026), aarch64/riscv64 qemu-user conformance, and clean-room /tmp SDK verification."
+    ],
+    "assumption_audit": "Key assumptions (offline Gate 1 cannot pin external network digests; QEMU TCG cannot run full 135M model quickly; qemu-user omits weak-memory store-buffer reordering; physical PCIe/IOMMU/ATS/DPC/throughput cannot be qualified in software) are explicitly disclosed and bounded to Gates 2-3 or Gates 4-5 without predetermining hypothesis outcomes.",
+    "excluded_results_check": "Section 3.5 prohibits deleting failed, crashed, or unfavorable runs and specifies archival paths under reviews/stage2c-<wp>/. Round 1 and Round 2 REJECT decisions remain archived under reviews/stage2c-gate1/ (round1_decision.json, round2_decision.json)."
+  },
+  "provenance_audit": {
+    "manifest_verified": true,
+    "artifact_revision_id": "f155ed94afdd1c49211cecbc6afaddcec4f52c6bdfaebf501fe7a05855c98c76",
+    "gaps": []
+  },
+  "critical": [],
+  "major": [],
+  "minor": [
+    {
+      "summary": "uncp-v0.2.md §7.4.1 line-range citation is slightly offset",
+      "location": "docs/stage2c-plan.md §3.3",
+      "evidence": "Plan cites uncp-v0.2.md:811-820; actual file has the 7 numbered §7.4.1 dimensions on lines 810-816 and the summary tier table on lines 820-825."
+    },
+    {
+      "summary": "Minor edge-case wording gaps for YaRN 0 < theta < 1.0 and negative GGML_OP_ROPE ext_factor",
+      "location": "docs/stage2c-plan.md §2.3 & §4.1",
+      "evidence": "§2.3 requires theta > 0.0 && theta != 1.0 for YARN, where 0 < theta < 1 gives log(theta) < 0 and can invert low/high yielding negative denom; real bases are > 1.0. §4.1 specifies 0.0f < ext_factor && ext_factor != 1.0f and ext_factor > 0.0f without explicitly stating rejection/handling for ext_factor < 0.0f (checking ext_factor != 0.0f && ext_factor != 1.0f closes this cleanly in C4)."
+    }
+  ],
+  "verification_commands": [
+    {
+      "command": "git rev-parse HEAD && git branch --show-current && sha256sum docs/stage2c-plan.md && ls -la reviews/stage2c-gate1/ && uv run python --version",
+      "observed_output": "HEAD=fb31cdc06fdfd3af34f7c89acc6dc890ae912b72; branch=main; docs/stage2c-plan.md sha256=63217575dec0826858ccc893d75ff58783e3f9e21bf71be82382e4064e299c44; reviews/stage2c-gate1/ contains round1_decision.json, round2_decision.json, final_pre_snapshot.json, etc.; Python 3.15.2"
+    },
+    {
+      "command": "sha256sum uv.lock pyproject.toml && grep -n \"def .*struct\\|STRUCT_\\|\\\"uncp_\" conformance/abi_spec.py | head -n 40 && git status --short",
+      "observed_output": "uv.lock=423fb5abafaad5d8d5919c77a3b0d0fa14275e24e024a9039765fa96410e57b9; pyproject.toml=b6f5213195c16ad30e022afc5a670603a17ecd0c398e33c8d9a22ed3c599adbe; 14 struct entries in abi_spec.py; dirty entries match final_pre_snapshot.json"
+    },
+    {
+      "command": "grep -n \"^class \\|_Static_assert\" include/uncp_abi.h && grep -n \"4096\\|8192\" device/uncp_graph.c device/uncp_pci_dev.c && grep -n \"case UNCP_OP_SDPA\\|case UNCP_OP_MOE_\\|case UNCP_OP_TENSOR_CONCAT\\|UNCP_SC_UNSUPPORTED_OP\" device/uncp_pci_dev.c | head -n 40",
+      "observed_output": "14 _Static_assert structs in include/uncp_abi.h; device/uncp_graph.c:581 checks num_tensors>8192U || num_nodes>4096U; device/uncp_pci_dev.c:782-783 sets max_graph_nodes=4096U, max_graph_tensors=8192U; lines 1692-1699 reject graph-only ops with INVALID_FIELD, DNR=1"
+    },
+    {
+      "command": "grep -n \"UNCP_MAX_HANDLES\\|UNCP_DEV_MAX_HANDLES\\|UNCP_DEV_DEFAULT_MEM\\|UNCP_MAX_SGL_DESCS\\|UNCP_DEV_MAX_GRAPHS\\|UNCP_HOST_SHM_SIZE\" device/* runtime/*",
+      "observed_output": "device/uncp_graph.h:15=64U; device/uncp_pci_dev.c:16=1024U; device/uncp_pci_dev.h:17=512U; device/uncp_pci_dev.h:19=64MB; runtime/libuncp.c:24=4MB; device/uncp_dev_ipc.c:253 uses UNCP_DEV_DEFAULT_MEM"
+    },
+    {
+      "command": "grep -n \"0x0002U\\|0x00000200U\\|UNCP_ROPE_FLAG\\|UNCP_VSEC_REV\" device/*.c device/*.h runtime/*.c driver/linux/*.c include/*.h",
+      "observed_output": "device/uncp_graph.c:578,839 and device/uncp_ops.c:694 use 0x0002U; include/uncp_abi.h:23,26,241-244 match v0.2 macros and ROPE_FLAG_RSVD_MASK=0xF8U"
+    },
+    {
+      "command": "grep -n -A 15 \"host_dma_alloc(\" runtime/libuncp.c | head -n 20 && grep -n \"llama3_3_70b\\|qwen3_32b\\|qwen3_235b_a22b\\|deepseek_v3_671b\" conformance/model_audit.py",
+      "observed_output": "runtime/libuncp.c:170-185 confirmed bump allocator using dev->shm_bump; conformance/model_audit.py:81,109,137,165 confirm all 4 flagship model IDs"
+    },
+    {
+      "command": "uv run python -c \"import json; print('r1:', {k: json.load(open('reviews/stage2c-gate1/round1_decision.json')).get(k) for k in ['gate','computed_verdict','recommended_verdict','status','artifact_revision_id']}); print('r2:', {k: json.load(open('reviews/stage2c-gate1/round2_decision.json')).get(k) for k in ['gate','computed_verdict','recommended_verdict','status','artifact_revision_id']})\"",
+      "observed_output": "r1: {'gate': 'gate1', 'computed_verdict': 'REJECT', 'recommended_verdict': 'REJECT', 'status': None, 'artifact_revision_id': None}; r2: {'gate': 'gate1', 'computed_verdict': 'REJECT', 'recommended_verdict': 'REJECT', 'status': None, 'artifact_revision_id': None}"
+    },
+    {
+      "command": "uv run python -c \"import math; print('yarn attn_factor =', round(0.1*1.0*math.log(40.0)+1.0, 7))\"",
+      "observed_output": "yarn attn_factor = 1.3688879"
+    },
+    {
+      "command": "ls -la docs/traceability-matrix.md docs/vendor-implementation-guide.md docs/model-graph-audit.md prd-prototype.md runtime/uncp_vertical_slice.c qemu/hw/misc/uncp_pci.c tests/test_conformance_foundations.py tests/test_q2_vertical_slice.py tests/test_q4_dynamic_graphs.py tests/test_q5_model_coverage.py tests/test_q7_full_conformance.py conformance/mutation_suite.py",
+      "observed_output": "All 12 referenced repository files exist."
+    }
+  ]
+}
