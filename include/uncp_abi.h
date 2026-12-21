@@ -1,6 +1,6 @@
 /**
  * @file uncp_abi.h
- * @brief Normative UNCP v0.2 C11 binary wire ABI definitions.
+ * @brief Normative UNCP v0.3 C11 binary wire ABI definitions.
  */
 
 #ifndef UNCP_ABI_H
@@ -20,13 +20,15 @@
 
 #define UNCP_VSEC_EXT_CAP_ID        0x000BU
 #define UNCP_VSEC_ID                0x554EU
-#define UNCP_VSEC_REV               0x2U
+#define UNCP_VSEC_REV               0x3U
 #define UNCP_VSEC_LEN               0x018U
 #define UNCP_VSEC_MAGIC             0x50434E55U
 #define UNCP_SPEC_VERSION_0_2       0x00000200U
+#define UNCP_SPEC_VERSION_0_3       0x00000300U
 #define UNCP_GRAPH_MAGIC            0x47504355U
 #define UNCP_KV_MAGIC               0x50564B55U
 #define UNCP_OP_CAP_MAGIC           0x43504355U
+#define UNCP_ROPE_SCALE_MAGIC       0x52504355U
 
 #define UNCP_BAR0_MIN_SIZE          0x4000U
 
@@ -241,7 +243,24 @@
 #define UNCP_ROPE_FLAG_NEOX             (1U << 0)
 #define UNCP_ROPE_FLAG_POS_IDS          (1U << 1)
 #define UNCP_ROPE_FLAG_EXEC_SEQ_POS     (1U << 2)
-#define UNCP_ROPE_FLAG_RSVD_MASK        0xF8U
+#define UNCP_ROPE_FLAG_SCALED           (1U << 3)
+#define UNCP_ROPE_FLAG_RSVD_MASK        0xF0U
+
+#define UNCP_ROPE_SCALE_NONE            0U
+#define UNCP_ROPE_SCALE_LINEAR          1U
+#define UNCP_ROPE_SCALE_NTK             2U
+#define UNCP_ROPE_SCALE_LLAMA3          3U
+#define UNCP_ROPE_SCALE_YARN            4U
+#define UNCP_ROPE_SCALE_FREQ_FACTORS    5U
+
+#define UNCP_ROPE_CAP_NEOX              (1ULL << 0)
+#define UNCP_ROPE_CAP_POS_IDS           (1ULL << 1)
+#define UNCP_ROPE_CAP_EXEC_SEQ_POS      (1ULL << 2)
+#define UNCP_ROPE_CAP_SCALE_LINEAR      (1ULL << 3)
+#define UNCP_ROPE_CAP_SCALE_NTK         (1ULL << 4)
+#define UNCP_ROPE_CAP_SCALE_LLAMA3      (1ULL << 5)
+#define UNCP_ROPE_CAP_SCALE_YARN        (1ULL << 6)
+#define UNCP_ROPE_CAP_SCALE_FREQ_FACTORS (1ULL << 7)
 
 #define UNCP_SDPA_FLAG_CAUSAL           (1U << 0)
 #define UNCP_SDPA_FLAG_PAGED_KV         (1U << 1)
@@ -516,6 +535,21 @@ struct uncp_kv_seq_desc {
     uint32_t flags;
 };
 _Static_assert(sizeof(struct uncp_kv_seq_desc) == 16, "uncp_kv_seq_desc must be 16 bytes");
+
+/** @brief 32-byte Parameterized RoPE Scaling Descriptor (UNCP v0.3, graph-only). */
+struct uncp_rope_scale_params {
+    uint32_t magic;
+    uint8_t  scaling_type;
+    uint8_t  flags;
+    uint16_t reserved0;
+    float    factor;
+    float    low_freq_factor;
+    float    high_freq_factor;
+    uint32_t orig_ctx_len;
+    float    attn_factor;
+    uint32_t reserved1;
+};
+_Static_assert(sizeof(struct uncp_rope_scale_params) == 32, "uncp_rope_scale_params must be 32 bytes");
 
 /** @brief 256-byte Extensible Per-Operator Capability Descriptor (OP_ADMIN_QUERY_OP_CAPS). */
 struct uncp_op_cap_desc {

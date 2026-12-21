@@ -730,7 +730,7 @@ void uncp_fill_op_cap_desc(
         out->dst_dtype_mask = all_float;
         out->wt_dtype_mask = (1ULL << UNCP_DTYPE_INT32) | (1ULL << UNCP_DTYPE_UINT32);
         out->accum_dtype_mask = (1ULL << UNCP_DTYPE_FP32);
-        out->op_feature_flags = 0x07U;
+        out->op_feature_flags = 0xFFU;
         break;
     case UNCP_OP_SDPA:
         out->supported = 2U;
@@ -1093,6 +1093,133 @@ int uncp_exec_layer_norm_core(
     return 0;
 }
 
+static double rope_yarn_find_corr_dim(uint32_t d_r, uint32_t orig_ctx_len, double num_rotations, double theta) {
+    return ((double)d_r * log((double)orig_ctx_len / (num_rotations * 2.0 * 3.14159265358979323846)))
+           / (2.0 * log(theta));
+}
+
+static bool validate_rope_scale_params(
+    const struct uncp_rope_scale_params *sp,
+    const uint8_t *freq_factors_buf,
+    uint64_t freq_factors_bytes,
+    uint32_t d_r,
+    double theta
+) {
+    uint32_t half = d_r / 2U;
+    uint32_t j;
+
+    if (sp == NULL || sp->magic != UNCP_ROPE_SCALE_MAGIC
+        || sp->flags != 0U || sp->reserved0 != 0U || sp->reserved1 != 0U
+        || sp->scaling_type > UNCP_ROPE_SCALE_FREQ_FACTORS) {
+        return false;
+    }
+    if (!isfinite(sp->factor) || sp->factor < 0.0f
+        || !isfinite(sp->low_freq_factor) || sp->low_freq_factor < 0.0f
+        || !isfinite(sp->high_freq_factor) || sp->high_freq_factor < 0.0f
+        || !isfinite(sp->attn_factor) || sp->attn_factor < 0.0f) {
+        return false;
+    }
+    switch (sp->scaling_type) {
+    case UNCP_ROPE_SCALE_NONE:
+        return (sp->factor == 0.0f || sp->factor == 1.0f);
+    case UNCP_ROPE_SCALE_LINEAR:
+        return sp->factor > 0.0f;
+    case UNCP_ROPE_SCALE_NTK:
+        return (sp->factor > 0.0f && d_r > 2U);
+    case UNCP_ROPE_SCALE_LLAMA3:
+        return (sp->factor > 0.0f
+                && sp->low_freq_factor > 0.0f
+                && sp->high_freq_factor > sp->low_freq_factor
+                && sp->orig_ctx_len > 0U);
+    case UNCP_ROPE_SCALE_YARN:
+        return (theta > 1.0
+                && sp->factor > 0.0f
+                && sp->low_freq_factor > 0.0f
+                && sp->high_freq_factor > sp->low_freq_factor
+                && sp->orig_ctx_len > 0U);
+    case UNCP_ROPE_SCALE_FREQ_FACTORS:
+        if (freq_factors_buf == NULL || freq_factors_bytes != (uint64_t)half * 4ULL) {
+            return false;
+        }
+        for (j = 0U; j < half; ++j) {
+            float fv = bits_to_f32(read_u32_le(freq_factors_buf + (size_t)j * 4U));
+            if (!isfinite(fv) || fv <= 0.0f) {
+                return false;
+            }
+        }
+        return true;
+    default:
+        return false;
+    }
+}
+
+static double compute_rope_inv_freq(
+    uint32_t j,
+    uint32_t d_r,
+    double theta,
+    bool scaled,
+    const struct uncp_rope_scale_params *sp,
+    const uint8_t *freq_factors_buf
+) {
+    const double pi = 3.14159265358979323846;
+    double base_inv_f = pow(theta, -2.0 * (double)j / (double)d_r);
+    if (!scaled || sp == NULL || sp->scaling_type == UNCP_ROPE_SCALE_NONE) {
+        return base_inv_f;
+    }
+    switch (sp->scaling_type) {
+    case UNCP_ROPE_SCALE_LINEAR:
+        return base_inv_f / (double)sp->factor;
+    case UNCP_ROPE_SCALE_NTK: {
+        double theta_eff = theta * pow((double)sp->factor, (double)d_r / (double)(d_r - 2U));
+        return pow(theta_eff, -2.0 * (double)j / (double)d_r);
+    }
+    case UNCP_ROPE_SCALE_LLAMA3: {
+        double orig = (double)sp->orig_ctx_len;
+        double low_f = (double)sp->low_freq_factor;
+        double high_f = (double)sp->high_freq_factor;
+        double fac = (double)sp->factor;
+        double wavelen = 2.0 * pi / base_inv_f;
+        double low_w = orig / low_f;
+        double high_w = orig / high_f;
+        if (wavelen < high_w) {
+            return base_inv_f;
+        }
+        if (wavelen > low_w) {
+            return base_inv_f / fac;
+        }
+        double smooth = (orig / wavelen - low_f) / (high_f - low_f);
+        return (1.0 - smooth) * (base_inv_f / fac) + smooth * base_inv_f;
+    }
+    case UNCP_ROPE_SCALE_YARN: {
+        double low = floor(rope_yarn_find_corr_dim(d_r, sp->orig_ctx_len, (double)sp->high_freq_factor, theta));
+        double high = ceil(rope_yarn_find_corr_dim(d_r, sp->orig_ctx_len, (double)sp->low_freq_factor, theta));
+        double denom;
+        double ramp;
+        if (low < 0.0) {
+            low = 0.0;
+        }
+        if (high > (double)(d_r - 1U)) {
+            high = (double)(d_r - 1U);
+        }
+        denom = (high == low) ? 0.001 : (high - low);
+        ramp = ((double)j - low) / denom;
+        if (ramp < 0.0) {
+            ramp = 0.0;
+        }
+        if (ramp > 1.0) {
+            ramp = 1.0;
+        }
+        return (base_inv_f / (double)sp->factor) * ramp + base_inv_f * (1.0 - ramp);
+    }
+    case UNCP_ROPE_SCALE_FREQ_FACTORS: {
+        float fv = bits_to_f32(read_u32_le(freq_factors_buf + (size_t)j * 4U));
+        return base_inv_f / (double)fv;
+    }
+    default:
+        return base_inv_f;
+    }
+}
+
 int uncp_exec_rope_core(
     const uint8_t *x_buf,
     uint64_t x_bytes,
@@ -1110,6 +1237,9 @@ int uncp_exec_rope_core(
     uint16_t rotary_dim,
     uint8_t dtype,
     uint8_t flags,
+    const struct uncp_rope_scale_params *scale_params,
+    const uint8_t *freq_factors_buf,
+    uint64_t freq_factors_bytes,
     uint8_t *out_sct,
     uint8_t *out_sc,
     uint8_t *out_dnr
@@ -1117,8 +1247,12 @@ int uncp_exec_rope_core(
     bool neox = (flags & UNCP_ROPE_FLAG_NEOX) != 0U;
     bool use_pos_ids = (flags & UNCP_ROPE_FLAG_POS_IDS) != 0U;
     bool use_exec_pos = (flags & UNCP_ROPE_FLAG_EXEC_SEQ_POS) != 0U;
+    bool scaled = (flags & UNCP_ROPE_FLAG_SCALED) != 0U;
     float theta = bits_to_f32(theta_bits);
     uint32_t d_r = rotary_dim == 0U ? head_dim : (uint32_t)rotary_dim;
+    double attn_eff = 1.0;
+    double *inv_freqs = NULL;
+    uint32_t half = d_r / 2U;
     uint64_t elems;
     uint64_t req;
     uint32_t b;
@@ -1126,9 +1260,18 @@ int uncp_exec_rope_core(
     uint32_t h;
     uint32_t j;
 
-    if ((flags & 0xF8U) != 0U || (use_pos_ids && use_exec_pos) || (use_pos_ids && pos_buf == NULL)
+    if ((flags & UNCP_ROPE_FLAG_RSVD_MASK) != 0U || (use_pos_ids && use_exec_pos)
+        || (use_pos_ids && pos_buf == NULL)
         || batch_size == 0U || seq_len == 0U || num_heads == 0U || head_dim == 0U
         || d_r == 0U || (d_r % 2U) != 0U || d_r > head_dim || !isfinite(theta) || theta <= 0.0f) {
+        return set_err(out_sct, out_sc, out_dnr, UNCP_SCT_GENERIC, UNCP_SC_INVALID_FIELD, 1U);
+    }
+    if (scaled) {
+        if (!validate_rope_scale_params(scale_params, freq_factors_buf, freq_factors_bytes, d_r, (double)theta)) {
+            return set_err(out_sct, out_sc, out_dnr, UNCP_SCT_GENERIC, UNCP_SC_INVALID_FIELD, 1U);
+        }
+        attn_eff = (scale_params->attn_factor == 0.0f) ? 1.0 : (double)scale_params->attn_factor;
+    } else if (scale_params != NULL || freq_factors_buf != NULL || freq_factors_bytes != 0ULL) {
         return set_err(out_sct, out_sc, out_dnr, UNCP_SCT_GENERIC, UNCP_SC_INVALID_FIELD, 1U);
     }
     if (!is_scalar_float_dtype(dtype)) {
@@ -1154,6 +1297,14 @@ int uncp_exec_rope_core(
         }
     }
 
+    inv_freqs = (double *)malloc((size_t)half * sizeof(double));
+    if (inv_freqs == NULL) {
+        return set_err(out_sct, out_sc, out_dnr, UNCP_SCT_CMD_SPEC, UNCP_SC_OUT_OF_MEMORY, 1U);
+    }
+    for (j = 0U; j < half; ++j) {
+        inv_freqs[j] = compute_rope_inv_freq(j, d_r, (double)theta, scaled, scale_params, freq_factors_buf);
+    }
+
     for (b = 0U; b < batch_size; ++b) {
         for (t = 0U; t < seq_len; ++t) {
             double pos_val;
@@ -1167,14 +1318,12 @@ int uncp_exec_rope_core(
             }
             for (h = 0U; h < num_heads; ++h) {
                 size_t base = (((size_t)b * seq_len + t) * num_heads + h) * head_dim;
-                uint32_t half = d_r / 2U;
                 for (j = 0U; j < half; ++j) {
                     size_t idx_a = neox ? (base + j) : (base + 2U * j);
                     size_t idx_b = neox ? (base + j + half) : (base + 2U * j + 1U);
-                    double inv_f = pow((double)theta, -2.0 * (double)j / (double)d_r);
-                    double angle = pos_val * inv_f;
-                    float ca = (float)cos(angle);
-                    float sa = (float)sin(angle);
+                    double angle = pos_val * inv_freqs[j];
+                    float ca = (float)(cos(angle) * attn_eff);
+                    float sa = (float)(sin(angle) * attn_eff);
                     float xa = read_scalar_as_f32(x_buf, dtype, idx_a);
                     float xb = read_scalar_as_f32(x_buf, dtype, idx_b);
                     write_f32_as_scalar(y_buf, dtype, idx_a, xa * ca - xb * sa, true);
@@ -1187,6 +1336,7 @@ int uncp_exec_rope_core(
             }
         }
     }
+    free(inv_freqs);
     return 0;
 }
 

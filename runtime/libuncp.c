@@ -1,6 +1,6 @@
 /**
  * @file libuncp.c
- * @brief Independent C11 UNCP v0.2 host runtime (PCIe-IPC client, zero device-core linkage).
+ * @brief Independent C11 UNCP v0.3 host runtime (PCIe-IPC client, zero device-core linkage).
  */
 
 #define _POSIX_C_SOURCE 200809L
@@ -393,7 +393,7 @@ struct uncp_device *uncp_open_ipc(const char *socket_path, uint32_t io_depth) {
         return NULL;
     }
     if ((class_reg >> 8U) != UNCP_PCIE_CLASS_ACCEL || vsec_magic != UNCP_VSEC_MAGIC
-        || (vsec_ver >> 8U) != (UNCP_SPEC_VERSION_0_2 >> 8U)) {
+        || (vsec_ver >> 8U) != (UNCP_SPEC_VERSION_0_3 >> 8U)) {
         uncp_close(dev);
         return NULL;
     }
@@ -1043,4 +1043,85 @@ int uncp_submit_raw_sqe(
     struct uncp_cmd_result *out_res
 ) {
     return submit_and_wait(dev, sq_id, sqe, out_res);
+}
+
+float uncp_yarn_attn_factor(float factor, float mscale_hf) {
+    if (factor <= 1.0f) {
+        return 1.0f;
+    }
+    return (float)(0.1 * (double)mscale_hf * log((double)factor) + 1.0);
+}
+
+void uncp_rope_scale_init_linear(struct uncp_rope_scale_params *out, float factor, float attn_factor) {
+    if (out == NULL) {
+        return;
+    }
+    memset(out, 0, sizeof(*out));
+    out->magic = UNCP_ROPE_SCALE_MAGIC;
+    out->scaling_type = UNCP_ROPE_SCALE_LINEAR;
+    out->factor = factor;
+    out->attn_factor = attn_factor;
+}
+
+void uncp_rope_scale_init_ntk(struct uncp_rope_scale_params *out, float factor, float attn_factor) {
+    if (out == NULL) {
+        return;
+    }
+    memset(out, 0, sizeof(*out));
+    out->magic = UNCP_ROPE_SCALE_MAGIC;
+    out->scaling_type = UNCP_ROPE_SCALE_NTK;
+    out->factor = factor;
+    out->attn_factor = attn_factor;
+}
+
+void uncp_rope_scale_init_llama3(
+    struct uncp_rope_scale_params *out,
+    float factor,
+    float low_freq_factor,
+    float high_freq_factor,
+    uint32_t orig_ctx_len,
+    float attn_factor
+) {
+    if (out == NULL) {
+        return;
+    }
+    memset(out, 0, sizeof(*out));
+    out->magic = UNCP_ROPE_SCALE_MAGIC;
+    out->scaling_type = UNCP_ROPE_SCALE_LLAMA3;
+    out->factor = factor;
+    out->low_freq_factor = low_freq_factor;
+    out->high_freq_factor = high_freq_factor;
+    out->orig_ctx_len = orig_ctx_len;
+    out->attn_factor = attn_factor;
+}
+
+void uncp_rope_scale_init_yarn(
+    struct uncp_rope_scale_params *out,
+    float factor,
+    float beta_slow,
+    float beta_fast,
+    uint32_t orig_ctx_len,
+    float attn_factor
+) {
+    if (out == NULL) {
+        return;
+    }
+    memset(out, 0, sizeof(*out));
+    out->magic = UNCP_ROPE_SCALE_MAGIC;
+    out->scaling_type = UNCP_ROPE_SCALE_YARN;
+    out->factor = factor;
+    out->low_freq_factor = beta_slow;
+    out->high_freq_factor = beta_fast;
+    out->orig_ctx_len = orig_ctx_len;
+    out->attn_factor = attn_factor;
+}
+
+void uncp_rope_scale_init_freq_factors(struct uncp_rope_scale_params *out, float attn_factor) {
+    if (out == NULL) {
+        return;
+    }
+    memset(out, 0, sizeof(*out));
+    out->magic = UNCP_ROPE_SCALE_MAGIC;
+    out->scaling_type = UNCP_ROPE_SCALE_FREQ_FACTORS;
+    out->attn_factor = attn_factor;
 }

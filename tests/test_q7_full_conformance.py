@@ -41,7 +41,7 @@ from conformance.abi_spec import (
     OP_ROPE,
     OP_SDPA,
     OP_TENSOR_CONCAT,
-    SPEC_VERSION_0_2,
+    SPEC_VERSION_0_3,
     STATUS_ABORTED,
     STATUS_BOUNDS_VIOLATION,
     STATUS_CRC_MISMATCH,
@@ -197,11 +197,11 @@ def _bf16_bytes_to_f32(raw: bytes) -> np.ndarray:
 
 
 def test_q7_cat01_02_03_abi_endianness_and_reserved_bits(built_binaries: None, tmp_path: Path) -> None:
-    """Cats 1-3: 14 golden structs, LE alignment/IDENTIFY wire decode, and live reserved-bit + DNR=1 rejection."""
+    """Cats 1-3: 15 golden structs, LE alignment/IDENTIFY wire decode, and live reserved-bit + DNR=1 rejection."""
     fixtures = build_all_golden_fixtures()
-    assert len(fixtures) == 14
+    assert len(fixtures) == 15
     abi = verify_c11_abi_with_gcc()
-    assert len(abi["sizes"]) == 14
+    assert len(abi["sizes"]) == 15
     for name, fx in fixtures.items():
         layout = STRUCT_SPECS[name]
         assert len(fx.raw_bytes) == layout.size
@@ -225,7 +225,7 @@ def test_q7_cat01_02_03_abi_endianness_and_reserved_bits(built_binaries: None, t
         assert (cqe_id["sct"], cqe_id["sc"]) == STATUS_SUCCESS
         raw_id = dut.host_mem_read(id_iova, UNCP_IDENTIFY_LAYOUT.size)
         id_fields = UNCP_IDENTIFY_LAYOUT.packer.unpack(raw_id)
-        assert id_fields[3] == SPEC_VERSION_0_2
+        assert id_fields[3] == SPEC_VERSION_0_3
 
         cqe_rsvd_sqe = ctrl.exec_cmd(1, opcode=OP_NOP, ctx_id=ctx_id, flags=0x80)
         assert (cqe_rsvd_sqe["sct"], cqe_rsvd_sqe["sc"]) == STATUS_INVALID_FIELD

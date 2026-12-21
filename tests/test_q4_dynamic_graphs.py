@@ -981,7 +981,7 @@ def test_q4_7_destroy_ctx_busy_fence_abort_and_admin_ops(tmp_path: Path) -> None
         cqe_id_sgl = ctrl.exec_cmd(0, opcode=0x00, flags=0x08, dst_handle=sgl_iova, length=4096)
         assert (cqe_id_sgl["sct"], cqe_id_sgl["sc"]) == STATUS_SUCCESS
         id_bytes = dut.host_mem_read(p1, 2048) + dut.host_mem_read(p2, 2048)
-        assert len(id_bytes) == 4096 and struct.unpack_from("<I", id_bytes, 8)[0] == 0x00000200
+        assert len(id_bytes) == 4096 and struct.unpack_from("<I", id_bytes, 8)[0] == 0x00000300
 
         aer_cid = 501
         ctrl.submit_raw(0, _pack_sqe(0x07, cid=aer_cid))

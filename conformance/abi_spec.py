@@ -1,4 +1,4 @@
-"""Normative UNCP v0.2 binary ABI layout, constants, reserved-bit checks, and C11 GCC cross-check."""
+"""Normative UNCP v0.3 binary ABI layout, constants, reserved-bit checks, and C11 GCC cross-check."""
 
 from __future__ import annotations
 
@@ -12,9 +12,30 @@ from typing import Any
 
 VSEC_MAGIC = 0x50434E55
 SPEC_VERSION_0_2 = 0x00000200
+SPEC_VERSION_0_3 = 0x00000300
 GRAPH_MAGIC = 0x47504355
 KV_TABLE_MAGIC = 0x50564B55
 OP_CAP_MAGIC = 0x43504355
+ROPE_SCALE_MAGIC = 0x52504355
+
+ROPE_FLAG_NEOX = 1 << 0
+ROPE_FLAG_POS_IDS = 1 << 1
+ROPE_FLAG_EXEC_SEQ_POS = 1 << 2
+ROPE_FLAG_SCALED = 1 << 3
+ROPE_FLAG_RSVD_MASK = 0xF0
+
+ROPE_SCALE_NONE = 0
+ROPE_SCALE_LINEAR = 1
+ROPE_SCALE_NTK = 2
+ROPE_SCALE_LLAMA3 = 3
+ROPE_SCALE_YARN = 4
+ROPE_SCALE_FREQ_FACTORS = 5
+
+ROPE_CAP_SCALE_LINEAR = 1 << 3
+ROPE_CAP_SCALE_NTK = 1 << 4
+ROPE_CAP_SCALE_LLAMA3 = 1 << 5
+ROPE_CAP_SCALE_YARN = 1 << 6
+ROPE_CAP_SCALE_FREQ_FACTORS = 1 << 7
 
 BAR0_OFFSETS: dict[str, int] = {
     "CAP": 0x0000,
@@ -494,6 +515,23 @@ UNCP_OP_CAP_DESC_LAYOUT = _build_layout(
     ],
 )
 
+UNCP_ROPE_SCALE_PARAMS_LAYOUT = _build_layout(
+    "uncp_rope_scale_params",
+    32,
+    [
+        ("magic", 4, "I"),
+        ("scaling_type", 1, "B"),
+        ("flags", 1, "B"),
+        ("reserved0", 2, "H"),
+        ("factor", 4, "f"),
+        ("low_freq_factor", 4, "f"),
+        ("high_freq_factor", 4, "f"),
+        ("orig_ctx_len", 4, "I"),
+        ("attn_factor", 4, "f"),
+        ("reserved1", 4, "I"),
+    ],
+)
+
 STRUCT_SPECS: dict[str, StructLayout] = {
     layout.name: layout
     for layout in (
@@ -511,6 +549,7 @@ STRUCT_SPECS: dict[str, StructLayout] = {
         UNCP_KV_SEQ_DESC_LAYOUT,
         UNCP_SEQ_EXEC_DESC_LAYOUT,
         UNCP_OP_CAP_DESC_LAYOUT,
+        UNCP_ROPE_SCALE_PARAMS_LAYOUT,
     )
 }
 
@@ -584,10 +623,26 @@ def validate_seq_exec_desc_reserved(seq_bytes: bytes) -> bool:
     return flags == 0
 
 
+def validate_rope_scale_params_reserved(raw_bytes: bytes) -> bool:
+    """Return True iff uncp_rope_scale_params magic matches and flags/reserved fields are zero."""
+    if len(raw_bytes) != 32:
+        return False
+    magic, scaling_type, flags, reserved0, _, _, _, _, _, reserved1 = (
+        UNCP_ROPE_SCALE_PARAMS_LAYOUT.packer.unpack(raw_bytes)
+    )
+    return (
+        magic == ROPE_SCALE_MAGIC
+        and scaling_type <= ROPE_SCALE_FREQ_FACTORS
+        and flags == 0
+        and reserved0 == 0
+        and reserved1 == 0
+    )
+
+
 def extract_c11_structs_from_spec(spec_path: Path | None = None) -> str:
-    """Extract all normative C struct blocks and _Static_asserts from uncp-v0.2.md."""
+    """Extract all normative C struct blocks and _Static_asserts from uncp-v0.3.md."""
     if spec_path is None:
-        spec_path = Path(__file__).resolve().parent.parent / "uncp-v0.2.md"
+        spec_path = Path(__file__).resolve().parent.parent / "uncp-v0.3.md"
     txt = spec_path.read_text(encoding="utf-8")
     blocks = re.findall(r"```c\n(.*?)```", txt, re.S)
     if not blocks:

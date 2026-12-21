@@ -26,6 +26,8 @@ from .abi_spec import (
     OP_ROPE,
     OP_SDPA,
     OP_TENSOR_CONCAT,
+    ROPE_CAP_SCALE_LLAMA3,
+    ROPE_CAP_SCALE_YARN,
     UNCP_OP_CAP_DESC_LAYOUT,
 )
 
@@ -568,7 +570,7 @@ def build_model_graph_ops(
                 wt_dtype=DTYPE_UINT32,
                 accum_dtype=DTYPE_FP32,
                 dims=(1, s_len, cfg.num_q_heads, cfg.qk_rope_dim),
-                required_feature_mask=0x04,
+                required_feature_mask=0x04 | ROPE_CAP_SCALE_YARN,
                 activation_xfer_bytes=s_len * cfg.num_q_heads * cfg.qk_rope_dim * b_elem,
             )
         )
@@ -582,7 +584,7 @@ def build_model_graph_ops(
                 wt_dtype=DTYPE_UINT32,
                 accum_dtype=DTYPE_FP32,
                 dims=(1, s_len, 1, cfg.qk_rope_dim),
-                required_feature_mask=0x04,
+                required_feature_mask=0x04 | ROPE_CAP_SCALE_YARN,
                 activation_xfer_bytes=s_len * cfg.qk_rope_dim * b_elem,
             )
         )
@@ -779,7 +781,7 @@ def build_model_graph_ops(
                 wt_dtype=DTYPE_UINT32,
                 accum_dtype=DTYPE_FP32,
                 dims=(1, s_len, cfg.num_q_heads, cfg.qk_head_dim),
-                required_feature_mask=0x04,
+                required_feature_mask=0x04 | (ROPE_CAP_SCALE_LLAMA3 if cfg.name == "llama3_3_70b" else 0),
                 activation_xfer_bytes=s_len * cfg.num_q_heads * cfg.qk_head_dim * b_elem,
             )
         )
@@ -793,7 +795,7 @@ def build_model_graph_ops(
                 wt_dtype=DTYPE_UINT32,
                 accum_dtype=DTYPE_FP32,
                 dims=(1, s_len, cfg.num_kv_heads, cfg.qk_head_dim),
-                required_feature_mask=0x04,
+                required_feature_mask=0x04 | (ROPE_CAP_SCALE_LLAMA3 if cfg.name == "llama3_3_70b" else 0),
                 activation_xfer_bytes=s_len * cfg.num_kv_heads * cfg.qk_head_dim * b_elem,
             )
         )

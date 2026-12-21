@@ -16,7 +16,7 @@ from typing import Any
 import numpy as np
 
 from conformance.abi_spec import (
-    SPEC_VERSION_0_2,
+    SPEC_VERSION_0_3,
     STATUS_BOUNDS_VIOLATION,
     STATUS_INVALID_FIELD,
     STATUS_INVALID_HANDLE,
@@ -179,7 +179,7 @@ def test_q2_c11_end_to_end_vertical_slice(tmp_path: Path) -> None:
         devd.wait(timeout=5)
 
     payload: dict[str, Any] = json.loads(out.stdout.strip())
-    assert payload["spec_version"] == SPEC_VERSION_0_2
+    assert payload["spec_version"] == SPEC_VERSION_0_3
     assert payload["mem_type"] == 1
     assert payload["mem_channels"] == 12
     assert payload["op_caps_ok"] == 1

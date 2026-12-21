@@ -111,7 +111,7 @@ static void uncp_pci_realize(PCIDevice *pdev, Error **errp) {
                     | ((uint32_t)UNCP_VSEC_REV << 16U)
                     | (uint32_t)UNCP_VSEC_ID;
     vsec.magic = UNCP_VSEC_MAGIC;
-    vsec.spec_version = UNCP_SPEC_VERSION_0_2;
+    vsec.spec_version = UNCP_SPEC_VERSION_0_3;
     vsec.bar_map = 0U;
     vsec.transport_caps = UNCP_VSEC_CAP_NATIVE_PCIE | UNCP_VSEC_CAP_FLR;
     pcie_add_capability(pdev, UNCP_VSEC_EXT_CAP_ID, 1, 0x100, UNCP_VSEC_LEN);
@@ -153,7 +153,7 @@ static void uncp_pci_class_init(ObjectClass *klass, void *data) {
     k->revision = 0x02;
     k->class_id = PCI_CLASS_PROCESSOR_ACCEL;
     dc->reset = uncp_pci_reset;
-    dc->desc = "UNCP v0.2 Neural Compute Accelerator";
+    dc->desc = "UNCP v0.3 Neural Compute Accelerator";
     device_class_set_props(dc, uncp_pci_props);
     set_bit(DEVICE_CATEGORY_MISC, dc->categories);
 }

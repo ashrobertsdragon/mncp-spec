@@ -110,7 +110,7 @@ class SpecCompliantTestTarget:
         if offset == BAR0_OFFSETS["CAP"]:
             return self.cap
         if offset == BAR0_OFFSETS["VS"]:
-            return 0x00000200
+            return 0x00000300
         if offset == BAR0_OFFSETS["INTMS"]:
             return self.intms
         if offset == BAR0_OFFSETS["CC"]:

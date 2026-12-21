@@ -1,6 +1,6 @@
 /**
  * @file libuncp.h
- * @brief Independent C11 host runtime interface for UNCP v0.2 devices.
+ * @brief Independent C11 host runtime interface for UNCP v0.3 devices.
  */
 
 #ifndef LIBUNCP_H
@@ -184,5 +184,29 @@ int uncp_submit_raw_sqe(
     const struct uncp_sqe *sqe,
     struct uncp_cmd_result *out_res
 );
+
+/** @brief Compute precomputed linear YaRN attn_factor = 0.1 * mscale_hf * ln(factor) + 1.0. */
+float uncp_yarn_attn_factor(float factor, float mscale_hf);
+
+/** @brief Initialize unscaled/linear/NTK/Llama-3/YaRN/freq-factors RoPE scaling parameters. */
+void uncp_rope_scale_init_linear(struct uncp_rope_scale_params *out, float factor, float attn_factor);
+void uncp_rope_scale_init_ntk(struct uncp_rope_scale_params *out, float factor, float attn_factor);
+void uncp_rope_scale_init_llama3(
+    struct uncp_rope_scale_params *out,
+    float factor,
+    float low_freq_factor,
+    float high_freq_factor,
+    uint32_t orig_ctx_len,
+    float attn_factor
+);
+void uncp_rope_scale_init_yarn(
+    struct uncp_rope_scale_params *out,
+    float factor,
+    float beta_slow,
+    float beta_fast,
+    uint32_t orig_ctx_len,
+    float attn_factor
+);
+void uncp_rope_scale_init_freq_factors(struct uncp_rope_scale_params *out, float attn_factor);
 
 #endif

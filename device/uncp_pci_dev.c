@@ -159,7 +159,7 @@ static void init_cfg_space(struct uncp_pci_dev *dev) {
                     | ((uint32_t)UNCP_VSEC_REV << 16U)
                     | (uint32_t)UNCP_VSEC_ID;
     vsec.magic = UNCP_VSEC_MAGIC;
-    vsec.spec_version = UNCP_SPEC_VERSION_0_2;
+    vsec.spec_version = UNCP_SPEC_VERSION_0_3;
     vsec.bar_map = 0U;
     vsec.transport_caps = UNCP_VSEC_CAP_NATIVE_PCIE
                           | UNCP_VSEC_CAP_TUNNELED_PCIE
@@ -740,8 +740,8 @@ static void fill_identify_descriptor(const struct uncp_pci_dev *dev, struct uncp
     memset(id, 0, sizeof(*id));
     id->bridge_vid = UNCP_REF_VID;
     id->bridge_did = UNCP_REF_DID;
-    id->bridge_fw_rev = 0x00020000U;
-    id->spec_version = UNCP_SPEC_VERSION_0_2;
+    id->bridge_fw_rev = 0x00030000U;
+    id->spec_version = UNCP_SPEC_VERSION_0_3;
     id->bridge_caps = 0x0000003FU;
     id->bridge_sram_bytes = 8U * 1024U * 1024U;
     id->max_host_link_gen = 5U;
@@ -779,9 +779,9 @@ static void fill_identify_descriptor(const struct uncp_pci_dev *dev, struct uncp
     id->dtype_mask = 0x3FFFULL;
     id->op_profile_mask = 1ULL;
     id->llm_v1_op_mask = 0x7FFFULL;
-    id->max_graph_nodes = 4096U;
-    id->max_graph_tensors = 8192U;
-    id->max_compiled_graphs = 64U;
+    id->max_graph_nodes = 8192U;
+    id->max_graph_tensors = 16384U;
+    id->max_compiled_graphs = UNCP_DEV_MAX_GRAPHS;
     id->max_tensor_rank = 4U;
     id->max_ctx_count = UNCP_DEV_MAX_CONTEXTS;
 
@@ -1496,7 +1496,8 @@ static void exec_io_sqe(
             *out_dnr = 1U;
             return;
         }
-        if ((flags & UNCP_ROPE_FLAG_EXEC_SEQ_POS) != 0U) {
+        if ((flags & (UNCP_ROPE_FLAG_EXEC_SEQ_POS | UNCP_ROPE_FLAG_SCALED)) != 0U
+            || sqe->length != 0ULL) {
             *out_sc = UNCP_SC_INVALID_FIELD;
             *out_dnr = 1U;
             return;
@@ -1524,6 +1525,7 @@ static void exec_io_sqe(
             hy->data, hy->size,
             1U, sqe->cdw10, sqe->cdw11, sqe->cdw12,
             sqe->cdw13, sqe->cdw14, rotary_dim, dtype, flags,
+            NULL, NULL, 0ULL,
             out_sct, out_sc, out_dnr
         );
         return;
@@ -1987,7 +1989,7 @@ uint64_t uncp_pci_dev_bar0_read(struct uncp_pci_dev *dev, uint64_t offset, unsig
     case UNCP_REG_CAP + 4U:
         return dev->cap >> 32U;
     case UNCP_REG_VS:
-        return UNCP_SPEC_VERSION_0_2;
+        return UNCP_SPEC_VERSION_0_3;
     case UNCP_REG_INTMS:
     case UNCP_REG_INTMC:
         return dev->intms;

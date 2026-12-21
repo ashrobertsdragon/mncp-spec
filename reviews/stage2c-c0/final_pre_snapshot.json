@@ -1,0 +1,140 @@
+{
+  "gate": "gate3",
+  "workspace": "/home/ashlynn/projects/research/aipliance",
+  "git": {
+    "available": true,
+    "head": "449b80901a18f411b3c5c6d6c0f3f99c7f7bb50c",
+    "branch": "main",
+    "is_dirty": true,
+    "dirty_entries": [
+      "M conformance/abi_spec.py",
+      " M conformance/golden_fixtures.py",
+      " M conformance/model_audit.py",
+      " M conformance/mutation_suite.py",
+      " M conformance/numerical_oracles.py",
+      " M device/uncp_dev_ipc.c",
+      " M device/uncp_graph.c",
+      " M device/uncp_graph.h",
+      " M device/uncp_ops.c",
+      " M device/uncp_ops.h",
+      " M device/uncp_pci_dev.c",
+      " M device/uncp_pci_dev.h",
+      " M driver/linux/uncp_accel.c",
+      " M include/uncp_abi.h",
+      " M qemu/hw/misc/uncp_pci.c",
+      " M runtime/libuncp.c",
+      " M runtime/libuncp.h",
+      " M skills-lock.json",
+      " M tests/test_conformance_foundations.py",
+      " M tests/test_q2_vertical_slice.py",
+      " M tests/test_q4_dynamic_graphs.py",
+      " M tests/test_q7_full_conformance.py",
+      "?? .agents/skills/castor/",
+      "?? .agents/skills/embedded-architect/",
+      "?? .agents/skills/embedded-developer/",
+      "?? .agents/skills/embedded-qa/",
+      "?? docs/code-review-rework.md",
+      "?? reviews/stage2c-c0/",
+      "?? tests/test_c0_rope_scaling_v03.py",
+      "?? uncp-v0.3.md"
+    ]
+  },
+  "artifacts": [
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/uncp-v0.3.md",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/uncp-v0.3.md",
+      "exists": true,
+      "kind": "file",
+      "sha256": "acfe720960d8a5133a2d45c16a9e89d66cf0a0e59b1b494a0d625f029720b7c3",
+      "size_bytes": 104029
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/include/uncp_abi.h",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/include/uncp_abi.h",
+      "exists": true,
+      "kind": "file",
+      "sha256": "65d0090bc4cdd4487bece4a616839ecf58c789bb4ecf5496eec1f510293010d9",
+      "size_bytes": 22095
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/device",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/device",
+      "exists": true,
+      "kind": "directory",
+      "sha256": "b84e5d1302eefef7c9eb9ae76f9d91092ebfacb6d15c467ec1f80122ab447c20",
+      "size_bytes": 273848,
+      "file_count": 8
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/runtime",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/runtime",
+      "exists": true,
+      "kind": "directory",
+      "sha256": "3f19b6f90ae366e2974b92d6b7b0d9e34f50609d9a67bee51476a96735a31024",
+      "size_bytes": 48184,
+      "file_count": 3
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/driver/linux/uncp_accel.c",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/driver/linux/uncp_accel.c",
+      "exists": true,
+      "kind": "file",
+      "sha256": "28e8407a35c8ca2a20498aa062ab5b6ddd1c4c132abe859ae5c7f5d7299e634b",
+      "size_bytes": 7346
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/qemu/hw/misc/uncp_pci.c",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/qemu/hw/misc/uncp_pci.c",
+      "exists": true,
+      "kind": "file",
+      "sha256": "e19f84af33c013b51dcfede727f27f1af442eff2c4c63bb512b006ee21d7e1b6",
+      "size_bytes": 5604
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/conformance",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/conformance",
+      "exists": true,
+      "kind": "directory",
+      "sha256": "39309f1fe530ca771ca1a18684dcd9ce8e3e9b1097fca7551a0312bb4c56839d",
+      "size_bytes": 190286,
+      "file_count": 9
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/tests/test_c0_rope_scaling_v03.py",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/tests/test_c0_rope_scaling_v03.py",
+      "exists": true,
+      "kind": "file",
+      "sha256": "f88823a36574507315a2bc1aae8861503edfadf60297a1b59106027a7628f9c9",
+      "size_bytes": 35467
+    }
+  ],
+  "configs": [],
+  "datasets": [],
+  "dependency_files": [
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/uv.lock",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/uv.lock",
+      "exists": true,
+      "kind": "file",
+      "sha256": "423fb5abafaad5d8d5919c77a3b0d0fa14275e24e024a9039765fa96410e57b9",
+      "size_bytes": 59521
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/pyproject.toml",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/pyproject.toml",
+      "exists": true,
+      "kind": "file",
+      "sha256": "b6f5213195c16ad30e022afc5a670603a17ecd0c398e33c8d9a22ed3c599adbe",
+      "size_bytes": 258
+    }
+  ],
+  "python_version": "3.15.2",
+  "random_seeds": [
+    "2026"
+  ],
+  "execution_commands": [
+    "make clean && make && make kernel-driver && uv run pytest tests/test_c0_rope_scaling_v03.py tests/test_conformance_foundations.py tests/test_q2_vertical_slice.py tests/test_q3_semantics_and_quant.py tests/test_q4_dynamic_graphs.py tests/test_q5_model_coverage.py tests/test_q6_fallback_cost_model.py tests/test_q7_full_conformance.py tests/test_unified_runner.py -v"
+  ],
+  "snapshot_id": "68db10d354cade0b66873495b3831f3b722b71c3feea3dcde139040576ba616f",
+  "captured_at_utc": "2026-12-21T05:19:04.546707+00:00"
+}

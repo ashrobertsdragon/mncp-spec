@@ -213,17 +213,35 @@ static void serve_client(int client_fd, struct uncp_pci_dev *dev, struct uncp_sh
 /** @brief Entry point for uncp-devd virtual PCIe device daemon. */
 int main(int argc, char **argv) {
     const char *sock_path;
+    uint64_t ram_bytes = UNCP_DEV_DEFAULT_MEM;
     int srv_fd;
     struct sockaddr_un addr;
     struct uncp_shm_dma_ctx shm;
     struct uncp_bus_ops bus;
     struct uncp_pci_dev *dev;
+    int argi;
 
     if (argc < 2) {
-        fprintf(stderr, "Usage: %s <unix-socket-path>\n", argv[0]);
+        fprintf(stderr, "Usage: %s <unix-socket-path> [--ram-mb <MB>]\n", argv[0]);
         return 2;
     }
     sock_path = argv[1];
+    for (argi = 2; argi < argc; ++argi) {
+        if (strcmp(argv[argi], "--ram-mb") == 0 && argi + 1 < argc) {
+            char *endp = NULL;
+            unsigned long mb = strtoul(argv[++argi], &endp, 10);
+            if (endp == argv[argi] || *endp != '\0' || mb == 0UL
+                || (uint64_t)mb > (UNCP_DEV_MAX_MEM / (1024ULL * 1024ULL))) {
+                fprintf(stderr, "Invalid --ram-mb value (must be 1..%llu)\n",
+                        (unsigned long long)(UNCP_DEV_MAX_MEM / (1024ULL * 1024ULL)));
+                return 2;
+            }
+            ram_bytes = (uint64_t)mb * 1024ULL * 1024ULL;
+        } else {
+            fprintf(stderr, "Unknown argument: %s\n", argv[argi]);
+            return 2;
+        }
+    }
     unlink(sock_path);
 
     srv_fd = socket(AF_UNIX, SOCK_STREAM, 0);
@@ -250,7 +268,7 @@ int main(int argc, char **argv) {
     bus.dma_write = shm_dma_write;
     bus.raise_irq = shm_raise_irq;
 
-    dev = uncp_pci_dev_create(&bus, UNCP_DEV_DEFAULT_MEM);
+    dev = uncp_pci_dev_create(&bus, ram_bytes);
     if (dev == NULL) {
         close(srv_fd);
         return 1;

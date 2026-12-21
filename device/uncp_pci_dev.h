@@ -1,6 +1,6 @@
 /**
  * @file uncp_pci_dev.h
- * @brief Transport-agnostic C11 UNCP v0.2 PCIe Class 0x12 reference device core.
+ * @brief Transport-agnostic C11 UNCP v0.3 PCIe Class 0x12 reference device core.
  */
 
 #ifndef UNCP_PCI_DEV_H
@@ -14,9 +14,10 @@
 
 #define UNCP_DEV_MAX_QUEUES      32U
 #define UNCP_DEV_MAX_CONTEXTS    64U
-#define UNCP_DEV_MAX_HANDLES     512U
+#define UNCP_DEV_MAX_HANDLES     2048U
 #define UNCP_DEV_CFG_SPACE_SIZE  4096U
 #define UNCP_DEV_DEFAULT_MEM     (64ULL * 1024ULL * 1024ULL)
+#define UNCP_DEV_MAX_MEM         (1024ULL * 1024ULL * 1024ULL)
 
 /** @brief Abstract PCIe bus callbacks implemented by QEMU or IPC daemon. */
 struct uncp_bus_ops {

@@ -1,0 +1,24 @@
+{
+  "gate": "gate3",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "Trigger 'Trigger 4 (Math-vs-Code-vs-Prose Contradiction)' triggered REJECT: uncp-v0.3.md:14,19 states 'Current Stage 2B Status' and 'Complete (14 ABI structs, ...)' contradicting uncp-v0.3.md:546,965 (15 ABI structs); driver/linux/uncp_accel.c:44,238 and qemu/hw/misc/uncp_pci.c:156 advertise 'UNCP v0.2' runtime strings while enforcing UNCP_SPEC_VERSION_0_3; device/uncp_graph.c:1519-1540 silently gathers strided scale_params/freq_factors via gather_strided_tensor (line 1344) instead of rejecting non-contiguous tensors as required by docs/stage2c-plan.md:66-67.",
+    "Checklist 'Every number in every table and paragraph matches raw artifacts' triggered REJECT: uncp-v0.3.md:14,19 states 'Current Stage 2B Status' and '14 ABI structs' while STRUCT_SPECS, verify_c11_abi_with_gcc(), uncp-v0.3.md:546, and uncp-v0.3.md:965 all show 15 ABI structs (174 offsets verified).",
+    "Checklist 'All Gate 1 acceptance criteria and domain invariant tolerances hold; zero DEFERRED items remain' triggered REJECT: AC-C0-1, AC-C0-2, and AC-C0-4 pass; AC-C0-3 has a MAJOR gap because device/uncp_graph.c:1519-1540 does not explicitly reject non-contiguous scale_params/freq_factors tensors and test_c0_ac3 omits direct assertions for freq_factors length mismatch, k==2 aliasing (POS_IDS=1), negative factor, and strictly inverted bounds (low > high). Zero DEFERRED items exist.",
+    "AcceptanceCriterion 'AC-C0-3: RoPE negative, standalone & k==0 in-place validation' triggered REJECT: device/uncp_graph.c:1519-1540 does not reject non-contiguous strided scale_params/freq_factors; test_c0_ac3 omits freq_factors length mismatch, k==2 aliasing (POS_IDS=1), negative factor, and strict high_freq_factor < low_freq_factor.",
+    "2 MAJOR defect(s) reported."
+  ],
+  "deferred_obligations": [],
+  "snapshot_id": "87bec6adc3de08e9c17f8228be672b7a4bc9a83966d8334625f006c0286a964f",
+  "counts": {
+    "critical": 0,
+    "major": 2,
+    "minor": 2,
+    "triggers_audited": 7,
+    "checklist_items": 7,
+    "acceptance_criteria_items": 5,
+    "verification_commands": 2
+  }
+}

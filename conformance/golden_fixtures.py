@@ -1,7 +1,8 @@
-"""Independent hand-derived golden binary fixtures for all 14 UNCP v0.2 wire structures."""
+"""Independent hand-derived golden binary fixtures for all 15 UNCP v0.3 wire structures."""
 
 from __future__ import annotations
 
+import struct
 from dataclasses import dataclass
 
 from .abi_spec import (
@@ -11,7 +12,9 @@ from .abi_spec import (
     OP_CAP_MAGIC,
     OP_DMA_H2D,
     OP_GEMM,
-    SPEC_VERSION_0_2,
+    ROPE_SCALE_MAGIC,
+    ROPE_SCALE_YARN,
+    SPEC_VERSION_0_3,
     STRUCT_SPECS,
     UNCP_BINDING_ENTRY_LAYOUT,
     UNCP_CQE_LAYOUT,
@@ -22,6 +25,7 @@ from .abi_spec import (
     UNCP_KV_PAGE_TABLE_HDR_LAYOUT,
     UNCP_KV_SEQ_DESC_LAYOUT,
     UNCP_OP_CAP_DESC_LAYOUT,
+    UNCP_ROPE_SCALE_PARAMS_LAYOUT,
     UNCP_SEQ_EXEC_DESC_LAYOUT,
     UNCP_SGL_DESC_LAYOUT,
     UNCP_SQE_LAYOUT,
@@ -47,9 +51,9 @@ def _build_vsec_fixture() -> GoldenFixture:
     raw = (
         (0x000B).to_bytes(2, "little")
         + (0x1401).to_bytes(2, "little")
-        + (0x0182554E).to_bytes(4, "little")
+        + (0x0183554E).to_bytes(4, "little")
         + VSEC_MAGIC.to_bytes(4, "little")
-        + SPEC_VERSION_0_2.to_bytes(4, "little")
+        + SPEC_VERSION_0_3.to_bytes(4, "little")
         + (0x00000000).to_bytes(4, "little")
         + (0x0000000F).to_bytes(4, "little")
     )
@@ -109,7 +113,7 @@ def _build_identify_fixture() -> GoldenFixture:
     buf[0x0000:0x0002] = (0x1D0F).to_bytes(2, "little")
     buf[0x0002:0x0004] = (0x0200).to_bytes(2, "little")
     buf[0x0004:0x0008] = (0x00010002).to_bytes(4, "little")
-    buf[0x0008:0x000C] = SPEC_VERSION_0_2.to_bytes(4, "little")
+    buf[0x0008:0x000C] = SPEC_VERSION_0_3.to_bytes(4, "little")
     buf[0x000C:0x0010] = (0x0000002F).to_bytes(4, "little")
     buf[0x0010:0x0014] = (8 * 1024 * 1024).to_bytes(4, "little")
     buf[0x0014:0x001A] = bytes([5, 16, 5, 16, 5, 16])
@@ -299,8 +303,34 @@ def _build_seq_exec_desc_fixture() -> GoldenFixture:
     return GoldenFixture("uncp_seq_exec_desc", raw, UNCP_SEQ_EXEC_DESC_LAYOUT.field_offsets(), bytes(bad))
 
 
+def _build_rope_scale_params_fixture() -> GoldenFixture:
+    """Build 32-byte uncp_rope_scale_params fixture from UNCP v0.3 Section 6.3.4 offsets."""
+    raw = struct.pack(
+        "<IBBHfffIfI",
+        ROPE_SCALE_MAGIC,
+        ROPE_SCALE_YARN,
+        0,
+        0,
+        40.0,
+        1.0,
+        32.0,
+        4096,
+        1.3688879,
+        0,
+    )
+    bad = bytearray(raw)
+    bad[5] = 0x01
+    assert len(raw) == 32
+    return GoldenFixture(
+        "uncp_rope_scale_params",
+        raw,
+        UNCP_ROPE_SCALE_PARAMS_LAYOUT.field_offsets(),
+        bytes(bad),
+    )
+
+
 def build_all_golden_fixtures() -> dict[str, GoldenFixture]:
-    """Return independently constructed golden binary fixtures for all 14 UNCP v0.2 structs."""
+    """Return independently constructed golden binary fixtures for all 15 UNCP v0.3 structs."""
     fixtures = [
         _build_vsec_fixture(),
         _build_sqe_fixture(),
@@ -316,6 +346,7 @@ def build_all_golden_fixtures() -> dict[str, GoldenFixture]:
         _build_kv_seq_fixture(),
         _build_seq_exec_desc_fixture(),
         _build_op_cap_desc_fixture(),
+        _build_rope_scale_params_fixture(),
     ]
     result = {f.struct_name: f for f in fixtures}
     assert set(result.keys()) == set(STRUCT_SPECS.keys())

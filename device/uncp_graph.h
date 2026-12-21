@@ -1,6 +1,6 @@
 /**
  * @file uncp_graph.h
- * @brief C11 UNCP v0.2 dynamic graph compiler, Paged KV-cache SDPA, and executor.
+ * @brief C11 UNCP v0.3 dynamic graph compiler, Paged KV-cache SDPA, and executor.
  */
 
 #ifndef UNCP_GRAPH_H
@@ -12,7 +12,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define UNCP_DEV_MAX_GRAPHS     64U
+#define UNCP_DEV_MAX_GRAPHS     128U
 #define UNCP_MAX_FENCES         16U
 
 /** @brief Device buffer slice returned by handle lookup callback. */

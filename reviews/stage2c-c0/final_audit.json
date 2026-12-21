@@ -1,0 +1,205 @@
+{
+  "recommended_verdict": "PASS",
+  "trigger_audit": [
+    {
+      "trigger_id": 1,
+      "trigger_name": "Pareto / Trivial-Win / Truncated Frontier",
+      "status": "NOT_APPLICABLE",
+      "evidence": "docs/stage2c-plan.md:45-102, tests/test_c0_rope_scaling_v03.py:390-550",
+      "justification": "C0 is a binary wire specification and numerical operator conformance package rather than a Pareto frontier or multi-objective optimization sweep; all 6 scaling modes and 5 scalar float dtypes are tested across positions 0, 127, 32768, and 131072.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 2,
+      "trigger_name": "Data & Forecast Leakage / Synthetic Circularity",
+      "status": "PASS",
+      "evidence": "conformance/numerical_oracles.py:369-540, tests/test_c0_rope_scaling_v03.py:454-568, device/uncp_ops.c:1156-1350",
+      "justification": "Device C11 kernels are verified against an independent FP64 Python oracle implementing the uncp-v0.3.md formulas from scratch (not captured emulator outputs), plus a hand-computed closed-form Linear RoPE golden vector (cos/sin * 1.2 at pos=100) and YaRN mscale constant check (1.3688879454 vs 0.1*ln(40)+1).",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 3,
+      "trigger_name": "Attribution & Ablation Failure",
+      "status": "PASS",
+      "evidence": "tests/test_c0_rope_scaling_v03.py:409-435,803-809, conformance/model_audit.py:573,587,784,798",
+      "justification": "YaRN ramp-only (attn_factor=1.0) is tested separately from YaRN mscale (attn_factor=yarn_attn_factor(40.0,1.0)); unscaled NONE with standalone attn_factor=1.15 is isolated; model_audit ablation assertions prove clearing ROPE_CAP_SCALE_LLAMA3 or ROPE_CAP_SCALE_YARN drops llama3_3_70b/deepseek_v3_671b below 100% native coverage.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 4,
+      "trigger_name": "Math-vs-Code-vs-Prose Contradiction",
+      "status": "PASS",
+      "evidence": "uncp-v0.3.md:3,13-20,543-577,650,662-672,965, include/uncp_abi.h:22-30,492-505, device/uncp_ops.c:1096-1350, driver/linux/uncp_accel.c:44,79,238, qemu/hw/misc/uncp_pci.c:111-118,155",
+      "justification": "Spec header (Stage 2C, 15 ABI structs, 15 ops, 10/10 mutants), §6.3.4 struct layout, §6.3.2 aliasing rule (k==0 only), §6.3.3 formulas, C11 ABI header, FP64 oracle, driver/QEMU runtime strings and version checks (UNCP_SPEC_VERSION_0_3 = 0x00000300U, UNCP_VSEC_REV = 0x3U) all agree; only minor prose/metadata discrepancies exist (docs/stage2c-plan.md:83 YaRN theta>0&&!=1 vs uncp-v0.3.md:667/code theta>1.0, and minor v0.2 comments/revision=2 fields).",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 5,
+      "trigger_name": "Physical / Domain Plausibility & Conservation Laws",
+      "status": "PASS",
+      "evidence": "uncp-v0.3.md:20,662-672, device/uncp_pci_dev.h:17-20, device/uncp_pci_dev.c:782-784, device/uncp_graph.c:584, device/uncp_dev_ipc.c:218-235",
+      "justification": "All resource limits match IDENTIFY (max_graph_nodes=8192, max_graph_tensors=16384, max_compiled_graphs=128, mem_max_handles=2048, --ram-mb bounded 1..1024 MB). Physical silicon validation is explicitly bounded to Gates 4-5 in uncp-v0.3.md:20. Unscaled RoPE preserves norm and YaRN attn_factor is a linear scalar multiplier applied identically to cos/sin.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 6,
+      "trigger_name": "Statistical Power, Sample Size & Generalization",
+      "status": "PASS",
+      "evidence": "tests/test_c0_rope_scaling_v03.py:376-568, run_mutation_campaign_with_sites(), pytest 40/40 passed",
+      "justification": "All 6 scaling modes, all 5 scalar float dtypes, interleaved and NeoX layouts, partial rotary_dim (12/16), homogeneous and hetero-batch paths, and positions up to 131072 pass exact §6.3.2 tolerances with deterministic seed 2026; 10/10 mutation defects are killed at exact sites without silent fallback.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 7,
+      "trigger_name": "Hypothesis Protection and Confirmation Bias",
+      "status": "PASS",
+      "evidence": "tests/test_c0_rope_scaling_v03.py:350-374,571-780, reviews/stage2c-c0/round1_decision.json",
+      "justification": "Active disconfirming tests cover v0.2 peer rejection, standalone SCALED=1/length!=0 rejection, invalid descriptor fields, k=1/2/3 aliasing rejection, strided scale_params/freq_factors rejection, and high-position (131072) FP32 precision. Prior Round 1 REJECT record remains archived intact.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "checklist_audit": [
+    {
+      "item": "Every number in every table and paragraph matches raw JSON/CSV artifacts",
+      "status": "PASS",
+      "evidence": "verify_c11_abi_with_gcc() -> 15 structs, 174 offsets_checked; uncp_rope_scale_params == 32; uncp-v0.3.md:19,546,965; run_mutation_campaign_with_sites() -> 10/10 killed",
+      "justification": "All struct counts (15), byte sizes (uncp_rope_scale_params=32), op counts (15 UNCP_LLM_V1), capability caps (8192/16384/128/2048), OP_ROPE op_feature_flags (0xFF), and mutant kill counts (10/10) match programmatic verification outputs.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "All Gate 1 acceptance criteria, solver-failure policies, and domain invariant tolerances hold; zero DEFERRED items remain",
+      "status": "PASS",
+      "evidence": "pytest 40 passed in 10.54s (tests/test_c0_rope_scaling_v03.py and Q1-Q7 + unified runner)",
+      "justification": "AC-C0-1, AC-C0-2, AC-C0-3, and AC-C0-4 all pass with zero DEFERRED items and zero CRITICAL or MAJOR defects.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Competing explanations, assumption sensitivity, and unfavorable/failed results are honestly evaluated without confirmation bias",
+      "status": "PASS",
+      "evidence": "docs/stage2c-plan.md:106-119, tests/test_c0_rope_scaling_v03.py:376-780, reviews/stage2c-c0/round1_decision.json",
+      "justification": "CE1.1 (high-pos drift to 131072), CE1.2 (YaRN mscale vs ramp-only and golden linear vector), and CE1.3 (hetero-batch and k>0 aliasing) are all directly tested and falsified; Round 1 REJECT is preserved.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Every generated figure is visually inspected for overlapping legends, clipped text, truncated axes, or occluded curves",
+      "status": "NOT_APPLICABLE",
+      "evidence": "reviews/stage2c-c0/final_pre_snapshot.json",
+      "justification": "Work Package C0 produces only specification markdown, C11/Python source code, and automated test artifacts; no plots or figures are generated in C0.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Title, Abstract, and Conclusions match actual effect sizes without overselling dormant components or single-point wins",
+      "status": "PASS",
+      "evidence": "uncp-v0.3.md:3,13-20",
+      "justification": "Evidence Category Boundaries explicitly distinguish analytical, simulation, emulator, and independent conformance results from physical hardware validation, which remains pending Gates 4-5.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Immutable Provenance Binding",
+      "status": "PASS",
+      "evidence": "reviews/stage2c-c0/final_pre_snapshot.json snapshot_id=68db10d354cade0b66873495b3831f3b722b71c3feea3dcde139040576ba616f",
+      "justification": "All 8 artifacts and 2 dependency files match gate_enforcer.hash_path SHA-256 and byte sizes exactly, and compute_snapshot_id matches the recorded snapshot_id.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Archive Superseded & Failed Results",
+      "status": "PASS",
+      "evidence": "reviews/stage2c-c0/{pre_snapshot.json,round1_audit.json,round1_decision.json,final_pre_snapshot.json}",
+      "justification": "Round 1 snapshot, audit, and REJECT decision (snapshot_id 87bec6adc3de08e9c17f8228be672b7a4bc9a83966d8334625f006c0286a964f) remain archived intact alongside final_pre_snapshot.json.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "acceptance_criteria_audit": [
+    {
+      "criterion": "AC-C0-1: Version bump, v0.2 rejection & 15/15 ABI structs",
+      "status": "PASS",
+      "evidence": "verify_c11_abi_with_gcc() 15/15 structs (174 offsets_checked); include/uncp_abi.h:23,27,31; device/uncp_pci_dev.c:159,162,744,1992; driver/linux/uncp_accel.c:79; runtime/libuncp.c:396; tests/test_c0_rope_scaling_v03.py:294-373",
+      "justification": "UNCP_SPEC_VERSION_0_3=0x00000300U, UNCP_VSEC_REV=0x3U, sub-struct versions remain 0x0002U, all 15 structs match GCC C11 _Static_assert byte-for-byte, --ram-mb=128 works, and mock v0.2 IPC peer is rejected.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-C0-2: RoPE scaling §6.3.2 numerical accuracy (all 6 modes, all 5 float dtypes)",
+      "status": "PASS",
+      "evidence": "test_c0_ac2_rope_all_six_modes_five_dtypes_and_high_positions PASSED; device/uncp_ops.c:1156-1350; conformance/numerical_oracles.py:369-540",
+      "justification": "All 6 scaling modes (NONE, LINEAR, NTK, LLAMA3, YARN ramp-only and mscale, FREQ_FACTORS) pass exact normative §6.3.2 tolerances across FP32/FP16/BF16/FP8_E4M3/FP8_E5M2, interleaved and NeoX, partial rotary_dim=12/16, pos in {0,127,32768,131072}, hetero-batch with pos_ids, and closed-form linear golden vector.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-C0-3: RoPE negative, standalone & k==0 in-place validation",
+      "status": "PASS",
+      "evidence": "test_c0_ac3_rope_negative_standalone_and_inplace_guards PASSED; device/uncp_pci_dev.c:1499-1503; device/uncp_graph.c:78-80,691-706,1322-1335,1519-1542; device/uncp_ops.c:1101-1154",
+      "justification": "Standalone SCALED=1 and sqe.length!=0 fail with STATUS_INVALID_FIELD/DNR=1; all 19 bad scale_params/freq_factors cases fail with STATUS_INVALID_FIELD/DNR=1; k==0 in-place succeeds while k=1,2,3 aliasing fails; strided (stride=8) scale_params and freq_factors fail with STATUS_INVALID_FIELD/DNR=1. Minor note: stride=0 is still whitelisted on lines 1522/1534 (see Minor Defect 1).",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-C0-4: Flagship coverage & mutation regression",
+      "status": "PASS",
+      "evidence": "test_c0_ac4_rope_op_caps_and_flagship_audit PASSED; run_mutation_campaign_with_sites() 10/10 exact kill sites; device/uncp_ops.c:732; pytest 40/40 passed",
+      "justification": "0x0D OP_ADMIN_QUERY_OP_CAPS reports op_feature_flags == 0xFFU for OP_ROPE; all 4 flagship models report 100.0% native coverage with Llama-3/YaRN scaling flags verified via ablation; Q1-Q7 + Sim runner pass; 10/10 mutants killed at exact expected sites.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "falsification_analysis": {
+    "competing_explanations": [
+      "FP32 angle precision drift at large context positions (32768, 131072) could cause catastrophic RoPE error.",
+      "Shared mis-specification between C11 kernel and Python oracle (e.g., treating YaRN attn_factor as HF mscale exponent instead of linear multiplier, or mis-computing Llama-3/YaRN frequency ramps).",
+      "Hetero-batch graph execution could drop scale_params/attn_factor or allow output aliasing against non-X inputs (k=1,2,3).",
+      "Non-contiguous scale_params or freq_factors descriptors could be silently gathered by gather_strided_tensor."
+    ],
+    "disconfirming_tests": [
+      "High-position sweep at pos_offset in {0, 127, 32768, 131072} across all 6 modes and 5 scalar float dtypes (pos 0 and 131072) passed §6.3.2 tolerances (C11 computes angle=pos_val*inv_freqs[j] in FP64 before cos/sin).",
+      "Independent YaRN ramp-only vs mscale isolation (asserting abs(yarn_attn_factor(40.0,1.0) - 1.3688879454) < 1e-6) and closed-form golden linear RoPE check at pos=100 passed.",
+      "Hetero-batch (seq_descs=[(0,2,2,0),(0,3,3,0)]) YaRN+POS_IDS test passed; k=1,2,3 aliasing tests rejected at compile time while k==0 succeeded.",
+      "Explicit strided (stride=8) scale_params and freq_factors tests rejected with STATUS_INVALID_FIELD/DNR=1; code audit identified a minor residual gap where stride=0 is still permitted (broadcasts element 0 for freq_factors)."
+    ],
+    "assumption_audit": "YaRN requires theta > 1.0 in uncp-v0.3.md:667, device/uncp_ops.c:1135, conformance/numerical_oracles.py:424, and test_c0_ac3 (yarn_theta05), which is mathematically stricter than docs/stage2c-plan.md:83 (theta > 0.0 && theta != 1.0) and avoids sign-inverted log(theta). Code hygiene audit verified zero inline comments across all 12 C/H files and 10 Python files modified/created for C0.",
+    "excluded_results_check": "No test failures, unfavorable runs, or prior gate decisions were excluded or deleted. reviews/stage2c-c0/round1_decision.json (REJECT, snapshot_id 87bec6adc3de08e9c17f8228be672b7a4bc9a83966d8334625f006c0286a964f), round1_audit.json, and pre_snapshot.json remain intact on disk."
+  },
+  "provenance_audit": {
+    "manifest_verified": true,
+    "artifact_revision_id": "68db10d354cade0b66873495b3831f3b722b71c3feea3dcde139040576ba616f",
+    "gaps": []
+  },
+  "critical": [],
+  "major": [],
+  "minor": [
+    {
+      "summary": "scale_params and freq_factors contiguity guard permits strides[0] == 0U, which causes gather_strided_tensor to broadcast element 0 across freq_factors instead of rejecting a non-contiguous descriptor.",
+      "location": "device/uncp_graph.c:1522,1534",
+      "evidence": "Lines check (std_td->strides[0] != 0U && std_td->strides[0] != 4U) and (ff_td->strides[0] != 0U && ff_td->strides[0] != 4U). Per tensor_is_packed_row_major (device/uncp_graph.c:318) and gather_strided_tensor (device/uncp_graph.c:1353), strides[0] == 0U on a rank-1 tensor with dims[0] > 1 triggers broadcast-repeat of element 0 rather than contiguous addressing."
+    },
+    {
+      "summary": "Gate 1 plan states YaRN requires theta > 0.0 && theta != 1.0, while uncp-v0.3.md, C11 kernel, FP64 oracle, and tests consistently enforce the stricter theta > 1.0.",
+      "location": "docs/stage2c-plan.md:83 vs uncp-v0.3.md:667, device/uncp_ops.c:1135, conformance/numerical_oracles.py:424",
+      "evidence": "device/uncp_ops.c:1135 checks theta > 1.0 and tests/test_c0_rope_scaling_v03.py:646 asserts yarn_theta05 (theta=0.5) is rejected."
+    },
+    {
+      "summary": "Minor stale v0.2 Doxygen @brief comments and driver/PCI revision fields remain.",
+      "location": "device/uncp_graph.c:3, device/uncp_pci_dev.c:3,336, driver/linux/uncp_accel.c:45-47, qemu/hw/misc/uncp_pci.c:152",
+      "evidence": "Runtime protocol strings and version checks correctly enforce v0.3 (0x00000300U), but Doxygen headers and driver minor/PCI revision fields retain legacy v0.2 metadata."
+    },
+    {
+      "summary": "model_audit.py attaches explicit RoPE scaling capability bits only to llama3_3_70b (LLAMA3) and deepseek_v3_671b (YARN); qwen3_32b and qwen3_235b_a22b require standard RoPE only.",
+      "location": "conformance/model_audit.py:573,587,784,798",
+      "evidence": "required_feature_mask uses 0x04 | ROPE_CAP_SCALE_YARN for deepseek_v3_671b and 0x04 | ROPE_CAP_SCALE_LLAMA3 for llama3_3_70b, while qwen3_32b/qwen3_235b_a22b use 0x04."
+    }
+  ],
+  "verification_commands": [
+    {
+      "command": "uv run pytest -p no:cacheprovider tests/test_c0_rope_scaling_v03.py tests/test_conformance_foundations.py tests/test_q2_vertical_slice.py tests/test_q3_semantics_and_quant.py tests/test_q4_dynamic_graphs.py tests/test_q5_model_coverage.py tests/test_q6_fallback_cost_model.py tests/test_q7_full_conformance.py tests/test_unified_runner.py -v",
+      "observed_output": "Exit 0; 40 passed in 10.54s"
+    },
+    {
+      "command": "verify_c11_abi_with_gcc()",
+      "observed_output": "15/15 ABI structs exact match, 174 offsets_checked"
+    },
+    {
+      "command": "run_mutation_campaign_with_sites()",
+      "observed_output": "10/10 mutants killed at exact kill sites"
+    },
+    {
+      "command": "Inline comment scan (12 C/H + 10 Python files)",
+      "observed_output": "C_COMMENT_HITS: 0, PY_COMMENT_HITS: 0"
+    }
+  ]
+}

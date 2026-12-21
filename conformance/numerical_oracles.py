@@ -366,18 +366,114 @@ def oracle_layer_norm(
     return _cast_output_dtype(res, out_dtype)
 
 
-def oracle_rope(
+def yarn_attn_factor(factor: float, mscale_hf: float = 1.0) -> float:
+    """Compute precomputed linear YaRN attn_factor = 0.1 * mscale_hf * ln(factor) + 1.0."""
+    if factor <= 1.0:
+        return 1.0
+    return float(0.1 * mscale_hf * math.log(factor) + 1.0)
+
+
+def _rope_inv_freq_scaled(
+    d_r: int,
+    theta: float,
+    scaling_type: int = 0,
+    factor: float = 1.0,
+    low_freq_factor: float = 0.0,
+    high_freq_factor: float = 0.0,
+    orig_ctx_len: int = 0,
+    freq_factors: np.ndarray | None = None,
+) -> np.ndarray:
+    """Compute independent FP64 inverse frequencies for all 6 UNCP v0.3 RoPE scaling modes."""
+    half = d_r // 2
+    base = np.array([theta ** (-2.0 * j / float(d_r)) for j in range(half)], dtype=np.float64)
+    if scaling_type == 0:
+        if factor not in (0.0, 1.0):
+            raise ValueError(f"ROPE_SCALE_NONE expects factor 0 or 1, got {factor}")
+        return base
+    if scaling_type == 1:
+        if not math.isfinite(factor) or factor <= 0.0:
+            raise ValueError(f"ROPE_SCALE_LINEAR requires finite factor > 0, got {factor}")
+        return base / np.float64(factor)
+    if scaling_type == 2:
+        if not math.isfinite(factor) or factor <= 0.0 or d_r <= 2:
+            raise ValueError(f"ROPE_SCALE_NTK requires factor > 0 and d_r > 2, got {factor}, {d_r}")
+        theta_eff = np.float64(theta) * (np.float64(factor) ** (float(d_r) / float(d_r - 2)))
+        return np.array([theta_eff ** (-2.0 * j / float(d_r)) for j in range(half)], dtype=np.float64)
+    if scaling_type == 3:
+        if (
+            not math.isfinite(factor)
+            or factor <= 0.0
+            or low_freq_factor <= 0.0
+            or high_freq_factor <= low_freq_factor
+            or orig_ctx_len <= 0
+        ):
+            raise ValueError("Invalid ROPE_SCALE_LLAMA3 parameters")
+        low_w = float(orig_ctx_len) / float(low_freq_factor)
+        high_w = float(orig_ctx_len) / float(high_freq_factor)
+        out = np.empty_like(base)
+        for j, bf in enumerate(base):
+            wavelen = 2.0 * math.pi / float(bf)
+            if wavelen < high_w:
+                out[j] = bf
+            elif wavelen > low_w:
+                out[j] = bf / factor
+            else:
+                smooth = (float(orig_ctx_len) / wavelen - low_freq_factor) / (high_freq_factor - low_freq_factor)
+                out[j] = (1.0 - smooth) * (bf / factor) + smooth * bf
+        return out
+    if scaling_type == 4:
+        if (
+            theta <= 1.0
+            or not math.isfinite(factor)
+            or factor <= 0.0
+            or low_freq_factor <= 0.0
+            or high_freq_factor <= low_freq_factor
+            or orig_ctx_len <= 0
+        ):
+            raise ValueError("Invalid ROPE_SCALE_YARN parameters")
+
+        def _corr_dim(rot: float) -> float:
+            return (float(d_r) * math.log(float(orig_ctx_len) / (rot * 2.0 * math.pi))) / (2.0 * math.log(theta))
+
+        low = max(math.floor(_corr_dim(high_freq_factor)), 0.0)
+        high = min(math.ceil(_corr_dim(low_freq_factor)), float(d_r - 1))
+        denom = 0.001 if high == low else (high - low)
+        out = np.empty_like(base)
+        for j, bf in enumerate(base):
+            ramp = min(max((float(j) - low) / denom, 0.0), 1.0)
+            out[j] = (bf / factor) * ramp + bf * (1.0 - ramp)
+        return out
+    if scaling_type == 5:
+        if freq_factors is None:
+            raise ValueError("ROPE_SCALE_FREQ_FACTORS requires freq_factors array")
+        ff = np.asarray(freq_factors, dtype=np.float64)
+        if ff.shape != (half,) or not np.all(np.isfinite(ff)) or np.any(ff <= 0.0):
+            raise ValueError("Invalid freq_factors array")
+        return base / ff
+    raise ValueError(f"Unsupported scaling_type: {scaling_type}")
+
+
+def oracle_rope_scaled(
     x: np.ndarray,
     theta: float = 10000.0,
     rotary_dim: int = 0,
     pos_offset: int = 0,
     pos_ids: np.ndarray | None = None,
     neox_style: bool = False,
+    scaling_type: int = 0,
+    factor: float = 1.0,
+    low_freq_factor: float = 0.0,
+    high_freq_factor: float = 0.0,
+    orig_ctx_len: int = 0,
+    attn_factor: float = 0.0,
+    freq_factors: np.ndarray | None = None,
     out_dtype: str = "fp32",
 ) -> np.ndarray:
-    """Compute independent FP64 reference for OP_ROPE (interleaved or NeoX split-half)."""
+    """Compute independent FP64 reference for UNCP v0.3 parameterized scaled OP_ROPE."""
     if not math.isfinite(theta) or theta <= 0.0:
         raise ValueError(f"OP_ROPE requires finite theta > 0, got {theta}")
+    if not math.isfinite(attn_factor) or attn_factor < 0.0:
+        raise ValueError(f"OP_ROPE requires finite attn_factor >= 0, got {attn_factor}")
     x_f = x.astype(np.float64).copy()
     was_3d = x_f.ndim == 3
     if was_3d:
@@ -389,14 +485,24 @@ def oracle_rope(
     if d_r <= 0 or (d_r % 2) != 0 or d_r > head_dim:
         raise ValueError(f"Invalid rotary_dim {d_r} for head_dim {head_dim}")
     half = d_r // 2
-    inv_freq = np.array([theta ** (-2.0 * j / float(d_r)) for j in range(half)], dtype=np.float64)
+    inv_freq = _rope_inv_freq_scaled(
+        d_r,
+        theta,
+        scaling_type=scaling_type,
+        factor=factor,
+        low_freq_factor=low_freq_factor,
+        high_freq_factor=high_freq_factor,
+        orig_ctx_len=orig_ctx_len,
+        freq_factors=freq_factors,
+    )
+    attn_eff = 1.0 if attn_factor == 0.0 else float(attn_factor)
     out = x_f.copy()
     for b in range(batch):
         for t in range(seq_len):
             pos = float(pos_ids[b, t]) if pos_ids is not None else float(pos_offset + t)
             angles = pos * inv_freq
-            cos_a = np.cos(angles)[np.newaxis, :]
-            sin_a = np.sin(angles)[np.newaxis, :]
+            cos_a = (np.cos(angles) * attn_eff)[np.newaxis, :]
+            sin_a = (np.sin(angles) * attn_eff)[np.newaxis, :]
             if neox_style:
                 xa = x_f[b, t, :, :half]
                 xb = x_f[b, t, :, half:d_r]
@@ -410,6 +516,30 @@ def oracle_rope(
     if was_3d:
         out = out[0]
     return _cast_output_dtype(out, out_dtype)
+
+
+def oracle_rope(
+    x: np.ndarray,
+    theta: float = 10000.0,
+    rotary_dim: int = 0,
+    pos_offset: int = 0,
+    pos_ids: np.ndarray | None = None,
+    neox_style: bool = False,
+    out_dtype: str = "fp32",
+) -> np.ndarray:
+    """Compute independent FP64 reference for OP_ROPE (interleaved or NeoX split-half)."""
+    return oracle_rope_scaled(
+        x,
+        theta=theta,
+        rotary_dim=rotary_dim,
+        pos_offset=pos_offset,
+        pos_ids=pos_ids,
+        neox_style=neox_style,
+        scaling_type=0,
+        factor=1.0,
+        attn_factor=0.0,
+        out_dtype=out_dtype,
+    )
 
 
 def oracle_softmax(

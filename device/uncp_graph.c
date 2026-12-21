@@ -74,9 +74,12 @@ static int find_tensor_index(const struct uncp_tensor_desc *tensors, uint32_t co
     return -1;
 }
 
-static bool op_allows_inplace(uint8_t opcode, uint32_t flags, uint32_t param1) {
+static bool op_allows_inplace(uint8_t opcode, uint32_t flags, uint32_t param1, uint32_t input_idx) {
+    if (opcode == UNCP_OP_ROPE) {
+        return input_idx == 0U;
+    }
     if (opcode == UNCP_OP_RMS_NORM || opcode == UNCP_OP_LAYER_NORM
-        || opcode == UNCP_OP_ROPE || opcode == UNCP_OP_SOFTMAX) {
+        || opcode == UNCP_OP_SOFTMAX) {
         return true;
     }
     if (opcode == UNCP_OP_ACT) {
@@ -578,7 +581,7 @@ int uncp_graph_compile_from_buf(
     if (hdr.magic != UNCP_GRAPH_MAGIC || hdr.version != 0x0002U
         || (hdr.flags & 0xFFFEU) != 0U || hdr.reserved != 0ULL
         || hdr.num_tensors == 0U || hdr.num_nodes == 0U
-        || hdr.num_tensors > 8192U || hdr.num_nodes > 4096U) {
+        || hdr.num_tensors > 16384U || hdr.num_nodes > 8192U) {
         return set_gerr(out_sct, out_sc, out_dnr, UNCP_SCT_CMD_SPEC, UNCP_SC_GRAPH_INVALID, 1U);
     }
     if (!gmul_u64(hdr.num_tensors, sizeof(struct uncp_tensor_desc), &t_bytes)
@@ -692,7 +695,7 @@ int uncp_graph_compile_from_buf(
             for (k = 0U; k < nd->num_inputs; ++k) {
                 int iidx = find_tensor_index(tensors, hdr.num_tensors, nd->inputs[k]);
                 if (iidx == oidx) {
-                    if (!op_allows_inplace(nd->opcode, nd->flags, nd->op_params[1])
+                    if (!op_allows_inplace(nd->opcode, nd->flags, nd->op_params[1], k)
                         || !check_tensor_desc_inplace(&tensors[oidx], &tensors[iidx])) {
                         free(tensors);
                         free(nodes);
@@ -1323,7 +1326,7 @@ int uncp_graph_exec_from_buf(
                     bool exact_same = (t_ptrs[out_idx[o]] == t_ptrs[in_idx[k]]
                                        && t_sizes[out_idx[o]] == t_sizes[in_idx[k]]);
                     if (!exact_same || elem_any_bcast
-                        || !op_allows_inplace(nd->opcode, nd->flags, nd->op_params[1])
+                        || !op_allows_inplace(nd->opcode, nd->flags, nd->op_params[1], k)
                         || !check_tensor_desc_inplace(&g->tensors[out_idx[o]], &g->tensors[in_idx[k]])) {
                         rc = set_gerr(out_sct, out_sc, out_dnr, UNCP_SCT_GENERIC, UNCP_SC_INVALID_FIELD, 1U);
                         goto node_cleanup;
@@ -1494,7 +1497,57 @@ int uncp_graph_exec_from_buf(
             uint16_t rdim = (uint16_t)((nd->op_params[5] >> 16U) & 0xFFFFU);
             bool use_exec = (rflags & UNCP_ROPE_FLAG_EXEC_SEQ_POS) != 0U;
             bool use_pids = (rflags & UNCP_ROPE_FLAG_POS_IDS) != 0U;
-            if (use_exec && use_pids) {
+            bool use_scaled = (rflags & UNCP_ROPE_FLAG_SCALED) != 0U;
+            struct uncp_rope_scale_params sp_snap;
+            const struct uncp_rope_scale_params *sp_ptr = NULL;
+            const uint8_t *ff_buf = NULL;
+            uint64_t ff_bytes = 0ULL;
+            uint32_t scale_in_slot = use_pids ? 2U : 1U;
+            uint32_t d_r_eff = (rdim == 0U) ? nd->op_params[2] : (uint32_t)rdim;
+            if ((rflags & UNCP_ROPE_FLAG_RSVD_MASK) != 0U || (use_exec && use_pids)) {
+                rc = set_gerr(out_sct, out_sc, out_dnr, UNCP_SCT_GENERIC, UNCP_SC_INVALID_FIELD, 1U);
+                break;
+            }
+            if (use_scaled) {
+                const struct uncp_tensor_desc *std_td;
+                if (nd->num_inputs < scale_in_slot + 1U) {
+                    rc = set_gerr(out_sct, out_sc, out_dnr, UNCP_SCT_GENERIC, UNCP_SC_INVALID_FIELD, 1U);
+                    break;
+                }
+                std_td = &g->tensors[in_idx[scale_in_slot]];
+                if (std_td->dtype != UNCP_DTYPE_UINT32 || std_td->rank != 1U
+                    || std_td->dims[0] != 8U
+                    || (std_td->strides[0] != 0U && std_td->strides[0] != 4U)
+                    || std_td->byte_size != sizeof(sp_snap)
+                    || in_s[scale_in_slot] != sizeof(sp_snap)) {
+                    rc = set_gerr(out_sct, out_sc, out_dnr, UNCP_SCT_GENERIC, UNCP_SC_INVALID_FIELD, 1U);
+                    break;
+                }
+                memcpy(&sp_snap, in_p[scale_in_slot], sizeof(sp_snap));
+                sp_ptr = &sp_snap;
+                if (sp_snap.scaling_type == UNCP_ROPE_SCALE_FREQ_FACTORS) {
+                    uint32_t ff_slot = scale_in_slot + 1U;
+                    const struct uncp_tensor_desc *ff_td;
+                    if (nd->num_inputs != ff_slot + 1U || d_r_eff == 0U || (d_r_eff % 2U) != 0U) {
+                        rc = set_gerr(out_sct, out_sc, out_dnr, UNCP_SCT_GENERIC, UNCP_SC_INVALID_FIELD, 1U);
+                        break;
+                    }
+                    ff_td = &g->tensors[in_idx[ff_slot]];
+                    if (ff_td->dtype != UNCP_DTYPE_FP32 || ff_td->rank != 1U
+                        || ff_td->dims[0] != (d_r_eff / 2U)
+                        || (ff_td->strides[0] != 0U && ff_td->strides[0] != 4U)
+                        || ff_td->byte_size != (uint64_t)(d_r_eff / 2U) * 4ULL
+                        || in_s[ff_slot] != (uint64_t)(d_r_eff / 2U) * 4ULL) {
+                        rc = set_gerr(out_sct, out_sc, out_dnr, UNCP_SCT_GENERIC, UNCP_SC_INVALID_FIELD, 1U);
+                        break;
+                    }
+                    ff_buf = in_p[ff_slot];
+                    ff_bytes = in_s[ff_slot];
+                } else if (nd->num_inputs != scale_in_slot + 1U) {
+                    rc = set_gerr(out_sct, out_sc, out_dnr, UNCP_SCT_GENERIC, UNCP_SC_INVALID_FIELD, 1U);
+                    break;
+                }
+            } else if (nd->num_inputs != scale_in_slot) {
                 rc = set_gerr(out_sct, out_sc, out_dnr, UNCP_SCT_GENERIC, UNCP_SC_INVALID_FIELD, 1U);
                 break;
             }
@@ -1556,6 +1609,7 @@ int uncp_graph_exec_from_buf(
                         1U, seq_descs[b].q_len, nd->op_params[1], nd->op_params[2],
                         nd->op_params[3], p_off, rdim, rdt,
                         (uint8_t)(rflags & ~UNCP_ROPE_FLAG_EXEC_SEQ_POS),
+                        sp_ptr, ff_buf, ff_bytes,
                         out_sct, out_sc, out_dnr
                     );
                     if (rc != 0) {
@@ -1573,6 +1627,7 @@ int uncp_graph_exec_from_buf(
                     args.batch_size, args.seq_len, nd->op_params[1], nd->op_params[2],
                     nd->op_params[3], p_off, rdim, rdt,
                     (uint8_t)(rflags & ~UNCP_ROPE_FLAG_EXEC_SEQ_POS),
+                    sp_ptr, ff_buf, ff_bytes,
                     out_sct, out_sc, out_dnr
                 );
             }

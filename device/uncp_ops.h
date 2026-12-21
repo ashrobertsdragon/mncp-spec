@@ -12,7 +12,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-/** @brief Return true if dtype ID is defined in UNCP v0.2 (0..13). */
+/** @brief Return true if dtype ID is defined in UNCP v0.3 (0..13). */
 bool uncp_dtype_is_valid(uint8_t dt);
 
 /** @brief Return true if dtype ID is block-packed (INT4, MXFP4, GGUF_*). */
@@ -112,7 +112,7 @@ int uncp_exec_layer_norm_core(
     uint8_t *out_dnr
 );
 
-/** @brief Execute OP_ROPE core. */
+/** @brief Execute OP_ROPE core with optional graph-mode parameterized scaling. */
 int uncp_exec_rope_core(
     const uint8_t *x_buf,
     uint64_t x_bytes,
@@ -130,6 +130,9 @@ int uncp_exec_rope_core(
     uint16_t rotary_dim,
     uint8_t dtype,
     uint8_t flags,
+    const struct uncp_rope_scale_params *scale_params,
+    const uint8_t *freq_factors_buf,
+    uint64_t freq_factors_bytes,
     uint8_t *out_sct,
     uint8_t *out_sc,
     uint8_t *out_dnr

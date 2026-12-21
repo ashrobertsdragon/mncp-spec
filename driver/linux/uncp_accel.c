@@ -1,6 +1,6 @@
 /**
  * @file uncp_accel.c
- * @brief Linux 6.8 PCIe + DRM Accel driver skeleton implementing UNCP v0.2 Q0.1-Q0.4 contracts.
+ * @brief Linux 6.8 PCIe + DRM Accel driver skeleton implementing UNCP v0.3 Q0.1-Q0.4 contracts.
  */
 
 #include <drm/drm_accel.h>
@@ -41,7 +41,7 @@ static const struct drm_driver uncp_drm_driver = {
     .driver_features = DRIVER_COMPUTE_ACCEL,
     .fops            = &uncp_accel_fops,
     .name            = "uncp",
-    .desc            = "Universal Neural Compute Protocol (UNCP) v0.2 Accelerator",
+    .desc            = "Universal Neural Compute Protocol (UNCP) v0.3 Accelerator",
     .date            = "20261216",
     .major           = 0,
     .minor           = 2,
@@ -76,7 +76,7 @@ static int uncp_verify_vsec(struct pci_dev *pdev, u32 *out_caps) {
     while ((pos = pci_find_next_ext_capability(pdev, pos, UNCP_VSEC_EXT_CAP_ID)) != 0) {
         pci_read_config_dword(pdev, pos + 0x08, &magic);
         pci_read_config_dword(pdev, pos + 0x0C, &ver);
-        if (magic == UNCP_VSEC_MAGIC && (ver >> 8U) == (UNCP_SPEC_VERSION_0_2 >> 8U)) {
+        if (magic == UNCP_VSEC_MAGIC && (ver >> 8U) == (UNCP_SPEC_VERSION_0_3 >> 8U)) {
             pci_read_config_dword(pdev, pos + 0x14, &caps);
             *out_caps = caps;
             return 0;
@@ -235,4 +235,4 @@ module_pci_driver(uncp_pci_driver);
 
 MODULE_LICENSE("GPL");
 MODULE_AUTHOR("MNCP / UNCP Working Group");
-MODULE_DESCRIPTION("UNCP v0.2 PCIe Processing Accelerator Driver");
+MODULE_DESCRIPTION("UNCP v0.3 PCIe Processing Accelerator Driver");
