@@ -1,0 +1,232 @@
+{
+  "recommended_verdict": "PASS",
+  "trigger_audit": [
+    {
+      "trigger_id": 1,
+      "trigger_name": "Pareto / Trivial-Win / Truncated Frontier",
+      "status": "PASS",
+      "evidence": "test_c4_rope_and_caps.cpp compares UNCP0 directly against ggml-cpu across 8 RoPE modes (max_abs_diff 4.77e-6 to 2.235e-5 vs tol 5e-5); upstream test-backend-ops passed 895/895 spot-checked cases across ROPE (338/338), GET_ROWS (46/46), SET_ROWS (100/100), CPY (193/193), RMS_NORM (101/101), and MUL_MAT (117/117, all 7 advertised weight dtypes).",
+      "justification": "No Pareto or trivial-win distortion; plugin is validated for functional parity against unmodified upstream llama.cpp ggml-cpu rather than selectively benchmarked.",
+      "deferred_to_gate": null
+    },
+    {
+      "trigger_id": 2,
+      "trigger_name": "Data & Forecast Leakage / Synthetic Circularity",
+      "status": "NOT_APPLICABLE",
+      "evidence": "C4 implements a deterministic GGML dynamic backend plugin and verifies op parity against ggml-cpu using upstream test-backend-ops and fixed sinusoidal inputs in tests/test_c4_rope_and_caps.cpp.",
+      "justification": "No forecasting model, statistical training split, or future ground-truth target exists in Work Package C4; causal-mask leakage testing belongs to C5 real-model evaluation.",
+      "deferred_to_gate": null
+    },
+    {
+      "trigger_id": 3,
+      "trigger_name": "Attribution & Ablation Failure",
+      "status": "PASS",
+      "evidence": "backends/ggml-uncp/ggml-uncp.cpp routes every advertised op through uncp_graph_compile/uncp_graph_exec or uncp_mem_copy_d2d/exec_cast_dev via libuncp with zero host compute fallback; tests/test_c4_rope_and_caps.cpp isolates unscaled NORM/NEOX, attn_factor_only, linear_pi, yarn_truncated, yarn_untruncated, freq_factors_only, and freq_factors_yarn individually.",
+      "justification": "Each RoPE scaling mode and capability rejection path is individually exercised and confirmed in telemetry (total_compute_nodes=8, graph_execs=8, rejected_rope_mrope=2, rejected_rope_vision=1, rejected_rope_partial_ext=1, rejected_rope_n_offs=1).",
+      "deferred_to_gate": null
+    },
+    {
+      "trigger_id": 4,
+      "trigger_name": "Math-vs-Code-vs-Prose Contradiction",
+      "status": "PASS",
+      "evidence": "ggml-uncp.cpp:355 uses op_params[3]==0 matching ggml.c:4605-4608 (ggml_rope_get_truncate); ggml-uncp.cpp:443,483 matches ops.cpp:6359 (1+0.1*log(1/freq_scale)); ggml-uncp.cpp:986 uses j==i0/2 matching ops.cpp:6342 (rope_yarn_ramp); device/uncp_ops.c:1194-1212 matches ramp_llama=1-ramp_uncp; GGUF header verified 211 Q8_0 + 61 F32 = 272 tensors, embedding_length=576 (576%256=64).",
+      "justification": "Implementation, pinned upstream llama.cpp source, UNCP v0.3 device kernel, docs/stage2c-plan.md, and locks/stage2c-inputs.json agree verbatim on all checked equations, ABI constants, and model metadata (one minor attn_factor==0.0f edge case noted).",
+      "deferred_to_gate": null
+    },
+    {
+      "trigger_id": 5,
+      "trigger_name": "Physical / Domain Plausibility & Conservation Laws",
+      "status": "PASS",
+      "evidence": "ggml-uncp.cpp uses PROT_NONE mmap reservations (no host dereference of device RAM), allocates/frees scratch handles symmetrically, invokes uncp_graph_destroy after every uncp_graph_exec, enforces GGML_BACKEND_API_VERSION 3 (matches ggml-backend-impl.h:11), and unloads cleanly via __attribute__((destructor)) uncp_plugin_cleanup.",
+      "justification": "Resource ownership, memory protection boundaries, and API-version invariants hold cleanly across inspection and live execution.",
+      "deferred_to_gate": null
+    },
+    {
+      "trigger_id": 6,
+      "trigger_name": "Statistical Power, Sample Size & Generalization",
+      "status": "PASS",
+      "evidence": "Deterministic backend parity tests show zero silent fallback: graph_compute returns GGML_STATUS_FAILED on unsupported/failed ops, set_tensor/get_tensor abort loudly via GGML_ABORT on DMA errors, and plan_rope_op rejects MROPE/IMROPE/VISION/n_offs!=0/partial ext_factor (without freq_factors) with stderr diagnostics and counters.",
+      "justification": "C4 is deterministic kernel/plugin verification; no undersampled tail claims or silent solver fallbacks exist. (Minor: MUL_MAT test filter in test_c4_ggml_backend.py bounds type_b=f32,m=1|16,n=1|16|32,k=256 and memset/clear ignore uncp_mem_fill return codes.)",
+      "deferred_to_gate": null
+    },
+    {
+      "trigger_id": 7,
+      "trigger_name": "Hypothesis Protection and Confirmation Bias",
+      "status": "PASS",
+      "evidence": "docs/stage2c-plan.md and locks/stage2c-inputs.json honestly record switching from SmolLM2-135M-Instruct Q4_K_M to Q8_0 due to 576 % 256 = 64 emitting 166 Q5_0 tensors outside frozen UNCP v0.3 uncp_dtype; test_c4_rope_and_caps.cpp explicitly asserts negative rejections for MROPE, IMROPE, VISION, partial ext_factor, n_offs!=0, and Q5_0 MUL_MAT.",
+      "justification": "Unfavorable compatibility constraints are disclosed directly without patching frozen ABI or upstream llama.cpp.",
+      "deferred_to_gate": null
+    }
+  ],
+  "checklist_audit": [
+    {
+      "item": "Every number in every table and paragraph matches raw JSON/CSV artifacts (programmatically verified).",
+      "status": "PASS",
+      "evidence": "Verified SmolLM2-135M-Instruct-Q8_0.gguf size=144811360, sha256=5a1395716f7913741cc51d98581b9b1228d80987a9f7d3664106742eb06bba83, 211 Q8_0 + 61 F32 = 272 tensors, embedding_length=576; verified 1+0.1*ln(40)=1.368887945; verified ggml_runtime_image sha256:f7bd99033416c9044ad2a9d7932b42fd2f936c789bfa05cb1326cb0c8f3c1c90; verified all pre_snapshot.json SHA-256 digests and byte sizes match verbatim.",
+      "justification": "All quantitative claims in docs/stage2c-plan.md, locks/stage2c-inputs.json, and pre_snapshot.json match independent programmatic checks.",
+      "deferred_to_gate": null
+    },
+    {
+      "item": "All Gate 1 acceptance criteria, solver-failure policies, and domain invariant tolerances hold; zero DEFERRED items remain.",
+      "status": "PASS",
+      "evidence": "AC-C4-1 checks passed: pinned llama.cpp SHA cbaade73f34790b5c1df0127cb878bc1bc81e974 clean with zero patches; libggml-uncp.so uses libuncp uncp_open(), cached 0x0D caps, GGML_BACKEND_API_VERSION 3, PROT_NONE reservations, destructor cleanup; 8/8 scaled RoPE parity cases <= 2.235e-5 (tol 5e-5); 895/895 spot-checked upstream test-backend-ops cases passed.",
+      "justification": "AC-C4-1 is satisfied with zero DEFERRED items and loud failure policies on unsupported or failed ops.",
+      "deferred_to_gate": null
+    },
+    {
+      "item": "Competing explanations, assumption sensitivity, and unfavorable/failed results are honestly evaluated without confirmation bias.",
+      "status": "PASS",
+      "evidence": "Q4_K_M incompatibility (576 % 256 = 64 -> 166 Q5_0 tensors) is explicitly documented in docs/stage2c-plan.md lines 141, 221 and locks/stage2c-inputs.json line 40; negative RoPE/dtype rejection tests are asserted in test_c4_rope_and_caps.cpp.",
+      "justification": "Limitations and out-of-scope modes (MROPE/IMROPE/VISION/partial ext_factor without freq_factors/n_offs!=0/Q5_0) are honestly reported and enforced.",
+      "deferred_to_gate": null
+    },
+    {
+      "item": "Every generated figure is visually inspected for overlapping legends, clipped text, truncated axes, or occluded curves.",
+      "status": "NOT_APPLICABLE",
+      "evidence": "Work Package C4 generates no plots or figures; artifacts are C++/Python backend code, build scripts, Dockerfile, and test logs.",
+      "justification": "No visual figures are produced or referenced in C4, so figure inspection does not apply to this work package.",
+      "deferred_to_gate": null
+    },
+    {
+      "item": "Title, Abstract, and Conclusions match actual effect sizes without overselling dormant components or single-point wins.",
+      "status": "PASS",
+      "evidence": "docs/stage2c-plan.md accurately states Q8_0 replacement rationale and bounds C4 to plugin/op parity while leaving full SmolLM2-135M inference parity to C5 and physical silicon metrics to Gates 4-5.",
+      "justification": "No overselling; note in minor findings that MUL_MAT upstream test filter uses type_b=f32,m=(1|16),n=(1|16|32),k=256.",
+      "deferred_to_gate": null
+    },
+    {
+      "item": "Immutable Provenance Binding: Verdict binds to an exact snapshot_id covering source revision, configs, dependencies, dataset hashes, seeds, and execution commands.",
+      "status": "PASS",
+      "evidence": "snapshot_id=057cfe527e8ee6e613f657fad6c7a70c7c102c9f38bfc2508713420578e79507; all 9 artifacts, locks/stage2c-inputs.json, uv.lock, and pyproject.toml matched SHA-256 and size_bytes verbatim; external/llama.cpp HEAD matches cbaade73f34790b5c1df0127cb878bc1bc81e974.",
+      "justification": "Provenance manifest hashes and pinned external revisions verify completely.",
+      "deferred_to_gate": null
+    },
+    {
+      "item": "Archive Superseded & Failed Results: Superseded experimental results and failed runs are archived with status metadata (never deleted).",
+      "status": "PASS",
+      "evidence": "reviews/stage2c-c4/ contains pre_snapshot.json and earlier reviews/stage2c-c1/logs/ remains intact; no superseded artifacts were deleted.",
+      "justification": "Archival policy is preserved across Stage 2C review directories.",
+      "deferred_to_gate": null
+    },
+    {
+      "item": "Code hygiene: zero inline comments across all 7 C4 code/build/test artifacts and zero modifications to device/, runtime/, driver/, include/.",
+      "status": "PASS",
+      "evidence": "Automated comment audit reported 0 comment hits across CMakeLists.txt, ggml-uncp.h, ggml-uncp.cpp, fetch_llama_cpp.sh, Dockerfile.ggml, test_c4_rope_and_caps.cpp, and test_c4_ggml_backend.py; git diff --name-only device/ runtime/ driver/ include/ returned empty.",
+      "justification": "All 7 C4 artifacts use Doxygen/docstring comments only (plus sh shebang) and core layers remain unmodified.",
+      "deferred_to_gate": null
+    }
+  ],
+  "acceptance_criteria_audit": [
+    {
+      "criterion": "AC-C4-1",
+      "status": "PASS",
+      "evidence": "Pinned llama.cpp SHA cbaade73f34790b5c1df0127cb878bc1bc81e974 matches locks/stage2c-inputs.json and external/llama.cpp HEAD with empty git status/diff; ggml-uncp.cpp uses uncp_open(), GGML_BACKEND_DL_IMPL at API version 3, PROT_NONE mmap reservations, destructor teardown, cached 0x0D op caps, exact \u00a74.1 GGML_OP_ROPE mapping (truncate, YaRN mscale, FREQ_FACTORS folding, explicit rejections); test_c4_ggml_backend.py non-full-ops pytest passed (2 passed in 10.27s); test_c4_rope_and_caps passed all 8 cases (max_abs_diff <= 2.235e-5) and 5 negative RoPE rejections; upstream test-backend-ops spot-check passed 895/895 (ROPE 338/338, GET_ROWS 46/46, SET_ROWS 100/100, CPY 193/193, RMS_NORM 101/101, MUL_MAT 117/117 across f32/f16/bf16/q8_0/q4_K/q5_K/q6_K).",
+      "justification": "All AC-C4-1 functional, architectural, provenance, and comment-hygiene requirements are independently verified (minor edge cases logged under minor).",
+      "deferred_to_gate": null
+    }
+  ],
+  "falsification_analysis": {
+    "competing_explanations": [
+      "CE1: Silent host fallback or host-side transcendental math inside ggml-uncp masks broken UNCP v0.3 kernels -> Refuted by grep/full-source audit showing zero socket/ioctl/cos/sin/exp/sqrt/tanh/erf/pow calls, loud GGML_STATUS_FAILED on unsupported/failed ops, and graph_execs=8 matching total_compute_nodes=8.",
+      "CE2: Incorrect YaRN ramp indexing (j vs i0) or truncate flag inversion in freq_factors folding -> Refuted by direct comparison with external/llama.cpp/ggml/src/ggml-cpu/ops.cpp:6341-6374 (rope_yarn_ramp uses i0/2==j) and ggml.c:4605-4608 (truncate is op_params[3]==0), plus live parity <= 2.235e-5 for both yarn_truncated and yarn_untruncated (corr_low=10.47, corr_high=22.51).",
+      "CE3: Upstream llama.cpp was patched to accommodate ggml-uncp -> Refuted by empty git status --short and git diff --stat inside external/llama.cpp at pinned SHA cbaade73f34790b5c1df0127cb878bc1bc81e974.",
+      "CE4: Switching SmolLM2-135M from Q4_K_M to Q8_0 contradicts docs or misrepresents model tensor types -> Refuted by independent GGUF v3 header parse confirming embedding_length=576 (576%256=64), 211 Q8_0 + 61 F32 = 272 tensors, size=144811360, sha256=5a1395716f7913741cc51d98581b9b1228d80987a9f7d3664106742eb06bba83, and zero remaining Q4_K_M contradiction in docs/stage2c-plan.md."
+    ],
+    "disconfirming_tests": [
+      "Attempted to falsify RoPE scaling parity via live CPU vs UNCP0 comparison across 8 configurations including yarn_truncated, yarn_untruncated, freq_factors_only, and freq_factors_yarn: max error was 2.235e-5 (tol 5e-5).",
+      "Attempted to falsify capability gating via MROPE, IMROPE, VISION, partial ext_factor=0.5, n_offs=2, and Q5_0 MUL_MAT: all 6 rejected cleanly with explicit stderr messages and expected counters.",
+      "Attempted to falsify plugin correctness across upstream test-backend-ops for ROPE (338/338), GET_ROWS (46/46), SET_ROWS (100/100), CPY (193/193), RMS_NORM (101/101), and MUL_MAT (117/117): 895/895 passed with Backend UNCP0: OK.",
+      "Attempted to falsify attn_factor=0.0f parity by code audit: identified genuine MINOR edge-case mismatch between ggml-uncp accepting attn_factor=0.0f and UNCP v0.3 treating 0.0f as 1.0f."
+    ],
+    "assumption_audit": [
+      "Assumption that attn_factor > 0.0f holds for real LLMs and test-backend-ops; explicit attn_factor==0.0f would diverge from ggml-cpu.",
+      "Assumption that upstream MUL_MAT verification uses a bounded -p filter (type_b=f32,m=1|16,n=1|16|32,k=256) to keep scalar C11 device emulation runtime tractable; full unconstrained MUL_MAT shapes and type_b=f16/bf16 were not swept.",
+      "This referee re-ran 6 of the 15 op groups (895 tests) in upstream test-backend-ops rather than all 15 op groups (~5+ min); SOFT_MAX, UNARY, GLU, SCALE, ADD/SUB/MUL/DIV, DUP, and CONT were audited statically but not re-executed in this audit pass."
+    ],
+    "excluded_results_check": "No failed or unfavorable runs were omitted or deleted; reviews/stage2c-c4/pre_snapshot.json and reviews/stage2c-c1/logs/ remain preserved. Upstream test-backend-ops properly reported unsupported out-of-scope sub-cases (e.g., GET_ROWS offset_cols=4, SET_ROWS dst=q8_0) as 'not supported [UNCP0]' rather than hiding failures."
+  },
+  "provenance_audit": {
+    "manifest_verified": true,
+    "artifact_revision_id": "057cfe527e8ee6e613f657fad6c7a70c7c102c9f38bfc2508713420578e79507",
+    "gaps": [
+      "Referee re-executed 6 of 15 test-backend-ops op groups (895/895 passed) plus test_c4_pinned_llama_cpp_and_plugin_artifacts and test_c4_scaled_rope_caps_rejection_and_stats; remaining 9 op groups (SOFT_MAX, SILU/GELU/GELU_ERF/RELU/SWIGLU/GEGLU, SCALE, ADD, SUB, MUL, DIV, DUP, CONT) were not re-run by the referee during this read-only pass.",
+      "MUL_MAT test in test_c4_ggml_backend.py filters to type_b=f32,m=(1|16),n=(1|16|32),k=256 across all 7 advertised type_a dtypes rather than unconstrained upstream MUL_MAT shapes."
+    ]
+  },
+  "critical": [],
+  "major": [],
+  "minor": [
+    {
+      "summary": "attn_factor == 0.0f edge-case divergence between ggml-uncp and ggml-cpu",
+      "location": "backends/ggml-uncp/ggml-uncp.cpp:405,443,456,483",
+      "evidence": "plan_rope_op rejects attn_factor < 0.0f (accepting 0.0f) and passes scale_params.attn_factor = 0.0f, but device/uncp_ops.c:1273 interprets scale_params->attn_factor == 0.0f as attn_eff = 1.0 per UNCP v0.3 spec, whereas ggml-cpu multiplies cos/sin by 0.0f."
+    },
+    {
+      "summary": "plan_rope_op validates YaRN freq_base/n_ctx_orig/beta parameters only for ext_factor == 1.0f, not partial ext_factor with freq_factors",
+      "location": "backends/ggml-uncp/ggml-uncp.cpp:441",
+      "evidence": "When src2 != nullptr and 0 < ext_factor != 1.0f, invalid freq_base<=1.0f or n_ctx_orig<=0 skips validation in supports_op() and instead fails later in exec_rope:994 via isfinite check (still loud failure, not silent corruption)."
+    },
+    {
+      "summary": "GGML_OP_GLU supports_op() omits shape checks and non-contiguous exec_glu ignores nb[2]/nb[3] strides",
+      "location": "backends/ggml-uncp/ggml-uncp.cpp:1429,2100-2114",
+      "evidence": "uncp_dev_supports_op does not verify s0->ne[0]==2*op->ne[0] (single-input) or matching shapes (split-input), and exec_glu line 1429 indexes rows via r * src0->nb[1] assuming packed outer dims."
+    },
+    {
+      "summary": "Return codes ignored on uncp_mem_fill / uncp_dma_h2d inside memset_tensor and clear",
+      "location": "backends/ggml-uncp/ggml-uncp.cpp:1730-1734,1791",
+      "evidence": "(void)uncp_mem_fill(...) and (void)uncp_dma_h2d(...) discard error codes instead of aborting like set_tensor/get_tensor."
+    },
+    {
+      "summary": "MUL_MAT upstream test-backend-ops filter bounds activation dtype and shapes",
+      "location": "tests/test_c4_ggml_backend.py:130",
+      "evidence": "Filter type_a=(f32|f16|bf16|q8_0|q4_K|q5_K|q6_K),type_b=f32,m=(1|16),n=(1|16|32),k=256, covers all 7 advertised weight dtypes but excludes type_b=f16/bf16 and arbitrary k/m/n."
+    },
+    {
+      "summary": "rejected_ops counter is incremented only for GGML_OP_ROPE rejections",
+      "location": "backends/ggml-uncp/ggml-uncp.cpp:2049-2055",
+      "evidence": "Other rejected ops return false from uncp_dev_supports_op without incrementing dc->stats.rejected_ops."
+    }
+  ],
+  "verification_commands": [
+    {
+      "command": "git -C external/llama.cpp rev-parse HEAD && git -C external/llama.cpp status --short && git -C external/llama.cpp diff --stat",
+      "observed_output": "cbaade73f34790b5c1df0127cb878bc1bc81e974 (clean, zero patches)"
+    },
+    {
+      "command": "git diff --name-only device/ runtime/ driver/ include/ && git diff --stat .gitignore locks/stage2c-inputs.json docs/stage2c-plan.md",
+      "observed_output": "device/runtime/driver/include empty; .gitignore +2, docs/stage2c-plan.md +4/-4, locks/stage2c-inputs.json +20"
+    },
+    {
+      "command": "uv run python (SHA-256 and byte-size check across all pre_snapshot.json artifacts, configs, dependency_files)",
+      "observed_output": "ALL_MATCH: True (all 9 artifacts + locks/stage2c-inputs.json + uv.lock + pyproject.toml exact match)"
+    },
+    {
+      "command": "docker image inspect aipliance-uncp-ggml:c4 --format '{{.Id}}'",
+      "observed_output": "sha256:f7bd99033416c9044ad2a9d7932b42fd2f936c789bfa05cb1326cb0c8f3c1c90 (matches locks/stage2c-inputs.json)"
+    },
+    {
+      "command": "uv run python (GGUF v3 header + SHA-256 verification of external/models/SmolLM2-135M-Instruct-Q8_0.gguf)",
+      "observed_output": "size=144811360 sha256=5a1395716f7913741cc51d98581b9b1228d80987a9f7d3664106742eb06bba83 version=3 n_tensors=272 embedding_length=576 tensor_types={'Q8_0': 211, 'F32': 61}"
+    },
+    {
+      "command": "uv run python (inline comment audit across 7 C4 code/build/test artifacts)",
+      "observed_output": "0 comment hits across all 7 files"
+    },
+    {
+      "command": "uv run pytest -p no:cacheprovider tests/test_c4_ggml_backend.py -k \"not upstream_test_backend_ops\" -v",
+      "observed_output": "2 passed, 1 deselected in 10.27s"
+    },
+    {
+      "command": "Direct Docker execution of /workspace/external/build-uncp/test_c4_rope_and_caps against live uncp-devd",
+      "observed_output": "unscaled_norm=0.00001866, unscaled_neox=0.00001615, attn_factor_only=0.00002027, linear_pi=0.00000477, yarn_truncated=0.00002235, yarn_untruncated=0.00002235, freq_factors_only=0.00001949, freq_factors_yarn=0.00002193 (all <= tol 5e-5); C4_ROPE_AND_CAPS_PASS; stats: total_compute_nodes=8, graph_execs=8, rejected_ops=5, rejected_rope_mrope=2, rejected_rope_vision=1, rejected_rope_partial_ext=1, rejected_rope_n_offs=1"
+    },
+    {
+      "command": "Direct Docker spot-check of /workspace/external/build-dl/bin/test-backend-ops test -b UNCP0 -o <OP> -j 1 across ROPE, GET_ROWS, SET_ROWS, CPY, RMS_NORM, MUL_MAT",
+      "observed_output": "ROPE 338/338 OK; GET_ROWS 46/46 OK; SET_ROWS 100/100 OK; CPY 193/193 OK; RMS_NORM 101/101 OK; MUL_MAT 117/117 OK (total 895/895 passed, Backend UNCP0: OK)"
+    },
+    {
+      "command": "grep verification of llama.cpp ggml-backend-impl.h, ggml.c, ops.cpp, and backends/ggml-uncp/ggml-uncp.cpp",
+      "observed_output": "GGML_BACKEND_API_VERSION=3; ggml_rope_get_truncate == (op_params[3]==0); rope_yarn mscale *= 1.0f + 0.1f * logf(1.0f/freq_scale); rope_yarn_ramp uses i0/2==j; ggml-uncp.cpp contains zero socket/ioctl//dev/accel/cos/sin/exp/sqrt/tanh/erf/pow calls"
+    }
+  ]
+}

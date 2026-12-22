@@ -1,0 +1,8 @@
+FROM ubuntu@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential cmake ninja-build git curl ca-certificates python3 pkg-config \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /workspace

@@ -12,3 +12,5 @@ driver/linux/*.mod.c
 driver/linux/.*.cmd
 driver/linux/Module.symvers
 driver/linux/modules.order
+external/
+dist/

@@ -18,5 +18,25 @@
   "qemu_runtime_image": {
     "tag": "aipliance-uncp-qemu:c1",
     "id": "sha256:b945ef9ef07bdbeec0599a3f848a2623fcb2de35b247a02c5ff05d1b9d2da1e9"
+  },
+  "llama_cpp": {
+    "repo": "https://github.com/ggml-org/llama.cpp.git",
+    "commit": "cbaade73f34790b5c1df0127cb878bc1bc81e974"
+  },
+  "ggml_runtime_image": {
+    "tag": "aipliance-uncp-ggml:c4",
+    "id": "sha256:f7bd99033416c9044ad2a9d7932b42fd2f936c789bfa05cb1326cb0c8f3c1c90"
+  },
+  "smollm2_135m_instruct_q8_0": {
+    "url": "https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF/resolve/main/SmolLM2-135M-Instruct-Q8_0.gguf",
+    "repo_commit": "09816acd5d99df7be770d85ea30822623dab342c",
+    "size_bytes": 144811360,
+    "sha256": "5a1395716f7913741cc51d98581b9b1228d80987a9f7d3664106742eb06bba83",
+    "license": "apache-2.0",
+    "tensor_types": {
+      "Q8_0": 211,
+      "F32": 61
+    },
+    "note": "Replaces Q4_K_M because SmolLM2-135M embedding_length=576 is not divisible by 256 (576 % 256 = 64), causing llama.cpp Q4_K_M to emit 166 Q5_0 tensors outside frozen UNCP v0.3 enum uncp_dtype."
   }
 }

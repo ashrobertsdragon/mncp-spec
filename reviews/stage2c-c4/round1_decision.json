@@ -1,0 +1,20 @@
+{
+  "gate": "gate3",
+  "recommended_verdict": "PASS",
+  "computed_verdict": "REJECT",
+  "verdict_override": true,
+  "blocking_reasons": [
+    "Provenance gaps reported: Referee re-executed 6 of 15 test-backend-ops op groups (895/895 passed) plus test_c4_pinned_llama_cpp_and_plugin_artifacts and test_c4_scaled_rope_caps_rejection_and_stats; remaining 9 op groups (SOFT_MAX, SILU/GELU/GELU_ERF/RELU/SWIGLU/GEGLU, SCALE, ADD, SUB, MUL, DIV, DUP, CONT) were not re-run by the referee during this read-only pass.; MUL_MAT test in test_c4_ggml_backend.py filters to type_b=f32,m=(1|16),n=(1|16|32),k=256 across all 7 advertised type_a dtypes rather than unconstrained upstream MUL_MAT shapes."
+  ],
+  "deferred_obligations": [],
+  "snapshot_id": "057cfe527e8ee6e613f657fad6c7a70c7c102c9f38bfc2508713420578e79507",
+  "counts": {
+    "critical": 0,
+    "major": 0,
+    "minor": 6,
+    "triggers_audited": 7,
+    "checklist_items": 8,
+    "acceptance_criteria_items": 1,
+    "verification_commands": 10
+  }
+}
