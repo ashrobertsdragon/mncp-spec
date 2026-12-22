@@ -18,6 +18,7 @@
 #define PCI_CLASS_PROCESSOR_ACCEL 0x1200
 #endif
 
+#define UNCP_MSIX_VECTORS 17U
 #define TYPE_UNCP_PCI "uncp-pci"
 OBJECT_DECLARE_SIMPLE_TYPE(UncpPciState, UNCP_PCI)
 
@@ -112,11 +113,14 @@ static void uncp_pci_realize(PCIDevice *pdev, Error **errp) {
         return;
     }
     pcie_cap_flr_init(pdev);
-    rc = msix_init_exclusive_bar(pdev, 17, 2, errp);
+    rc = msix_init_exclusive_bar(pdev, UNCP_MSIX_VECTORS, 2, errp);
     if (rc < 0) {
         uncp_pci_dev_destroy(s->core);
         s->core = NULL;
         return;
+    }
+    for (uint16_t v = 0U; v < UNCP_MSIX_VECTORS; ++v) {
+        msix_vector_use(pdev, v);
     }
 
     vsec_rev = (s->vsec_version == UNCP_SPEC_VERSION_0_2) ? 0x2U : UNCP_VSEC_REV;
@@ -141,6 +145,7 @@ static void uncp_pci_exit(PCIDevice *pdev) {
     if (s->core != NULL) {
         uncp_pci_dev_surprise_remove(s->core);
     }
+    msix_unuse_all_vectors(pdev);
     msix_uninit_exclusive_bar(pdev);
     if (s->core != NULL) {
         uncp_pci_dev_destroy(s->core);

@@ -1,0 +1,26 @@
+{
+  "gate": "gate3",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "Trigger 'Trigger 4 (Math-vs-Code-vs-Prose Contradiction)' triggered REJECT: driver/linux/uncp_accel.c:280-296,1581-1595 increment post_dead_irqs for any IRQ arriving after atomic_set(&uk->dead, 1) before CC.EN=0/pci_clear_master/free_irq; tests/test_c2_linux_driver.py:109 asserts 'UNCP_REMOVE_DONE post_dead_irqs=0 leaked_dma=0' and FAILED in pytest with 'post_dead_irqs=1 leaked_dma=0'. Also uncp_accel.c:1089 skips error-fence replacement on out_syncobj when an intermediate SGL chunk fails because seq != 0ULL.",
+    "Trigger 'Trigger 6 (Statistical Power, Sample Size & Generalization)' triggered REJECT: In uv run pytest -p no:cacheprovider tests/test_c2_linux_driver.py tests/test_c1_qemu_integration.py -v, test_c2_surprise_removal_mid_flight FAILED with 'UNCP_REMOVE_DONE post_dead_irqs=1 leaked_dma=0' (exit code 1, 1 failed, 11 passed). A subsequent standalone run of 'uv run python scripts/vm/run_qemu_c2.py surprise_remove' emitted 'post_dead_irqs=0 leaked_dma=0'.",
+    "Checklist 'Every reported metric and assertion matches executed verification output' triggered REJECT: pytest command exited 1: test_c2_surprise_removal_mid_flight failed asserting 'UNCP_REMOVE_DONE post_dead_irqs=0 leaked_dma=0' when guest logged 'UNCP_REMOVE_DONE post_dead_irqs=1 leaked_dma=0'.",
+    "Checklist 'All Gate 1 acceptance criteria hold with zero DEFERRED items' triggered REJECT: AC-C2-1 requires passing mid-flight QMP device_del surprise removal with 0 post-DL_Down IRQs and clean suite execution; pytest returned 1 failed, 11 passed.",
+    "AcceptanceCriterion 'AC-C2-1: Kernel driver build, >=16MB SGL, security, SIGKILL & surprise removal' triggered REJECT: uv run pytest -p no:cacheprovider tests/test_c2_linux_driver.py tests/test_c1_qemu_integration.py -v exited 1 (11 passed, 1 failed): test_c2_surprise_removal_mid_flight failed with 'UNCP_REMOVE_DONE post_dead_irqs=1 leaked_dma=0'.",
+    "AcceptanceCriterion 'dma_fence timeline monotonicity and safe error signaling' triggered REJECT: Monotonic uk->next_seq and dma_fence_init under req_lock (uncp_accel.c:395-414), dedicated dma_fence_context_alloc(1U) for early BO errors (1091), dead check under req_lock (375,427), uk->inflight[slot]==req guard (428,464), and uncp_read_completed_seq under req_lock (1119-1127) are correct. However, uncp_accel.c:1089 checks 'if (rc != 0 && syncobj && seq == 0ULL)', which is skipped when chunk 2+ of a multi-chunk transfer fails because chunk 1 at line 750 already wrote a non-zero seq while passing syncobj=NULL.",
+    "1 MAJOR defect(s) reported."
+  ],
+  "deferred_obligations": [],
+  "snapshot_id": "a113e3648c798d6eba51df47955f02b98fbd1c247b30b2893ad5f513f9b34c77",
+  "counts": {
+    "critical": 0,
+    "major": 1,
+    "minor": 5,
+    "triggers_audited": 7,
+    "checklist_items": 7,
+    "acceptance_criteria_items": 8,
+    "verification_commands": 7
+  }
+}

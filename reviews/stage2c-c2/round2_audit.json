@@ -1,0 +1,271 @@
+{
+  "recommended_verdict": "REJECT",
+  "trigger_audit": [
+    {
+      "trigger_id": 1,
+      "trigger_name": "Trigger 1 (Pareto / Trivial-Win / Truncated Frontier)",
+      "status": "NOT_APPLICABLE",
+      "evidence": "docs/stage2c-plan.md section 5 AC-C2-1 tests kernel driver correctness, security, SGL chunking, SIGKILL zero-leak, and surprise removal rather than Pareto or baseline parameter sweeps.",
+      "justification": "Not applicable because C2 is a Linux kernel driver safety and ABI conformance work package without Pareto frontier or baseline sweep optimization metrics.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 2,
+      "trigger_name": "Trigger 2 (Data & Forecast Leakage / Synthetic Circularity)",
+      "status": "NOT_APPLICABLE",
+      "evidence": "driver/linux/uncp_accel.c and tests/guest/test_uncp_driver.c verify live PCIe/DRM kernel ioctls, DMA round-trips, and fault paths with no forecast, train/test split, or ML dataset.",
+      "justification": "Not applicable because C2 involves kernel driver systems verification rather than predictive modeling, forecasting, or train/test data leakage.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 3,
+      "trigger_name": "Trigger 3 (Attribution & Ablation Failure)",
+      "status": "PASS",
+      "evidence": "Separate QEMU scenarios isolate each safeguard: driver_suite (translating IOMMU + DMA + security), iommu_pt_reject (iommu=pt rejected via upstream bridge walk without tunneled=on), no_iommu_reject (NULL domain rejected), v02_peer_reject (v0.2 VSEC rejected), sgl_chunk_native (non-IOMMU fragmented 16MB SGL chunking + mid-chunk abort), sigkill_stress (100-cycle SIGKILL), and surprise_remove (mid-flight QMP device_del).",
+      "justification": "Each driver safeguard (translating IOMMU check, VSEC version check, SGL chunking/abort, surprise removal, and SIGKILL cleanup) is exercised in an isolated scenario rather than left dormant.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 4,
+      "trigger_name": "Trigger 4 (Math-vs-Code-vs-Prose Contradiction)",
+      "status": "PASS",
+      "evidence": "include/uapi/drm/uncp_drm.h:26-27 defines only UNCP_SUBMIT_FLAG_SYNC=0U and UNCP_SUBMIT_FLAG_MASK=0U; include/uncp_ioctl_validate.h:113 rejects submit_flags!=0U; driver/linux/uncp_accel.c:1395-1419 enforces upstream bridge walk and translating __IOMMU_DOMAIN_DMA_API (rejecting NULL, IOMMU_DOMAIN_IDENTITY, IOMMU_DOMAIN_BLOCKED); driver_suite logs DMAR without Passthrough and iommu_pt_reject rejects iommu=pt; zero inline comments across all 9 audited C/H/Py files.",
+      "justification": "Round 1 contradictions (iommu=pt in driver_suite, endpoint-only hotplug check, and advertised UNCP_SUBMIT_FLAG_ASYNC) are resolved and UAPI, validator, driver, and tests align.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 5,
+      "trigger_name": "Trigger 5 (Physical / Domain Plausibility & Conservation Laws)",
+      "status": "REJECT",
+      "evidence": "1) driver/linux/uncp_accel.c:1055-1071 allocates err_seq from uk->next_seq under req_lock without holding q_lock[1], releases req_lock, and immediately signals err_fence on shared uk->fence_ctx, allowing seq=N+1 to signal while in-flight seq=N on q_lock[1] is still unsignaled (and concurrent early errors can signal out of order). 2) driver/linux/uncp_accel.c:415 uses mutex_lock_interruptible(&uk->q_lock[qid]) while uncp_drm_postclose() at lines 1244, 1252, and 1259 ignores -ERESTARTSYS and unconditionally removes ctx ownership, allowing device contexts/graphs/handles to leak under contended SIGKILL/signal teardown.",
+      "justification": "Linux dma_fence timeline monotonicity on uk->fence_ctx and unconditional postclose resource reclamation are violated under concurrent early BO errors and contended interruptible teardown.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 6,
+      "trigger_name": "Trigger 6 (Statistical Power, Sample Size & Generalization)",
+      "status": "REJECT",
+      "evidence": "Mandated verification command 'uv run pytest -p no:cacheprovider tests/test_c2_linux_driver.py tests/test_c1_qemu_integration.py -v' exited with code 1 (11 passed, 1 failed): test_c1_qemu_linux68_scenarios[native_pci_enum] failed with AssertionError on 'cap=0001000b' despite printing SCENARIO_PASS, while standalone run_qemu_c1.py native_pci_enum printed 'VSEC cap=0001000b hdr=0183554e magic=50434e55 ver=00000300'.",
+      "justification": "The mandated regression suite failed non-deterministically during serial console capture (likely loglevel=7 kernel printk interleaving), violating reliable Gate 3 pass criteria.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 7,
+      "trigger_name": "Trigger 7 (Hypothesis Protection and Confirmation Bias)",
+      "status": "REJECT",
+      "evidence": "1) tests/guest/test_uncp_driver.c:run_sigkill_stress runs all 100 SIGKILL children sequentially (parent waits via waitpid before forking the next child), leaving q_lock[0..1] uncontended and masking the mutex_lock_interruptible -ERESTARTSYS leak in uncp_drm_postclose. 2) tests/guest/test_uncp_driver.c:run_driver_suite dual-process submit stress only submits UNCP_OP_NOP and never mixes a slow in-flight queue-1 submit with a concurrent early BO error syncobj submit, masking the dma_fence out-of-order signaling on uk->fence_ctx. 3) tests/guest/test_uncp_driver.c:965 ignores close_pid exit status close_st, and close_pid can finish 200 iterations before QMP device_del arrives. Note: all 17 prior failed logs remain archived intact in reviews/stage2c-c2/logs/.",
+      "justification": "Test designs avoid contention regimes (concurrent SIGKILL during active q_lock holders and concurrent early BO error vs in-flight submit) where the driver's real concurrency invariants fail.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "checklist_audit": [
+    {
+      "item": "Every number in every table and paragraph matches raw JSON/CSV artifacts",
+      "status": "PASS",
+      "evidence": "locks/stage2c-inputs.json image ID sha256:b945ef9ef07bdbeec0599a3f848a2623fcb2de35b247a02c5ff05d1b9d2da1e9 matches docker inspect; all 14 SHA-256 entries in reviews/stage2c-c2/final_pre_snapshot.json matched; live QEMU metrics match test assertions (NATIVE_16MB_H2D_CHUNKS=2, NATIVE_16MB_D2H_CHUNKS=4, MID_CHUNK_FAIL_CHUNKS=2 sct=1 sc=4 errno=14, active_ctxs=0 active_dma=0, UNCP_REMOVE_DONE post_dead_irqs=0 leaked_dma=0).",
+      "justification": "All checked provenance digests, container image IDs, and live scenario metrics agree with their declarations.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "All Gate 1 acceptance criteria, solver-failure policies, and domain invariant tolerances hold; zero DEFERRED items remain",
+      "status": "REJECT",
+      "evidence": "Zero DEFERRED items remain, but: (a) dma_fence timeline monotonicity fails on early BO error path (uncp_accel.c:1055-1071); (b) postclose context/graph reclamation silently skips device teardown on -ERESTARTSYS (uncp_accel.c:415, 1244, 1252, 1259); (c) mandated pytest command failed on C1 native_pci_enum (exit code 1).",
+      "justification": "Three blocking issues prevent declaring all Gate 1/Gate 3 invariants satisfied despite zero DEFERRED items.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Competing explanations, assumption sensitivity, and unfavorable/failed results are honestly evaluated without confirmation bias",
+      "status": "REJECT",
+      "evidence": "Sequential SIGKILL stress and NOP-only concurrent submit tests do not stress contended q_lock teardown or concurrent early-error dma_fence ordering; native_pci_enum flaky failure occurred under mandated pytest run.",
+      "justification": "Competing concurrency failure modes (contended SIGKILL postclose and out-of-order early-error dma_fence signaling) were not stressed by the guest test harness.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Every generated figure is visually inspected for overlapping legends, clipped text, truncated axes, or occluded curves",
+      "status": "NOT_APPLICABLE",
+      "evidence": "Work Package C2 produces kernel driver C/H code, QEMU/Python test runners, and text/log outputs with zero generated figures or plots.",
+      "justification": "Not applicable because C2 contains no visual figures, charts, or plotted artifacts to inspect.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Title, Abstract, and Conclusions match actual effect sizes without overselling dormant components or single-point wins",
+      "status": "PASS",
+      "evidence": "include/uapi/drm/uncp_drm.h honestly documents UNCP_SUBMIT_FLAG_SYNC=0U only; docs/stage2c-plan.md section 1.4 documents the physical hardware/IOMMU/DPC boundary explicitly.",
+      "justification": "UAPI definitions and scope boundary claims accurately reflect the synchronous virtualized QEMU implementation.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Immutable Provenance Binding: Verdict binds to exact snapshot_id",
+      "status": "PASS",
+      "evidence": "reviews/stage2c-c2/final_pre_snapshot.json snapshot_id=141b353e89e252b35c28e7bf020637c3df2e705ddf23fbc807eeb7cc641b90b0 verified across all 14 hashed files, git status matches dirty_entries, and docker inspect matches locks/stage2c-inputs.json.",
+      "justification": "All snapshot SHA-256 digests, git state, and pinned container image ID match exactly with zero provenance gaps.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Archive Superseded & Failed Results: round1_decision.json and logs/ remain intact",
+      "status": "PASS",
+      "evidence": "reviews/stage2c-c2/round1_decision.json, reviews/stage2c-c2/round1_audit.json, reviews/stage2c-c2/pre_snapshot.json, and all 17 historical log files in reviews/stage2c-c2/logs/ remain intact on disk.",
+      "justification": "Round 1 verdict, audit, snapshot, and all 17 prior failed/diagnostic logs are preserved without deletion.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "acceptance_criteria_audit": [
+    {
+      "criterion": "AC-C2-1: -Wall -Wextra -Werror clean build on Linux 6.8 and v0.2-peer rejection",
+      "status": "PASS",
+      "evidence": "test_c2_host_kernel_driver_builds_cleanly PASSED; guest kmod build inside aipliance-uncp-qemu:c1 succeeded with -Wall -Wextra -Werror; test_c2_v02_peer_rejected PASSED (DRIVER_BOUND=no).",
+      "justification": "Driver compiles cleanly with strict warnings-as-errors on Linux 6.8 and rejects v0.2 VSEC peers.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-C2-1: Translating IOMMU enforcement (upstream bridge walk, reject NULL/IDENTITY/BLOCKED/non-DMA_API)",
+      "status": "PASS",
+      "evidence": "driver/linux/uncp_accel.c:1395-1419; driver_suite logs DMAR without Passthrough and PASSED; test_c2_iommu_passthrough_rejected PASSED (hotplug root port without tunneled=on rejected under iommu=pt with -EPERM); C1 no_iommu_reject PASSED.",
+      "justification": "Probe correctly walks upstream bridges and enforces translating __IOMMU_DOMAIN_DMA_API domains across NULL and passthrough cases.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-C2-1: >=16 MB non-contiguous SGL chunking/coalescing, mid-chunk abort, and zero leaked DMA mappings",
+      "status": "PASS",
+      "evidence": "sgl_chunk_native printed NATIVE_16MB_H2D_CHUNKS=2, NATIVE_16MB_D2H_CHUNKS=4, MID_CHUNK_FAIL_CHUNKS=2 sct=1 sc=4 errno=14, SGL_CHUNK_STATS active_ctxs=0 active_dma=0, SCENARIO_PASS; uncp_submit_with_bo cleanup order verified at uncp_accel.c:756-774.",
+      "justification": "Fragmented 16 MB round-trip splits cleanly across multiple SGL chunks and aborts mid-chunk with -EFAULT and zero leaked mappings.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-C2-1: UAPI honesty, validator completeness, CTX isolation, and negative security rejections",
+      "status": "PASS",
+      "evidence": "include/uapi/drm/uncp_drm.h defines only UNCP_SUBMIT_FLAG_SYNC=0U; include/uncp_ioctl_validate.h matches every I/O opcode in include/uncp_abi.h and device/uncp_pci_dev.c while blocking Admin/SGL/overflow/bad-flag submissions; driver_suite verified cross-FD EPERM, forged Admin EINVAL, forged ctx ENOENT, overflow EINVAL, unsupported flag=1 EINVAL, and PASSED.",
+      "justification": "Submission validator covers all device I/O opcodes and rejects forged, out-of-bounds, overflow, and unsupported flag inputs cleanly.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-C2-1: dma_fence timeline monotonicity and error signaling invariants",
+      "status": "REJECT",
+      "evidence": "uncp_submit_wait (lines 429-483, 496-510) properly allocates next_seq under q_lock[1]+req_lock and gates dead/timeout error signaling on uk->inflight[slot]==req / req->active; HOWEVER, uncp_ioctl_submit lines 1055-1071 allocate err_seq from uk->next_seq without holding q_lock[1], release req_lock, and immediately signal err_fence on shared uk->fence_ctx, breaking strict timeline monotonicity.",
+      "justification": "While in-flight error signaling is now safe against double-signal, early BO errors still signal out of order on the shared uk->fence_ctx timeline.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-C2-1: SIGKILL 100-cycle zero-leak stress, postclose synchronization, and surprise removal",
+      "status": "REJECT",
+      "evidence": "sigkill_stress PASSED (100 sequential cycles, 0 leaks) and surprise_remove printed QMP_DEVICE_DEL_RESP={\"return\": {}}, SURPRISE_ENODEV_OK iter=1, UNCP_REMOVE_DONE post_dead_irqs=0 leaked_dma=0, ACCEL0_REMOVED, SCENARIO_PASS; uncp_drm_postclose uses drm_dev_enter/exit and uncp_pci_remove locks q_lock[0..1] around uncp_free_dma_resources. HOWEVER, uncp_submit_wait:415 uses mutex_lock_interruptible(&uk->q_lock[qid]) and uncp_drm_postclose:1244,1252,1259 swallows -ERESTARTSYS and deletes ctx ownership anyway, leaking device resources under contended signal teardown.",
+      "justification": "Sequential tests pass, but uncp_drm_postclose cannot guarantee device context/graph cleanup if q_lock is contended when a signal is pending.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-C2-1 / Regression: Zero inline comments and full C1+C2 pytest regression green",
+      "status": "REJECT",
+      "evidence": "Inline comment scan across all 5 C/H and 4 Python files found 0 violations; HOWEVER, mandated command 'uv run pytest -p no:cacheprovider tests/test_c2_linux_driver.py tests/test_c1_qemu_integration.py -v' exited 1 with test_c1_qemu_linux68_scenarios[native_pci_enum] failing on assert 'cap=0001000b' in out.",
+      "justification": "Code hygiene passes with zero inline comments, but the mandated C1+C2 pytest verification command exited non-zero due to a C1 serial output flake.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "falsification_analysis": {
+    "competing_explanations": [
+      "Sequential SIGKILL execution (one child waited on before forking the next) avoids q_lock contention and hides the -ERESTARTSYS leak path in uncp_drm_postclose when mutex_lock_interruptible fails.",
+      "NOP-only dual-process submit stress never races a slow in-flight queue-1 command against a concurrent early BO error with out_syncobj, hiding out-of-order signaling on uk->fence_ctx.",
+      "SMP StoreLoad reordering between uk->inflight[slot]=req (after req_lock unlock) and atomic_read(&uk->dead) at uncp_accel.c:466 is not observed under single-CPU-skew TCG timing, hiding a potential 10-60s drm_dev_unplug stall during surprise removal.",
+      "Serial console output at loglevel=7 can interleave kernel printk lines with BusyBox /init echoes, explaining the transient native_pci_enum assertion failure on 'cap=0001000b' despite SCENARIO_PASS."
+    ],
+    "disconfirming_tests": [
+      "Run concurrent multi-process SIGKILL stress (e.g., 4-8 processes hammering q_lock[0]/q_lock[1] with active graphs/contexts while killed at random phases) and assert active_ctxs==0 and mem_avail==mem_total afterward.",
+      "Submit a slow DMA/GEMM command on FD1 with out_syncobj (seq=N) concurrently with an invalid-bo_handle submit on FD2 with out_syncobj (seq=N+1), and check that the dma_fence timeline never signals N+1 before N (or isolate error fences onto a separate dma_fence_context).",
+      "Check close_st in tests/guest/test_uncp_driver.c:run_surprise_remove and keep close_pid looping open/ctx_create/close continuously until ENOENT/ENODEV instead of stopping at 200 iterations.",
+      "Re-run pytest tests/test_c1_qemu_integration.py -k native_pci_enum repeatedly (e.g., N=10) and isolate /init structured markers from kernel printk noise (e.g., quiet/loglevel=4 or prefixed line buffering)."
+    ],
+    "assumption_audit": "The driver assumes (a) early BO error fences can share uk->fence_ctx with queue-1 fences without serializing on q_lock[1], (b) postclose can safely rely on mutex_lock_interruptible and discard -ERESTARTSYS, and (c) checking atomic_read(&uk->dead) outside req_lock after dma_wmb() prevents StoreLoad reordering against uncp_pci_remove on SMP. All three assumptions are falsified by Linux kernel API/memory-model rules.",
+    "excluded_results_check": "All 17 historical log files in reviews/stage2c-c2/logs/ as well as round1_decision.json, round1_audit.json, and pre_snapshot.json remain intact and unaltered; no failed runs were deleted."
+  },
+  "provenance_audit": {
+    "manifest_verified": true,
+    "artifact_revision_id": "141b353e89e252b35c28e7bf020637c3df2e705ddf23fbc807eeb7cc641b90b0",
+    "gaps": []
+  },
+  "critical": [],
+  "major": [
+    {
+      "summary": "Early BO error fence breaks dma_fence timeline monotonicity on shared uk->fence_ctx",
+      "location": "driver/linux/uncp_accel.c:1055-1071",
+      "evidence": "When uncp_submit_with_bo fails before uncp_submit_wait (seq == 0ULL), uncp_ioctl_submit increments uk->next_seq under req_lock without holding q_lock[1], releases req_lock, creates err_fence on uk->fence_ctx, sets error rc, and immediately calls dma_fence_signal(err_fence). This signals seq=N+1 while an in-flight q_lock[1] command at seq=N is still unsignaled (and concurrent early errors can signal out of order). Fix: allocate immediate error fences on a dedicated dma_fence_context_alloc(1) context (or serialize with q_lock[1] / separate context per error)."
+    },
+    {
+      "summary": "uncp_drm_postclose() silently leaks device contexts/graphs/handles on -ERESTARTSYS under contended q_lock",
+      "location": "driver/linux/uncp_accel.c:415,1244,1252,1259",
+      "evidence": "uncp_drm_postclose calls (void)uncp_submit_wait(uk, 1U, ...) and (void)uncp_submit_wait(uk, 0U, ...) then unconditionally calls uncp_remove_ctx_owner(uk, fp, cid). Because uncp_submit_wait acquires q_lock[qid] via mutex_lock_interruptible(), a pending signal (e.g., SIGKILL during exit or interrupted close) under lock contention returns -ERESTARTSYS without issuing UNCP_OP_GRAPH_DESTROY or UNCP_OP_ADMIN_DESTROY_CTX, leaving device-side resources allocated while clearing host ownership. Fix: use uninterruptible mutex_lock (or a non-interruptible internal helper) for postclose cleanup submissions."
+    },
+    {
+      "summary": "Mandated C1+C2 pytest command failed non-deterministically on C1 native_pci_enum",
+      "location": "scripts/vm/run_qemu_c1.py:183; tests/test_c1_qemu_integration.py:71",
+      "evidence": "Running 'uv run pytest -p no:cacheprovider tests/test_c2_linux_driver.py tests/test_c1_qemu_integration.py -v' exited with code 1 (11 passed, 1 failed): test_c1_qemu_linux68_scenarios[native_pci_enum] failed AssertionError: assert 'cap=0001000b' in out even though PCI_FOUND, class=0x120000, vid=0x1d0f did=0x0200, and SCENARIO_PASS passed. Standalone rerun printed 'VSEC cap=0001000b hdr=0183554e magic=50434e55 ver=00000300', indicating serial printk interleaving under loglevel=7."
+    }
+  ],
+  "minor": [
+    {
+      "summary": "SMP StoreLoad reordering window between inflight registration and dead check may stall drm_dev_unplug up to timeout_ms",
+      "location": "driver/linux/uncp_accel.c:422-470,1560-1565",
+      "evidence": "uncp_submit_wait checks atomic_read(&uk->dead) before req_lock (line 422), writes uk->inflight[slot]=req under req_lock, unlocks req_lock, executes dma_wmb() (compiler barrier on x86), and re-checks atomic_read(&uk->dead) (line 466) without checking dead inside req_lock or issuing smp_mb(). On SMP, submit can miss dead=1 while uncp_pci_remove's first uncp_abort_all_inflight misses inflight[slot], delaying drm_dev_unplug until timeout_ms expires before the second abort runs."
+    },
+    {
+      "summary": "Copy-paste failure message in run_qemu_c2.py shared between v02_peer_reject and iommu_pt_reject",
+      "location": "scripts/vm/run_qemu_c2.py:114",
+      "evidence": "The not expect_bound branch prints 'SCENARIO_FAIL: v0.2 device unexpectedly bound' even when scenario is iommu_pt_reject."
+    },
+    {
+      "summary": "run_surprise_remove ignores close_pid exit status and does not guarantee overlap with QMP device_del",
+      "location": "tests/guest/test_uncp_driver.c:930-966",
+      "evidence": "close_pid executes a fixed 200 iterations of open/ctx_create/close and waitpid(close_pid, &close_st, 0) never checks close_st."
+    },
+    {
+      "summary": "grep -i uncp /proc/interrupts runs after free_irq() and provides no post-DL_Down delta check",
+      "location": "scripts/vm/run_qemu_c2.py:130",
+      "evidence": "Only the driver's UNCP_REMOVE_DONE post_dead_irqs=0 counter verifies zero IRQs between atomic_set(&uk->dead, 1) and free_irq(); the /init grep runs after uncp_pci_remove detaches IRQs."
+    },
+    {
+      "summary": "Reserved pad fields not validated to be zero in three DRM ioctls",
+      "location": "driver/linux/uncp_accel.c:963,1025,1110",
+      "evidence": "uncp_ioctl_ctx_destroy, uncp_ioctl_submit, and uncp_ioctl_wait do not reject non-zero args->pad."
+    }
+  ],
+  "verification_commands": [
+    {
+      "command": "docker inspect aipliance-uncp-qemu:c1 --format '{{.Id}}'",
+      "observed_output": "sha256:b945ef9ef07bdbeec0599a3f848a2623fcb2de35b247a02c5ff05d1b9d2da1e9"
+    },
+    {
+      "command": "ls -la reviews/stage2c-c2/ reviews/stage2c-c2/logs/",
+      "observed_output": "final_pre_snapshot.json, pre_snapshot.json, round1_audit.json, round1_decision.json present; 17 archived .log files intact in reviews/stage2c-c2/logs/."
+    },
+    {
+      "command": "uv run python (SHA-256 verification against reviews/stage2c-c2/final_pre_snapshot.json)",
+      "observed_output": "MISMATCHES: [] CHECKED: 14"
+    },
+    {
+      "command": "uv run python (inline comment scan across 5 C/H and 4 Python files)",
+      "observed_output": "INLINE_COMMENTS_FOUND: 0"
+    },
+    {
+      "command": "uv run pytest -p no:cacheprovider tests/test_c2_linux_driver.py tests/test_c1_qemu_integration.py -v",
+      "observed_output": "exit 1 (88.15s): 11 passed (all 7 C2 tests + 4 C1 checks), 1 failed: tests/test_c1_qemu_integration.py::test_c1_qemu_linux68_scenarios[native_pci_enum] AssertionError: assert 'cap=0001000b' in out"
+    },
+    {
+      "command": "uv run python scripts/vm/run_qemu_c2.py sgl_chunk_native | grep -E \"NATIVE_|MID_CHUNK|SGL_CHUNK|PCI-MSIX|SCENARIO_\"",
+      "observed_output": "NATIVE_16MB_H2D_CHUNKS=2; NATIVE_16MB_D2H_CHUNKS=4; MID_CHUNK_FAIL_CHUNKS=2 sct=1 sc=4 errno=14; SGL_CHUNK_STATS active_ctxs=0 active_dma=0; PCI-MSIX irq 24 (4) and 25 (10); SCENARIO_PASS"
+    },
+    {
+      "command": "uv run python scripts/vm/run_qemu_c2.py surprise_remove | grep -E \"QMP_|SURPRISE_|UNCP_REMOVE_DONE|ACCEL0_|TEST_MODE|SCENARIO_\"",
+      "observed_output": "QMP_DEVICE_DEL_RESP={\"return\": {}}; ACCEL0_PRESENT; READY_FOR_SURPRISE_DEL; SURPRISE_ENODEV_OK iter=1; uncp_accel 0000:01:00.0: UNCP_REMOVE_DONE post_dead_irqs=0 leaked_dma=0; ACCEL0_REMOVED; TEST_MODE_PASS=surprise_remove; SCENARIO_PASS"
+    },
+    {
+      "command": "uv run python scripts/vm/run_qemu_c2.py driver_suite | grep -E \"DMAR|Passthrough|IOMMU_|DRIVER_SUITE_|PCI-MSIX|TEST_MODE|SCENARIO_\"",
+      "observed_output": "DMAR: Intel(R) Virtualization Technology for Directed I/O (no Passthrough); IOMMU_16MB_H2D_CHUNKS=1; DRIVER_SUITE_STATS irqs=58 chunks=5 active_ctxs=0 active_dma=0 mem_avail=67108864 mem_total=67108864; TEST_MODE_PASS=driver_suite; vIR-PCI-MSIX irq 26 (9) and 27 (50); SCENARIO_PASS"
+    },
+    {
+      "command": "uv run python scripts/vm/run_qemu_c1.py native_pci_enum | grep -E \"GUEST_BOOT|PCI_FOUND|VSEC|MODULE|DRIVER|ACCEL0|SCENARIO_|0001000b\"",
+      "observed_output": "GUEST_BOOT_OK; PCI_FOUND path=/sys/bus/pci/devices/0000:00:03.0 class=0x120000 vid=0x1d0f did=0x0200; VSEC cap=0001000b hdr=0183554e magic=50434e55 ver=00000300; MODULE_LOADED=yes; DRIVER_BOUND=yes; ACCEL0_PRESENT; SCENARIO_PASS"
+    },
+    {
+      "command": "git status --short && ls -la reviews/stage2c-c2/logs/ | wc -l",
+      "observed_output": "Exact match with reviews/stage2c-c2/final_pre_snapshot.json dirty_entries; 20 lines (17 archived .log files intact)."
+    }
+  ]
+}

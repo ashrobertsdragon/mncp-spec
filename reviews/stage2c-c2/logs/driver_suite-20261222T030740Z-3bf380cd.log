@@ -1,0 +1,24 @@
+make: Entering directory '/opt/linux-build'
+  CC [M]  /tmp/uncp_c2_9zsm8n5j/driver/linux/uncp_accel.o
+  MODPOST /tmp/uncp_c2_9zsm8n5j/driver/linux/Module.symvers
+  CC [M]  /tmp/uncp_c2_9zsm8n5j/driver/linux/uncp_accel.mod.o
+  LD [M]  /tmp/uncp_c2_9zsm8n5j/driver/linux/uncp_accel.ko
+make: Leaving directory '/opt/linux-build'
+
+In file included from /opt/linux-build/include/uapi/drm/drm.h:46,
+                 from /workspace/tests/guest/test_uncp_driver.c:8:
+/opt/linux-build/include/uapi/linux/types.h:10:2: error: #warning "Attempt to use kernel headers from user space, see https://kernelnewbies.org/KernelHeaders" [-Werror=cpp]
+   10 | #warning "Attempt to use kernel headers from user space, see https://kernelnewbies.org/KernelHeaders"
+      |  ^~~~~~~
+In file included from /opt/linux-build/include/uapi/linux/posix_types.h:5,
+                 from /opt/linux-build/include/uapi/linux/types.h:14:
+/opt/linux-build/include/uapi/linux/stddef.h:5:10: fatal error: linux/compiler_types.h: No such file or directory
+    5 | #include <linux/compiler_types.h>
+      |          ^~~~~~~~~~~~~~~~~~~~~~~~
+cc1: all warnings being treated as errors
+compilation terminated.
+Traceback (most recent call last):
+  File "<string>", line 13, in <module>
+  File "/usr/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['gcc', '-std=c11', '-O2', '-static', '-Wall', '-Wextra', '-Werror', '-I/opt/linux-build/include/uapi', '-I/tmp/uncp_c2_9zsm8n5j/include', '-I/tmp/uncp_c2_9zsm8n5j/include/uapi', '/workspace/tests/guest/test_uncp_driver.c', '-o', '/tmp/uncp_c2_9zsm8n5j/test_uncp_driver']' returned non-zero exit status 1.

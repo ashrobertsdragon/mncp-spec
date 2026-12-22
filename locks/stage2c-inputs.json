@@ -17,6 +17,6 @@
   },
   "qemu_runtime_image": {
     "tag": "aipliance-uncp-qemu:c1",
-    "id": "sha256:58ce9bfd72d345aaa52b12d684c2b31f9b8f6a78c55dce3a9c5d6bb13da5e99f"
+    "id": "sha256:b945ef9ef07bdbeec0599a3f848a2623fcb2de35b247a02c5ff05d1b9d2da1e9"
   }
 }

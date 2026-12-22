@@ -1,0 +1,29 @@
+make: Entering directory '/opt/linux-build'
+  CC [M]  /tmp/uncp_c2_2r0obkim/driver/linux/uncp_accel.o
+  MODPOST /tmp/uncp_c2_2r0obkim/driver/linux/Module.symvers
+  CC [M]  /tmp/uncp_c2_2r0obkim/driver/linux/uncp_accel.mod.o
+  LD [M]  /tmp/uncp_c2_2r0obkim/driver/linux/uncp_accel.ko
+make: Leaving directory '/opt/linux-build'
+
+/workspace/tests/guest/test_uncp_driver.c: In function ‘run_sigkill_stress’:
+/workspace/tests/guest/test_uncp_driver.c:615:23: error: ignoring return value of ‘write’ declared with attribute ‘warn_unused_result’ [-Werror=unused-result]
+  615 |                 (void)write(pipefd[1], &b, 1U);
+      |                       ^~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/tests/guest/test_uncp_driver.c:626:23: error: ignoring return value of ‘write’ declared with attribute ‘warn_unused_result’ [-Werror=unused-result]
+  626 |                 (void)write(pipefd[1], &b, 1U);
+      |                       ^~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/tests/guest/test_uncp_driver.c:645:23: error: ignoring return value of ‘write’ declared with attribute ‘warn_unused_result’ [-Werror=unused-result]
+  645 |                 (void)write(pipefd[1], &b, 1U);
+      |                       ^~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/tests/guest/test_uncp_driver.c:671:23: error: ignoring return value of ‘write’ declared with attribute ‘warn_unused_result’ [-Werror=unused-result]
+  671 |                 (void)write(pipefd[1], &b, 1U);
+      |                       ^~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/tests/guest/test_uncp_driver.c:683:19: error: ignoring return value of ‘read’ declared with attribute ‘warn_unused_result’ [-Werror=unused-result]
+  683 |             (void)read(pipefd[0], &ack, 1U);
+      |                   ^~~~~~~~~~~~~~~~~~~~~~~~~
+cc1: all warnings being treated as errors
+Traceback (most recent call last):
+  File "<string>", line 13, in <module>
+  File "/usr/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['gcc', '-std=c11', '-O2', '-static', '-Wall', '-Wextra', '-Werror', '-I/tmp/uncp_c2_2r0obkim/include', '-I/tmp/uncp_c2_2r0obkim/include/uapi', '/workspace/tests/guest/test_uncp_driver.c', '-o', '/tmp/uncp_c2_2r0obkim/test_uncp_driver']' returned non-zero exit status 1.

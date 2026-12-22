@@ -1,0 +1,254 @@
+{
+  "recommended_verdict": "REJECT",
+  "trigger_audit": [
+    {
+      "trigger_id": 1,
+      "trigger_name": "Pareto / Trivial-Win / Truncated Frontier",
+      "status": "NOT_APPLICABLE",
+      "evidence": "Work Package C2 verifies Linux 6.8 DRM Compute Accel driver correctness, memory/DMA lifetime safety, locking, security validation, and surprise removal rather than multi-objective Pareto sweeps.",
+      "justification": "No optimization frontier or competing-objective benchmark sweep exists in Work Package C2.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 2,
+      "trigger_name": "Data & Forecast Leakage / Synthetic Circularity",
+      "status": "NOT_APPLICABLE",
+      "evidence": "No training dataset, statistical forecast, or ML evaluation split exists in C2; guest tests exercise deterministic kernel driver ioctls, memory patterns, and QEMU hardware emulation.",
+      "justification": "Data leakage and forecast circularity do not apply to the kernel driver systems package.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 3,
+      "trigger_name": "Attribution & Ablation Failure",
+      "status": "PASS",
+      "evidence": "C2 isolates non-IOMMU fragmented SGL chunking (sgl_chunk_native: NATIVE_16MB_H2D_CHUNKS=2, NATIVE_16MB_D2H_CHUNKS=4, MID_CHUNK_FAIL_CHUNKS=2 sct=1 sc=4 errno=14) from v0.2 peer rejection (v02_peer_reject), 100-cycle SIGKILL stress, surprise removal, and C1 no-IOMMU probe rejection.",
+      "justification": "Individual safety mechanisms are tested in dedicated scenarios rather than bundled without isolation.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 4,
+      "trigger_name": "Math-vs-Code-vs-Prose Contradiction",
+      "status": "REJECT",
+      "evidence": "1) scripts/vm/run_qemu_c2.py:201 passes iommu=pt (passthrough identity domain), contradicting the AC-C2-1 / H2 claim of active IOMMU DMA isolation testing in driver_suite. 2) driver/linux/uncp_accel.c:1353-1357 checks iommu_get_domain_for_dev()==NULL (passes under iommu=pt) and pdev->is_hotplug_bridge (false for endpoints). 3) include/uapi/drm/uncp_drm.h:26 and include/uncp_ioctl_validate.h:106 accept UNCP_SUBMIT_FLAG_ASYNC (1U), while driver/linux/uncp_accel.c:1043-1047 ignores args->flags and always blocks synchronously.",
+      "justification": "Implemented kernel code, QEMU runner kernel flags, and UAPI validator contradict the documented IOMMU isolation and async submission contracts.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 5,
+      "trigger_name": "Physical / Domain Plausibility & Conservation Laws",
+      "status": "REJECT",
+      "evidence": "1) driver/linux/uncp_accel.c:1190-1236 (uncp_drm_postclose) lacks drm_dev_enter/drm_dev_exit, racing with uncp_pci_remove:1485-1514 freeing kq->sq/kq->cq without holding q_lock[0..1], allowing UAF/NULL deref at line 405 or post-remove MMIO write at line 426. 2) driver/linux/uncp_accel.c:1034 reads uk->next_seq unlocked outside req_lock, breaking dma_fence seqno monotonicity under concurrent submits. 3) driver/linux/uncp_accel.c:416-420 calls dma_fence_set_error(fence, -ENODEV) unconditionally even if uncp_abort_all_inflight or IRQ already signaled the fence, violating Linux 6.8 dma_fence signaling invariants (WARN_ON).",
+      "justification": "Kernel concurrency, lifetime, and dma_fence monotonicity invariants are violated on reachable concurrent close/remove and concurrent submit paths.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 6,
+      "trigger_name": "Statistical Power, Sample Size & Generalization",
+      "status": "PASS",
+      "evidence": "SIGKILL stress executes N=100 seeded (rng=2026U) randomized-phase cycles across 5 phases; sgl_chunk_native verifies >=16 MB byte-exact round-trip across >1024 fragmented SGL descriptors; driver_suite verifies negative security rejections and resource return to zero.",
+      "justification": "Deterministic sample counts and seeded stress coverage meet Gate 1 C2 requirements, with non-IOMMU/IOMMU caveats tracked under Triggers 4, 5, and 7.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 7,
+      "trigger_name": "Hypothesis Protection and Confirmation Bias",
+      "status": "REJECT",
+      "evidence": "1) tests/test_c2_linux_driver.py:101-108 and scripts/vm/run_qemu_c2.py:124-125 do not verify zero post-DL_Down IRQs: grep -i uncp /proc/interrupts runs only after uncp_pci_remove calls free_irq (producing empty output) and no assertion checks IRQ deltas across DL_Down. 2) tests/guest/test_uncp_driver.c run_surprise_remove closes fd only after observing -ENODEV (dead already 1), so it never tests concurrent postclose vs device_del. 3) scripts/vm/run_qemu_c2.py:201 adds iommu=pt, bypassing IOMMU DMA address translation while claiming IOMMU driver verification. 4) Prior failed logs (17 files) are preserved intact in reviews/stage2c-c2/logs/.",
+      "justification": "Test designs leave the real concurrent postclose-during-remove race, post-DL_Down IRQ window, and translating IOMMU domain untested, creating false confidence in H2.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "checklist_audit": [
+    {
+      "item": "Zero inline code comments across C2 source/test files",
+      "status": "PASS",
+      "evidence": "Automated scan returned hits: 0 for include/uapi/drm/uncp_drm.h, include/uncp_ioctl_validate.h, driver/linux/uncp_accel.c, qemu/hw/misc/uncp_pci.c, tests/guest/test_uncp_driver.c, tests/test_c2_linux_driver.py, scripts/vm/run_qemu_c1.py, scripts/vm/run_qemu_c2.py.",
+      "justification": "Only Doxygen/docstring comments are present across all audited C, header, and Python files.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Host and guest kernel driver builds cleanly with -Wall -Wextra -Werror and cleans up build artifacts",
+      "status": "PASS",
+      "evidence": "test_c2_host_kernel_driver_builds_cleanly PASSED; ls -la driver/linux/ shows only Makefile and uncp_accel.c (no untracked .ko/.o/.mod artifacts); guest Docker builds succeeded with zero errors.",
+      "justification": "Makefile enforces -Wall -Wextra -Werror -Wno-unused-parameter and host test cleans up cleanly.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Submission validator (include/uncp_ioctl_validate.h) completeness vs device/uncp_pci_dev.c",
+      "status": "PASS",
+      "evidence": "uncp_classify_io_opcode rejects Admin opcodes <0x10 and all unknown opcodes; classifies 0x12/0x13/0x30/0x31 as host-DMA; rejects UNCP_SQE_FLAG_RSVD_MASK and SGL flags; checks param_addr+length and bo_offset+length UINT64_MAX overflow. (Minor UNCP_SUBMIT_FLAG_ASYNC and length==0 bo_handle gaps listed in minor.)",
+      "justification": "All Admin, host-DMA, unknown opcode, reserved/SGL flag, and 64-bit overflow checks match device/uncp_pci_dev.c.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "DMA mapping lifetimes and error-path cleanup",
+      "status": "PASS",
+      "evidence": "uncp_submit_with_bo uses explicit cleanup labels out_unlock_sgl -> out_unmap (dma_unmap_sgtable + atomic_dec active_dma_mappings) -> out_free_sgt (sg_free_table + kfree) -> out_unpin (drm_gem_shmem_unpin) -> drm_gem_object_put. Live tests reported active_dma=0 on driver_suite, sgl_chunk_native (including mid-chunk EFAULT abort), and 100-cycle sigkill_stress.",
+      "justification": "Normal and mid-chunk error paths unwind all GEM/SG/DMA resources without leaks. (Timeout unmap-without-abort hardening noted in minor.)",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Concurrency, locking, and dma_fence invariants on all exit paths",
+      "status": "REJECT",
+      "evidence": "driver/linux/uncp_accel.c:1190-1236 (uncp_drm_postclose omits drm_dev_enter/exit while uncp_pci_remove frees kq->sq/cq without q_lock); line 1034 (unlocked uk->next_seq read); lines 416-420 (unconditional dma_fence_set_error after dead check).",
+      "justification": "Three concrete concurrency/lifetime/dma_fence defects exist in uncp_accel.c and remain reachable under concurrent userspace activity and hot-unplug.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Archive superseded and failed runs (never delete)",
+      "status": "PASS",
+      "evidence": "reviews/stage2c-c2/logs/ preserves 17 prior failed logs (e.g., driver_suite-20261222T032239Z-ea2534f5.log, sgl_chunk_native-20261222T032654Z-bfe854e3.log, sigkill_stress-20261222T030920Z-36fe96f4.log, surprise_remove-20261222T030938Z-a87e3ab8.log).",
+      "justification": "Historical failed test outputs remain intact for provenance and regression auditing.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Immutable provenance binding and Gate 3 zero-DEFERRED requirement",
+      "status": "PASS",
+      "evidence": "All 10 artifact SHA-256 digests, uv.lock, pyproject.toml, and Docker image ID sha256:b945ef9ef07bdbeec0599a3f848a2623fcb2de35b247a02c5ff05d1b9d2da1e9 match pre_snapshot.json (07f419190dd19a5d0a1f5988ffb23d0b2dfd0c148a5be7eb371d323ae56218e5) and locks/stage2c-inputs.json.",
+      "justification": "Every audited item uses a final Gate 3 status with zero DEFERRED entries and exact snapshot binding.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "acceptance_criteria_audit": [
+    {
+      "criterion": "AC-C2-1: -Wall -Wextra -Werror build cleanly on Linux 6.8",
+      "status": "PASS",
+      "evidence": "uv run pytest -p no:cacheprovider tests/test_c2_linux_driver.py tests/test_c1_qemu_integration.py -v: test_c2_host_kernel_driver_builds_cleanly PASSED; 11/11 passed in 76.16s.",
+      "justification": "Both host Linux 6.8.0-147-generic and guest Linux 6.8.12 builds succeeded cleanly under -Wall -Wextra -Werror.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-C2-1: >=16 MB non-contiguous SGL chunking/coalescing with clean mid-chunk abort and zero leaked DMA mappings",
+      "status": "PASS",
+      "evidence": "run_qemu_c2.py sgl_chunk_native output: NATIVE_16MB_H2D_CHUNKS=2, NATIVE_16MB_D2H_CHUNKS=4, MID_CHUNK_FAIL_CHUNKS=2 sct=1 sc=4 errno=14, SGL_CHUNK_STATS active_ctxs=0 active_dma=0, SCENARIO_PASS, MSI-X vectors 0 (4 IRQs) and 1 (10 IRQs).",
+      "justification": "Fragmented non-IOMMU 16 MB transfers split across multiple SGL chunks and mid-chunk D2H bounds failure aborted cleanly with EFAULT and zero leaks.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-C2-1: CTX isolation, SUBMIT+MSI-X+drm_syncobj, QUERY_OP_CAPS, v0.2-peer rejection (-ENODEV), negative security rejections, 100-cycle SIGKILL stress",
+      "status": "PASS",
+      "evidence": "driver_suite: IOMMU_16MB_H2D_CHUNKS=1, DRIVER_SUITE_STATS irqs=18 chunks=5 active_ctxs=0 active_dma=0 mem_avail=67108864 mem_total=67108864, vIR-PCI-MSIX vectors 0 (9) and 1 (10); sigkill_stress and v02_peer_reject PASSED in pytest.",
+      "justification": "Functional driver_suite, cross-FD EPERM, Admin opcode rejection, v0.2 rejection, and 100-cycle SIGKILL checks passed (DMA translation caveat tracked separately below).",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-C2-1: Active IOMMU DMA-isolation gate and translating-domain runtime verification",
+      "status": "REJECT",
+      "evidence": "scripts/vm/run_qemu_c2.py:201 passes iommu=pt (identity passthrough domain), and driver/linux/uncp_accel.c:1353-1357 only checks iommu_get_domain_for_dev()==NULL (does not reject IOMMU_DOMAIN_IDENTITY) and checks pdev->is_hotplug_bridge on the endpoint itself.",
+      "justification": "C2 does not test or enforce translating IOMMU DMA isolation; passthrough iommu=pt bypasses DMA remapping protection.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-C2-1: Mid-flight QMP device_del surprise removal with 0 oops/WARN/leaks/post-DL_Down IRQs and race-free postclose",
+      "status": "REJECT",
+      "evidence": "QMP device_del returned ok and SURPRISE_ENODEV_OK iter=2 printed with no oops/WARN, but: (a) uncp_drm_postclose lacks drm_dev_enter/exit while uncp_pci_remove frees kq->sq/cq without q_lock; (b) test_c2_surprise_removal_mid_flight makes zero assertions on post-DL_Down IRQs (grep /proc/interrupts runs after free_irq and prints empty); (c) uncp_submit_wait:416-420 calls dma_fence_set_error unconditionally on dead race.",
+      "justification": "Surprise removal lacks race-free postclose synchronization, safe dma_fence error signaling under abort races, and explicit post-DL_Down IRQ measurement.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "falsification_analysis": {
+    "competing_explanations": [
+      "driver_suite passed with intel-iommu enabled because iommu=pt bypassed DMA address remapping (IOMMU_DOMAIN_IDENTITY) while keeping interrupt remapping (vIR-PCI-MSIX) active.",
+      "surprise_remove showed zero oops/WARN only because the test closes fd after observing -ENODEV (when uk->dead is already 1), avoiding the concurrent postclose-vs-uncp_pci_remove window.",
+      "sigkill_stress and driver_suite showed zero dma_fence WARN_ON only because submissions were single-threaded per device and rarely hit the exact dead-race window between uncp_submit_wait lines 409 and 410.",
+      "sgl_chunk_native passed with NATIVE_16MB_H2D_CHUNKS=2 and D2H=4 depending on guest physical page fragmentation, which previously flaked to NATIVE_16MB_H2D_CHUNKS=1."
+    ],
+    "disconfirming_tests": [
+      "Remove iommu=pt from scripts/vm/run_qemu_c2.py and verify driver_suite still passes with translating IOMMU_DOMAIN_DMA, and add a negative test proving tunneled/hot-plug uncp_pci_probe returns -EPERM under iommu=pt.",
+      "Add a concurrent multi-thread stress test issuing DRM_UNCP_SUBMIT + drm_syncobj waits across 2+ threads to expose uk->next_seq duplicate/inverted fence seqnos.",
+      "Add a surprise-removal test with a second FD holding an active graph/context calling close(fd) concurrently with QMP device_del (under KASAN/lockdep if enabled) to confirm postclose UAF freedom after wrapping postclose with drm_dev_enter/exit.",
+      "Record uk->irq_count / /proc/interrupts right before QMP device_del and verify zero post-DL_Down IRQ increment prior to free_irq."
+    ],
+    "assumption_audit": "The C2 verification implicitly assumed (1) iommu_get_domain_for_dev() != NULL implies active DMA remapping even when kernel cmdline specifies iommu=pt, (2) pdev->is_hotplug_bridge flags endpoints behind hot-plug root ports, (3) drm_dev_unplug() drains postclose() even without drm_dev_enter(), and (4) single-threaded test passes establish concurrency/dma_fence safety.",
+    "excluded_results_check": "All 17 prior failed C2 logs are retained in reviews/stage2c-c2/logs/ with timestamped UUID filenames (covering early probe -110 failures, QUERY_OP_CAPS mismatch, MADV_DONTNEED ENOSYS, and NATIVE_16MB_H2D_CHUNKS=1 fragmentation failure). No evidence of deleted failed runs was found."
+  },
+  "provenance_audit": {
+    "manifest_verified": true,
+    "artifact_revision_id": "07f419190dd19a5d0a1f5988ffb23d0b2dfd0c148a5be7eb371d323ae56218e5",
+    "gaps": []
+  },
+  "critical": [],
+  "major": [
+    {
+      "summary": "uncp_drm_postclose() is unprotected by drm_dev_enter()/drm_dev_exit() and races with uncp_pci_remove() freeing DMA rings without q_lock, causing potential UAF/NULL-deref or post-remove MMIO write.",
+      "location": "driver/linux/uncp_accel.c:1190-1236, 405-427, 1485-1514",
+      "evidence": "uncp_drm_postclose() checks atomic_read(&uk->dead)==0 at line 1201 and calls uncp_submit_wait() without calling drm_dev_enter(). uncp_pci_remove() sets uk->dead=1, calls drm_dev_unplug() (which does NOT wait for postclose), and calls uncp_free_dma_resources(uk) at line 1508 without taking q_lock[0] or q_lock[1]. A concurrent close(fd)/SIGKILL holding an active graph/context can pass line 1201 and uncp_submit_wait's check, then write kq->sq[sq_tail] (line 405) or writel to BAR0 (line 426) after teardown."
+    },
+    {
+      "summary": "Unlocked uk->next_seq read breaks dma_fence timeline monotonicity, and unconditional dma_fence_set_error() on dead race can WARN_ON an already-signaled fence.",
+      "location": "driver/linux/uncp_accel.c:1034, 393-396, 409-424",
+      "evidence": "Line 1034 creates fences with uk->next_seq + 1U without holding uk->req_lock (or allocating seqno atomically when queuing), racing with line 394 incrementing uk->next_seq under req_lock and allowing duplicate/out-of-order seqnos on uk->fence_ctx. Lines 416-420 call dma_fence_set_error(fence, -ENODEV) and dma_fence_signal(fence) outside the if (uk->inflight[slot] == req) guard; if uncp_abort_all_inflight() or IRQ already signaled fence between lines 409 and 410, Linux 6.8 triggers WARN_ON in dma_fence_set_error()."
+    },
+    {
+      "summary": "IOMMU DMA-isolation gate accepts passthrough domains and misses upstream hot-plug bridges, and run_qemu_c2.py runs all C2 tests with iommu=pt.",
+      "location": "scripts/vm/run_qemu_c2.py:201; driver/linux/uncp_accel.c:1353-1357",
+      "evidence": "scripts/vm/run_qemu_c2.py:201 passes '-append', 'console=ttyS0 panic=-1 iommu=pt', putting PCI devices in an IOMMU_DOMAIN_IDENTITY passthrough domain instead of translating IOMMU_DOMAIN_DMA. uncp_pci_probe() only checks iommu_get_domain_for_dev(&pdev->dev) == NULL (which passes under iommu=pt) and checks pdev->is_hotplug_bridge on the endpoint rather than the upstream bridge."
+    }
+  ],
+  "minor": [
+    {
+      "summary": "UNCP_SUBMIT_FLAG_ASYNC is exposed in UAPI and accepted by validator, but uncp_ioctl_submit() ignores args->flags and always blocks synchronously.",
+      "location": "include/uapi/drm/uncp_drm.h:26; include/uncp_ioctl_validate.h:106; driver/linux/uncp_accel.c:1043-1047",
+      "evidence": "uncp_validate_submit_args permits submit_flags == 1U (UNCP_SUBMIT_FLAG_ASYNC), yet uncp_ioctl_submit always invokes uncp_submit_wait synchronously."
+    },
+    {
+      "summary": "uncp_ioctl_wait() reads uk->completed_seq without READ_ONCE or req_lock while uncp_reap_cq_locked() writes it under req_lock.",
+      "location": "driver/linux/uncp_accel.c:1098, 1110",
+      "evidence": "Plain 64-bit load of uk->completed_seq races with the update under uk->req_lock in the IRQ handler."
+    },
+    {
+      "summary": "Timeout path unmaps/unpins GEM BO without aborting/resetting device command, and a userspace OP_FENCE WAIT stalls the single I/O queue (SQ1) permanently on timeout.",
+      "location": "driver/linux/uncp_accel.c:438-458",
+      "evidence": "When -ETIMEDOUT occurs with uk->dead==0, uncp_submit_wait removes req from inflight[] and returns without issuing FLR/ABORT, leaving DMA potentially live on real hardware and SQ1 stalled in device/uncp_pci_dev.c."
+    },
+    {
+      "summary": "Zero-length DMA command with non-zero invalid bo_handle skips drm_gem_object_lookup().",
+      "location": "driver/linux/uncp_accel.c:1043-1047; include/uncp_ioctl_validate.h:153-163",
+      "evidence": "uncp_validate_submit_args allows length==0 with bo_handle!=0, but uncp_ioctl_submit branches to else when sqe.length==0ULL and never validates bo_handle existence."
+    },
+    {
+      "summary": "surprise_remove test does not assert zero post-DL_Down IRQs and checks /proc/interrupts only after free_irq removes uncp entries.",
+      "location": "scripts/vm/run_qemu_c2.py:124-125; tests/test_c2_linux_driver.py:101-108",
+      "evidence": "IRQS_END output is empty after device_del cleanup, and test_c2_surprise_removal_mid_flight makes no assertion comparing IRQ counts at DL_Down vs post-quiescence."
+    },
+    {
+      "summary": "sgl_chunk_native fragmentation test can flake on host/guest page placement, and uncp_reset_work_fn is unscheduled dead code.",
+      "location": "tests/guest/test_uncp_driver.c:522-625; driver/linux/uncp_accel.c:318, 1378, 1503",
+      "evidence": "Prior log reviews/stage2c-c2/logs/sgl_chunk_native-20261222T032654Z-bfe854e3.log failed with NATIVE_16MB_H2D_CHUNKS=1; uncp_reset_work_fn is initialized and cancelled but never scheduled."
+    }
+  ],
+  "verification_commands": [
+    {
+      "command": "docker inspect aipliance-uncp-qemu:c1 --format '{{.Id}}'",
+      "observed_output": "sha256:b945ef9ef07bdbeec0599a3f848a2623fcb2de35b247a02c5ff05d1b9d2da1e9 (exact match to locks/stage2c-inputs.json)"
+    },
+    {
+      "command": "sha256sum include/uapi/drm/uncp_drm.h include/uncp_ioctl_validate.h driver/linux/uncp_accel.c driver/linux/Makefile qemu/hw/misc/uncp_pci.c locks/stage2c-inputs.json scripts/vm/run_qemu_c1.py scripts/vm/run_qemu_c2.py tests/guest/test_uncp_driver.c tests/test_c2_linux_driver.py uv.lock pyproject.toml",
+      "observed_output": "All 12 SHA-256 digests match reviews/stage2c-c2/pre_snapshot.json (snapshot_id 07f419190dd19a5d0a1f5988ffb23d0b2dfd0c148a5be7eb371d323ae56218e5) byte-for-byte."
+    },
+    {
+      "command": "uv run pytest -p no:cacheprovider tests/test_c2_linux_driver.py tests/test_c1_qemu_integration.py -v",
+      "observed_output": "11 passed in 76.16s (exit 0); driver/linux/ contains only Makefile and uncp_accel.c after run (no untracked .ko)."
+    },
+    {
+      "command": "uv run python scripts/vm/run_qemu_c2.py sgl_chunk_native | grep -E \"NATIVE_|MID_CHUNK|SGL_CHUNK|PCI-MSIX|SCENARIO_\"",
+      "observed_output": "NATIVE_16MB_H2D_CHUNKS=2; NATIVE_16MB_D2H_CHUNKS=4; MID_CHUNK_FAIL_CHUNKS=2 sct=1 sc=4 errno=14; SGL_CHUNK_STATS active_ctxs=0 active_dma=0; PCI-MSIX-0000:00:03.0 0-edge=4, 1-edge=10; SCENARIO_PASS."
+    },
+    {
+      "command": "uv run python scripts/vm/run_qemu_c2.py driver_suite | grep -E \"IOMMU_|DRIVER_SUITE_|PCI-MSIX|TEST_MODE|SCENARIO_|DMA\"",
+      "observed_output": "DMAR: Intel(R) Virtualization Technology for Directed I/O; DMAR-IR enabled; IOMMU_16MB_H2D_CHUNKS=1; DRIVER_SUITE_STATS irqs=18 chunks=5 active_ctxs=0 active_dma=0 mem_avail=67108864 mem_total=67108864; vIR-PCI-MSIX-0000:01:00.0 0-edge=9, 1-edge=10; TEST_MODE_PASS=driver_suite; SCENARIO_PASS."
+    },
+    {
+      "command": "uv run python scripts/vm/run_qemu_c2.py surprise_remove | grep -E \"SURPRISE_|QMP_|ACCEL0_|TEST_MODE|PCI-MSIX|SCENARIO_|IRQS_END|uncp|dmesg\"",
+      "observed_output": "QMP_DEVICE_DEL_RESP={\"return\": {}}; READY_FOR_SURPRISE_DEL; SURPRISE_ENODEV_OK iter=2; ACCEL0_REMOVED; TEST_MODE_PASS=surprise_remove; IRQS_END (empty); SCENARIO_PASS."
+    },
+    {
+      "command": "uv run python -c <inline-comment scan across 8 C2 files>",
+      "observed_output": "hits: 0 across all 8 files."
+    },
+    {
+      "command": "ls -la reviews/stage2c-c2/logs/ && ls -la driver/linux/",
+      "observed_output": "17 prior failed logs preserved in reviews/stage2c-c2/logs/; driver/linux/ clean (Makefile and uncp_accel.c only)."
+    }
+  ]
+}

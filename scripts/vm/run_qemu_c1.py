@@ -63,7 +63,7 @@ def _guest_init_script(scenario: str) -> str:
         "VSEC_HDR=$(od -An -tx4 -N4 -j260 \"$FOUND/config\" | tr -d ' \\n')",
         "VSEC_MAGIC=$(od -An -tx4 -N4 -j264 \"$FOUND/config\" | tr -d ' \\n')",
         "VSEC_VER=$(od -An -tx4 -N4 -j268 \"$FOUND/config\" | tr -d ' \\n')",
-        "echo \"VSEC cap=$VSEC_CAP hdr=$VSEC_HDR magic=$VSEC_MAGIC ver=$VSEC_VER\"",
+        "printf '\\nVSEC cap=%s hdr=%s magic=%s ver=%s\\n' \"$VSEC_CAP\" \"$VSEC_HDR\" \"$VSEC_MAGIC\" \"$VSEC_VER\"",
         "if [ \"$VSEC_MAGIC\" != \"50434e55\" ]; then",
         "  echo 'SCENARIO_FAIL: bad VSEC magic'",
         "  poweroff -f",
@@ -113,7 +113,7 @@ def _guest_init_script(scenario: str) -> str:
             "  poweroff -f",
             "fi",
             "dmesg",
-            "if ! dmesg | grep -q 'Rejecting hot-plug/tunneled UNCP device without active hardware IOMMU'; then",
+            "if ! dmesg | grep -q 'Rejecting hot-plug/tunneled UNCP device without active translating IOMMU domain'; then",
             "  echo 'SCENARIO_FAIL: missing IOMMU rejection message'",
             "  poweroff -f",
             "fi",
@@ -182,7 +182,7 @@ with tempfile.TemporaryDirectory() as tmp:
     shutil.copytree(src / 'include', kwork / 'include')
     (kwork / 'Makefile').write_text(
         'obj-m += uncp_accel.o\\n'
-        'ccflags-y := -I$(src)/include -Wall -Wextra -Werror -Wno-unused-parameter\\n',
+        'ccflags-y := -I$(src)/include -I$(src)/include/uapi -Wall -Wextra -Werror -Wno-unused-parameter\\n',
         encoding='utf-8',
     )
     mk = subprocess.run(

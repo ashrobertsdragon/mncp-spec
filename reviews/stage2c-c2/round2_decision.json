@@ -1,0 +1,28 @@
+{
+  "gate": "gate3",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "Trigger 'Trigger 5 (Physical / Domain Plausibility & Conservation Laws)' triggered REJECT: 1) driver/linux/uncp_accel.c:1055-1071 allocates err_seq from uk->next_seq under req_lock without holding q_lock[1], releases req_lock, and immediately signals err_fence on shared uk->fence_ctx, allowing seq=N+1 to signal while in-flight seq=N on q_lock[1] is still unsignaled (and concurrent early errors can signal out of order). 2) driver/linux/uncp_accel.c:415 uses mutex_lock_interruptible(&uk->q_lock[qid]) while uncp_drm_postclose() at lines 1244, 1252, and 1259 ignores -ERESTARTSYS and unconditionally removes ctx ownership, allowing device contexts/graphs/handles to leak under contended SIGKILL/signal teardown.",
+    "Trigger 'Trigger 6 (Statistical Power, Sample Size & Generalization)' triggered REJECT: Mandated verification command 'uv run pytest -p no:cacheprovider tests/test_c2_linux_driver.py tests/test_c1_qemu_integration.py -v' exited with code 1 (11 passed, 1 failed): test_c1_qemu_linux68_scenarios[native_pci_enum] failed with AssertionError on 'cap=0001000b' despite printing SCENARIO_PASS, while standalone run_qemu_c1.py native_pci_enum printed 'VSEC cap=0001000b hdr=0183554e magic=50434e55 ver=00000300'.",
+    "Trigger 'Trigger 7 (Hypothesis Protection and Confirmation Bias)' triggered REJECT: 1) tests/guest/test_uncp_driver.c:run_sigkill_stress runs all 100 SIGKILL children sequentially (parent waits via waitpid before forking the next child), leaving q_lock[0..1] uncontended and masking the mutex_lock_interruptible -ERESTARTSYS leak in uncp_drm_postclose. 2) tests/guest/test_uncp_driver.c:run_driver_suite dual-process submit stress only submits UNCP_OP_NOP and never mixes a slow in-flight queue-1 submit with a concurrent early BO error syncobj submit, masking the dma_fence out-of-order signaling on uk->fence_ctx. 3) tests/guest/test_uncp_driver.c:965 ignores close_pid exit status close_st, and close_pid can finish 200 iterations before QMP device_del arrives. Note: all 17 prior failed logs remain archived intact in reviews/stage2c-c2/logs/.",
+    "Checklist 'All Gate 1 acceptance criteria, solver-failure policies, and domain invariant tolerances hold; zero DEFERRED items remain' triggered REJECT: Zero DEFERRED items remain, but: (a) dma_fence timeline monotonicity fails on early BO error path (uncp_accel.c:1055-1071); (b) postclose context/graph reclamation silently skips device teardown on -ERESTARTSYS (uncp_accel.c:415, 1244, 1252, 1259); (c) mandated pytest command failed on C1 native_pci_enum (exit code 1).",
+    "Checklist 'Competing explanations, assumption sensitivity, and unfavorable/failed results are honestly evaluated without confirmation bias' triggered REJECT: Sequential SIGKILL stress and NOP-only concurrent submit tests do not stress contended q_lock teardown or concurrent early-error dma_fence ordering; native_pci_enum flaky failure occurred under mandated pytest run.",
+    "AcceptanceCriterion 'AC-C2-1: dma_fence timeline monotonicity and error signaling invariants' triggered REJECT: uncp_submit_wait (lines 429-483, 496-510) properly allocates next_seq under q_lock[1]+req_lock and gates dead/timeout error signaling on uk->inflight[slot]==req / req->active; HOWEVER, uncp_ioctl_submit lines 1055-1071 allocate err_seq from uk->next_seq without holding q_lock[1], release req_lock, and immediately signal err_fence on shared uk->fence_ctx, breaking strict timeline monotonicity.",
+    "AcceptanceCriterion 'AC-C2-1: SIGKILL 100-cycle zero-leak stress, postclose synchronization, and surprise removal' triggered REJECT: sigkill_stress PASSED (100 sequential cycles, 0 leaks) and surprise_remove printed QMP_DEVICE_DEL_RESP={\"return\": {}}, SURPRISE_ENODEV_OK iter=1, UNCP_REMOVE_DONE post_dead_irqs=0 leaked_dma=0, ACCEL0_REMOVED, SCENARIO_PASS; uncp_drm_postclose uses drm_dev_enter/exit and uncp_pci_remove locks q_lock[0..1] around uncp_free_dma_resources. HOWEVER, uncp_submit_wait:415 uses mutex_lock_interruptible(&uk->q_lock[qid]) and uncp_drm_postclose:1244,1252,1259 swallows -ERESTARTSYS and deletes ctx ownership anyway, leaking device resources under contended signal teardown.",
+    "AcceptanceCriterion 'AC-C2-1 / Regression: Zero inline comments and full C1+C2 pytest regression green' triggered REJECT: Inline comment scan across all 5 C/H and 4 Python files found 0 violations; HOWEVER, mandated command 'uv run pytest -p no:cacheprovider tests/test_c2_linux_driver.py tests/test_c1_qemu_integration.py -v' exited 1 with test_c1_qemu_linux68_scenarios[native_pci_enum] failing on assert 'cap=0001000b' in out.",
+    "3 MAJOR defect(s) reported."
+  ],
+  "deferred_obligations": [],
+  "snapshot_id": "141b353e89e252b35c28e7bf020637c3df2e705ddf23fbc807eeb7cc641b90b0",
+  "counts": {
+    "critical": 0,
+    "major": 3,
+    "minor": 5,
+    "triggers_audited": 7,
+    "checklist_items": 7,
+    "acceptance_criteria_items": 7,
+    "verification_commands": 10
+  }
+}

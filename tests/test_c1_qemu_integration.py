@@ -83,7 +83,7 @@ def test_c1_qemu_linux68_scenarios(scenario: str) -> None:
         assert "hdr=0183554e" in out
         assert "ver=00000300" in out
         assert "DRIVER_BOUND=no" in out
-        assert "Rejecting hot-plug/tunneled UNCP device without active hardware IOMMU" in out
+        assert "Rejecting hot-plug/tunneled UNCP device without active translating IOMMU domain" in out
         assert "failed with error -1" in out
     elif scenario == "v02_peer_reject":
         assert "hdr=0182554e" in out

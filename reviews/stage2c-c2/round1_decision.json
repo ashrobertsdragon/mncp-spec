@@ -1,0 +1,26 @@
+{
+  "gate": "gate3",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "Trigger 'Trigger 4 (Math-vs-Code-vs-Prose Contradiction)' triggered REJECT: 1) scripts/vm/run_qemu_c2.py:201 passes iommu=pt (passthrough identity domain), contradicting the AC-C2-1 / H2 claim of active IOMMU DMA isolation testing in driver_suite. 2) driver/linux/uncp_accel.c:1353-1357 checks iommu_get_domain_for_dev()==NULL (passes under iommu=pt) and pdev->is_hotplug_bridge (false for endpoints). 3) include/uapi/drm/uncp_drm.h:26 and include/uncp_ioctl_validate.h:106 accept UNCP_SUBMIT_FLAG_ASYNC (1U), while driver/linux/uncp_accel.c:1043-1047 ignores args->flags and always blocks synchronously.",
+    "Trigger 'Trigger 5 (Physical / Domain Plausibility & Conservation Laws)' triggered REJECT: 1) driver/linux/uncp_accel.c:1190-1236 (uncp_drm_postclose) lacks drm_dev_enter/drm_dev_exit, racing with uncp_pci_remove:1485-1514 freeing kq->sq/kq->cq without holding q_lock[0..1], allowing UAF/NULL deref at line 405 or post-remove MMIO write at line 426. 2) driver/linux/uncp_accel.c:1034 reads uk->next_seq unlocked outside req_lock, breaking dma_fence seqno monotonicity under concurrent submits. 3) driver/linux/uncp_accel.c:416-420 calls dma_fence_set_error(fence, -ENODEV) unconditionally even if uncp_abort_all_inflight or IRQ already signaled the fence, violating Linux 6.8 dma_fence signaling invariants (WARN_ON).",
+    "Trigger 'Trigger 7 (Hypothesis Protection and Confirmation Bias)' triggered REJECT: 1) tests/test_c2_linux_driver.py:101-108 and scripts/vm/run_qemu_c2.py:124-125 do not verify zero post-DL_Down IRQs: grep -i uncp /proc/interrupts runs only after uncp_pci_remove calls free_irq (producing empty output) and no assertion checks IRQ deltas across DL_Down. 2) tests/guest/test_uncp_driver.c run_surprise_remove closes fd only after observing -ENODEV (dead already 1), so it never tests concurrent postclose vs device_del. 3) scripts/vm/run_qemu_c2.py:201 adds iommu=pt, bypassing IOMMU DMA address translation while claiming IOMMU driver verification. 4) Prior failed logs (17 files) are preserved intact in reviews/stage2c-c2/logs/.",
+    "Checklist 'Concurrency, locking, and dma_fence invariants on all exit paths' triggered REJECT: driver/linux/uncp_accel.c:1190-1236 (uncp_drm_postclose omits drm_dev_enter/exit while uncp_pci_remove frees kq->sq/cq without q_lock); line 1034 (unlocked uk->next_seq read); lines 416-420 (unconditional dma_fence_set_error after dead check).",
+    "AcceptanceCriterion 'AC-C2-1: Active IOMMU DMA-isolation gate and translating-domain runtime verification' triggered REJECT: scripts/vm/run_qemu_c2.py:201 passes iommu=pt (identity passthrough domain), and driver/linux/uncp_accel.c:1353-1357 only checks iommu_get_domain_for_dev()==NULL (does not reject IOMMU_DOMAIN_IDENTITY) and checks pdev->is_hotplug_bridge on the endpoint itself.",
+    "AcceptanceCriterion 'AC-C2-1: Mid-flight QMP device_del surprise removal with 0 oops/WARN/leaks/post-DL_Down IRQs and race-free postclose' triggered REJECT: QMP device_del returned ok and SURPRISE_ENODEV_OK iter=2 printed with no oops/WARN, but: (a) uncp_drm_postclose lacks drm_dev_enter/exit while uncp_pci_remove frees kq->sq/cq without q_lock; (b) test_c2_surprise_removal_mid_flight makes zero assertions on post-DL_Down IRQs (grep /proc/interrupts runs after free_irq and prints empty); (c) uncp_submit_wait:416-420 calls dma_fence_set_error unconditionally on dead race.",
+    "3 MAJOR defect(s) reported."
+  ],
+  "deferred_obligations": [],
+  "snapshot_id": "07f419190dd19a5d0a1f5988ffb23d0b2dfd0c148a5be7eb371d323ae56218e5",
+  "counts": {
+    "critical": 0,
+    "major": 3,
+    "minor": 6,
+    "triggers_audited": 7,
+    "checklist_items": 7,
+    "acceptance_criteria_items": 5,
+    "verification_commands": 8
+  }
+}

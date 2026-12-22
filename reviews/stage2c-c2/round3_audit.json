@@ -1,0 +1,255 @@
+{
+  "recommended_verdict": "REJECT",
+  "trigger_audit": [
+    {
+      "trigger_id": 1,
+      "trigger_name": "Pareto / Trivial-Win / Truncated Frontier",
+      "status": "NOT_APPLICABLE",
+      "evidence": "Work Package C2 audits Linux 6.8 DRM Accel kernel driver correctness, IOMMU gating, SGL chunking, SIGKILL teardown, and surprise removal rather than multi-objective Pareto optimization sweeps; both translating-IOMMU and fragmented non-IOMMU regimes were executed.",
+      "justification": "No multi-objective frontier or benchmark sweep claim is evaluated in C2; both IOMMU and non-IOMMU paths are covered.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 2,
+      "trigger_name": "Data & Forecast Leakage / Synthetic Circularity",
+      "status": "PASS",
+      "evidence": "driver/linux/uncp_accel.c:503-522,1395-1419,1436-1439; include/uncp_ioctl_validate.h:44-169; tests/guest/test_uncp_driver.c:400-520; pytest test_c2_driver_suite_iommu, test_c2_iommu_passthrough_rejected, test_c2_v02_peer_rejected all PASSED.",
+      "justification": "Cross-FD context isolation (-EPERM), Admin opcode rejection, BO bounds/overflow rejection, raw SGL flag rejection, and translating IOMMU domain enforcement all passed with no boundary bypass.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 3,
+      "trigger_name": "Attribution & Ablation Failure",
+      "status": "PASS",
+      "evidence": "Isolated QEMU scenarios verified individually: driver_suite (IOMMU), sgl_chunk_native (fragmented non-IOMMU 16MB H2D/D2H + mid-chunk abort), sigkill_stress (100 cycles), surprise_remove (QMP device_del), iommu_pt_reject (iommu=pt), v02_peer_reject (VSEC v0.2), no_iommu_reject.",
+      "justification": "Each safety mechanism is exercised by a dedicated scenario rather than conflated into a single nominal happy-path run.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 4,
+      "trigger_name": "Math-vs-Code-vs-Prose Contradiction",
+      "status": "REJECT",
+      "evidence": "driver/linux/uncp_accel.c:280-296,1581-1595 increment post_dead_irqs for any IRQ arriving after atomic_set(&uk->dead, 1) before CC.EN=0/pci_clear_master/free_irq; tests/test_c2_linux_driver.py:109 asserts 'UNCP_REMOVE_DONE post_dead_irqs=0 leaked_dma=0' and FAILED in pytest with 'post_dead_irqs=1 leaked_dma=0'. Also uncp_accel.c:1089 skips error-fence replacement on out_syncobj when an intermediate SGL chunk fails because seq != 0ULL.",
+      "justification": "Code and test assertion disagree with actual runtime behavior under QMP surprise removal (post_dead_irqs=1 vs asserted 0), and intermediate chunk failure leaves out_syncobj without an error fence.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 5,
+      "trigger_name": "Physical / Domain Plausibility & Conservation Laws",
+      "status": "PASS",
+      "evidence": "driver_suite: active_ctxs=0 active_dma=0 mem_avail=67108864 mem_total=67108864; sgl_chunk_native: active_ctxs=0 active_dma=0; sigkill_stress: PASSED (cycles=100 active_ctxs=0 active_dma=0); surprise_remove: leaked_dma=0. Physical silicon boundaries explicitly noted in docs/stage2c-plan.md \u00a71.4.",
+      "justification": "Context, DMA mapping, and device RAM conservation invariants hold across all executed scenarios including fault and teardown paths.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 6,
+      "trigger_name": "Statistical Power, Sample Size & Generalization",
+      "status": "REJECT",
+      "evidence": "In uv run pytest -p no:cacheprovider tests/test_c2_linux_driver.py tests/test_c1_qemu_integration.py -v, test_c2_surprise_removal_mid_flight FAILED with 'UNCP_REMOVE_DONE post_dead_irqs=1 leaked_dma=0' (exit code 1, 1 failed, 11 passed). A subsequent standalone run of 'uv run python scripts/vm/run_qemu_c2.py surprise_remove' emitted 'post_dead_irqs=0 leaked_dma=0'.",
+      "justification": "The surprise-removal acceptance check is demonstrably flaky due to the race between atomic_set(&uk->dead, 1) and in-flight/abort MSI-X delivery before free_irq().",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 7,
+      "trigger_name": "Hypothesis Protection and Confirmation Bias",
+      "status": "PASS",
+      "evidence": "Negative tests (no_iommu_reject, iommu_pt_reject, v02_peer_reject, mid-chunk EFAULT abort, 100-cycle SIGKILL, concurrent surprise removal with open/ctx_create/close child) are actively executed; reviews/stage2c-c2/round1_decision.json, round2_decision.json, and logs/ remain archived intact.",
+      "justification": "Disconfirming checks genuinely exercise failure boundaries and historical review artifacts remain preserved.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "checklist_audit": [
+    {
+      "item": "Every reported metric and assertion matches executed verification output",
+      "status": "REJECT",
+      "evidence": "pytest command exited 1: test_c2_surprise_removal_mid_flight failed asserting 'UNCP_REMOVE_DONE post_dead_irqs=0 leaked_dma=0' when guest logged 'UNCP_REMOVE_DONE post_dead_irqs=1 leaked_dma=0'.",
+      "justification": "Primary Gate 3 verification suite failed on post_dead_irqs assertion mismatch.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "All Gate 1 acceptance criteria hold with zero DEFERRED items",
+      "status": "REJECT",
+      "evidence": "AC-C2-1 requires passing mid-flight QMP device_del surprise removal with 0 post-DL_Down IRQs and clean suite execution; pytest returned 1 failed, 11 passed.",
+      "justification": "Gate 3 blocks on the failing surprise_remove test and requires a race-free fix and clean rerun.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Competing explanations, assumption sensitivity, and failed results evaluated without confirmation bias",
+      "status": "PASS",
+      "evidence": "Both pytest failure (post_dead_irqs=1) and standalone rerun pass (post_dead_irqs=0) are analyzed against uncp_accel.c:1581-1595 and device/uncp_pci_dev.c:1915.",
+      "justification": "Flaky pass was not treated as proof of correctness; root-cause race mechanism is directly traced in source.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Generated figures visually inspected",
+      "status": "NOT_APPLICABLE",
+      "evidence": "Work Package C2 produces kernel driver C/H sources, QEMU scripts, and text serial logs; no plots or figures are generated.",
+      "justification": "No visual figure artifacts exist in Work Package C2 scope.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Zero inline comments across all 9 modified/created C, H, and Python files",
+      "status": "PASS",
+      "evidence": "Programmatic lexer/tokenizer scan returned [] for include/uapi/drm/uncp_drm.h, include/uncp_ioctl_validate.h, driver/linux/uncp_accel.c, qemu/hw/misc/uncp_pci.c, tests/guest/test_uncp_driver.c, scripts/vm/run_qemu_c1.py, scripts/vm/run_qemu_c2.py, tests/test_c1_qemu_integration.py, and tests/test_c2_linux_driver.py (Doxygen/docstrings only).",
+      "justification": "All 9 C, H, and Python files comply with the zero-inline-comments policy.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Immutable provenance binding (snapshot_id and Docker image digest)",
+      "status": "PASS",
+      "evidence": "All 11 artifact digests, locks/stage2c-inputs.json, uv.lock, and pyproject.toml matched r3_pre_snapshot.json (snapshot_id=a113e3648c798d6eba51df47955f02b98fbd1c247b30b2893ad5f513f9b34c77, hash_mismatches=[]); docker inspect aipliance-uncp-qemu:c1 returned sha256:b945ef9ef07bdbeec0599a3f848a2623fcb2de35b247a02c5ff05d1b9d2da1e9.",
+      "justification": "Workspace artifacts and pinned runtime image match the immutable Gate 3 manifest identically.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Superseded review records and prior logs remain archived intact",
+      "status": "PASS",
+      "evidence": "reviews/stage2c-c2/round1_decision.json (3885B), round2_decision.json (5099B), round1_audit.json (22633B), round2_audit.json (25121B), and 17 logs in reviews/stage2c-c2/logs/ remain intact and valid JSON.",
+      "justification": "Prior review decisions, audits, and archived logs are present and uncorrupted (note minor _archive_log gap in tests/test_c2_linux_driver.py logged under minor).",
+      "deferred_to_gate": ""
+    }
+  ],
+  "acceptance_criteria_audit": [
+    {
+      "criterion": "AC-C2-1: Kernel driver build, >=16MB SGL, security, SIGKILL & surprise removal",
+      "status": "REJECT",
+      "evidence": "uv run pytest -p no:cacheprovider tests/test_c2_linux_driver.py tests/test_c1_qemu_integration.py -v exited 1 (11 passed, 1 failed): test_c2_surprise_removal_mid_flight failed with 'UNCP_REMOVE_DONE post_dead_irqs=1 leaked_dma=0'.",
+      "justification": "AC-C2-1 requires surprise removal test to pass cleanly with 0 post-DL_Down IRQs; the suite failed on post_dead_irqs=1.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "Translating IOMMU enforcement (upstream bridge walk + reject NULL/IDENTITY/BLOCKED/non-__IOMMU_DOMAIN_DMA_API)",
+      "status": "PASS",
+      "evidence": "driver/linux/uncp_accel.c:1395-1419,1436-1439 walk pci_upstream_bridge checking is_hotplug_bridge/is_thunderbolt plus UNCP_VSEC_CAP_TUNNELED_PCIE, and reject NULL, IOMMU_DOMAIN_IDENTITY, IOMMU_DOMAIN_BLOCKED, and non-__IOMMU_DOMAIN_DMA_API. Verified by no_iommu_reject, iommu_pt_reject, and driver_suite (DMAR active, no Passthrough).",
+      "justification": "Hot-plug and tunneled devices strictly require an active translating IOMMU DMA-API domain.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "uncp_drm_postclose() synchronization (drm_dev_enter/exit, uninterruptible submit_wait_mode, q_lock[0..1] around free_dma_resources)",
+      "status": "PASS",
+      "evidence": "driver/linux/uncp_accel.c:1244-1293 guard graph/context cleanup with drm_dev_enter/drm_dev_exit and uncp_submit_wait_mode(..., false); uncp_pci_remove():1581-1600 uses atomic_set(dead,1)+smp_mb()+abort_all_inflight+drm_dev_unplug+abort_all_inflight and locks q_lock[0] then q_lock[1] around uncp_free_dma_resources.",
+      "justification": "SRCU unplug barrier and uninterruptible postclose teardown prevent UAF and early SIGKILL bailout.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "dma_fence timeline monotonicity and safe error signaling",
+      "status": "REJECT",
+      "evidence": "Monotonic uk->next_seq and dma_fence_init under req_lock (uncp_accel.c:395-414), dedicated dma_fence_context_alloc(1U) for early BO errors (1091), dead check under req_lock (375,427), uk->inflight[slot]==req guard (428,464), and uncp_read_completed_seq under req_lock (1119-1127) are correct. However, uncp_accel.c:1089 checks 'if (rc != 0 && syncobj && seq == 0ULL)', which is skipped when chunk 2+ of a multi-chunk transfer fails because chunk 1 at line 750 already wrote a non-zero seq while passing syncobj=NULL.",
+      "justification": "Mid-chunk DMA failure with a caller-supplied out_syncobj leaves the syncobj holding NULL or a stale prior fence instead of an error fence carrying rc.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "args->pad != 0U validation in ctx_destroy, submit, wait (plus bo_mmap_offset, query_op_caps)",
+      "status": "PASS",
+      "evidence": "Checked in driver/linux/uncp_accel.c at lines 911 (bo_mmap_offset), 993 (ctx_destroy), 1049 (submit), 1138 (wait), and 1174 (query_op_caps); flags also checked on bo_create (871), ctx_create (941), submit (uncp_ioctl_validate.h:117), and wait (1138).",
+      "justification": "All UAPI padding and reserved flag fields are explicitly rejected when non-zero; no implicit struct holes exist.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "DMA mapping lifetimes and error-path cleanup",
+      "status": "PASS",
+      "evidence": "driver/linux/uncp_accel.c:605-803 pair drm_gem_object_lookup/put, drm_gem_shmem_pin/unpin, drm_gem_shmem_get_sg_table/sg_free_table+kfree, and dma_map_sgtable/dma_unmap_sgtable with exact active_dma_mappings inc/dec on every exit path; runtime outputs report active_dma=0 and leaked_dma=0.",
+      "justification": "All DMA mapping and GEM shmem lifetime paths unwind cleanly with zero leaks.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "UNCP_SUBMIT_FLAG_SYNC-only UAPI honesty and validator completeness vs device/uncp_pci_dev.c",
+      "status": "PASS",
+      "evidence": "include/uapi/drm/uncp_drm.h:26-27 defines UNCP_SUBMIT_FLAG_SYNC=0U and UNCP_SUBMIT_FLAG_MASK=0U; uncp_ioctl_validate.h:44-169 rejects all Admin opcodes (<0x10), unknown opcodes, raw SGL flags, non-zero submit_flags, timeout>60000ms, overflowed param_addr/bo_offset, and graph length==0 or >16MB, matching device/uncp_pci_dev.c:1143,1440-1895.",
+      "justification": "UAPI honestly exposes sync-only mode and the shared validator covers all I/O opcodes in uncp_pci_dev.c.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "Zero inline comments across all 9 modified/created C, H, and Python files",
+      "status": "PASS",
+      "evidence": "Automated C comment and Python tokenize checks returned zero non-Doxygen/inline comments across all 9 audited files.",
+      "justification": "Strict documentation-only comment rule is satisfied across all C, H, and Python files.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "falsification_analysis": {
+    "competing_explanations": [
+      "post_dead_irqs=1 could stem from benign in-flight MSI-X completions queued before atomic_set(&uk->dead, 1) (e.g., from parent DMA_H2D or concurrent close_pid CTX_CREATE) arriving on the second vCPU before free_irq(), rather than post-DL_Down spurious hardware IRQs.",
+      "post_dead_irqs=1 could also stem from uncp_pci_remove() calling writel(0, UNCP_REG_CC) when pci_device_is_present(pdev) is true, because device/uncp_pci_dev.c:1915 invokes reset_internal_state(dev, true, true) with emit_aborts=true, which enqueues ABORT CQEs and raises MSI-X after uk->dead was already set to 1.",
+      "Non-contiguous 16MB SGL chunking might falsely appear to pass under IOMMU (which coalesces to IOMMU_16MB_H2D_CHUNKS=1); native non-IOMMU sgl_chunk_native rules this out by achieving NATIVE_16MB_H2D_CHUNKS=2, NATIVE_16MB_D2H_CHUNKS=4, and MID_CHUNK_FAIL_CHUNKS=2."
+    ],
+    "disconfirming_tests": [
+      "Executed full pytest suite (task-36) which disconfirmed the claim that surprise_remove deterministically yields post_dead_irqs=0 (observed post_dead_irqs=1, exit code 1).",
+      "Executed standalone scripts/vm/run_qemu_c2.py surprise_remove immediately afterward (observed post_dead_irqs=0), confirming the defect is a timing-sensitive race rather than a deterministic failure.",
+      "Executed sgl_chunk_native and driver_suite standalone to confirm fragmented multi-chunk H2D/D2H, mid-chunk EFAULT abort, and DMAR translating IOMMU operation.",
+      "Audited multi-chunk error path in uncp_accel.c:750,1089 and OP_FENCE(WAIT) timeout path in uncp_accel.c:461-471."
+    ],
+    "assumption_audit": "The driver assumes uk->dead=1 is a clean boundary separating valid IRQs from post-DL_Down IRQs, which is invalid while MSI-X vectors remain unmasked/in-flight and CC.EN=0 can still emit abort IRQs before free_irq()/synchronize_irq(). The driver also assumes seq==0ULL implies no syncobj fence was attached during uncp_submit_with_bo(), which breaks on multi-chunk intermediate failures.",
+    "excluded_results_check": "All prior review decisions and 17 historical logs in reviews/stage2c-c2/logs/ remain intact. However, tests/test_c2_linux_driver.py:105-110 failed after _assert_clean_scenario() returned, so the failing post_dead_irqs=1 serial log was not archived to reviews/stage2c-c2/logs/."
+  },
+  "provenance_audit": {
+    "manifest_verified": true,
+    "artifact_revision_id": "a113e3648c798d6eba51df47955f02b98fbd1c247b30b2893ad5f513f9b34c77",
+    "gaps": []
+  },
+  "critical": [],
+  "major": [
+    {
+      "summary": "Flaky failure in test_c2_surprise_removal_mid_flight: UNCP_REMOVE_DONE logged post_dead_irqs=1 instead of asserted post_dead_irqs=0 due to racing dead flag vs in-flight/abort MSI-X delivery before free_irq()",
+      "location": "driver/linux/uncp_accel.c:280-296,1581-1595; device/uncp_pci_dev.c:1915; tests/test_c2_linux_driver.py:109",
+      "evidence": "uv run pytest -p no:cacheprovider tests/test_c2_linux_driver.py tests/test_c1_qemu_integration.py -v failed with exit code 1 (1 failed, 11 passed): assert 'UNCP_REMOVE_DONE post_dead_irqs=0 leaked_dma=0' failed because guest printed 'uncp_accel 0000:01:00.0: UNCP_REMOVE_DONE post_dead_irqs=1 leaked_dma=0'. A standalone rerun of run_qemu_c2.py surprise_remove logged post_dead_irqs=0, proving a real timing race. Fix by separating pre-free_irq()/pre-CC.EN=0 in-flight drain from post-quiescence/post-DL_Down IRQ accounting (mask INTMS/stop CC.EN before setting post-quiescence flag or distinguish in-flight drain via synchronize_irq/free_irq, and verify device/uncp_pci_dev.c reset IRQ behavior)."
+    }
+  ],
+  "minor": [
+    {
+      "summary": "Intermediate multi-chunk DMA failure skips error-fence replacement on out_syncobj because seq != 0ULL",
+      "location": "driver/linux/uncp_accel.c:750,1089-1101; tests/guest/test_uncp_driver.c:696",
+      "evidence": "uncp_submit_with_bo() submits intermediate chunks with syncobj=NULL while updating *out_seq. If chunk 2+ fails with -EFAULT or encounters dead!=0, uncp_ioctl_submit() checks 'if (rc != 0 && syncobj && seq == 0ULL)', which evaluates false and leaves out_syncobj with NULL or a stale prior fence. Track an explicit bool syncobj_attached and add a test with out_syncobj != 0 in sgl_chunk_native."
+    },
+    {
+      "summary": "OP_FENCE(WAIT) timeout returns -ETIMEDOUT without sending OP_ADMIN_ABORT, leaving shared SQ1 stalled until CTX_DESTROY/close",
+      "location": "driver/linux/uncp_accel.c:461-471; device/uncp_pci_dev.c:971-976,1066,1974",
+      "evidence": "On wait timeout with req->active still true, uncp_submit_wait_mode() clears uk->inflight[slot] and returns -ETIMEDOUT without issuing OP_ADMIN_ABORT for req->cid, blocking subsequent SQ1 submissions from other contexts/FDs until the owning context is destroyed."
+    },
+    {
+      "summary": "tests/test_c2_linux_driver.py does not archive QEMU serial logs when post-_assert_clean_scenario assertions fail",
+      "location": "tests/test_c2_linux_driver.py:30-43,105-110",
+      "evidence": "_archive_log() is only invoked inside _assert_clean_scenario(), so the failing post_dead_irqs=1 run was not saved under reviews/stage2c-c2/logs/ as required by docs/stage2c-plan.md \u00a73.5."
+    },
+    {
+      "summary": "run_sigkill_stress() ignores read() return value and ack byte on child synchronization pipe",
+      "location": "tests/guest/test_uncp_driver.c:872",
+      "evidence": "'ssize_t r = read(pipefd[0], &ack, 1U); (void)r;' does not verify the child actually signaled readiness before SIGKILL is sent."
+    },
+    {
+      "summary": "uncp_verify_vsec() does not validate vsec_hdr fields (vsec_id, vsec_len, vsec_rev)",
+      "location": "driver/linux/uncp_accel.c:1320-1336",
+      "evidence": "Only UNCP_VSEC_EXT_CAP_ID, magic (+0x08), and (spec_version >> 8U) (+0x0C) are checked; vsec_hdr (+0x04) is skipped."
+    }
+  ],
+  "verification_commands": [
+    {
+      "command": "docker inspect aipliance-uncp-qemu:c1 --format '{{.Id}}'",
+      "observed_output": "sha256:b945ef9ef07bdbeec0599a3f848a2623fcb2de35b247a02c5ff05d1b9d2da1e9"
+    },
+    {
+      "command": "uv run python (SHA-256 verification against reviews/stage2c-c2/r3_pre_snapshot.json and archive JSON check)",
+      "observed_output": "snapshot_id: a113e3648c798d6eba51df47955f02b98fbd1c247b30b2893ad5f513f9b34c77 | hash_mismatches: [] | round1_decision.json, round2_decision.json, round1_audit.json, round2_audit.json all present and valid JSON"
+    },
+    {
+      "command": "uv run python (zero inline comment scan across 9 C/H/Python files)",
+      "observed_output": "All 9 files returned [] (zero inline or non-Doxygen comments)"
+    },
+    {
+      "command": "uv run pytest -p no:cacheprovider tests/test_c2_linux_driver.py tests/test_c1_qemu_integration.py -v",
+      "observed_output": "exit code 1; 1 failed, 11 passed in 98.98s. Failed: tests/test_c2_linux_driver.py::test_c2_surprise_removal_mid_flight (assert 'UNCP_REMOVE_DONE post_dead_irqs=0 leaked_dma=0' failed; observed 'uncp_accel 0000:01:00.0: UNCP_REMOVE_DONE post_dead_irqs=1 leaked_dma=0')"
+    },
+    {
+      "command": "uv run python scripts/vm/run_qemu_c2.py sgl_chunk_native | grep -E \"NATIVE_|MID_CHUNK|SGL_CHUNK|PCI-MSIX|SCENARIO_\"",
+      "observed_output": "NATIVE_16MB_H2D_CHUNKS=2 | NATIVE_16MB_D2H_CHUNKS=4 | MID_CHUNK_FAIL_CHUNKS=2 sct=1 sc=4 errno=14 | SGL_CHUNK_STATS active_ctxs=0 active_dma=0 | 24: 4 0 PCI-MSIX-0000:00:03.0 0-edge uncp | 25: 0 10 PCI-MSIX-0000:00:03.0 1-edge uncp | SCENARIO_PASS"
+    },
+    {
+      "command": "uv run python scripts/vm/run_qemu_c2.py surprise_remove | grep -E \"QMP_|SURPRISE_|UNCP_REMOVE_DONE|ACCEL0_|TEST_MODE|SCENARIO_\"",
+      "observed_output": "QMP_DEVICE_DEL_RESP={\"return\": {}} | ACCEL0_PRESENT | READY_FOR_SURPRISE_DEL | SURPRISE_ENODEV_OK iter=0 | uncp_accel 0000:01:00.0: UNCP_REMOVE_DONE post_dead_irqs=0 leaked_dma=0 | ACCEL0_REMOVED | TEST_MODE_PASS=surprise_remove | SCENARIO_PASS"
+    },
+    {
+      "command": "uv run python scripts/vm/run_qemu_c2.py driver_suite | grep -E \"DMAR|Passthrough|IOMMU_|DRIVER_SUITE_|PCI-MSIX|TEST_MODE|SCENARIO_\"",
+      "observed_output": "DMAR: Intel(R) Virtualization Technology for Directed I/O | IOMMU_16MB_H2D_CHUNKS=1 | DRIVER_SUITE_STATS irqs=58 chunks=5 active_ctxs=0 active_dma=0 mem_avail=67108864 mem_total=67108864 | TEST_MODE_PASS=driver_suite | 26: 0 9 vIR-PCI-MSIX-0000:01:00.0 0-edge uncp | 27: 50 0 vIR-PCI-MSIX-0000:01:00.0 1-edge uncp | SCENARIO_PASS"
+    }
+  ]
+}
