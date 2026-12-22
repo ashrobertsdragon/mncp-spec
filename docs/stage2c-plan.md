@@ -228,7 +228,7 @@ No failed, crashed, or unfavorable run may be deleted:
 ## 6. Dependency-Ordered Work Packages & Complete File Map
 
 1. **`C0`:** `uncp-v0.3.md`, `include/uncp_abi.h`, `device/uncp_pci_dev.h`, `device/uncp_graph.h`, `device/uncp_ops.{h,c}`, `device/uncp_graph.c`, `device/uncp_pci_dev.c`, `device/uncp_dev_ipc.c`, `runtime/libuncp.{h,c}`, `driver/linux/uncp_accel.c`, `qemu/hw/misc/uncp_pci.c`, `conformance/{abi_spec,golden_fixtures,numerical_oracles,model_audit,mutation_suite}.py`, `tests/test_c0_rope_scaling_v03.py`, version updates in `tests/test_{conformance_foundations,q2_vertical_slice,q4_dynamic_graphs,q5_model_coverage,q7_full_conformance}.py`.
-2. **`C1`:** `docker/Dockerfile.qemu`, `locks/stage2c-inputs.json`, `qemu/hw/misc/uncp_pci.c`, `scripts/vm/run_qemu_test.sh`, `tests/test_c1_qemu_integration.py`.
+2. **`C1`:** `docker/Dockerfile.qemu`, `locks/stage2c-inputs.json`, `qemu/hw/misc/uncp_pci.c`, `scripts/vm/run_qemu_c1.py`, `tests/test_c1_qemu_integration.py`.
 3. **`C2`:** `include/uapi/drm/uncp_drm.h`, `driver/linux/{uncp_accel.c,Makefile}`, `tests/guest/test_uncp_driver.c`, `tests/test_c2_linux_driver.py`.
 4. **`C3`:** `runtime/{libuncp.h,libuncp.c,uncp_transport_ipc.c,uncp_transport_drm.c,uncp_vertical_slice.c}`, `tests/test_c3_libuncp_transports.py`.
 5. **`C4`:** `docker/Dockerfile.ggml`, `backends/ggml-uncp/*`, `scripts/fetch_llama_cpp.sh`, `tests/test_c4_ggml_backend.py`.

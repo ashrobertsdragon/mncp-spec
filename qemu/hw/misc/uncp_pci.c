@@ -14,6 +14,10 @@
 #include "uncp_abi.h"
 #include "uncp_pci_dev.h"
 
+#ifndef PCI_CLASS_PROCESSOR_ACCEL
+#define PCI_CLASS_PROCESSOR_ACCEL 0x1200
+#endif
+
 #define TYPE_UNCP_PCI "uncp-pci"
 OBJECT_DECLARE_SIMPLE_TYPE(UncpPciState, UNCP_PCI)
 
@@ -23,6 +27,8 @@ struct UncpPciState {
     MemoryRegion        bar0;
     struct uncp_pci_dev *core;
     uint64_t            ram_bytes;
+    bool                tunneled;
+    uint32_t            vsec_version;
 };
 
 /** @brief QEMU DMA read callback into guest RAM. */
@@ -74,7 +80,14 @@ static void uncp_pci_realize(PCIDevice *pdev, Error **errp) {
     UncpPciState *s = UNCP_PCI(pdev);
     struct uncp_bus_ops bus;
     struct uncp_vsec vsec;
+    uint32_t vsec_rev;
     int rc;
+
+    if (s->ram_bytes == 0ULL || s->ram_bytes > UNCP_DEV_MAX_MEM) {
+        error_setg(errp, "Invalid UNCP ram-bytes value: must be in [1, %llu]",
+                   (unsigned long long)UNCP_DEV_MAX_MEM);
+        return;
+    }
 
     bus.opaque = pdev;
     bus.dma_read = qemu_uncp_dma_read;
@@ -106,21 +119,28 @@ static void uncp_pci_realize(PCIDevice *pdev, Error **errp) {
         return;
     }
 
+    vsec_rev = (s->vsec_version == UNCP_SPEC_VERSION_0_2) ? 0x2U : UNCP_VSEC_REV;
     memset(&vsec, 0, sizeof(vsec));
     vsec.vsec_hdr = ((uint32_t)UNCP_VSEC_LEN << 20U)
-                    | ((uint32_t)UNCP_VSEC_REV << 16U)
+                    | (vsec_rev << 16U)
                     | (uint32_t)UNCP_VSEC_ID;
     vsec.magic = UNCP_VSEC_MAGIC;
-    vsec.spec_version = UNCP_SPEC_VERSION_0_3;
+    vsec.spec_version = s->vsec_version;
     vsec.bar_map = 0U;
     vsec.transport_caps = UNCP_VSEC_CAP_NATIVE_PCIE | UNCP_VSEC_CAP_FLR;
+    if (s->tunneled) {
+        vsec.transport_caps |= UNCP_VSEC_CAP_TUNNELED_PCIE | UNCP_VSEC_CAP_SURPRISE_SAFE;
+    }
     pcie_add_capability(pdev, UNCP_VSEC_EXT_CAP_ID, 1, 0x100, UNCP_VSEC_LEN);
     memcpy(pdev->config + 0x104, &vsec.vsec_hdr, sizeof(vsec) - 4U);
 }
 
-/** @brief QEMU PCIe device exit callback. */
+/** @brief QEMU PCIe device exit callback executing surprise-removal quiescence before teardown. */
 static void uncp_pci_exit(PCIDevice *pdev) {
     UncpPciState *s = UNCP_PCI(pdev);
+    if (s->core != NULL) {
+        uncp_pci_dev_surprise_remove(s->core);
+    }
     msix_uninit_exclusive_bar(pdev);
     if (s->core != NULL) {
         uncp_pci_dev_destroy(s->core);
@@ -138,6 +158,8 @@ static void uncp_pci_reset(DeviceState *dev) {
 
 static Property uncp_pci_props[] = {
     DEFINE_PROP_UINT64("ram-bytes", UncpPciState, ram_bytes, UNCP_DEV_DEFAULT_MEM),
+    DEFINE_PROP_BOOL("tunneled", UncpPciState, tunneled, false),
+    DEFINE_PROP_UINT32("vsec-version", UncpPciState, vsec_version, UNCP_SPEC_VERSION_0_3),
     DEFINE_PROP_END_OF_LIST(),
 };
 
@@ -150,7 +172,7 @@ static void uncp_pci_class_init(ObjectClass *klass, void *data) {
     k->exit = uncp_pci_exit;
     k->vendor_id = UNCP_REF_VID;
     k->device_id = UNCP_REF_DID;
-    k->revision = 0x02;
+    k->revision = 0x03;
     k->class_id = PCI_CLASS_PROCESSOR_ACCEL;
     dc->reset = uncp_pci_reset;
     dc->desc = "UNCP v0.3 Neural Compute Accelerator";

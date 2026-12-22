@@ -1,0 +1,183 @@
+{
+  "recommended_verdict": "REJECT",
+  "trigger_audit": [
+    {
+      "trigger_id": 1,
+      "trigger_name": "Pareto / Trivial-Win / Truncated Frontier",
+      "status": "NOT_APPLICABLE",
+      "evidence": "scripts/vm/run_qemu_c1.py:222-223,277",
+      "justification": "C1 is a virtual PCIe/kernel boot and hot-unplug integration work package with fixed resource caps (--memory=4g --cpus=2, -smp 2 -m 1024), not a baseline Pareto sweep.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 2,
+      "trigger_name": "Data & Forecast Leakage / Synthetic Circularity",
+      "status": "NOT_APPLICABLE",
+      "evidence": "tests/test_c1_qemu_integration.py:51-80",
+      "justification": "C1 evaluates QEMU 8.2 PCIe enumeration, IOMMU gating, and QMP device_del lifecycle with no ML dataset, forecast horizon, or synthetic oracle.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 3,
+      "trigger_name": "Attribution & Ablation Failure",
+      "status": "NOT_APPLICABLE",
+      "evidence": "docs/stage2c-plan.md:208",
+      "justification": "C1 verifies standalone QEMU+Linux integration scenarios rather than an algorithmic ablation ladder.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 4,
+      "trigger_name": "Math-vs-Code-vs-Prose Contradiction",
+      "status": "REJECT",
+      "evidence": "docker/Dockerfile.qemu:28,35-41 vs /opt/linux-build/.config inside aipliance-uncp-qemu:c1; docs/stage2c-plan.md:229",
+      "justification": "Dockerfile.qemu claims CONFIG_DRM_GEM_SHMEM_HELPER=y, but it is absent from /opt/linux-build/.config. Plan §6 cites scripts/vm/run_qemu_test.sh instead of scripts/vm/run_qemu_c1.py.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 5,
+      "trigger_name": "Physical / Domain Plausibility & Conservation Laws",
+      "status": "PASS",
+      "evidence": "qemu/hw/misc/uncp_pci.c:86-90,141-148; scripts/vm/run_qemu_c1.py:222-223,277",
+      "justification": "Resource ceilings match plan §1.3 and exit calls surprise_remove before msix_uninit_exclusive_bar/destroy.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 6,
+      "trigger_name": "Statistical Power, Sample Size & Generalization",
+      "status": "REJECT",
+      "evidence": "docker/Dockerfile.qemu:39; scripts/vm/run_qemu_c1.py:70,254-256",
+      "justification": "Subshell exit 1 silently masked missing CONFIG_DRM_GEM_SHMEM_HELPER; insmod errors and QMP_DEVICE_DEL_RESP errors were unchecked.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 7,
+      "trigger_name": "Hypothesis Protection and Confirmation Bias",
+      "status": "REJECT",
+      "evidence": "scripts/vm/run_qemu_c1.py:60-68,70,115-128,254-256; tests/test_c1_qemu_integration.py:59-80",
+      "justification": "v02_peer_reject did not prove insmod succeeded/unbound; VSEC_CAP, VSEC_HDR, class=0x120000, -EPERM (-1), and QMP {\"return\": {}} were not asserted.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "checklist_audit": [
+    {
+      "item": "Every claim and config matches underlying artifact",
+      "status": "REJECT",
+      "evidence": "CONFIG_DRM_GEM_SHMEM_HELPER absent from /opt/linux-build/.config",
+      "justification": "Subshell exit 1 swallowed missing CONFIG_DRM_GEM_SHMEM_HELPER.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "All Gate 1 acceptance criteria hold with zero DEFERRED items",
+      "status": "REJECT",
+      "evidence": "tests/test_c1_qemu_integration.py:59-80; docker/Dockerfile.qemu:35-41",
+      "justification": "Missing kernel symbol and missing VSEC/QMP/errno assertions.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Competing explanations and negative tests rigorously evaluated",
+      "status": "REJECT",
+      "evidence": "scripts/vm/run_qemu_c1.py:70,115-128",
+      "justification": "v02_peer_reject ignores INSMOD_RC and logs no driver-load/unbound proof.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Code hygiene",
+      "status": "PASS",
+      "evidence": "Zero inline comments found across C1 files.",
+      "justification": "Only docstrings/Doxygen headers present.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Visual figure inspection",
+      "status": "NOT_APPLICABLE",
+      "evidence": "reviews/stage2c-c1/pre_snapshot.json",
+      "justification": "Work Package C1 produces no plots or figures.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Immutable provenance binding",
+      "status": "PASS",
+      "evidence": "All 8 snapshot SHA-256 hashes matched pre_snapshot.json.",
+      "justification": "Snapshot verified byte-for-byte.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Superseded/failed run archival",
+      "status": "PASS",
+      "evidence": "tests/test_c1_qemu_integration.py:21-25",
+      "justification": "Logs archived under reviews/stage2c-c1/logs/.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "acceptance_criteria_audit": [
+    {
+      "criterion": "AC-C1-1: Required Linux 6.8 kernel config symbols verified",
+      "status": "REJECT",
+      "evidence": "CONFIG_DRM_GEM_SHMEM_HELPER absent from /opt/linux-build/.config.",
+      "justification": "Subshell exit 1 masked missing promptless tristate symbol.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-C1-1: Class 0x1200 + 24B VSEC v0.3 + IOMMU + QMP device_del assertions",
+      "status": "REJECT",
+      "evidence": "tests/test_c1_qemu_integration.py:59-80",
+      "justification": "Missing assertions on VSEC_CAP, VSEC_HDR, QMP JSON, -EPERM (-1), and v02 driver load/unbound state.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "falsification_analysis": {
+    "competing_explanations": [
+      "v02_peer_reject could pass if insmod failed; subshell exit 1 masked missing DRM_GEM_SHMEM_HELPER."
+    ],
+    "disconfirming_tests": [
+      "Inspected /opt/linux-build/.config directly and confirmed CONFIG_DRM_GEM_SHMEM_HELPER absent."
+    ],
+    "assumption_audit": "Assumed scripts/config -e enables promptless tristate and subshell exit 1 aborts for-loop.",
+    "excluded_results_check": "No failed logs excluded."
+  },
+  "provenance_audit": {
+    "manifest_verified": false,
+    "artifact_revision_id": "79a86341a9ab8f07f636112abda86f2cd43c63e5c9a234f56775f0f51607e5ac",
+    "gaps": [
+      "Built Docker image digest not yet recorded in locks/stage2c-inputs.json.",
+      "busybox-static version not pinned in apt-get install."
+    ]
+  },
+  "critical": [
+    {
+      "summary": "docker/Dockerfile.qemu silently swallowed missing CONFIG_DRM_GEM_SHMEM_HELPER due to subshell exit 1.",
+      "location": "docker/Dockerfile.qemu:28,35-41",
+      "evidence": "CONFIG_DRM_GEM_SHMEM_HELPER absent from /opt/linux-build/.config."
+    }
+  ],
+  "major": [
+    {
+      "summary": "v02_peer_reject does not prove uncp_accel.ko loaded cleanly and left the device unbound.",
+      "location": "scripts/vm/run_qemu_c1.py:70,115-128",
+      "evidence": "INSMOD_RC ignored."
+    },
+    {
+      "summary": "QMP device_del response JSON is not parsed for success.",
+      "location": "scripts/vm/run_qemu_c1.py:254-256; tests/test_c1_qemu_integration.py:73",
+      "evidence": "Only substring QMP_DEVICE_DEL_RESP= checked."
+    },
+    {
+      "summary": "VSEC_CAP, VSEC_HDR, class=0x120000, and -EPERM (-1) errno are not asserted.",
+      "location": "scripts/vm/run_qemu_c1.py:60-68,100-114; tests/test_c1_qemu_integration.py:59-80",
+      "evidence": "Printed but not asserted."
+    }
+  ],
+  "minor": [
+    {
+      "summary": "busybox-static unpinned; plan §6 cites run_qemu_test.sh; _archive_log overwrites prior logs.",
+      "location": "docker/Dockerfile.qemu:88; docs/stage2c-plan.md:229; tests/test_c1_qemu_integration.py:21-25",
+      "evidence": "Confirmed on disk."
+    }
+  ],
+  "verification_commands": [
+    {
+      "command": "docker run --rm aipliance-uncp-qemu:c1 grep DRM_GEM_SHMEM_HELPER /opt/linux-build/.config",
+      "observed_output": "Absent"
+    }
+  ]
+}

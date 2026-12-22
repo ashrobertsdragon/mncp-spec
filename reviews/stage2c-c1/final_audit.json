@@ -1,0 +1,248 @@
+{
+  "recommended_verdict": "PASS",
+  "trigger_audit": [
+    {
+      "trigger_id": 1,
+      "trigger_name": "Pareto / Trivial-Win / Truncated Frontier",
+      "status": "NOT_APPLICABLE",
+      "evidence": "docs/stage2c-plan.md:199 (AC-C1-1); scripts/vm/run_qemu_c1.py:13-31",
+      "justification": "C1 is deterministic QEMU PCIe/IOMMU systems integration with no Pareto frontier optimization or baseline parameter sweep.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 2,
+      "trigger_name": "Data & Forecast Leakage / Synthetic Circularity",
+      "status": "NOT_APPLICABLE",
+      "evidence": "scripts/vm/run_qemu_c1.py:13-163; tests/test_c1_qemu_integration.py:55-96",
+      "justification": "C1 contains no forecasting, statistical modeling, or train/eval dataset split; it executes deterministic QEMU hardware/kernel enumeration and negative probe scenarios.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 3,
+      "trigger_name": "Attribution & Ablation Failure",
+      "status": "PASS",
+      "evidence": "scripts/vm/run_qemu_c1.py:13-31; tests/test_c1_qemu_integration.py:55-96",
+      "justification": "Each mechanism is isolated in its own scenario: iommu_hotplug_del (IOMMU + hot-plug + QMP device_del), no_iommu_reject (missing IOMMU gate), v02_peer_reject (VSEC v0.2 rejection), and native_pci_enum (non-hotplug native PCI + rmmod).",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 4,
+      "trigger_name": "Math-vs-Code-vs-Prose Contradiction",
+      "status": "PASS",
+      "evidence": "docker/Dockerfile.qemu:1,35-41,45,86,90; locks/stage2c-inputs.json:1-22; qemu/hw/misc/uncp_pci.c:86-90,122-135,175; device/uncp_pci_dev.h:19-20; include/uncp_abi.h:17-27; docs/stage2c-plan.md:36-45,199,229",
+      "justification": "All 21 required kernel CONFIG_*=y symbols exist in /opt/linux-build/.config inside aipliance-uncp-qemu:c1, including CONFIG_DRM_GEM_SHMEM_HELPER=y, CONFIG_DRM_VGEM=y, CONFIG_DRM_ACCEL=y, CONFIG_INTEL_IOMMU=y, CONFIG_INTEL_IOMMU_DEFAULT_ON=y, CONFIG_IRQ_REMAP=y, CONFIG_HOTPLUG_PCI_PCIE=y, and CONFIG_PCI_MSI=y. BusyBox version, Ubuntu digest, QEMU/Linux SHA-256 digests, runtime image ID, resource caps (--memory=4g --cpus=2, -smp 2 -m 1024, UNCP_DEV_MAX_MEM=1024 MB), and VSEC fields (cap=0001000b, hdr=0183554e/0182554e, magic=50434e55, ver=00000300/00000200) match across plan, lockfile, Dockerfile, source, and live runtime output.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 5,
+      "trigger_name": "Physical / Domain Plausibility & Conservation Laws",
+      "status": "PASS",
+      "evidence": "docs/stage2c-plan.md:49-56; qemu/hw/misc/uncp_pci.c:86-90,138-149; scripts/vm/run_qemu_c1.py:200-201,293",
+      "justification": "Memory caps respect the host 4 CPU / 15 GiB envelope (Docker --memory=4g --cpus=2, QEMU -smp 2 -m 1024, ram-bytes <= 1024 MB). Physical hardware boundaries (VT-d/AMD-Vi/SMMU, DPC, USB4 PHY, real silicon ordering, measured_hw_tok_s) are explicitly excluded from Stage 2C and reserved for Gates 4-5.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 6,
+      "trigger_name": "Statistical Power, Sample Size & Generalization",
+      "status": "PASS",
+      "evidence": "docker/Dockerfile.qemu:39; scripts/vm/run_qemu_c1.py:216-267; tests/test_c1_qemu_integration.py:13-39,55-96",
+      "justification": "docker/Dockerfile.qemu uses a non-subshell '{ echo \"MISSING ${sym}\"; exit 1; }' check so missing kernel configs abort the build reliably. QMP capabilities and device_del responses are explicitly validated for errors and return payloads. All 5 pytest tests passed deterministically in 32.07s (well inside the 180s per-scenario functional timeout) with zero kernel fault markers (Oops:, BUG:, Call Trace:, WARNING:, Kernel panic).",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 7,
+      "trigger_name": "Hypothesis Protection and Confirmation Bias",
+      "status": "PASS",
+      "evidence": "scripts/vm/run_qemu_c1.py:13-31,80-163; tests/test_c1_qemu_integration.py:21-26,75-96; reviews/stage2c-c1/round1_decision.json:1-31",
+      "justification": "Disconfirming negative tests actively exercise hot-plug without IOMMU (verifying rejection text, error -1/-EPERM, DRIVER_BOUND=no), v0.2 peer VSEC (verifying hdr=0182554e, ver=00000200, DRIVER_BOUND=no), and QMP device_del removal (verifying QMP_DEVICE_DEL_RESP={\"return\": {}}, ACCEL0_PRESENT, ACCEL0_REMOVED). Failed Round 1 decision remains archived intact at reviews/stage2c-c1/round1_decision.json, and failure logs archive under reviews/stage2c-c1/logs/.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "checklist_audit": [
+    {
+      "item": "Every number, claim, and config matches underlying artifacts",
+      "status": "PASS",
+      "evidence": "docker inspect -> sha256:58ce9bfd72d345aaa52b12d684c2b31f9b8f6a78c55dce3a9c5d6bb13da5e99f; /opt/busybox_version.txt -> 1:1.36.1-6ubuntu3.1; QEMU 8.2.7; Linux 6.8.12; all 21 CONFIG_*=y symbols verified",
+      "justification": "All versions, hashes, image IDs, Dockerfile pins, kernel config symbols, and resource limits match across plan, lockfile, Dockerfile, source code, and live container inspection.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "All Gate 1 acceptance criteria and domain invariants hold with zero DEFERRED items",
+      "status": "PASS",
+      "evidence": "docs/stage2c-plan.md:199; uv run pytest -p no:cacheprovider tests/test_c1_qemu_integration.py -v -> 5 passed in 32.07s",
+      "justification": "AC-C1-1 passes in full across all 4 QEMU scenarios plus lockfile verification with zero DEFERRED items at Gate 3.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Competing explanations, assumption sensitivity, and unfavorable/failed results honestly evaluated",
+      "status": "PASS",
+      "evidence": "scripts/vm/run_qemu_c1.py:13-31; live runs of iommu_hotplug_del, no_iommu_reject, and v02_peer_reject",
+      "justification": "Both missing-IOMMU (-EPERM / error -1) and v0.2 VSEC negative cases reject cleanly, and QMP device_del cleanly removes /dev/accel/accel0 without oops/panic/warning.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Every generated figure visually inspected",
+      "status": "NOT_APPLICABLE",
+      "evidence": "reviews/stage2c-c1/final_pre_snapshot.json:18-67",
+      "justification": "Work Package C1 generates no plots, figures, or visual assets; all artifacts are source code, Dockerfile, lockfile, and plan docs.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Claims and conclusions match actual evidence without overselling physical hardware qualification",
+      "status": "PASS",
+      "evidence": "docs/stage2c-plan.md:49-56; qemu/hw/misc/uncp_pci.c:177",
+      "justification": "Stage 2C \u00a71.4 explicitly restricts claims to virtual PCIe/QEMU TCG evidence and defers physical silicon, VT-d/AMD-Vi/SMMU, DPC, USB4 PHY, and throughput measurements to Gates 4-5.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Immutable provenance binding to exact snapshot_id",
+      "status": "PASS",
+      "evidence": "sha256sum output matches all 6 artifacts and 2 dependency files in reviews/stage2c-c1/final_pre_snapshot.json (snapshot_id=c0216e43121043854616db9564873f71d537f052c43003f36c2996f900d95e24)",
+      "justification": "Every SHA-256 digest in final_pre_snapshot.json matches the current workspace files byte-for-byte, and image build timestamp (2026-12-21T19:58:12-07:00) post-dates both uncp_pci.c (19:32:27) and Dockerfile.qemu (19:51:03).",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Superseded and failed results archived (never deleted)",
+      "status": "PASS",
+      "evidence": "reviews/stage2c-c1/round1_decision.json (2080 bytes, computed_verdict=REJECT, snapshot_id=79a86341a9ab8f07f636112abda86f2cd43c63e5c9a234f56775f0f51607e5ac); reviews/stage2c-c1/round1_audit.json (7940 bytes); reviews/stage2c-c1/pre_snapshot.json (4052 bytes)",
+      "justification": "Round 1 Gate 3 REJECT decision, audit JSON, and pre-snapshot remain archived intact in reviews/stage2c-c1/.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Code hygiene: zero inline comments in C1 source files",
+      "status": "PASS",
+      "evidence": "tokenize/scan output: scripts/vm/run_qemu_c1.py=0, tests/test_c1_qemu_integration.py=0, qemu/hw/misc/uncp_pci.c=0",
+      "justification": "All C1 Python and C source files contain zero inline comments, using docstrings and Doxygen headers only.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "acceptance_criteria_audit": [
+    {
+      "criterion": "AC-C1-1: Fixed -smp 2 -m 1024 and Docker --memory=4g --cpus=2 resource limits",
+      "status": "PASS",
+      "evidence": "scripts/vm/run_qemu_c1.py:200-201,293; qemu/hw/misc/uncp_pci.c:86-90",
+      "justification": "QEMU runs strictly with -smp 2 -m 1024 inside Docker with --memory=4g --cpus=2, and uncp_pci_realize enforces ram-bytes in [1, UNCP_DEV_MAX_MEM].",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-C1-1: Pinned QEMU, Linux, BusyBox, Ubuntu base digest, and built image ID in locks/stage2c-inputs.json",
+      "status": "PASS",
+      "evidence": "locks/stage2c-inputs.json:1-22; docker/Dockerfile.qemu:1,3-4,45,47-48,86,90; docker inspect -> sha256:58ce9bfd72d345aaa52b12d684c2b31f9b8f6a78c55dce3a9c5d6bb13da5e99f; /opt/busybox_version.txt -> 1:1.36.1-6ubuntu3.1",
+      "justification": "Every external source tarball, base image digest, BusyBox package version, and resulting runtime image ID is pinned and verified to match the built container image.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-C1-1: Required Linux 6.8 kernel config symbols built =y",
+      "status": "PASS",
+      "evidence": "docker/Dockerfile.qemu:35-41; live grep on /opt/linux-build/.config inside aipliance-uncp-qemu:c1 returned =y for all 21 symbols",
+      "justification": "All 21 required symbols including CONFIG_DRM_GEM_SHMEM_HELPER=y, CONFIG_DRM_VGEM=y, CONFIG_DRM_ACCEL=y, CONFIG_INTEL_IOMMU=y, CONFIG_INTEL_IOMMU_DEFAULT_ON=y, CONFIG_IRQ_REMAP=y, CONFIG_HOTPLUG_PCI_PCIE=y, and CONFIG_PCI_MSI=y are explicitly =y in the built kernel config.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-C1-1: Class 0x1200 + 24B VSEC v0.3 enumeration, /dev/accel/accel0 with intel-iommu, hot-plug without IOMMU returns -EPERM, v0.2 peer rejected, QMP device_del clean within <= 180s",
+      "status": "PASS",
+      "evidence": "uv run pytest -p no:cacheprovider tests/test_c1_qemu_integration.py -v -> 5 passed in 32.07s; live serial output verified DMAR/IRQ remapping, PCI_FOUND class=0x120000 vid=0x1d0f did=0x0200, VSEC cap=0001000b hdr=0183554e magic=50434e55 ver=00000300, ACCEL0_PRESENT, QMP_DEVICE_DEL_RESP={\"return\": {}}, ACCEL0_REMOVED, no_iommu_reject error -1, v02_peer_reject hdr=0182554e ver=00000200 DRIVER_BOUND=no",
+      "justification": "All 4 functional and negative guest scenarios pass cleanly well within the 180s timeout with zero kernel fault markers.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "Section 1.4: Physical hardware boundary preserved",
+      "status": "PASS",
+      "evidence": "docs/stage2c-plan.md:49-56",
+      "justification": "C1 makes no claim of physical silicon, VT-d/AMD-Vi/SMMU hardware, DPC, USB4 PHY, or tok/s qualification; those remain bounded to Gates 4-5.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "falsification_analysis": {
+    "competing_explanations": [
+      "CE-A: Guest driver binds unconditionally without enforcing IOMMU protection on hot-plug/tunneled root ports.",
+      "CE-B: Driver accepts legacy UNCP v0.2 VSEC peers despite protocol version bump to v0.3.",
+      "CE-C: Kernel config check in Dockerfile.qemu silently passes inside a subshell even when a required symbol (e.g. CONFIG_DRM_GEM_SHMEM_HELPER) is dropped by olddefconfig.",
+      "CE-D: Docker image aipliance-uncp-qemu:c1 was stale or built from a different Dockerfile.qemu or uncp_pci.c revision than the snapshot."
+    ],
+    "disconfirming_tests": [
+      "no_iommu_reject scenario attaches uncp-pci with tunneled=on to pcie-root-port without intel-iommu; observed 'Rejecting hot-plug/tunneled UNCP device without active hardware IOMMU', 'probe of 0000:01:00.0 failed with error -1' (-EPERM), and DRIVER_BOUND=no.",
+      "v02_peer_reject scenario sets vsec-version=0x00000200; observed VSEC hdr=0182554e ver=00000200, MODULE_LOADED=yes, DRIVER_BOUND=no, and SCENARIO_PASS.",
+      "Inspected docker/Dockerfile.qemu:39 (uses non-subshell '{ echo \"MISSING ${sym}\"; exit 1; }') and directly grepped /opt/linux-build/.config inside the live image confirming all 21 symbols equal '=y'.",
+      "Verified docker inspect image ID matches locks/stage2c-inputs.json, image creation timestamp (19:58:12) post-dates uncp_pci.c (19:32:27) and Dockerfile.qemu (19:51:03), and live QEMU 8.2.7 + Linux 6.8.12 + BusyBox 1:1.36.1-6ubuntu3.1 versions match lockfile pins."
+    ],
+    "assumption_audit": "C1 assumes QEMU TCG virtual intel-iommu accurately models DMAR presence and device removal callbacks sufficiently for software integration; it explicitly does not assume equivalence to physical VT-d/AMD-Vi/SMMU timing, DPC, or USB4 hot-unplug safety (bounded to Gates 4-5 per docs/stage2c-plan.md \u00a71.4). The initramfs enumerates via sysfs and raw PCI config od rather than lspci, which directly reads the kernel PCI config space bytes without userland table interpretation.",
+    "excluded_results_check": "No failed or superseded results were deleted. reviews/stage2c-c1/ preserves round1_decision.json (REJECT), round1_audit.json, pre_snapshot.json, and final_pre_snapshot.json intact, and tests/test_c1_qemu_integration.py archives failing serial logs under reviews/stage2c-c1/logs/."
+  },
+  "provenance_audit": {
+    "manifest_verified": true,
+    "artifact_revision_id": "c0216e43121043854616db9564873f71d537f052c43003f36c2996f900d95e24",
+    "gaps": []
+  },
+  "critical": [],
+  "major": [],
+  "minor": [
+    {
+      "summary": "AC-C1-1 prose mentions 'lspci Class 1200' while guest init verifies Class 0x120000 and 24B VSEC directly via sysfs and od on PCI config space.",
+      "location": "scripts/vm/run_qemu_c1.py:42-67; docs/stage2c-plan.md:199",
+      "evidence": "pciutils is installed in the container image but not copied into the BusyBox initramfs; sysfs/od directly inspects the exact same kernel config-space bytes (class=0x120000, cap=0001000b, hdr=0183554e, magic=50434e55, ver=00000300)."
+    },
+    {
+      "summary": "initramfs builder does not call find_p.wait() or check find return code after closing stdout pipe.",
+      "location": "scripts/vm/run_qemu_c1.py:183-189",
+      "evidence": "cpio_p.returncode == 0 is asserted, but find_p is neither waited on nor checked for non-zero exit."
+    },
+    {
+      "summary": "_archive_log uses second-resolution UTC timestamp filenames which could overwrite on same-second parallel failure.",
+      "location": "tests/test_c1_qemu_integration.py:21-26",
+      "evidence": "ts = time.strftime('%Y%m%dT%H%M%SZ', time.gmtime()); write_text(...) does not include a unique suffix despite the docstring stating 'without overwriting'."
+    },
+    {
+      "summary": "uncp_pci_realize ignores the return value of pcie_add_capability and maps any non-0x00000200 vsec-version property value to UNCP_VSEC_REV (0x3).",
+      "location": "qemu/hw/misc/uncp_pci.c:122,134",
+      "evidence": "vsec_rev = (s->vsec_version == UNCP_SPEC_VERSION_0_2) ? 0x2U : UNCP_VSEC_REV; pcie_add_capability(pdev, UNCP_VSEC_EXT_CAP_ID, 1, 0x100, UNCP_VSEC_LEN); (no error check)."
+    },
+    {
+      "summary": "uncp_drm_driver logs module version 0.2.0 while desc says v0.3.",
+      "location": "driver/linux/uncp_accel.c:45-47",
+      "evidence": "Live guest dmesg prints '[drm] Initialized uncp 0.2.0 20261216 for 0000:01:00.0 on minor 0' due to .minor = 2 in the C2 driver skeleton (non-blocking driver version metadata, distinct from protocol VSEC v0.3)."
+    }
+  ],
+  "verification_commands": [
+    {
+      "command": "docker inspect aipliance-uncp-qemu:c1 --format '{{.Id}}'",
+      "observed_output": "sha256:58ce9bfd72d345aaa52b12d684c2b31f9b8f6a78c55dce3a9c5d6bb13da5e99f"
+    },
+    {
+      "command": "docker inspect aipliance-uncp-qemu:c1 --format '{{.Created}} {{.Architecture}} {{.Os}}'",
+      "observed_output": "2026-12-21T19:58:12.854720871-07:00 amd64 linux"
+    },
+    {
+      "command": "docker run --rm --memory=4g --cpus=2 aipliance-uncp-qemu:c1 sh -c 'cat /opt/busybox_version.txt; echo \"---CONFIG---\"; for sym in CONFIG_64BIT CONFIG_SMP CONFIG_PCI CONFIG_PCIEPORTBUS CONFIG_HOTPLUG_PCI_PCIE CONFIG_ACPI CONFIG_IOMMU_SUPPORT CONFIG_INTEL_IOMMU CONFIG_INTEL_IOMMU_DEFAULT_ON CONFIG_IRQ_REMAP CONFIG_DRM CONFIG_DRM_ACCEL CONFIG_DRM_VGEM CONFIG_DRM_GEM_SHMEM_HELPER CONFIG_SYNC_FILE CONFIG_SERIAL_8250_CONSOLE CONFIG_DEVTMPFS CONFIG_BLK_DEV_INITRD CONFIG_MODULES CONFIG_MODULE_UNLOAD CONFIG_PCI_MSI; do grep -E \"^${sym}=\" /opt/linux-build/.config || echo \"MISSING ${sym}\"; done'",
+      "observed_output": "1:1.36.1-6ubuntu3.1; all 21 CONFIG_* symbols printed '=y' (including CONFIG_DRM_GEM_SHMEM_HELPER=y, CONFIG_DRM_VGEM=y, CONFIG_DRM_ACCEL=y, CONFIG_INTEL_IOMMU=y, CONFIG_INTEL_IOMMU_DEFAULT_ON=y, CONFIG_IRQ_REMAP=y, CONFIG_HOTPLUG_PCI_PCIE=y, CONFIG_PCI_MSI=y); qemu-system-x86_64 version 8.2.7; kernel.release 6.8.12"
+    },
+    {
+      "command": "uv run pytest -p no:cacheprovider tests/test_c1_qemu_integration.py -v",
+      "observed_output": "5 passed in 32.07s (test_c1_lockfile_pins_present, iommu_hotplug_del, no_iommu_reject, v02_peer_reject, native_pci_enum)"
+    },
+    {
+      "command": "uv run python scripts/vm/run_qemu_c1.py iommu_hotplug_del | grep -E 'GUEST_BOOT_OK|PCI_FOUND|VSEC|MODULE_LOADED|DRIVER_BOUND|ACCEL0_|QMP_DEVICE_DEL_RESP|SCENARIO_|uncp|DMAR|IOMMU|Oops:|BUG:|WARNING:|Call Trace:|Kernel panic'",
+      "observed_output": "QMP_DEVICE_DEL_RESP={\"return\": {}}; DMAR-IR: Enabled IRQ remapping in xapic mode; DMAR: Intel(R) Virtualization Technology for Directed I/O; GUEST_BOOT_OK; PCI_FOUND path=/sys/bus/pci/devices/0000:01:00.0 class=0x120000 vid=0x1d0f did=0x0200; VSEC cap=0001000b hdr=0183554e magic=50434e55 ver=00000300; [drm] Initialized uncp 0.2.0 20261216 for 0000:01:00.0 on minor 0; MODULE_LOADED=yes; DRIVER_BOUND=yes; ACCEL0_PRESENT; ACCEL0_REMOVED; SCENARIO_PASS"
+    },
+    {
+      "command": "uv run python scripts/vm/run_qemu_c1.py no_iommu_reject | grep -E 'GUEST_BOOT_OK|PCI_FOUND|VSEC|MODULE_LOADED|DRIVER_BOUND|SCENARIO_|uncp|Rejecting|failed with error'",
+      "observed_output": "GUEST_BOOT_OK; PCI_FOUND path=/sys/bus/pci/devices/0000:01:00.0 class=0x120000 vid=0x1d0f did=0x0200; VSEC cap=0001000b hdr=0183554e magic=50434e55 ver=00000300; Rejecting hot-plug/tunneled UNCP device without active hardware IOMMU; probe of 0000:01:00.0 failed with error -1; MODULE_LOADED=yes; DRIVER_BOUND=no; SCENARIO_PASS"
+    },
+    {
+      "command": "uv run python scripts/vm/run_qemu_c1.py v02_peer_reject | grep -E 'GUEST_BOOT_OK|PCI_FOUND|VSEC|MODULE_LOADED|DRIVER_BOUND|SCENARIO_|uncp|Oops:|BUG:|WARNING:|Call Trace:|Kernel panic'",
+      "observed_output": "GUEST_BOOT_OK; PCI_FOUND path=/sys/bus/pci/devices/0000:01:00.0 class=0x120000 vid=0x1d0f did=0x0200; VSEC cap=0001000b hdr=0182554e magic=50434e55 ver=00000200; MODULE_LOADED=yes; DRIVER_BOUND=no; SCENARIO_PASS"
+    },
+    {
+      "command": "sha256sum qemu/hw/misc/uncp_pci.c docker/Dockerfile.qemu locks/stage2c-inputs.json scripts/vm/run_qemu_c1.py tests/test_c1_qemu_integration.py docs/stage2c-plan.md uv.lock pyproject.toml",
+      "observed_output": "All 8 SHA-256 digests match reviews/stage2c-c1/final_pre_snapshot.json exactly (6e7f00d1..., 25c5cbbff..., 704341ba..., 2f5624c5..., d1c1395a..., 72f05e3b..., 423fb5ab..., b6f52131...)"
+    },
+    {
+      "command": "uv run python -c '<tokenize & C comment audit>'",
+      "observed_output": "PY_COMMENTS scripts/vm/run_qemu_c1.py: 0; PY_COMMENTS tests/test_c1_qemu_integration.py: 0; C_INLINE_COMMENTS qemu/hw/misc/uncp_pci.c: 0"
+    },
+    {
+      "command": "ls -la reviews/stage2c-c1/",
+      "observed_output": "final_pre_snapshot.json (4117B), pre_snapshot.json (4052B), round1_audit.json (7940B), round1_decision.json (2080B)"
+    }
+  ]
+}

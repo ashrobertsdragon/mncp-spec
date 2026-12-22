@@ -1,0 +1,31 @@
+{
+  "gate": "gate3",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "Trigger 'Trigger 4 (Math-vs-Code-vs-Prose Contradiction)' triggered REJECT: docker/Dockerfile.qemu:28,35-41 vs /opt/linux-build/.config inside aipliance-uncp-qemu:c1; docs/stage2c-plan.md:229",
+    "Trigger 'Trigger 6 (Statistical Power, Sample Size & Generalization)' triggered REJECT: docker/Dockerfile.qemu:39; scripts/vm/run_qemu_c1.py:70,254-256",
+    "Trigger 'Trigger 7 (Hypothesis Protection and Confirmation Bias)' triggered REJECT: scripts/vm/run_qemu_c1.py:60-68,70,115-128,254-256; tests/test_c1_qemu_integration.py:59-80",
+    "Checklist 'Every claim and config matches underlying artifact' triggered REJECT: CONFIG_DRM_GEM_SHMEM_HELPER absent from /opt/linux-build/.config",
+    "Checklist 'All Gate 1 acceptance criteria hold with zero DEFERRED items' triggered REJECT: tests/test_c1_qemu_integration.py:59-80; docker/Dockerfile.qemu:35-41",
+    "Checklist 'Competing explanations and negative tests rigorously evaluated' triggered REJECT: scripts/vm/run_qemu_c1.py:70,115-128",
+    "AcceptanceCriterion 'AC-C1-1: Required Linux 6.8 kernel config symbols verified' triggered REJECT: CONFIG_DRM_GEM_SHMEM_HELPER absent from /opt/linux-build/.config.",
+    "AcceptanceCriterion 'AC-C1-1: Class 0x1200 + 24B VSEC v0.3 + IOMMU + QMP device_del assertions' triggered REJECT: tests/test_c1_qemu_integration.py:59-80",
+    "1 CRITICAL defect(s) reported.",
+    "3 MAJOR defect(s) reported.",
+    "Provenance audit failed: manifest_verified is not true.",
+    "Provenance gaps reported: Built Docker image digest not yet recorded in locks/stage2c-inputs.json.; busybox-static version not pinned in apt-get install."
+  ],
+  "deferred_obligations": [],
+  "snapshot_id": "79a86341a9ab8f07f636112abda86f2cd43c63e5c9a234f56775f0f51607e5ac",
+  "counts": {
+    "critical": 1,
+    "major": 3,
+    "minor": 1,
+    "triggers_audited": 7,
+    "checklist_items": 7,
+    "acceptance_criteria_items": 2,
+    "verification_commands": 1
+  }
+}

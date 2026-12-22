@@ -1,0 +1,100 @@
+FROM ubuntu@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09 AS kernel-builder
+ENV DEBIAN_FRONTEND=noninteractive
+ARG LINUX_URL=https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.8.12.tar.xz
+ARG LINUX_SHA256=19b31956d229b5b9ca5671fa1c74320179682a3d8d00fc86794114b21da86039
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential bc bison flex libssl-dev libelf-dev curl ca-certificates xz-utils cpio gzip kmod \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /src
+RUN curl -fsSL "${LINUX_URL}" -o linux.tar.xz \
+    && echo "${LINUX_SHA256}  linux.tar.xz" | sha256sum -c - \
+    && tar -xf linux.tar.xz \
+    && rm -f linux.tar.xz \
+    && mv linux-* linux
+
+WORKDIR /src/linux
+RUN make ARCH=x86_64 tinyconfig \
+    && ./scripts/config \
+        -e 64BIT -e SMP -e X86_LOCAL_APIC -e X86_IO_APIC -e X86_X2APIC -e X86_MPPARSE \
+        -e MULTIUSER -e FUTEX -e EPOLL -e SIGNALFD -e TIMERFD -e EVENTFD -e SHMEM \
+        -e PROC_FS -e SYSFS -e TMPFS -e DEVTMPFS -e DEVTMPFS_MOUNT \
+        -e BLK_DEV_INITRD -e RD_GZIP -e BINFMT_ELF -e BINFMT_SCRIPT \
+        -e PRINTK -e TTY -e SERIAL_8250 -e SERIAL_8250_CONSOLE \
+        -e ACPI -e PCI -e PCI_MMCONFIG -e PCIEPORTBUS -e PCI_MSI \
+        -e HOTPLUG_PCI -e HOTPLUG_PCI_PCIE -e HOTPLUG_PCI_ACPI \
+        -e IOMMU_SUPPORT -e INTEL_IOMMU -e INTEL_IOMMU_DEFAULT_ON -e IRQ_REMAP \
+        -e DRM -e DRM_ACCEL -e DRM_VGEM -e DRM_GEM_SHMEM_HELPER -e SYNC_FILE -e DMA_SHARED_BUFFER \
+        -e MODULES -e MODULE_UNLOAD -e HIGH_RES_TIMERS -e NO_HZ_IDLE \
+        -e COMPAT_32BIT_TIME -e UNIX -e NET \
+        -e DEBUG_KERNEL -e BUG -e KALLSYMS \
+        -e IKCONFIG -e IKCONFIG_PROC -e EXPERT \
+        -e PCI_QUIRKS -e DMI -e HPET_TIMER -e RTC_CLASS \
+    && make ARCH=x86_64 olddefconfig \
+    && for sym in CONFIG_64BIT CONFIG_SMP CONFIG_PCI CONFIG_PCIEPORTBUS CONFIG_HOTPLUG_PCI_PCIE \
+                  CONFIG_ACPI CONFIG_IOMMU_SUPPORT CONFIG_INTEL_IOMMU CONFIG_INTEL_IOMMU_DEFAULT_ON \
+                  CONFIG_IRQ_REMAP CONFIG_DRM CONFIG_DRM_ACCEL CONFIG_DRM_VGEM CONFIG_DRM_GEM_SHMEM_HELPER \
+                  CONFIG_SYNC_FILE CONFIG_SERIAL_8250_CONSOLE CONFIG_DEVTMPFS CONFIG_BLK_DEV_INITRD \
+                  CONFIG_MODULES CONFIG_MODULE_UNLOAD CONFIG_PCI_MSI; do \
+        grep -q "^${sym}=y$" .config || { echo "MISSING ${sym}"; exit 1; }; \
+       done \
+    && make ARCH=x86_64 -j"$(nproc)" bzImage modules \
+    && cp arch/x86/boot/bzImage /opt/bzImage
+
+FROM ubuntu@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09 AS qemu-builder
+ENV DEBIAN_FRONTEND=noninteractive
+ARG QEMU_URL=https://download.qemu.org/qemu-8.2.7.tar.xz
+ARG QEMU_SHA256=1f0604f296ab9acb4854c054764a1ba408643fc299bd54a6500cccfaaca65b55
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential ninja-build meson pkg-config python3 python3-venv python3-pip \
+    libglib2.0-dev libpixman-1-dev libfdt-dev curl ca-certificates xz-utils flex bison \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /src
+RUN curl -fsSL "${QEMU_URL}" -o qemu.tar.xz \
+    && echo "${QEMU_SHA256}  qemu.tar.xz" | sha256sum -c - \
+    && tar -xf qemu.tar.xz \
+    && rm -f qemu.tar.xz \
+    && mv qemu-* qemu
+
+COPY include/uncp_abi.h /src/qemu/hw/misc/uncp_abi.h
+COPY device/uncp_pci_dev.h /src/qemu/hw/misc/uncp_pci_dev.h
+COPY device/uncp_pci_dev.c /src/qemu/hw/misc/uncp_pci_dev.c
+COPY device/uncp_ops.h /src/qemu/hw/misc/uncp_ops.h
+COPY device/uncp_ops.c /src/qemu/hw/misc/uncp_ops.c
+COPY device/uncp_graph.h /src/qemu/hw/misc/uncp_graph.h
+COPY device/uncp_graph.c /src/qemu/hw/misc/uncp_graph.c
+COPY qemu/hw/misc/uncp_pci.c /src/qemu/hw/misc/uncp_pci.c
+
+WORKDIR /src/qemu
+RUN printf "\nsystem_ss.add(when: 'CONFIG_PCI', if_true: files('uncp_pci.c', 'uncp_pci_dev.c', 'uncp_ops.c', 'uncp_graph.c'))\n" >> hw/misc/meson.build \
+    && mkdir -p build \
+    && cd build \
+    && ../configure \
+        --target-list=x86_64-softmmu \
+        --disable-docs --disable-gtk --disable-sdl --disable-spice --disable-opengl \
+        --disable-virglrenderer --disable-vnc --disable-curses --disable-libusb \
+        --disable-smartcard --disable-capstone --disable-user --disable-tools \
+        --disable-guest-agent --disable-slirp --disable-werror \
+        --extra-cflags="-Wno-error" --extra-ldflags="-lm" \
+    && ninja -j"$(nproc)" qemu-system-x86_64 \
+    && mkdir -p /opt/qemu/bin /opt/qemu/share/qemu \
+    && cp qemu-system-x86_64 /opt/qemu/bin/qemu-system-x86_64 \
+    && cp -r /src/qemu/pc-bios/. /opt/qemu/share/qemu/
+
+FROM ubuntu@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09 AS runtime
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential busybox-static=1:1.36.1-6ubuntu3.1 cpio gzip pciutils python3 kmod \
+    libglib2.0-0t64 libpixman-1-0 libfdt1 libelf-dev libssl-dev bc bison flex \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=kernel-builder /opt/bzImage /opt/bzImage
+COPY --from=kernel-builder /src/linux /opt/linux-build
+COPY --from=qemu-builder /opt/qemu/bin/qemu-system-x86_64 /usr/local/bin/qemu-system-x86_64
+COPY --from=qemu-builder /opt/qemu/share/qemu /usr/local/share/qemu
+
+RUN qemu-system-x86_64 -version && dpkg-query -W -f='${Version}\n' busybox-static > /opt/busybox_version.txt && cat /opt/busybox_version.txt

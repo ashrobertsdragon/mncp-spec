@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "docker_base_ubuntu_24_04": "ubuntu@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09",
+  "qemu": {
+    "version": "8.2.7",
+    "url": "https://download.qemu.org/qemu-8.2.7.tar.xz",
+    "sha256": "1f0604f296ab9acb4854c054764a1ba408643fc299bd54a6500cccfaaca65b55"
+  },
+  "linux_kernel": {
+    "version": "6.8.12",
+    "url": "https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.8.12.tar.xz",
+    "sha256": "19b31956d229b5b9ca5671fa1c74320179682a3d8d00fc86794114b21da86039"
+  },
+  "busybox_static": {
+    "package": "busybox-static",
+    "version": "1:1.36.1-6ubuntu3.1"
+  },
+  "qemu_runtime_image": {
+    "tag": "aipliance-uncp-qemu:c1",
+    "id": "sha256:58ce9bfd72d345aaa52b12d684c2b31f9b8f6a78c55dce3a9c5d6bb13da5e99f"
+  }
+}
