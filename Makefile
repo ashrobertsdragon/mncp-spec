@@ -1,5 +1,5 @@
 CC := gcc
-CFLAGS := -std=c11 -O2 -Wall -Wextra -Werror -Iinclude -Idevice -Iruntime
+CFLAGS := -std=c11 -O2 -Wall -Wextra -Werror -Iinclude -Iinclude/uapi -Idevice -Iruntime
 BUILD_DIR := build
 KDIR := /lib/modules/$(shell uname -r)/build
 
@@ -13,8 +13,8 @@ $(BUILD_DIR):
 $(BUILD_DIR)/uncp-devd: device/uncp_pci_dev.c device/uncp_ops.c device/uncp_graph.c device/uncp_dev_ipc.c include/uncp_abi.h device/uncp_pci_dev.h device/uncp_ops.h device/uncp_graph.h device/uncp_pci_bridge.h | $(BUILD_DIR)
 	$(CC) $(CFLAGS) device/uncp_pci_dev.c device/uncp_ops.c device/uncp_graph.c device/uncp_dev_ipc.c -o $@ -lm
 
-$(BUILD_DIR)/uncp_vertical_slice: runtime/libuncp.c runtime/uncp_vertical_slice.c include/uncp_abi.h device/uncp_pci_bridge.h runtime/libuncp.h | $(BUILD_DIR)
-	$(CC) $(CFLAGS) runtime/libuncp.c runtime/uncp_vertical_slice.c -o $@ -lm
+$(BUILD_DIR)/uncp_vertical_slice: runtime/libuncp.c runtime/uncp_transport_ipc.c runtime/uncp_transport_drm.c runtime/uncp_vertical_slice.c include/uncp_abi.h include/uapi/drm/uncp_drm.h device/uncp_pci_bridge.h runtime/libuncp.h runtime/uncp_transport.h | $(BUILD_DIR)
+	$(CC) $(CFLAGS) runtime/libuncp.c runtime/uncp_transport_ipc.c runtime/uncp_transport_drm.c runtime/uncp_vertical_slice.c -o $@ -lm -pthread
 
 kernel-driver:
 	$(MAKE) -C $(KDIR) M=$(CURDIR)/driver/linux modules

@@ -1,0 +1,140 @@
+{
+  "gate": "gate3",
+  "workspace": "/home/ashlynn/projects/research/aipliance",
+  "git": {
+    "available": true,
+    "head": "ab6e08ed1719ba1b348f4eb81d4784e9bca0cc62",
+    "branch": "main",
+    "is_dirty": true,
+    "dirty_entries": [
+      "M Makefile",
+      " M runtime/libuncp.c",
+      " M runtime/libuncp.h",
+      " M skills-lock.json",
+      "?? .agents/skills/castor/",
+      "?? .agents/skills/embedded-architect/",
+      "?? .agents/skills/embedded-developer/",
+      "?? .agents/skills/embedded-qa/",
+      "?? docs/code-review-rework.md",
+      "?? reviews/stage2c-c1/logs/",
+      "?? runtime/uncp_transport.h",
+      "?? runtime/uncp_transport_drm.c",
+      "?? runtime/uncp_transport_ipc.c",
+      "?? scripts/vm/run_qemu_c3.py",
+      "?? tests/guest/test_c3_parity.c",
+      "?? tests/test_c3_libuncp_transports.py"
+    ]
+  },
+  "artifacts": [
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/runtime/uncp_transport.h",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/runtime/uncp_transport.h",
+      "exists": true,
+      "kind": "file",
+      "sha256": "96247920980523dd7568d0c94f8e4ed2f69870c1bb66de1a7ad3d601dad9ce95",
+      "size_bytes": 9687
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/runtime/libuncp.h",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/runtime/libuncp.h",
+      "exists": true,
+      "kind": "file",
+      "sha256": "aca6b367fc8d25fd7607daae84974c4945aa2ca31cb8ea9f3c385edc7c84976e",
+      "size_bytes": 7274
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/runtime/uncp_transport_ipc.c",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/runtime/uncp_transport_ipc.c",
+      "exists": true,
+      "kind": "file",
+      "sha256": "4a708b8d854df2388c0acb533057269fe91f9eb13c3676bb616d11a6fc11b6b4",
+      "size_bytes": 25766
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/runtime/uncp_transport_drm.c",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/runtime/uncp_transport_drm.c",
+      "exists": true,
+      "kind": "file",
+      "sha256": "bc7a929cdd82a8c0e6d40fef47d21da541779bdf22d95ef013e9af1c899260bc",
+      "size_bytes": 11906
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/runtime/libuncp.c",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/runtime/libuncp.c",
+      "exists": true,
+      "kind": "file",
+      "sha256": "cf50c84a5b8a940bb2a795977911f21fb0e9cc2ebafc2dabf31200145e45af8a",
+      "size_bytes": 13789
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/Makefile",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/Makefile",
+      "exists": true,
+      "kind": "file",
+      "sha256": "8401efc299c2c69822b5fa75af3df0512c6461381e9acc7970ab1c239a2d3485",
+      "size_bytes": 1201
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/tests/guest/test_c3_parity.c",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/tests/guest/test_c3_parity.c",
+      "exists": true,
+      "kind": "file",
+      "sha256": "aee2dac45e09c2e770abaa887af0aed56f015c4ac54dbe2e508bb53ebc6e4e3c",
+      "size_bytes": 12211
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/scripts/vm/run_qemu_c3.py",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/scripts/vm/run_qemu_c3.py",
+      "exists": true,
+      "kind": "file",
+      "sha256": "57f2dc5702e1f50d40be13dbd0dd5725729643f96d3e8f7e8d8e8d015e652ab2",
+      "size_bytes": 5898
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/tests/test_c3_libuncp_transports.py",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/tests/test_c3_libuncp_transports.py",
+      "exists": true,
+      "kind": "file",
+      "sha256": "0687825e2ecd619c320bb62dff0b20b01215a6d320c4ca5836d500e4308a02db",
+      "size_bytes": 6682
+    }
+  ],
+  "configs": [
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/locks/stage2c-inputs.json",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/locks/stage2c-inputs.json",
+      "exists": true,
+      "kind": "file",
+      "sha256": "4cee6d06ae1e49026bb52a255e90ac6876c1765715fab737c9c5f87ba9a49fb4",
+      "size_bytes": 777
+    }
+  ],
+  "datasets": [],
+  "dependency_files": [
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/uv.lock",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/uv.lock",
+      "exists": true,
+      "kind": "file",
+      "sha256": "423fb5abafaad5d8d5919c77a3b0d0fa14275e24e024a9039765fa96410e57b9",
+      "size_bytes": 59521
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/pyproject.toml",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/pyproject.toml",
+      "exists": true,
+      "kind": "file",
+      "sha256": "b6f5213195c16ad30e022afc5a670603a17ecd0c398e33c8d9a22ed3c599adbe",
+      "size_bytes": 258
+    }
+  ],
+  "python_version": "3.15.2",
+  "random_seeds": [
+    "2026"
+  ],
+  "execution_commands": [
+    "uv run pytest tests/test_c3_libuncp_transports.py tests/test_q2_vertical_slice.py tests/test_c0_rope_scaling_v03.py -v"
+  ],
+  "snapshot_id": "6a0de499b5af9e9baaac5330585feae17b3683ed471b849476dd9f6c03e819ba",
+  "captured_at_utc": "2026-12-22T04:01:22.573606+00:00"
+}

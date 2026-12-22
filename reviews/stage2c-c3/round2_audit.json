@@ -1,0 +1,239 @@
+{
+  "recommended_verdict": "REJECT",
+  "trigger_audit": [
+    {
+      "trigger_id": 1,
+      "trigger_name": "Pareto / Trivial-Win / Truncated Frontier",
+      "status": "PASS",
+      "evidence": "tests/guest/test_c3_parity.c and tests/test_c3_libuncp_transports.py execute the exact same workload parameters (io_depth=16, 4x6 by 5x6 GEMM, 4 KB fill/copy, 2-tensor ELEMWISE_SCALE graph, fence signal/wait, 6 negative error checks, POOL_ITERS=72 at 512 KB, and 6 MB multi-chunk H2D/D2H) identically across ipc:// and /dev/accel/accel0 without asymmetric tuning or early termination.",
+      "justification": "Both transports are compared on an identical operating point and workload scope.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 2,
+      "trigger_name": "Data & Forecast Leakage / Synthetic Circularity",
+      "status": "PASS",
+      "evidence": "C3 contains no forecasting, training, or normalization pipeline. runtime/libuncp.c, runtime/uncp_transport_ipc.c, and runtime/uncp_transport_drm.c implement deterministic C11 transport/pool plumbing, and H2D/D2H round-trip buffers use deterministic PRNG-free index/seed patterns verified via memcmp.",
+      "justification": "No future-data leakage channel exists in the C3 runtime/transport code; shared-oracle circularity in GEMM parity testing is audited under Trigger 7.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 3,
+      "trigger_name": "Attribution & Ablation Failure",
+      "status": "PASS",
+      "evidence": "runtime/libuncp.c includes only uncp_transport.h, errno.h, math.h, stdlib.h, and string.h and contains zero occurrences of sys/socket.h, sys/un.h, drm/uncp_drm.h, or uncp_pci_bridge.h. Backend responsibilities are cleanly isolated behind struct uncp_transport_ops in runtime/uncp_transport.h:41-94.",
+      "justification": "Transport decoupling cleanly attributes IPC vs DRM behavior to separate compilation units verified by test_c3_facade_has_no_transport_headers.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 4,
+      "trigger_name": "Math-vs-Code-vs-Prose Contradiction",
+      "status": "REJECT",
+      "evidence": "Three code-vs-contract contradictions exist: (1) runtime/uncp_transport.h:242-288 uncp_pool_free() lacks double-free/overlap/bounds/alignment/overflow checks and silently drops the freed span on calloc() failure while still decrementing in_use_bytes and incrementing free_count; (2) runtime/uncp_transport_ipc.c:320-335 ipc_query_stats_op() calls ipc_call() on shared ic->sock_fd without locking ic->io_lock, contradicting thread-safe IPC serialization; (3) runtime/uncp_transport_ipc.c:525-560 and runtime/uncp_transport_drm.c:251-272 leave stale chunk N-1 SUCCESS (sct=0, sc=0, dnr=0) in out_res when chunk N fails in uncp_pool_alloc() or pre-CQE ipc_submit_wait(). Additionally, docs/stage2c-plan.md:32 describes the 4 MB pool as configurable via env/opt, whereas UNCP_STAGING_POOL_BYTES is hardcoded to 4 MB (and IPC subtracts ring overhead, yielding 4,177,920 B at io_depth=16).",
+      "justification": "Implemented pool invariants, IPC thread-safety, and partial-chunk error telemetry contradict stated C3 correctness requirements.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 5,
+      "trigger_name": "Physical / Domain Plausibility & Conservation Laws",
+      "status": "REJECT",
+      "evidence": "Memory conservation of the staging pool is violated in runtime/uncp_transport.h:242-288. Double-freeing an uncoalesced block (cur->offset == off) inserts a duplicate overlapping node in pool->free_list so two allocations can alias the same DMA bytes. Double-freeing/bad-freeing an adjacent block inflates prev->size or cur->size beyond pool->total_bytes. If calloc() returns NULL at line 268, the freed span is permanently lost from free_list while lines 281-286 still decrement in_use_bytes and increment free_count, falsifying conservation accounting (pool_in_use==0, pool_allocs==pool_frees).",
+      "justification": "Pool free-list invariants fail to conserve staging bytes and non-overlapping ownership across double-free, invalid-range, and OOM paths.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 6,
+      "trigger_name": "Statistical Power, Sample Size & Generalization",
+      "status": "PASS",
+      "evidence": "C3 is a deterministic systems conformance suite rather than a stochastic estimator. tests/guest/test_c3_parity.c executes POOL_ITERS=72 sequential H2D+D2H transfers at 512 KB each (72 MB bidirectional, >=144 pool allocs/frees) plus a 6 MB multi-chunk H2D+D2H round-trip; uv run pytest -p no:cacheprovider tests/test_c3_libuncp_transports.py -v passed 5/5 in 37.68s.",
+      "justification": "Transfer count and byte volume exceed AC-C3-1 (>=64 transfers, >32 MB) with deterministic pass/fail checks; missing corner-case and concurrency tests are flagged under Trigger 7 and Defects.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 7,
+      "trigger_name": "Hypothesis Protection and Confirmation Bias",
+      "status": "REJECT",
+      "evidence": "tests/guest/test_c3_parity.c and tests/test_c3_libuncp_transports.py omit key falsifying checks: (1) gemm_output is only asserted equal between ipc:// and /dev/accel/accel0 with no independent A @ B.T reference, so a shared bug in device/uncp_ops.c passes; (2) test_c3_ipc_ram_mb_scaling_and_pool_reuse[512] and [1024] never emit or assert id.mem_total_bytes == ram_mb * 1024 * 1024 (test_c3_parity.c prints only id.spec_version); (3) final_handles from uncp_query_stats() is never emitted or asserted (and drm_query_stats_op hardcodes *handles = 0U at runtime/uncp_transport_drm.c:69); (4) zero unit tests cover fragmented left+right coalescing, double-free rejection, bounds/overflow rejection, zero-size alloc, partial-chunk error propagation, or multi-threaded concurrent calls.",
+      "justification": "The test harness confirms happy-path dual-transport equivalence without falsifying shared-device bugs, --ram-mb capacity reporting, or pool/concurrency failure modes.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "checklist_audit": [
+    {
+      "item": "Every number in every table and paragraph matches raw JSON/CSV artifacts (programmatically verified).",
+      "status": "NOT_APPLICABLE",
+      "evidence": "C3 delivers C11 runtime, transport backends, Makefile, QEMU runner, and pytest suite; no manuscript tables or CSV/JSON summary prose artifacts are part of the 9 snapshot artifacts.",
+      "justification": "No manuscript or numeric prose tables are included in the C3 Gate 3 artifact set; live JSON test outputs are verified directly by pytest assertions.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "All Gate 1 acceptance criteria, solver-failure policies, and domain invariant tolerances hold; zero DEFERRED items remain.",
+      "status": "REJECT",
+      "evidence": "AC-C3-1 fails on pool correctness (double-free/overlap/bounds/overflow/OOM-leak in runtime/uncp_transport.h:242-288), IPC thread-safety (unsynchronized ipc_query_stats_op in runtime/uncp_transport_ipc.c:320-335), partial-chunk error propagation (stale SUCCESS in out_res in runtime/uncp_transport_ipc.c:525-560 and runtime/uncp_transport_drm.c:251-272), and verification gaps in tests/guest/test_c3_parity.c and tests/test_c3_libuncp_transports.py.",
+      "justification": "Multiple MAJOR defects in pool safety, concurrency, error propagation, and test rigor block Gate 3 acceptance.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Competing explanations, assumption sensitivity, and unfavorable/failed results are honestly evaluated without confirmation bias.",
+      "status": "REJECT",
+      "evidence": "See Trigger 7: shared-oracle GEMM comparison, missing id.mem_total_bytes assertion for --ram-mb scaling, missing final_handles check, and zero tests for pool fragmentation/coalescing, double-free, overflow, partial-chunk failure, or concurrent IPC/DRM access.",
+      "justification": "Key competing explanations (shared GEMM defect, ignored ram_bytes, pool corruption under fragmentation/double-free, IPC socket race) remain untested.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Every generated figure is visually inspected for overlapping legends, clipped text, truncated axes, or occluded curves.",
+      "status": "NOT_APPLICABLE",
+      "evidence": "No plots, charts, or visual figure files are produced by Stage 2C Work Package C3.",
+      "justification": "C3 is a systems runtime and dual-transport verification package with zero generated figures.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Title, Abstract, and Conclusions match actual effect sizes without overselling dormant components or single-point wins.",
+      "status": "NOT_APPLICABLE",
+      "evidence": "No paper, abstract, or conclusion prose document is included in the 9 C3 snapshot artifacts; only source files, Makefile, runner script, and pytest tests are audited.",
+      "justification": "Manuscript-level title/abstract/conclusion verification applies to publication artifacts (e.g., C8), not C3 source code.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Immutable Provenance Binding: Verdict binds to an exact snapshot_id covering source revision, configs, dependencies, dataset hashes, seeds, and execution commands.",
+      "status": "PASS",
+      "evidence": "All 9 artifact SHA-256 digests and byte sizes, locks/stage2c-inputs.json, uv.lock, and pyproject.toml matched pre_snapshot.json verbatim, as did git HEAD (ab6e08ed1719ba1b348f4eb81d4784e9bca0cc62) and branch (main). Note: untracked directory reviews/stage2c-c3/ appears in git status because review artifacts were written after pre_snapshot capture; no reviewed file changed.",
+      "justification": "Every pinned artifact, config, dependency manifest, and git revision matches snapshot_id 6a0de499b5af9e9baaac5330585feae17b3683ed471b849476dd9f6c03e819ba.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Archive Superseded & Failed Results: Superseded experimental results and failed runs are archived with status metadata (never deleted).",
+      "status": "PASS",
+      "evidence": "ls -la reviews/stage2c-c3/ confirms pre_snapshot.json and prior round records are preserved, and tests/test_c3_libuncp_transports.py:19-25 implements non-overwriting _archive_log() saving timestamped UUID logs to reviews/stage2c-c3/logs/ on failure.",
+      "justification": "Archival directory and failure-log preservation mechanism are in place with no deleted history.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "acceptance_criteria_audit": [
+    {
+      "criterion": "AC-C3-1: Identical libuncp vertical slice + graph + fence + negative error tests pass on both ipc:// and /dev/accel/accel0; configurable --ram-mb (up to 1024 MB) works in uncp_dev_ipc.c; reusable 4 MB staging pool completes >= 64 sequential transfers totaling > 32 MB with zero -ENOMEM and zero leaked bytes on uncp_close.",
+      "status": "REJECT",
+      "evidence": "Passing sub-checks: pytest passed 5/5 in 37.68s (facade decoupling, --ram-mb 64/512/1024 CLI acceptance, 72x512 KB bidirectional transfers + 6 MB multi-chunk transfer with pool_in_use==0 and pool_allocs==pool_frees>=144, exact IPC vs DRM gemm_output match, zero kernel oops/BUG/Call Trace/WARNING/panic, zero inline comments across all 9 artifacts, and uncp_dev_ipc.c:233-239 + uncp_pci_dev.c:311 correctly wire --ram-mb up to 1024 MB). Failing sub-checks: (1) uncp_pool_free() lacks double-free/overlap/bounds/alignment/overflow safety and silently leaks spans on calloc OOM while decrementing in_use_bytes (runtime/uncp_transport.h:242-288); (2) ipc_query_stats_op() races on ic->sock_fd without io_lock (runtime/uncp_transport_ipc.c:320-335); (3) partial-chunk error propagation leaves stale SUCCESS in out_res on chunk N>=2 pool-alloc or pre-CQE wait failure (runtime/uncp_transport_ipc.c:525-560, 232-255; runtime/uncp_transport_drm.c:251-272); (4) tests omit independent GEMM A @ B.T oracle, id.mem_total_bytes assertion for --ram-mb 512/1024, final_handles check, and pool coalescing/double-free/overflow/concurrency tests.",
+      "justification": "Core happy-path parity passes, but pool correctness, IPC thread-safety, partial-chunk error telemetry, and falsifying test assertions have MAJOR defects.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "Zero inline code comments across all 9 C3 artifacts (Doxygen /** @brief ... */ and URI strings ipc:// / drm:// allowed).",
+      "status": "PASS",
+      "evidence": "Automated regex scan across all 9 files returned empty hits for 8 files and only line 16 '\"#!/bin/sh\",' inside a generated shell-script Python string literal in scripts/vm/run_qemu_c3.py.",
+      "justification": "All 9 C3 artifacts strictly comply with the zero inline comment rule.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "Transport decoupling: runtime/libuncp.c contains zero direct IPC/DRM transport headers (sys/socket.h, sys/un.h, drm/uncp_drm.h, uncp_pci_bridge.h).",
+      "status": "PASS",
+      "evidence": "runtime/libuncp.c lines 6-11 include only uncp_transport.h, errno.h, math.h, stdlib.h, and string.h; test_c3_facade_has_no_transport_headers passed.",
+      "justification": "libuncp.c is fully decoupled from transport-specific IPC and DRM headers.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "falsification_analysis": {
+    "competing_explanations": [
+      "Shared device/uncp_ops.c GEMM bug (e.g., wrong scaling, transposition, or zeros) passes IPC-vs-DRM equality because test_c3_parity.c does not check gemm_output against an independent A @ B.T oracle.",
+      "uncp-devd could silently ignore --ram-mb 512/1024 and stay at 64 MB while passing test_c3_ipc_ram_mb_scaling_and_pool_reuse because test_c3_parity.c allocates < 7 MB and never asserts id.mem_total_bytes.",
+      "Staging pool accounting (pool_in_use==0, pool_allocs==pool_frees) passes sequential non-fragmented 512 KB alloc/free pairs while masking double-free overlap insertion, adjacent size inflation past total_bytes, and silent span loss on calloc() failure.",
+      "Single-threaded test execution masks the unsynchronized ic->sock_fd stream framing race between ipc_query_stats_op() and ipc_submit_wait().",
+      "Happy-path 6 MB multi-chunk transfers mask stale SUCCESS (sct=0, sc=0, dnr=0) left in out_res when chunk N>=2 fails at uncp_pool_alloc() or pre-CQE ipc_submit_wait()."
+    ],
+    "disconfirming_tests": [
+      "Assert uncp_identify().mem_total_bytes == ram_mb * 1024 * 1024 for --ram-mb 64, 512, and 1024, and verify --ram-mb 0 and 1025 exit non-zero.",
+      "Compare y_mat against an independent FP64 host computation of A @ B.T (rtol<=1e-5, atol<=1e-6) in test_c3_libuncp_transports.py.",
+      "Add a standalone C unit test for uncp_dma_pool verifying: (a) page alignment, (b) non-adjacent allocs followed by out-of-order frees fully coalesce back to a single 4 MB allocation, (c) double-free and overlapping/OOB/unaligned frees are rejected without corrupting free_list or in_use_bytes, (d) req_size==0 and SIZE_MAX overflow safety, and (e) calloc-failure does not falsely decrement in_use_bytes.",
+      "Run a multi-threaded stress test (including under TSan) invoking uncp_query_stats() concurrently with uncp_dma_h2d()/uncp_dma_d2h()/uncp_gemm_f32() on a single ipc:// handle to catch the missing io_lock.",
+      "Inject a failure on chunk 2 of a multi-chunk H2D/D2H transfer (pool exhaustion or transport error) and assert out_res does not retain chunk 1 SUCCESS (sct=0, sc=0, dnr=0)."
+    ],
+    "assumption_audit": "The C3 test suite assumes single-threaded callers, non-failing malloc/calloc in uncp_pool_free(), well-behaved non-overlapping frees, happy-path multi-chunk completion, and that identical outputs between IPC and DRM imply correct arithmetic. Each of these assumptions fails under adversarial or production conditions in the audited code.",
+    "excluded_results_check": "All 5 tests in tests/test_c3_libuncp_transports.py executed and passed without skipping or xfail. No failed run was deleted; prior review records remain in reviews/stage2c-c3/ and failure-log archival is wired into tests/test_c3_libuncp_transports.py."
+  },
+  "provenance_audit": {
+    "manifest_verified": true,
+    "artifact_revision_id": "6a0de499b5af9e9baaac5330585feae17b3683ed471b849476dd9f6c03e819ba",
+    "gaps": []
+  },
+  "critical": [],
+  "major": [
+    {
+      "summary": "uncp_pool_free() lacks double-free, overlap, bounds, alignment, and integer-overflow checks and silently leaks freed spans with corrupted accounting when calloc() fails.",
+      "location": "runtime/uncp_transport.h:242-288",
+      "evidence": "Lines 251-279 insert/merge [off, off+aligned_size) without verifying off >= base_off, no overflow in off+aligned_size or prev->offset+prev->size, end <= base_off+total_bytes, UNCP_STAGING_ALIGN alignment, or non-overlap with prev/cur (prev->offset+prev->size <= off and off+aligned_size <= cur->offset). Double-freeing an uncoalesced block (cur->offset == off) enters the else branch and creates duplicate overlapping free nodes (aliasing future DMA staging buffers); adjacent double-free/bad free inflates node size beyond pool->total_bytes. If calloc(1U, sizeof(*node)) returns NULL at line 268, the span is permanently lost from free_list while lines 281-286 still decrement pool->in_use_bytes and increment pool->free_count."
+    },
+    {
+      "summary": "ipc_query_stats_op() calls ipc_call() on the shared ic->sock_fd without acquiring ic->io_lock, creating a thread-safety race that corrupts IPC stream framing under concurrent use.",
+      "location": "runtime/uncp_transport_ipc.c:320-335",
+      "evidence": "ipc_submit_wait() locks ic->io_lock (line 199) around all ring and socket ipc_call() operations, whereas ipc_query_stats_op() (line 322) directly executes ipc_call(ic, UNCP_IPC_STATS, ...) on ic->sock_fd without locking ic->io_lock. Concurrent calls to uncp_query_stats() and any admin/I/O command interleave sendmsg()/recv() bytes on the single AF_UNIX SOCK_STREAM socket."
+    },
+    {
+      "summary": "Partial-chunk error propagation leaves stale SUCCESS (sct=0, sc=0, dnr=0) in out_res when a multi-chunk H2D/D2H fails during pool allocation or pre-CQE wait/transport error.",
+      "location": "runtime/uncp_transport_ipc.c:525-560, 232-255; runtime/uncp_transport_drm.c:251-272",
+      "evidence": "In ipc_submit_io_op(), chunk 1 success writes sct=0, sc=0, dnr=0 into *out_res (ipc_submit_wait lines 255-260). If chunk N>=2 fails at uncp_pool_alloc() (-ENOMEM, line 531) or returns early from ipc_submit_wait() before line 255 (-ETIMEDOUT line 242, -EIO lines 224/239, -EPROTO line 251, -EBUSY line 207, -ENODEV line 202, -EINVAL line 197), *out_res is not cleared and retains stale chunk N-1 SUCCESS. Likewise, in drm_submit_io_op() line 256, if chunk N>=2 fails at uncp_pool_alloc() (-ENOMEM), *out_res retains stale chunk N-1 SUCCESS. Single-chunk IPC early returns before line 255 also leave *out_res stale/uninitialized."
+    },
+    {
+      "summary": "C3 parity test suite lacks independent falsifying assertions for --ram-mb capacity, GEMM ground truth, handle leaks, pool coalescing/safety, and concurrency.",
+      "location": "tests/guest/test_c3_parity.c:139-146, 326-352; tests/test_c3_libuncp_transports.py:34-48, 93-174",
+      "evidence": "test_c3_parity.c calls uncp_identify() but never emits or asserts id.mem_total_bytes (so --ram-mb 512/1024 tests do not verify reported capacity); test_c3_dual_transport_ipc_vs_drm_exact_parity() compares ipc_data['gemm_output'] == drm_data['gemm_output'] with no independent A @ B.T reference; final_handles is queried at line 326 but never emitted or asserted; no test exercises left+right coalescing after fragmented frees, double-free/bounds/overflow/size-zero handling, partial-chunk error propagation, or multi-threaded concurrent calls; drm:// URI prefix and bare-path routing are untested."
+    }
+  ],
+  "minor": [
+    {
+      "summary": "drm_query_stats_op() hardcodes *handles = 0U instead of reporting live handle count.",
+      "location": "runtime/uncp_transport_drm.c:68-70",
+      "evidence": "if (handles != NULL) { *handles = 0U; } masks any device-side handle leak reported via uncp_query_stats() on the DRM backend."
+    },
+    {
+      "summary": "Non-DMA staging path in submit_io_op does not guard against NULL h2d_src when host_len > 0.",
+      "location": "runtime/uncp_transport_ipc.c:569; runtime/uncp_transport_drm.c:283",
+      "evidence": "memcpy(..., h2d_src, (size_t)host_len) assumes h2d_src != NULL; currently guarded only by libuncp.c public wrappers, leaving direct transport vtable callers exposed to UB/segfault."
+    },
+    {
+      "summary": "uncp_pool_alloc/free/stats do not check pool->lock_init, and uncp_pool_destroy() does not reset accounting fields.",
+      "location": "runtime/uncp_transport.h:168-308",
+      "evidence": "uncp_pool_destroy() guards lock/unlock with if (pool->lock_init), whereas alloc/free/stats lock unconditionally and destroy leaves total_bytes, base_off, in_use_bytes, alloc_count, and free_count stale."
+    },
+    {
+      "summary": "ipc_call() does not retry sendmsg() or recv() on EINTR.",
+      "location": "runtime/uncp_transport_ipc.c:111-123",
+      "evidence": "Signal interruption causes sendmsg()/recv() to return -1 with errno=EINTR, immediately failing with -EIO."
+    },
+    {
+      "summary": "IPC staging pool shares the 4 MB memfd with queue rings (reducing usable pool below 4 MB) and pool size is hardcoded rather than configurable via env/opt.",
+      "location": "runtime/uncp_transport.h:18; runtime/uncp_transport_ipc.c:696-703, 735-747",
+      "evidence": "ipc_pool gets ic->shm_size - pool_base (4,177,920 B at io_depth=16; ~3.68 MB at io_depth=4096), whereas DRM gets exact 4,194,304 B. docs/stage2c-plan.md:32 notes 4 MB default configurable via env/opt."
+    },
+    {
+      "summary": "Standalone CLI path of run_qemu_c3.py checks only SCENARIO_PASS without scanning for kernel fault markers.",
+      "location": "scripts/vm/run_qemu_c3.py:122-123",
+      "evidence": "if 'SCENARIO_PASS' not in out: raise SystemExit(1); Oops:/BUG:/Call Trace:/WARNING:/Kernel panic checks exist only in tests/test_c3_libuncp_transports.py:164-167."
+    }
+  ],
+  "verification_commands": [
+    {
+      "command": "sha256sum runtime/uncp_transport.h runtime/libuncp.h runtime/uncp_transport_ipc.c runtime/uncp_transport_drm.c runtime/libuncp.c Makefile tests/guest/test_c3_parity.c scripts/vm/run_qemu_c3.py tests/test_c3_libuncp_transports.py locks/stage2c-inputs.json uv.lock pyproject.toml && stat -c '%s %n' runtime/uncp_transport.h runtime/libuncp.h runtime/uncp_transport_ipc.c runtime/uncp_transport_drm.c runtime/libuncp.c Makefile tests/guest/test_c3_parity.c scripts/vm/run_qemu_c3.py tests/test_c3_libuncp_transports.py locks/stage2c-inputs.json uv.lock pyproject.toml",
+      "observed_output": "All 12 SHA-256 digests and exact byte sizes matched pre_snapshot.json verbatim (runtime/uncp_transport.h 96247920980523dd7568d0c94f8e4ed2f69870c1bb66de1a7ad3d601dad9ce95 9687; runtime/libuncp.h aca6b367fc8d25fd7607daae84974c4945aa2ca31cb8ea9f3c385edc7c84976e 7274; runtime/uncp_transport_ipc.c 4a708b8d854df2388c0acb533057269fe91f9eb13c3676bb616d11a6fc11b6b4 25766; runtime/uncp_transport_drm.c bc7a929cdd82a8c0e6d40fef47d21da541779bdf22d95ef013e9af1c899260bc 11906; runtime/libuncp.c cf50c84a5b8a940bb2a795977911f21fb0e9cc2ebafc2dabf31200145e45af8a 13789; Makefile 8401efc299c2c69822b5fa75af3df0512c6461381e9acc7970ab1c239a2d3485 1201; tests/guest/test_c3_parity.c aee2dac45e09c2e770abaa887af0aed56f015c4ac54dbe2e508bb53ebc6e4e3c 12211; scripts/vm/run_qemu_c3.py 57f2dc5702e1f50d40be13dbd0dd5725729643f96d3e8f7e8d8e8d015e652ab2 5898; tests/test_c3_libuncp_transports.py 0687825e2ecd619c320bb62dff0b20b01215a6d320c4ca5836d500e4308a02db 6682; locks/stage2c-inputs.json 4cee6d06ae1e49026bb52a255e90ac6876c1765715fab737c9c5f87ba9a49fb4 777; uv.lock 423fb5abafaad5d8d5919c77a3b0d0fa14275e24e024a9039765fa96410e57b9 59521; pyproject.toml b6f5213195c16ad30e022afc5a670603a17ecd0c398e33c8d9a22ed3c599adbe 258)."
+    },
+    {
+      "command": "git rev-parse HEAD && git rev-parse --abbrev-ref HEAD && git status --porcelain",
+      "observed_output": "HEAD=ab6e08ed1719ba1b348f4eb81d4784e9bca0cc62, branch=main; dirty entries match pre_snapshot.json plus untracked reviews/stage2c-c3/ containing review snapshot/logs."
+    },
+    {
+      "command": "uv run python -c '<inline comment regex scan across all 9 C3 files>'",
+      "observed_output": "8 of 9 files returned HITS: []; scripts/vm/run_qemu_c3.py returned only [(16, 'hash-comment', '\"#!/bin/sh\",')] inside a generated shell-script string literal."
+    },
+    {
+      "command": "grep -n -A 25 'uncp_pci_dev_create(' device/uncp_pci_dev.c",
+      "observed_output": "Line 311 sets dev->device_ram_bytes = device_ram_bytes > 0ULL ? device_ram_bytes : UNCP_DEV_DEFAULT_MEM;."
+    },
+    {
+      "command": "uv run pytest -p no:cacheprovider tests/test_c3_libuncp_transports.py -v",
+      "observed_output": "5 passed in 37.68s (test_c3_facade_has_no_transport_headers, test_c3_ipc_ram_mb_scaling_and_pool_reuse[64], [512], [1024], test_c3_dual_transport_ipc_vs_drm_exact_parity)."
+    },
+    {
+      "command": "ls -la reviews/stage2c-c3/",
+      "observed_output": "pre_snapshot.json, round1_audit.json, round1_decision.json present (round1 files not read to preserve fresh referee independence)."
+    }
+  ]
+}

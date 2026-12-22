@@ -1,6 +1,6 @@
 /**
  * @file libuncp.h
- * @brief Independent C11 host runtime interface for UNCP v0.3 devices.
+ * @brief Transport-independent C11 host runtime interface for UNCP v0.3 devices.
  */
 
 #ifndef LIBUNCP_H
@@ -25,11 +25,26 @@ struct uncp_cmd_result {
 /** @brief Connect to a UNCP device over PCIe-IPC socket, verify VSEC, and initialize queues. */
 struct uncp_device *uncp_open_ipc(const char *socket_path, uint32_t io_depth);
 
-/** @brief Gracefully delete I/O queues, shut down controller, unmap DMA aperture, and close. */
+/** @brief Open a UNCP device backed by the Linux DRM Compute Accel driver (/dev/accel/accelN). */
+struct uncp_device *uncp_open_drm(const char *dev_path);
+
+/** @brief Open a UNCP device via URI (ipc://, drm://, /dev/accel/..., or bare socket path). */
+struct uncp_device *uncp_open(const char *uri, uint32_t io_depth);
+
+/** @brief Gracefully shut down queues/transport, release staging pool, and free handle. */
 void uncp_close(struct uncp_device *dev);
 
 /** @brief Query live device resource counts (contexts, handles, allocated bytes). */
 int uncp_query_stats(struct uncp_device *dev, uint32_t *ctxs, uint32_t *handles, uint64_t *bytes);
+
+/** @brief Query host DMA staging pool metrics (total, in-use, allocations, frees). */
+int uncp_query_pool_stats(
+    struct uncp_device *dev,
+    size_t *out_total_bytes,
+    size_t *out_in_use_bytes,
+    uint64_t *out_allocs,
+    uint64_t *out_frees
+);
 
 /** @brief Execute OP_ADMIN_IDENTIFY and populate 4096-byte descriptor. */
 int uncp_identify(struct uncp_device *dev, struct uncp_identify *out_id);
@@ -188,9 +203,13 @@ int uncp_submit_raw_sqe(
 /** @brief Compute precomputed linear YaRN attn_factor = 0.1 * mscale_hf * ln(factor) + 1.0. */
 float uncp_yarn_attn_factor(float factor, float mscale_hf);
 
-/** @brief Initialize unscaled/linear/NTK/Llama-3/YaRN/freq-factors RoPE scaling parameters. */
+/** @brief Initialize linear RoPE scaling parameters. */
 void uncp_rope_scale_init_linear(struct uncp_rope_scale_params *out, float factor, float attn_factor);
+
+/** @brief Initialize NTK RoPE scaling parameters. */
 void uncp_rope_scale_init_ntk(struct uncp_rope_scale_params *out, float factor, float attn_factor);
+
+/** @brief Initialize Llama-3 RoPE scaling parameters. */
 void uncp_rope_scale_init_llama3(
     struct uncp_rope_scale_params *out,
     float factor,
@@ -199,6 +218,8 @@ void uncp_rope_scale_init_llama3(
     uint32_t orig_ctx_len,
     float attn_factor
 );
+
+/** @brief Initialize YaRN RoPE scaling parameters. */
 void uncp_rope_scale_init_yarn(
     struct uncp_rope_scale_params *out,
     float factor,
@@ -207,6 +228,8 @@ void uncp_rope_scale_init_yarn(
     uint32_t orig_ctx_len,
     float attn_factor
 );
+
+/** @brief Initialize explicit per-frequency-factor RoPE scaling parameters. */
 void uncp_rope_scale_init_freq_factors(struct uncp_rope_scale_params *out, float attn_factor);
 
 #endif
