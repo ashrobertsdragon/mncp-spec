@@ -1124,7 +1124,7 @@ static bool exec_get_rows(ggml_uncp_backend_ctx * bc, ggml_tensor * dst) {
     return true;
 }
 
-/** @brief Execute GGML_OP_SET_ROWS using UNCP D2D copy and optional device cast. */
+/** @brief Execute GGML_OP_SET_ROWS using UNCP D2D copy and batched device cast. */
 static bool exec_set_rows(ggml_uncp_backend_ctx * bc, ggml_tensor * dst) {
     ggml_uncp_device_ctx * dc = bc->dev_ctx;
     const ggml_tensor * src0 = dst->src[0];
@@ -1152,29 +1152,80 @@ static bool exec_set_rows(ggml_uncp_backend_ctx * bc, ggml_tensor * dst) {
     bc->stats.d2h_bytes += idx_total * sizeof(int64_t);
     dc->stats.d2h_bytes += idx_total * sizeof(int64_t);
 
-    for (int64_t i3 = 0; i3 < src0->ne[3]; ++i3) {
+    const bool s0_contig = ggml_is_contiguous(src0);
+    const bool dst_row_contig = (dst->nb[1] == d_row_bytes);
+    uint64_t scratch_cast = 0ULL;
+    bool use_precast = false;
+    if (src_dt != dst_dt && s0_contig && ggml_nelements(src0) > 0) {
+        const uint64_t total_elems = static_cast<uint64_t>(ggml_nelements(src0));
+        const uint64_t total_sb = total_elems * ggml_type_size(src0->type);
+        const uint64_t total_db = total_elems * ggml_type_size(dst->type);
+        if (total_elems <= UINT32_MAX && alloc_scratch(dc, total_db, &scratch_cast)) {
+            if (!exec_cast_dev(bc, h0, o0, src_dt, total_sb, scratch_cast, 0ULL, dst_dt, total_db, static_cast<uint32_t>(total_elems))) {
+                free_scratch(dc, scratch_cast);
+                return false;
+            }
+            use_precast = true;
+        }
+    }
+
+    bool ok = true;
+    for (int64_t i3 = 0; i3 < src0->ne[3] && ok; ++i3) {
         const int64_t j3 = i3 % idx_ne2;
-        for (int64_t i2 = 0; i2 < src0->ne[2]; ++i2) {
+        for (int64_t i2 = 0; i2 < src0->ne[2] && ok; ++i2) {
             const int64_t j2 = i2 % idx_ne1;
             const size_t idx_base = static_cast<size_t>((j3 * idx_ne1 + j2) * src1->ne[0]);
-            for (size_t i1 = 0U; i1 < n_rows; ++i1) {
+            size_t i1 = 0U;
+            while (i1 < n_rows && ok) {
                 const int64_t target_row = row_idx[idx_base + i1];
                 if (target_row < 0 || target_row >= dst->ne[1]) {
-                    return false;
+                    ok = false;
+                    break;
                 }
-                const uint64_t rsrc = o0 + static_cast<uint64_t>(i3) * src0->nb[3]
-                                      + static_cast<uint64_t>(i2) * src0->nb[2]
-                                      + static_cast<uint64_t>(i1) * src0->nb[1];
                 const uint64_t rdst = od + static_cast<uint64_t>(i3) * dst->nb[3]
                                       + static_cast<uint64_t>(i2) * dst->nb[2]
                                       + static_cast<uint64_t>(target_row) * dst->nb[1];
-                if (!exec_cast_dev(bc, h0, rsrc, src_dt, s_row_bytes, hd, rdst, dst_dt, d_row_bytes, static_cast<uint32_t>(row_elems))) {
-                    return false;
+                if (use_precast || src_dt == dst_dt) {
+                    const uint64_t copy_h = use_precast ? scratch_cast : h0;
+                    const uint64_t copy_o = use_precast
+                                            ? (static_cast<uint64_t>((i3 * src0->ne[2] + i2) * n_rows + i1) * d_row_bytes)
+                                            : (o0 + static_cast<uint64_t>(i3) * src0->nb[3]
+                                               + static_cast<uint64_t>(i2) * src0->nb[2]
+                                               + static_cast<uint64_t>(i1) * src0->nb[1]);
+                    size_t run = 1U;
+                    if ((use_precast || s0_contig) && dst_row_contig) {
+                        while (i1 + run < n_rows) {
+                            const int64_t next_row = row_idx[idx_base + i1 + run];
+                            if (next_row < 0 || next_row >= dst->ne[1]
+                                || next_row != target_row + static_cast<int64_t>(run)) {
+                                break;
+                            }
+                            run += 1U;
+                        }
+                    }
+                    const uint64_t copy_bytes = static_cast<uint64_t>(run) * d_row_bytes;
+                    if (uncp_mem_copy_d2d(dc->dev, dc->ctx_id, hd, rdst, copy_h, copy_o, copy_bytes, &res) != 0) {
+                        ok = false;
+                        break;
+                    }
+                    bc->stats.d2d_bytes += copy_bytes;
+                    dc->stats.d2d_bytes += copy_bytes;
+                    i1 += run;
+                } else {
+                    const uint64_t rsrc = o0 + static_cast<uint64_t>(i3) * src0->nb[3]
+                                          + static_cast<uint64_t>(i2) * src0->nb[2]
+                                          + static_cast<uint64_t>(i1) * src0->nb[1];
+                    if (!exec_cast_dev(bc, h0, rsrc, src_dt, s_row_bytes, hd, rdst, dst_dt, d_row_bytes, static_cast<uint32_t>(row_elems))) {
+                        ok = false;
+                        break;
+                    }
+                    i1 += 1U;
                 }
             }
         }
     }
-    return true;
+    free_scratch(dc, scratch_cast);
+    return ok;
 }
 
 /** @brief Execute UNCP_OP_ELEMWISE single node for matching contiguous segments. */
@@ -1264,15 +1315,49 @@ static bool exec_binary_elemwise(ggml_uncp_backend_ctx * bc, ggml_tensor * dst, 
         if (!alloc_scratch(dc, row_sb, &sb)) {
             return false;
         }
-        for (uint32_t i = 0U; i < row_elems && ok; ++i) {
-            if (uncp_dma_h2d(dc->dev, dc->ctx_id, sb, static_cast<uint64_t>(i) * tsz, sbuf, tsz, &res) != 0) {
-                ok = false;
-            }
-            bc->stats.h2d_bytes += tsz;
-            dc->stats.h2d_bytes += tsz;
+        std::vector<uint8_t> fill_buf(static_cast<size_t>(row_sb), 0U);
+        for (uint32_t i = 0U; i < row_elems; ++i) {
+            std::memcpy(fill_buf.data() + static_cast<size_t>(i) * tsz, sbuf, tsz);
         }
+        if (uncp_dma_h2d(dc->dev, dc->ctx_id, sb, 0ULL, fill_buf.data(), fill_buf.size(), &res) != 0) {
+            free_scratch(dc, sb);
+            return false;
+        }
+        bc->stats.h2d_bytes += fill_buf.size();
+        dc->stats.h2d_bytes += fill_buf.size();
     } else if (!s1_row_bcast) {
         return false;
+    } else if (ggml_is_contiguous(src0) && ggml_is_contiguous(dst)
+               && src1->ne[1] == 1 && src1->ne[2] == 1 && src1->ne[3] == 1
+               && ggml_nrows(dst) > 1 && !(hd == h1 && od == o1)) {
+        const uint64_t total_rows = static_cast<uint64_t>(ggml_nrows(dst));
+        const uint64_t total_elems = total_rows * static_cast<uint64_t>(row_elems);
+        if (total_elems <= UINT32_MAX && alloc_scratch(dc, total_rows * row_sb, &sb)) {
+            uncp_cmd_result res;
+            ok = (uncp_mem_copy_d2d(dc->dev, dc->ctx_id, sb, 0ULL, h1, o1, row_sb, &res) == 0);
+            bc->stats.d2d_bytes += row_sb;
+            dc->stats.d2d_bytes += row_sb;
+            uint64_t filled = 1ULL;
+            while (ok && filled < total_rows) {
+                const uint64_t copy_rows = std::min(filled, total_rows - filled);
+                const uint64_t copy_bytes = copy_rows * row_sb;
+                ok = (uncp_mem_copy_d2d(dc->dev, dc->ctx_id, sb, filled * row_sb, sb, 0ULL, copy_bytes, &res) == 0);
+                bc->stats.d2d_bytes += copy_bytes;
+                dc->stats.d2d_bytes += copy_bytes;
+                filled += copy_rows;
+            }
+            if (ok) {
+                ok = exec_elemwise_raw(
+                    bc, subop, src_dt, dst_dt,
+                    h0, o0, total_rows * row_sb,
+                    sb, 0ULL, total_rows * row_sb,
+                    hd, od, total_rows * row_db,
+                    static_cast<uint32_t>(total_elems), 0U
+                );
+            }
+            free_scratch(dc, sb);
+            return ok;
+        }
     }
 
     for (int64_t i3 = 0; i3 < dst->ne[3] && ok; ++i3) {
@@ -1412,28 +1497,76 @@ static bool exec_soft_max(ggml_uncp_backend_ctx * bc, ggml_tensor * dst) {
         } else {
             const uint64_t row_sb = static_cast<uint64_t>(cols) * ggml_type_size(src0->type);
             const uint64_t row_mb = static_cast<uint64_t>(cols) * ggml_type_size(src1->type);
-            if (mdt != dt && !alloc_scratch(dc, row_sb, &scratch_m)) {
-                ok = false;
-            }
-            for (int64_t i3 = 0; i3 < dst->ne[3] && ok; ++i3) {
-                for (int64_t i2 = 0; i2 < dst->ne[2] && ok; ++i2) {
-                    const int64_t m2 = i2 % src1->ne[2];
-                    const int64_t m3 = i3 % src1->ne[3];
-                    for (int64_t i1 = 0; i1 < dst->ne[1] && ok; ++i1) {
-                        const uint64_t ridx = static_cast<uint64_t>((i3 * dst->ne[2] + i2) * dst->ne[1] + i1);
-                        const uint64_t roff = ridx * row_sb;
+            const uint64_t q_len = static_cast<uint64_t>(dst->ne[1]);
+            const uint64_t plane_elems = q_len * static_cast<uint64_t>(cols);
+            const bool mask_plane_contig = (src1->nb[0] == ggml_type_size(src1->type)
+                                            && src1->nb[1] == row_mb
+                                            && plane_elems <= UINT32_MAX);
+            if (mask_plane_contig) {
+                const uint64_t plane_sb = q_len * row_sb;
+                const uint64_t plane_mb = q_len * row_mb;
+                if (mdt != dt && !alloc_scratch(dc, plane_sb, &scratch_m)) {
+                    ok = false;
+                }
+                int64_t cached_m3 = -1;
+                int64_t cached_m2 = -1;
+                for (int64_t i3 = 0; i3 < dst->ne[3] && ok; ++i3) {
+                    for (int64_t i2 = 0; i2 < dst->ne[2] && ok; ++i2) {
+                        const int64_t m2 = i2 % src1->ne[2];
+                        const int64_t m3 = i3 % src1->ne[3];
                         const uint64_t moff = mo + static_cast<uint64_t>(m3) * src1->nb[3]
-                                              + static_cast<uint64_t>(m2) * src1->nb[2]
-                                              + static_cast<uint64_t>(i1) * src1->nb[1];
+                                              + static_cast<uint64_t>(m2) * src1->nb[2];
                         uint64_t rh = mh;
                         uint64_t ro = moff;
                         if (mdt != dt) {
-                            ok = exec_cast_dev(bc, mh, moff, mdt, row_mb, scratch_m, 0ULL, dt, row_sb, cols);
+                            if (m3 != cached_m3 || m2 != cached_m2) {
+                                ok = exec_cast_dev(
+                                    bc, mh, moff, mdt, plane_mb,
+                                    scratch_m, 0ULL, dt, plane_sb,
+                                    static_cast<uint32_t>(plane_elems)
+                                );
+                                cached_m3 = m3;
+                                cached_m2 = m2;
+                            }
                             rh = scratch_m;
                             ro = 0ULL;
                         }
                         if (ok) {
-                            ok = exec_elemwise_raw(bc, UNCP_ELEM_ADD, dt, dt, xh, xo + roff, row_sb, rh, ro, row_sb, xh, xo + roff, row_sb, cols, 0U);
+                            const uint64_t head_off = static_cast<uint64_t>(i3 * dst->ne[2] + i2) * plane_sb;
+                            ok = exec_elemwise_raw(
+                                bc, UNCP_ELEM_ADD, dt, dt,
+                                xh, xo + head_off, plane_sb,
+                                rh, ro, plane_sb,
+                                xh, xo + head_off, plane_sb,
+                                static_cast<uint32_t>(plane_elems), 0U
+                            );
+                        }
+                    }
+                }
+            } else {
+                if (mdt != dt && !alloc_scratch(dc, row_sb, &scratch_m)) {
+                    ok = false;
+                }
+                for (int64_t i3 = 0; i3 < dst->ne[3] && ok; ++i3) {
+                    for (int64_t i2 = 0; i2 < dst->ne[2] && ok; ++i2) {
+                        const int64_t m2 = i2 % src1->ne[2];
+                        const int64_t m3 = i3 % src1->ne[3];
+                        for (int64_t i1 = 0; i1 < dst->ne[1] && ok; ++i1) {
+                            const uint64_t ridx = static_cast<uint64_t>((i3 * dst->ne[2] + i2) * dst->ne[1] + i1);
+                            const uint64_t roff = ridx * row_sb;
+                            const uint64_t moff = mo + static_cast<uint64_t>(m3) * src1->nb[3]
+                                                  + static_cast<uint64_t>(m2) * src1->nb[2]
+                                                  + static_cast<uint64_t>(i1) * src1->nb[1];
+                            uint64_t rh = mh;
+                            uint64_t ro = moff;
+                            if (mdt != dt) {
+                                ok = exec_cast_dev(bc, mh, moff, mdt, row_mb, scratch_m, 0ULL, dt, row_sb, cols);
+                                rh = scratch_m;
+                                ro = 0ULL;
+                            }
+                            if (ok) {
+                                ok = exec_elemwise_raw(bc, UNCP_ELEM_ADD, dt, dt, xh, xo + roff, row_sb, rh, ro, row_sb, xh, xo + roff, row_sb, cols, 0U);
+                            }
                         }
                     }
                 }
@@ -1884,7 +2017,7 @@ static enum ggml_status uncp_backend_graph_compute(ggml_backend_t backend, ggml_
     const int n_nodes = ggml_graph_n_nodes(cgraph);
     for (int i = 0; i < n_nodes; ++i) {
         ggml_tensor * node = ggml_graph_node(cgraph, i);
-        if (node == nullptr) {
+        if (node == nullptr || (node->flags & GGML_TENSOR_FLAG_COMPUTE) == 0) {
             continue;
         }
         bool ok = false;

@@ -1,0 +1,23 @@
+{
+  "vocab_size": 49152,
+  "n_layers": 30,
+  "n_ctx": 1024,
+  "n_gpu_layers": 0,
+  "n_logits_rows": 4,
+  "kv_type": "f16",
+  "dump_prefill_pos": -1,
+  "mutate_rope_scale": 0.000000,
+  "elapsed_s": 0.701798,
+  "prompt_tokens": [1780, 314, 260, 3575, 2240, 282, 4649, 28, 284, 527, 4626, 8634, 738, 624, 3712, 47],
+  "generated_tokens": [2, 198, 1, 520],
+  "uncp_compute_ops": 0,
+  "cpu_compute_fallback_ops": 2544,
+  "meta_ops": 1800,
+  "unselected_branch_ops": 12,
+  "host_fallback_cuts": 0,
+  "observed_backends": ["CPU"],
+  "uncp_op_counts": {},
+  "cpu_fallback_op_counts": {"ADD": 240, "GET_ROWS": 12, "GLU": 120, "MUL": 244, "MUL_MAT": 1084, "RMS_NORM": 244, "ROPE": 240, "SET_ROWS": 240, "SOFT_MAX": 120},
+  "meta_op_counts": {"CONT": 120, "PERMUTE": 480, "RESHAPE": 720, "VIEW": 480},
+  "unselected_op_counts": {"DUP": 4, "GET_ROWS": 4, "SET_ROWS": 4}
+}

@@ -1,0 +1,29 @@
+{
+  "total_compute_nodes": 2664,
+  "total_meta_nodes": 1680,
+  "h2d_bytes": 263398464,
+  "d2h_bytes": 1666512,
+  "d2d_bytes": 76018176,
+  "graph_compiles": 5664,
+  "graph_execs": 5664,
+  "rejected_ops": 0,
+  "rejected_rope_mrope": 0,
+  "rejected_rope_vision": 0,
+  "rejected_rope_partial_ext": 0,
+  "rejected_rope_n_offs": 0,
+  "op_counts": {
+    "ADD": 240,
+    "MUL": 244,
+    "RMS_NORM": 244,
+    "MUL_MAT": 1084,
+    "CONT": 120,
+    "RESHAPE": 720,
+    "VIEW": 480,
+    "PERMUTE": 480,
+    "GET_ROWS": 12,
+    "SET_ROWS": 240,
+    "SOFT_MAX": 120,
+    "ROPE": 240,
+    "GLU": 120
+  }
+}

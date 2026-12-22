@@ -907,6 +907,66 @@ int uncp_exec_gemm_core(
         }
         uint64_t row_bytes = 0ULL;
         uncp_tensor_byte_size(wt_dt, (uint64_t)k, &row_bytes);
+        if (src_dt == UNCP_DTYPE_FP32 && !trans_a) {
+            const float *a_f32 = (const float *)a_buf;
+            const bool dst_is_f32 = (dst_dt == UNCP_DTYPE_FP32);
+            float *y_f32 = (float *)y_buf;
+            const float *bias_f32 = (const float *)bias_buf;
+            for (c = 0U; c < n; ++c) {
+                if (!dequant_row_to_f32(b_buf + (size_t)c * (size_t)row_bytes, wt_dt, k, b_row_tmp)) {
+                    free(b_row_tmp);
+                    return set_err(out_sct, out_sc, out_dnr, UNCP_SCT_GENERIC, UNCP_SC_INVALID_FIELD, 1U);
+                }
+                const float bias_val = has_bias ? (dst_is_f32 ? bias_f32[c] : read_scalar_as_f32(bias_buf, dst_dt, c)) : 0.0f;
+                for (r = 0U; r + 4U <= m; r += 4U) {
+                    const float *a0 = a_f32 + (size_t)r * k;
+                    const float *a1 = a0 + k;
+                    const float *a2 = a1 + k;
+                    const float *a3 = a2 + k;
+                    float acc0 = 0.0f;
+                    float acc1 = 0.0f;
+                    float acc2 = 0.0f;
+                    float acc3 = 0.0f;
+                    for (p = 0U; p < k; ++p) {
+                        const float bv = b_row_tmp[p];
+                        acc0 += a0[p] * bv;
+                        acc1 += a1[p] * bv;
+                        acc2 += a2[p] * bv;
+                        acc3 += a3[p] * bv;
+                    }
+                    acc0 = acc0 * alpha + bias_val;
+                    acc1 = acc1 * alpha + bias_val;
+                    acc2 = acc2 * alpha + bias_val;
+                    acc3 = acc3 * alpha + bias_val;
+                    if (dst_is_f32) {
+                        y_f32[(size_t)r * n + c] = acc0;
+                        y_f32[(size_t)(r + 1U) * n + c] = acc1;
+                        y_f32[(size_t)(r + 2U) * n + c] = acc2;
+                        y_f32[(size_t)(r + 3U) * n + c] = acc3;
+                    } else {
+                        write_f32_as_scalar(y_buf, dst_dt, (size_t)r * n + c, acc0, sat);
+                        write_f32_as_scalar(y_buf, dst_dt, (size_t)(r + 1U) * n + c, acc1, sat);
+                        write_f32_as_scalar(y_buf, dst_dt, (size_t)(r + 2U) * n + c, acc2, sat);
+                        write_f32_as_scalar(y_buf, dst_dt, (size_t)(r + 3U) * n + c, acc3, sat);
+                    }
+                }
+                for (; r < m; ++r) {
+                    const float *a_row = a_f32 + (size_t)r * k;
+                    float acc = 0.0f;
+                    for (p = 0U; p < k; ++p) {
+                        acc += a_row[p] * b_row_tmp[p];
+                    }
+                    acc = acc * alpha + bias_val;
+                    if (dst_is_f32) {
+                        y_f32[(size_t)r * n + c] = acc;
+                    } else {
+                        write_f32_as_scalar(y_buf, dst_dt, (size_t)r * n + c, acc, sat);
+                    }
+                }
+            }
+            free(b_row_tmp);
+            return 0;
+        }
         for (c = 0U; c < n; ++c) {
             if (!dequant_row_to_f32(b_buf + (size_t)c * (size_t)row_bytes, wt_dt, k, b_row_tmp)) {
                 free(b_row_tmp);
@@ -926,6 +986,64 @@ int uncp_exec_gemm_core(
             }
         }
         free(b_row_tmp);
+        return 0;
+    }
+
+    if (src_dt == UNCP_DTYPE_FP32 && wt_dt == UNCP_DTYPE_FP32 && !trans_a && trans_b) {
+        const float *a_f32 = (const float *)a_buf;
+        const float *b_f32 = (const float *)b_buf;
+        const bool dst_is_f32 = (dst_dt == UNCP_DTYPE_FP32);
+        float *y_f32 = (float *)y_buf;
+        const float *bias_f32 = (const float *)bias_buf;
+        for (c = 0U; c < n; ++c) {
+            const float *b_row = b_f32 + (size_t)c * k;
+            const float bias_val = has_bias ? (dst_is_f32 ? bias_f32[c] : read_scalar_as_f32(bias_buf, dst_dt, c)) : 0.0f;
+            for (r = 0U; r + 4U <= m; r += 4U) {
+                const float *a0 = a_f32 + (size_t)r * k;
+                const float *a1 = a0 + k;
+                const float *a2 = a1 + k;
+                const float *a3 = a2 + k;
+                float acc0 = 0.0f;
+                float acc1 = 0.0f;
+                float acc2 = 0.0f;
+                float acc3 = 0.0f;
+                for (p = 0U; p < k; ++p) {
+                    const float bv = b_row[p];
+                    acc0 += a0[p] * bv;
+                    acc1 += a1[p] * bv;
+                    acc2 += a2[p] * bv;
+                    acc3 += a3[p] * bv;
+                }
+                acc0 = acc0 * alpha + bias_val;
+                acc1 = acc1 * alpha + bias_val;
+                acc2 = acc2 * alpha + bias_val;
+                acc3 = acc3 * alpha + bias_val;
+                if (dst_is_f32) {
+                    y_f32[(size_t)r * n + c] = acc0;
+                    y_f32[(size_t)(r + 1U) * n + c] = acc1;
+                    y_f32[(size_t)(r + 2U) * n + c] = acc2;
+                    y_f32[(size_t)(r + 3U) * n + c] = acc3;
+                } else {
+                    write_f32_as_scalar(y_buf, dst_dt, (size_t)r * n + c, acc0, sat);
+                    write_f32_as_scalar(y_buf, dst_dt, (size_t)(r + 1U) * n + c, acc1, sat);
+                    write_f32_as_scalar(y_buf, dst_dt, (size_t)(r + 2U) * n + c, acc2, sat);
+                    write_f32_as_scalar(y_buf, dst_dt, (size_t)(r + 3U) * n + c, acc3, sat);
+                }
+            }
+            for (; r < m; ++r) {
+                const float *a_row = a_f32 + (size_t)r * k;
+                float acc = 0.0f;
+                for (p = 0U; p < k; ++p) {
+                    acc += a_row[p] * b_row[p];
+                }
+                acc = acc * alpha + bias_val;
+                if (dst_is_f32) {
+                    y_f32[(size_t)r * n + c] = acc;
+                } else {
+                    write_f32_as_scalar(y_buf, dst_dt, (size_t)r * n + c, acc, sat);
+                }
+            }
+        }
         return 0;
     }
 

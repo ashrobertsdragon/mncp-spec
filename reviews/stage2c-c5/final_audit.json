@@ -1,0 +1,207 @@
+{
+  "recommended_verdict": "PASS",
+  "trigger_audit": [
+    {
+      "trigger_id": 1,
+      "trigger_name": "Pareto / Trivial-Win / Truncated Frontier",
+      "status": "PASS",
+      "evidence": "Independently reconciled reviews/stage2c-c5/c5_parity_report.json across all 5 fixed prompts (p1_qa=16t, p2_arith=38t, p3_code=46t, p4_chat=84t, p5_recall=489t) x 32 greedy tokens = 160 rows with full vocab=49152: top1_matches=160/160 (1.0), min_cosine=0.9999992678206412, mean_cosine=0.999999950456373, mean_kl=1.7610598637996866e-07, max_kl=4.356378198857929e-06, max_abs_diff=0.019081592559814453, all_finite=true, cpu_compute_fallback_ops=0, host_fallback_cuts=0. Independently reconciled reviews/stage2c-c5/c5_qemu_2layer_report.json (drm:///dev/accel/accel0, ram_bytes=134217728, 16 prompt + 4 decode tokens, top1=4/4, min_cosine=0.9999999999916132, mean_kl=9.371789851287817e-11, max_kl=1.8856155225940395e-10, 0 fallbacks, measured_tok_s=null). Full 7-dim §7.4.1 schema present with h2d_mb_per_token=32.965929, d2h_mb_per_token=0.416101, total_xfer_mb_per_token=33.38203, summary_tier=FUNCTIONAL_COMPATIBILITY, and measured_tok_s=null.",
+      "justification": "All 5 prompt regimes (short QA through 489-token recall), both transports (ipc:// and drm:///dev/accel/accel0), and all 7 §7.4.1 dimensions are reported transparently without truncation or fabricated throughput claims.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 2,
+      "trigger_name": "Data & Forecast Leakage / Synthetic Circularity",
+      "status": "PASS",
+      "evidence": "Verified directly via docker ldd in aipliance-uncp-ggml:c4: compare_logits_cpu links exclusively /workspace/external/build-cpu/bin/* (libllama, libggml, libggml-base, libggml-cpu.so.1; zero UNCP or build-dl linkage); compare_logits_uncp links exclusively /workspace/external/build-dl/bin/* (no libggml-cpu); libggml-uncp.so links only libggml-base.so.1 plus system libraries (no libggml-cpu). Independent Python/NumPy dequant_gguf_f32.py verified bit-exact against C11 dequant_q8_0_block formula across edge FP16 scales (0, -0, 2^-24, 2^-14, 1.0, -0.03125, 65504.0) and int8 quants [-128..-97, 96..127]. causal_mask_test (pos_t=8/16, tokens > t perturbed by +137 mod vocab) reports max_abs_diff=0.0 <= 1e-5. Strict meta allowlist (NONE, VIEW, RESHAPE, PERMUTE, TRANSPOSE, CONT) enforced in compare_logits.cpp:82-89 and run_model_parity.py:19-21.",
+      "justification": "Zero binary cross-linkage, zero compute fallback, independent Q8_0 dequantizers, and exact causal-mask invariance rule out leakage and circularity.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 3,
+      "trigger_name": "Attribution & Ablation Failure",
+      "status": "PASS",
+      "evidence": "c5_parity_report.json isolates: (a) mutation_kill_test (mutate_rope_scale=0.5: min_cosine=0.9561250625658577, mean_cosine=0.9735111077197496, mean_kl=0.03838837401131053, max_kl=0.11614104739227492, max_abs_diff=9.645342826843262, killed=true, pass=true); (b) scaled_rope_backend_test (8/8 cases <= 2.235e-5 vs tol=5e-5, C4_ROPE_AND_CAPS_PASS); (c) q8_activation_quant_diagnostic isolating ggml-cpu on-the-fly Q8_0 activation quantization (cpu_f32_vs_cpu_q8: max_kl=0.0050463101205149566, max_abs_diff=0.972783088684082; cpu_q8_vs_uncp_q8: max_kl=0.004763713156470423, max_abs_diff=0.9715099334716797; cpu_f32_vs_uncp_q8: max_kl=5.6151226782293356e-08, max_abs_diff=0.006127357482910156).",
+      "justification": "Each mechanism (scaled RoPE modes, mutation sensitivity, causal masking, and activation quantization vs kernel parity) is isolated independently.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 4,
+      "trigger_name": "Math-vs-Code-vs-Prose Contradiction",
+      "status": "PASS",
+      "evidence": "Directly verified: all 14 entries (10 artifacts, 2 configs, 2 dependency_files) in pre_snapshot.json and round1_post_snapshot.json match live SHA-256 and size_bytes with 0 mismatches; snapshot_id=adac3dcef8e008c654c1855dc6c4a6012b4efd0688f561830ec1f1d8db0cf5d3 matches round1_audit.json and round1_decision.json; all 4 GGUF v3 files pass header/alignment/EOF checks (full Q8_0: 272=211 Q8_0+61 F32, 144811360 B, lock SHA match; full dequant-f32: 272 F32, 539845984 B; 2-layer Q8_0: 20=15 Q8_0+5 F32, 39383776 B; 2-layer dequant-f32: 20 F32, 143340256 B); all 5 IPC prompts reconcile (20352+14400=21312+13440=34752, MUL_MAT=8672=32*(30*9+1), graph_compiles==graph_execs==45312, rejected_ops=0); QEMU 2-layer reconciles (192+120=200+112=312, MUL_MAT=76=4*(2*9+1), graph_compiles==graph_execs==400, rejected_ops=0); aggregate parity and H2D/D2H MB/tok match to the last digit; external/llama.cpp HEAD=cbaade73f34790b5c1df0127cb878bc1bc81e974 clean and upstream backends consistently skip (node->flags & GGML_TENSOR_FLAG_COMPUTE)==0. Note one minor prose error in round1_audit.json minor[4]: it claimed DEFAULT_TOKENS_16 matches p1_qa's 16 tokens, whereas they are distinct 16-token sequences (see minor finding).",
+      "justification": "All code, binary artifacts, lockfiles, raw JSON metrics, node counts, and transfer math agree identically; the single prose slip caught in round1_audit.json minor[4] does not affect C5 artifacts, tests, or acceptance criteria.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 5,
+      "trigger_name": "Physical / Domain Plausibility & Conservation Laws",
+      "status": "PASS",
+      "evidence": "Inspected device/uncp_ops.c (lines 870-1055): 4-row-tiled FP32/Q8_0 GEMM fast paths preserve ascending p=0..k-1 IEEE-754 summation order, handle m%4!=0 tails, check overflow/bounds and bias dtype, and write non-F32 outputs via write_f32_as_scalar. Inspected backends/ggml-uncp/ggml-uncp.cpp: exec_set_rows (lines 1128-1228) frees scratch_cast on both error and normal paths and coalesces contiguous runs safely; exec_binary_elemwise (lines 1269-1375) frees scratch sb on both paths and uses non-aliasing scratch for D2D doubling broadcast; exec_soft_max (lines 1485-1600) caches cast mask plane per (m2, m3) and frees scratch_m/scratch_x on all paths; supports_op checks scalar float types for SET_ROWS (line 2227) and src1->ne[1]>=op->ne[1] for SOFT_MAX (line 2253). run_qemu_c5.py scans guest serial output for Oops:, BUG:, Call Trace:, WARNING:, and Kernel panic. measured_tok_s is null in both reports.",
+      "justification": "Numerical order, bounds/lifetime safety, kernel fault scanning, and the physical silicon throughput boundary all hold cleanly.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 6,
+      "trigger_name": "Statistical Power, Sample Size & Generalization",
+      "status": "PASS",
+      "evidence": "Deterministic greedy inference (temperature=0) covers 5 diverse prompt types x 32 tokens = 160 tokens on ipc:// (160/160 top-1, min_cos=0.99999927, max_kl=4.36e-6) plus 16 prompt + 4 decode tokens on QEMU drm:///dev/accel/accel0 (4/4 top-1, min_cos=0.9999999999916, max_kl=1.89e-10). Zero NaN/Inf, zero fallback ops, zero rejected ops. Independent execution of uv run pytest -p no:cacheprovider tests/test_c5_real_model_inference.py -v passed 3/3 in 0.84s.",
+      "justification": "Satisfies the exact deterministic sample sizes and parity thresholds mandated by AC-C5-1 with wide margin.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 7,
+      "trigger_name": "Hypothesis Protection and Confirmation Bias",
+      "status": "PASS",
+      "evidence": "Verified the earlier failed UNCP_Q8 vs CPU_Q8 diagnostic run remains preserved intact under reviews/stage2c-c5/runs/20261222T144514Z_p1_qa/ (p1_qa_cpu.{bin,json}, p1_qa_uncp.{bin,json}, summary.json). Independently recomputed metrics directly from the archived float32 binary dumps (4x49152): exact bit-for-bit match to both summary.json and c5_parity_report.json q8_activation_quant_diagnostic.cpu_q8_vs_uncp_q8 (min_cos=0.9989748564182377, mean_kl=0.0012325516464604376, max_kl=0.004763713156470423, max_abs_diff=0.9715099334716797). context.dtypes discloses the exact FP32 activation vs Q8_0 activation difference, and unselected graph branch nodes (96 IPC / 12 QEMU) are explicitly tracked.",
+      "justification": "Failed/unfavorable comparisons and unselected branch nodes are archived and transparently disclosed rather than concealed.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "checklist_audit": [
+    {
+      "item": "Every number in every table and paragraph matches raw JSON/CSV artifacts (programmatically verified).",
+      "status": "PASS",
+      "evidence": "Programmatically verified all 14 pre/post snapshot digests, 4 GGUF headers/EOF/SHAs, 5 IPC prompt reconciliations, QEMU 2-layer reconciliation, aggregate parity, H2D/D2H MB/tok math, and recomputed archived binary dump metrics.",
+      "justification": "Every metric, hash, size, and count in both C5 reports matches raw disk artifacts identically.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "All Gate 1 acceptance criteria, solver-failure policies, and domain invariant tolerances hold; zero DEFERRED items remain.",
+      "status": "PASS",
+      "evidence": "AC-C5-1 verified end-to-end across ipc:// (5x32=160 tokens, 0% compute fallback, causal mask, mutation kill, scaled RoPE test, 7-dim §7.4.1 report, measured_tok_s=null) and QEMU /dev/accel/accel0 (2-layer real weights, ram_bytes=134217728, 16 prompt + 4 decode, 0% fallback, 0 fault markers). pytest 3/3 passed in 0.84s.",
+      "justification": "Zero deferred items remain and every AC-C5-1 threshold passes with orders-of-magnitude margin.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Competing explanations, assumption sensitivity, and unfavorable/failed results are honestly evaluated without confirmation bias.",
+      "status": "PASS",
+      "evidence": "Independently verified CPU_F32 reference validity, Q8_0 dequant edge-case bit-exactness, Q8_0 activation-quantization delta, GGML_TENSOR_FLAG_COMPUTE==0 semantics in upstream llama.cpp, zero non-doc inline comments across all 8 C5 files, and archived failed CPU_Q8 comparison in reviews/stage2c-c5/runs/20261222T144514Z_p1_qa/.",
+      "justification": "All competing explanations are quantitatively bounded and prior unfavorable results remain intact.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Every generated figure is visually inspected for overlapping legends, clipped text, truncated axes, or occluded curves.",
+      "status": "NOT_APPLICABLE",
+      "evidence": "Work Package C5 produces source code, GGUF utilities, tests, and JSON reports with zero figure or plot artifacts.",
+      "justification": "No figures or plots exist in pre_snapshot.json, so visual figure inspection is not applicable.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Title, Abstract, and Conclusions match actual effect sizes without overselling dormant components or single-point wins.",
+      "status": "PASS",
+      "evidence": "c5_parity_report.json sets evidence_category=software_functional_parity, summary_tier=FUNCTIONAL_COMPATIBILITY, host_link='Unix domain socket + memfd SHM (software emulation)', native_performance_retention=null, host_cpu_relative_speedup=null, predicted_tok_s=null, measured_tok_s=null, and explicitly discloses activation-quantization differences.",
+      "justification": "Claims are strictly bounded to software functional parity without physical silicon overselling.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Immutable Provenance Binding: Verdict binds to an exact snapshot_id covering source revision, configs, dependencies, dataset hashes, seeds, and execution commands.",
+      "status": "PASS",
+      "evidence": "git HEAD=ed3bcdf0cc3807d185915a5c50826525d7ccfa9f (branch main); pre_snapshot.json and round1_post_snapshot.json both carry snapshot_id=adac3dcef8e008c654c1855dc6c4a6012b4efd0688f561830ec1f1d8db0cf5d3; all 14 entries match live SHA-256 and size_bytes with 0 mismatches; external/llama.cpp HEAD=cbaade73f34790b5c1df0127cb878bc1bc81e974 clean.",
+      "justification": "Independent final sign-off binds strictly to the immutable C5 snapshot_id with complete digest verification.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Archive Superseded & Failed Results: Superseded experimental results and failed runs are archived with status metadata (never deleted) so the scientific record remains complete; only unreferenced scratch files are cleaned up.",
+      "status": "PASS",
+      "evidence": "reviews/stage2c-c5/runs/20261222T144514Z_p1_qa/ preserves p1_qa_cpu.{bin,json}, p1_qa_uncp.{bin,json}, p1_qa_stats.json, and summary.json from the earlier failing CPU_Q8 comparison run; binary dumps reproduce summary.json metrics verbatim.",
+      "justification": "Prior failed C5 run artifacts remain preserved intact for scientific traceability.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "acceptance_criteria_audit": [
+    {
+      "criterion": "AC-C5-1",
+      "status": "PASS",
+      "evidence": "Pinned SmolLM2-135M-Instruct-Q8_0.gguf (144811360 B, SHA-256 5a1395716f7913741cc51d98581b9b1228d80987a9f7d3664106742eb06bba83, 211 Q8_0 + 61 F32 = 272 tensors) matches locks/stage2c-inputs.json and c5_parity_report.json. Isolated build-cpu vs build-dl/libggml-uncp.so verified by docker ldd. 5x32=160 greedy tokens on ipc://: top1=160/160 (>=157), min_cosine=0.99999927 (>=0.9999), mean_cosine=0.99999995 (>=0.99995), mean_kl=1.76e-7 (<=1e-4), max_kl=4.36e-6 (<=5e-4), 0 NaN/Inf, 0 compute fallback ops, 0 host_fallback_cuts, strict meta allowlist satisfied. causal_mask_test pos=8/16 max_abs_diff=0.0 (<=1e-5). mutation_kill_test (scale=0.5) killed=true (min_cos=0.9561, max_kl=0.1161). scaled_rope_backend_test C4_ROPE_AND_CAPS_PASS (8/8 <= 2.235e-5 vs tol=5e-5). Full 7-dim §7.4.1 schema + summary_tier=FUNCTIONAL_COMPATIBILITY + measured_tok_s=null. QEMU /dev/accel/accel0 2-layer real-weight parity (ram_bytes=134217728, 16 prompt + 4 decode, 2.96s): top1=4/4, min_cos=0.9999999999916, mean_kl=9.37e-11, max_kl=1.89e-10, 0 fallbacks, measured_tok_s=null. Zero non-doc inline comments verified across all 8 C5 files via Python tokenize and C/C++ lexer. uv run pytest -p no:cacheprovider tests/test_c5_real_model_inference.py -v passed 3/3 in 0.84s.",
+      "justification": "Every requirement of AC-C5-1 in docs/stage2c-plan.md is independently verified from first principles against raw artifacts, source code, Docker ldd, GGUF binaries, and pytest.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "falsification_analysis": {
+    "competing_explanations": [
+      "Comparing UNCP_Q8 against CPU_F32 (losslessly dequantized Q8_0->F32 weights x exact F32 activations) could mask a Q8_0 weight dequantizer bug or obscure Q8_0 activation-quantization divergence vs ggml-cpu.",
+      "Skipping GGML_TENSOR_FLAG_COMPUTE == 0 nodes could silently drop active compute ops.",
+      "Silent fallback to ggml-cpu during causal-mask or mutation-kill sub-runs could mask a broken UNCP kernel.",
+      "Shared library linkage between compare_logits_cpu and UNCP or between libggml-uncp.so and libggml-cpu.so could create circular parity."
+    ],
+    "disconfirming_tests": [
+      "Independent Python/NumPy dequant_gguf_f32.py matches C11 dequant_q8_0_block bit-for-bit across edge FP16 scales and int8 quants, and q8_activation_quant_diagnostic confirms cpu_f32_vs_cpu_q8 (max_kl=0.005046) closely tracks cpu_q8_vs_uncp_q8 (max_kl=0.004764) while cpu_f32_vs_uncp_q8 achieves max_kl=5.62e-8.",
+      "Confirmed upstream external/llama.cpp uses (node->flags & GGML_TENSOR_FLAG_COMPUTE) == 0 across ggml-cpu, ggml-cuda, ggml-vulkan, ggml-sycl, ggml-opencl, ggml-cann, ggml-webgpu, ggml-hrx, and ggml-rpc; node histograms reconcile identically between cb_eval and plugin_stats on all 5 IPC prompts and the QEMU 2-layer run.",
+      "Full 5x32 IPC and 2-layer QEMU runs enforce cpu_compute_fallback_ops==0, host_fallback_cuts==0, and strict meta allowlist; causal_mask_test yields max_abs_diff=0.0 and mutation_kill_test yields killed=true (min_cos=0.9561, max_kl=0.1161).",
+      "Verified ldd isolation inside aipliance-uncp-ggml:c4 for compare_logits_cpu (build-cpu only), compare_logits_uncp (build-dl only), and libggml-uncp.so (no libggml-cpu)."
+    ],
+    "assumption_audit": "UNCP v0.3 multiplies dequantized Q8_0 weights by exact FP32 activations rather than on-the-fly Q8_0 activation quantization (explicitly disclosed in c5_parity_report.json context.dtypes and q8_activation_quant_diagnostic). H2D MB/token (32.965929) aggregates full per-process weight uploads across 5 separate compare_logits_uncp invocations divided by 160 decoded tokens. Physical silicon validation (PCIe Gen5, IOMMU revocation, DPC, thermals, real tok/s) remains outside Stage 2C scope (measured_tok_s=null). Pre-existing unrelated dirty working-tree items (skills-lock.json, .agents/skills/*, docs/code-review-rework.md, reviews/stage2c-c1/logs/) are untouched per docs/stage2c-plan.md §1.2. tests/test_c5_real_model_inference.py loads persisted report JSONs when present for fast pytest execution rather than re-running ~19 minutes of live inference.",
+    "excluded_results_check": "All 5 prompts executed and are included in c5_parity_report.json with zero excluded failures. The earlier failing UNCP_Q8 vs CPU_Q8 run on p1_qa remains preserved intact at reviews/stage2c-c5/runs/20261222T144514Z_p1_qa/ and matches recomputed binary-dump metrics verbatim."
+  },
+  "provenance_audit": {
+    "manifest_verified": true,
+    "artifact_revision_id": "adac3dcef8e008c654c1855dc6c4a6012b4efd0688f561830ec1f1d8db0cf5d3",
+    "gaps": []
+  },
+  "critical": [],
+  "major": [],
+  "minor": [
+    {
+      "summary": "round1_audit.json minor[4] inaccurately states DEFAULT_TOKENS_16 matches p1_qa's 16 tokens.",
+      "location": "reviews/stage2c-c5/round1_audit.json (minor[4]) and scripts/vm/run_qemu_c5.py:20",
+      "evidence": "DEFAULT_TOKENS_16 starts with [504, 3575, 282, 4649, ...], whereas p1_qa_cpu.json prompt_tokens starts with [1780, 314, 260, 3575, ...]. Both are valid 16-token prompts and c5_qemu_2layer_report.json passes identically against CPU_F32 on DEFAULT_TOKENS_16; this only affects the wording of round1_audit.json minor[4]."
+    },
+    {
+      "summary": "4-row-tiled FP32/Q8_0 GEMM fast paths cast byte pointers directly to float * / const float * without memcpy.",
+      "location": "device/uncp_ops.c:911-914,993-997",
+      "evidence": "Assumes 4-byte alignment and native little-endian order, whereas read_scalar_as_f32 (line 369) uses read_u32_le/bits_to_f32; acc = acc * alpha + bias_val also adds +0.0f when !has_bias."
+    },
+    {
+      "summary": "run_model_parity.py does not call validate_no_compute_fallback() on causal-mask and mutation-kill metadata JSONs.",
+      "location": "scripts/eval/run_model_parity.py:555-645",
+      "evidence": "causal_orig.json, causal_pert.json, mut_uncp_q8.json, and mut_uncp.json are produced but not checked for cpu_compute_fallback_ops==0; in mutation_kill_test, a hypothetical CPU fallback on scaled RoPE would still execute rope_freq_scale=0.5 and lower cosine."
+    },
+    {
+      "summary": "dequant_q8_0_bytes uses native-endian np.float16 view instead of explicit little-endian '<f2'.",
+      "location": "scripts/eval/dequant_gguf_f32.py:24",
+      "evidence": "blocks[:, :2].copy().view(np.float16).astype(np.float32) works on LE hosts while output explicitly specifies '<f4'."
+    },
+    {
+      "summary": "test_c5_real_model_inference.py loads persisted JSON reports when present without directly cross-checking report model_sha256 against locks/stage2c-inputs.json.",
+      "location": "tests/test_c5_real_model_inference.py:33-68,108-174",
+      "evidence": "On-disk model SHA-256 is verified against the lockfile in test_c5_pinned_model_and_isolated_binaries (line 76); this audit independently confirmed both report SHAs match disk verbatim."
+    },
+    {
+      "summary": "run_qemu_c5.py omits cpu_f32_vs_qemu_q8 inside q8_activation_quant_diagnostic (present at top-level metrics).",
+      "location": "scripts/vm/run_qemu_c5.py:382-385",
+      "evidence": "Top-level report metrics already record cpu_f32_vs_qemu_q8."
+    },
+    {
+      "summary": "Pre-existing C4 minor: uncp_buf_memset_tensor returns silently when resolve_tensor fails instead of calling GGML_ABORT.",
+      "location": "backends/ggml-uncp/ggml-uncp.cpp:1843",
+      "evidence": "if (!resolve_tensor(tensor, &h, &o)) { return; } differs from uncp_buf_set_tensor (line 1869) and uncp_buf_get_tensor (line 1885)."
+    }
+  ],
+  "verification_commands": [
+    {
+      "command": "git status -s && git diff --stat && git rev-parse HEAD && git -C external/llama.cpp rev-parse HEAD && git -C external/llama.cpp status --porcelain",
+      "observed_output": "HEAD=ed3bcdf0cc3807d185915a5c50826525d7ccfa9f (main); 3 modified tracked files: backends/ggml-uncp/ggml-uncp.cpp (+197/-32), device/uncp_ops.c (+118), skills-lock.json (pre-existing +28); external/llama.cpp HEAD=cbaade73f34790b5c1df0127cb878bc1bc81e974 clean."
+    },
+    {
+      "command": "uv run python SHA-256/size verification against pre_snapshot.json, round1_post_snapshot.json, locks/stage2c-inputs.json, all 4 GGUF files, node/op reconciliations, H2D/D2H MB/tok, and archived binary-dump metric recomputation",
+      "observed_output": "PRE_SNAP_ID==POST_SNAP_ID==adac3dcef8e008c654c1855dc6c4a6012b4efd0688f561830ec1f1d8db0cf5d3; SNAPSHOT_MISMATCHES: []; all 5 model SHA-256 checks match=True; RECON_IPC_XFER: 32.965929 0.416101 33.38203 exact; RECON_IPC_OPS: 160 101760 0 0; ALL_5_IPC_PROMPTS_NODE_RECONCILED: OK; AGGREGATE_FROM_PROMPTS_EXACT: OK; QEMU_2LAYER_RECONCILED: OK; ARCHIVED_FAILED_MATCHES_DIAG: True; RECOMPUTED_ARCHIVED_METRICS_MATCH: True."
+    },
+    {
+      "command": "uv run python GGUF v3 header/alignment/EOF audit, Q8_0 dequant edge-case bit-exactness test, and inline comment audit across all 8 C5 files",
+      "observed_output": "SmolLM2-135M-Instruct-Q8_0.gguf: v3 nt=272 types={8:211,0:61} exact_eof=True; dequant-f32: v3 nt=272 types={0:272} exact_eof=True; 2layer: v3 nt=20 types={8:15,0:5} exact_eof=True; 2layer-dequant-f32: v3 nt=20 types={0:20} exact_eof=True; Q8_0_DEQUANT_BIT_EXACT_ACROSS_EDGES: True; 0 Python comments and 0 non-doc C/C++ comments across all 8 C5 files."
+    },
+    {
+      "command": "docker run --rm -v $(pwd):/workspace:ro aipliance-uncp-ggml:c4 ldd check on compare_logits_cpu, compare_logits_uncp, and libggml-uncp.so",
+      "observed_output": "compare_logits_cpu links exclusively /workspace/external/build-cpu/bin/* (libllama, libggml, libggml-base, libggml-cpu.so.1); compare_logits_uncp links exclusively /workspace/external/build-dl/bin/* (no libggml-cpu); libggml-uncp.so links libggml-base.so.1 only (no libggml-cpu)."
+    },
+    {
+      "command": "grep -rn GGML_TENSOR_FLAG_COMPUTE external/llama.cpp/ggml/src/ | head -n 30",
+      "observed_output": "Confirmed upstream ggml-cpu.c:3042,3340, ggml-cuda.cu:2814, ggml-vulkan.cpp:16030, ggml-sycl.cpp:7130, ggml-opencl.cpp:1557, ggml-cann.cpp:2294, ggml-webgpu.cpp:3961, ggml-hrx.cpp:573, and ggml-rpc.cpp:3278 skip (node->flags & GGML_TENSOR_FLAG_COMPUTE) == 0."
+    },
+    {
+      "command": "uv run pytest -p no:cacheprovider tests/test_c5_real_model_inference.py -v",
+      "observed_output": "platform linux -- Python 3.15.2, pytest-9.2.0; 3 passed in 0.84s: test_c5_pinned_model_and_isolated_binaries PASSED, test_c5_ipc_full_160_token_parity_and_audits PASSED, test_c5_qemu_drm_2layer_real_weight_parity PASSED."
+    }
+  ]
+}

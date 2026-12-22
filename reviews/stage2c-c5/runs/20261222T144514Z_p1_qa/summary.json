@@ -1,0 +1,14 @@
+{
+  "metrics": {
+    "n_rows": 4,
+    "all_finite": true,
+    "top1_matches": 4,
+    "top1_ratio": 1.0,
+    "min_cosine": 0.9989748564182377,
+    "mean_cosine": 0.9993314816185628,
+    "mean_kl": 0.0012325516464604376,
+    "max_kl": 0.004763713156470423,
+    "max_abs_diff": 0.9715099334716797
+  },
+  "fallback_errors": []
+}
