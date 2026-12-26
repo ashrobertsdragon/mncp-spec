@@ -1,10 +1,38 @@
 {
   "skills": {
+    "castor": {
+      "commit": "ffb6c53558f2f7ccbf098f783257222e2eef3d38",
+      "computedHash": "49b8f541f4cf8ee54f39f315729806129e4a57ad50129893fd5131941aa5b948",
+      "skillPath": "SKILL.md",
+      "source": "djfksjd/castor",
+      "sourceType": "github"
+    },
     "designing-hardware-products": {
       "commit": "2544577cf03a67522466450000731e52c64a5184",
       "computedHash": "294de3e1b40bcb7756dbd5f3efabd439ee32d9f2f55e0b05b2d01d8c268b019b",
       "skillPath": "skills/designing-hardware-products/SKILL.md",
       "source": "telagod/code-abyss",
+      "sourceType": "github"
+    },
+    "embedded-architect": {
+      "commit": "d8b07ef487b3438a9c1ca4ddf9718f792c026519",
+      "computedHash": "b9e21501031b22596f0e27407dd5727ab94fdbbaa20fa9a6bb6541a18ba701bb",
+      "skillPath": "skills/embedded-architect/SKILL.md",
+      "source": "brunofbloq/embedded-agent-skills",
+      "sourceType": "github"
+    },
+    "embedded-developer": {
+      "commit": "d8b07ef487b3438a9c1ca4ddf9718f792c026519",
+      "computedHash": "80107695a45cf4e0ba9a811bc9af01b147ca12a41b9405e068895f384cb4c4c5",
+      "skillPath": "skills/embedded-developer/SKILL.md",
+      "source": "brunofbloq/embedded-agent-skills",
+      "sourceType": "github"
+    },
+    "embedded-qa": {
+      "commit": "d8b07ef487b3438a9c1ca4ddf9718f792c026519",
+      "computedHash": "0cd08e7242309c470c68ea0c794a63d200c147db2e2fdf90a1ef3c9304d5ba3b",
+      "skillPath": "skills/embedded-qa/SKILL.md",
+      "source": "brunofbloq/embedded-agent-skills",
       "sourceType": "github"
     },
     "fpga": {

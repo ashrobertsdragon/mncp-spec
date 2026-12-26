@@ -1,0 +1,3 @@
+interface:
+  display_name: "Embedded Architect"
+  short_description: "Cross-platform embedded architecture with two-phase approval gates"
