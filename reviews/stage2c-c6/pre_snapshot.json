@@ -1,0 +1,157 @@
+{
+  "gate": "gate3",
+  "workspace": "/home/ashlynn/projects/research/aipliance",
+  "git": {
+    "available": true,
+    "head": "e4680cfe930f9d0929b3a5ac1aef17901e4c90e2",
+    "branch": "main",
+    "is_dirty": true,
+    "dirty_entries": [
+      "M device/uncp_ops.c",
+      " M locks/stage2c-inputs.json",
+      " M skills-lock.json",
+      "?? .agents/skills/castor/",
+      "?? .agents/skills/embedded-architect/",
+      "?? .agents/skills/embedded-developer/",
+      "?? .agents/skills/embedded-qa/",
+      "?? docker/Dockerfile.security",
+      "?? docs/code-review-rework.md",
+      "?? fuzz/",
+      "?? reviews/stage2c-c1/logs/",
+      "?? reviews/stage2c-c6/",
+      "?? scripts/build_sdk.sh",
+      "?? scripts/security/",
+      "?? sdk/",
+      "?? tests/test_c6_hardening.py",
+      "?? tests/test_c7_vendor_sdk.py"
+    ]
+  },
+  "artifacts": [
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/device/uncp_ops.c",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/device/uncp_ops.c",
+      "exists": true,
+      "kind": "file",
+      "sha256": "e3f7f3d2e5eb0c8efb7278de18c5bea5a6c6fd909618f704ac8fd42e9141e41f",
+      "size_bytes": 98893
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/docker/Dockerfile.security",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/docker/Dockerfile.security",
+      "exists": true,
+      "kind": "file",
+      "sha256": "09213c2f8cc0f2f2c71bb9daa2e35f37de464e11268d03b6289d2b8012c357ba",
+      "size_bytes": 416
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/fuzz/fuzz_bar0_sqe.c",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/fuzz/fuzz_bar0_sqe.c",
+      "exists": true,
+      "kind": "file",
+      "sha256": "7629d417fae7b1f6f6169033d396fe4581a8827b2c634633df5c323fc4bd625d",
+      "size_bytes": 4051
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/fuzz/fuzz_sgl_dma.c",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/fuzz/fuzz_sgl_dma.c",
+      "exists": true,
+      "kind": "file",
+      "sha256": "0e5aac1a69767197eed347771ae06e42f2d873692e66b0390c3ee7a4b1877958",
+      "size_bytes": 5184
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/fuzz/fuzz_graph_kv.c",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/fuzz/fuzz_graph_kv.c",
+      "exists": true,
+      "kind": "file",
+      "sha256": "ea70e1ff0c5b15ff4773ee36dd696cb6e5788a1c9c1051a4e6ae7ac231803afc",
+      "size_bytes": 3015
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/fuzz/fuzz_rope_scale.c",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/fuzz/fuzz_rope_scale.c",
+      "exists": true,
+      "kind": "file",
+      "sha256": "f03e7c092433c6da590156d15a8f914404516fef1005a447cce3667202c5d97c",
+      "size_bytes": 2706
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/fuzz/fuzz_drm_ioctl_validate.c",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/fuzz/fuzz_drm_ioctl_validate.c",
+      "exists": true,
+      "kind": "file",
+      "sha256": "5c2bbaafad7d2571a9678d3b23f169269ed55a83740fc58b40cf6b2bda27f44a",
+      "size_bytes": 1620
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/scripts/security/run_c6_hardening.py",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/scripts/security/run_c6_hardening.py",
+      "exists": true,
+      "kind": "file",
+      "sha256": "1c49a68b14ab61b68fd1bb3f32a3a9adf5f835f38dddc73551400a678bcd970f",
+      "size_bytes": 18802
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/tests/test_c6_hardening.py",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/tests/test_c6_hardening.py",
+      "exists": true,
+      "kind": "file",
+      "sha256": "cfd15410b16d921248ba460a6417958661922200d1f42e16138ed80a6ca27325",
+      "size_bytes": 2797
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/reviews/stage2c-c6/c6_hardening_report.json",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/reviews/stage2c-c6/c6_hardening_report.json",
+      "exists": true,
+      "kind": "file",
+      "sha256": "bba3471ff2376d060a004aef6a466ca6251473f536721351b76983d6fffa863a",
+      "size_bytes": 7594
+    }
+  ],
+  "configs": [
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/locks/stage2c-inputs.json",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/locks/stage2c-inputs.json",
+      "exists": true,
+      "kind": "file",
+      "sha256": "b4245358d311fd22592f3a4b30287595c72f49e0fc6e9732ff459a2165ca5bb7",
+      "size_bytes": 1856
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/docs/stage2c-plan.md",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/docs/stage2c-plan.md",
+      "exists": true,
+      "kind": "file",
+      "sha256": "d583164d9bb820bc03bf724c4bbac62b391c8218388de53a564b056fe5639a26",
+      "size_bytes": 34237
+    }
+  ],
+  "datasets": [],
+  "dependency_files": [
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/uv.lock",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/uv.lock",
+      "exists": true,
+      "kind": "file",
+      "sha256": "423fb5abafaad5d8d5919c77a3b0d0fa14275e24e024a9039765fa96410e57b9",
+      "size_bytes": 59521
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/pyproject.toml",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/pyproject.toml",
+      "exists": true,
+      "kind": "file",
+      "sha256": "b6f5213195c16ad30e022afc5a670603a17ecd0c398e33c8d9a22ed3c599adbe",
+      "size_bytes": 258
+    }
+  ],
+  "python_version": "3.15.2",
+  "random_seeds": [
+    "2026"
+  ],
+  "execution_commands": [
+    "uv run pytest -p no:cacheprovider tests/test_c6_hardening.py -v"
+  ],
+  "snapshot_id": "78bc72d988da3e947130bf18ee8ebb3e44094d4637e83849e8dc3544d38fd6e9",
+  "captured_at_utc": "2026-12-22T15:57:56.059515+00:00"
+}

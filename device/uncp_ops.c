@@ -907,7 +907,10 @@ int uncp_exec_gemm_core(
         }
         uint64_t row_bytes = 0ULL;
         uncp_tensor_byte_size(wt_dt, (uint64_t)k, &row_bytes);
-        if (src_dt == UNCP_DTYPE_FP32 && !trans_a) {
+        if (src_dt == UNCP_DTYPE_FP32 && !trans_a
+            && (((uintptr_t)a_buf & 3U) == 0U)
+            && (((uintptr_t)y_buf & 3U) == 0U)
+            && (!has_bias || ((uintptr_t)bias_buf & 3U) == 0U)) {
             const float *a_f32 = (const float *)a_buf;
             const bool dst_is_f32 = (dst_dt == UNCP_DTYPE_FP32);
             float *y_f32 = (float *)y_buf;
@@ -989,7 +992,11 @@ int uncp_exec_gemm_core(
         return 0;
     }
 
-    if (src_dt == UNCP_DTYPE_FP32 && wt_dt == UNCP_DTYPE_FP32 && !trans_a && trans_b) {
+    if (src_dt == UNCP_DTYPE_FP32 && wt_dt == UNCP_DTYPE_FP32 && !trans_a && trans_b
+        && (((uintptr_t)a_buf & 3U) == 0U)
+        && (((uintptr_t)b_buf & 3U) == 0U)
+        && (((uintptr_t)y_buf & 3U) == 0U)
+        && (!has_bias || ((uintptr_t)bias_buf & 3U) == 0U)) {
         const float *a_f32 = (const float *)a_buf;
         const float *b_f32 = (const float *)b_buf;
         const bool dst_is_f32 = (dst_dt == UNCP_DTYPE_FP32);

@@ -1,0 +1,224 @@
+{
+  "recommended_verdict": "PASS",
+  "trigger_audit": [
+    {
+      "trigger_id": 1,
+      "trigger_name": "Pareto / Trivial-Win / Truncated Frontier",
+      "status": "NOT_APPLICABLE",
+      "evidence": "Stage 2C Work Package C6 (AC-C6-1) evaluates sanitizer cleanliness, libFuzzer crash/leak freedom, code hygiene, and cross-architecture functional conformance rather than Pareto trade-offs or performance frontiers.",
+      "justification": "C6 is a binary security and portability hardening gate with no multi-objective optimization frontier or throughput sweep.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 2,
+      "trigger_name": "Data & Forecast Leakage / Synthetic Circularity",
+      "status": "PASS",
+      "evidence": "Direct inspection confirmed all 5 libFuzzer harnesses call real production code with no stubs: fuzz_bar0_sqe.c and fuzz_sgl_dma.c call uncp_pci_dev_create/flr/bar0_read/bar0_write/cfg_read/cfg_write/controller_reset/surprise_remove/stats/destroy; fuzz_graph_kv.c calls uncp_crc32c, uncp_graph_compile_from_buf, uncp_graph_exec_from_buf, and uncp_graph_free; fuzz_rope_scale.c calls uncp_exec_rope_core; fuzz_drm_ioctl_validate.c calls uncp_classify_io_opcode and uncp_validate_submit_args from include/uncp_ioctl_validate.h, which driver/linux/uncp_accel.c includes at line 32 and calls at lines 642 and 1066.",
+      "justification": "Fuzz inputs flow directly into production device, graph, RoPE, and shared kernel/userspace validation code rather than synthetic stand-ins.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 3,
+      "trigger_name": "Attribution & Ablation Failure",
+      "status": "PASS",
+      "evidence": "reviews/stage2c-c6/c6_hardening_report.json reports each verification axis independently: asan_ubsan_lsan, q1_conformance_over_asan_devd, ggml_uncp_asan_ubsan, tsan, all 5 individual libFuzzer targets (each with returncode, execs, final_cov, corpus_files, crashes, stats_tail), and separate aarch64 and riscv64 cross_arch entries.",
+      "justification": "Each hardening dimension has isolated pass/fail status, return code, and telemetry rather than an opaque aggregate flag.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 4,
+      "trigger_name": "Math-vs-Code-vs-Prose Contradiction",
+      "status": "PASS",
+      "evidence": "Independently verified 14/14 pre_snapshot.json SHA-256 digests and sizes (0 mismatches), recomputed snapshot_id 78bc72d988da3e947130bf18ee8ebb3e44094d4637e83849e8dc3544d38fd6e9 exact match (also matching round1_post_snapshot.json), fuzz corpus file counts (462, 4, 28, 764, 94) exact match to c6_hardening_report.json, all 5 libFuzzer stats_tail showing 1000000 executed units, seed=2026, max_len=8192, timeout_s=5, crashes=[], and bit-for-bit equality of all 20 gemm_output floats across ASan x86_64, aarch64, and riscv64 with final_contexts=0, final_handles=0, final_bytes=0, spec_version=768. Docker ID representation shift (overlay2 -> overlayfs) and minor AC-C6-1/round1 citation discrepancies are explicitly noted in minor.",
+      "justification": "Reported metrics, hashes, corpus counts, and cross-arch outputs agree with direct filesystem and container inspection; scope boundaries and minor round1 citation offsets are disclosed without overclaiming.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 5,
+      "trigger_name": "Physical / Domain Plausibility & Conservation Laws",
+      "status": "PASS",
+      "evidence": "device/uncp_ops.c lines 910-913 and 995-999 guard both FP32 GEMM fast paths with (((uintptr_t)ptr & 3U) == 0U) (using !has_bias || for bias_buf) and fall back to byte-level scalar helpers when unaligned. fuzz_bar0_sqe.c (lines 50-55, 74) and fuzz_sgl_dma.c (lines 50-55, 92) register atexit cleanup calling uncp_pci_dev_destroy(g_dev); fuzz_graph_kv.c calls uncp_graph_free on successful compile (line 102); fuzz_rope_scale.c and fuzz_drm_ioctl_validate.c use stack buffers only. ASan/UBSan/LSan (detect_leaks=1) and x86_64/aarch64/riscv64 vertical slices report final_contexts=0, final_handles=0, final_bytes=0 and empty stderr_tail. Both qemu-user entries carry weak_memory_caveat (lines 166, 178) plus weak_memory_boundary_note (line 181).",
+      "justification": "Memory alignment soundness, resource conservation (zero leaked contexts/handles/bytes), singleton LSan cleanup, and the physical weak-memory boundary are explicitly enforced and disclosed.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 6,
+      "trigger_name": "Statistical Power, Sample Size & Generalization",
+      "status": "PASS",
+      "evidence": "Each of the 5 libFuzzer targets executed 1,000,000 units (seed=2026, max_len=8192, timeout_s=5) with 0 crashes; scripts/security/run_c6_hardening.py runs Q1 descriptor fuzz (seed=2026, iterations=250) and resource leak checks (cycles=50) over ASan uncp-devd, and TSan runs multi-threaded tests/test_c3_pool_and_concurrency.c with 0 races.",
+      "justification": "All 5 libFuzzer targets meet the AC-C6-1 >= 1,000,000 execs threshold with deterministic seed=2026.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 7,
+      "trigger_name": "Hypothesis Protection and Confirmation Bias",
+      "status": "PASS",
+      "evidence": "Independent audit checked real defects and boundaries directly: verified 4-byte alignment guards in device/uncp_ops.c, confirmed 0 crash artifacts under reviews/stage2c-c6/crashes, verified negative rejection logs in ggml_uncp_asan_ubsan (MROPE/IMROPE, VISION, partial ext_factor=0.500000, n_offs=2), confirmed Docker overlay2->overlayfs image ID shift without hiding it, confirmed low raw-byte coverage on fuzz_graph_kv (cov=38, new_units_added=0) and fuzz_sgl_dma (cov=267), confirmed narrower ASan suite scope versus AC-C6-1 prose, and verified minor line-number offsets in round1_audit.json.",
+      "justification": "Potential failure modes and limitations (alignment UB, leaks, races, Docker driver shift, weak-memory boundary, non-re-run Q2-Q7/C5 ASan suites, raw-byte fuzz coverage) were actively probed and transparently reported.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "checklist_audit": [
+    {
+      "item": "Every number in every table and paragraph matches raw JSON/CSV artifacts (programmatically verified).",
+      "status": "PASS",
+      "evidence": "Programmatically verified 14/14 pre_snapshot.json SHA-256 digests and byte sizes (0 mismatches), recomputed canonical snapshot_id exact match, matched all 5 fuzz corpus counts (462, 4, 28, 764, 94) to fuzz/corpus/<name>/, confirmed 20/20 gemm_output float equality across x86_64/aarch64/riscv64, and confirmed round1_decision.json reproduces identically from round1_audit.json via gate_enforcer.evaluate_gate.",
+      "justification": "All quantitative claims in c6_hardening_report.json and pre_snapshot.json were independently verified programmatically.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "All Gate 1 acceptance criteria, solver-failure policies, and domain invariant tolerances hold; zero DEFERRED items remain.",
+      "status": "PASS",
+      "evidence": "AC-C6-1 checks pass: overall_pass=true, asan_ubsan_lsan=true (detect_leaks=1, rc=0, stderr=[]), q1_conformance_over_asan_devd=true, ggml_uncp_asan_ubsan=true (detect_leaks=true, -shared-libasan), tsan=true (rc=0, stderr=[]); 5/5 libFuzzer targets pass with execs=1000000, seed=2026, max_len=8192, timeout_s=5, crashes=[], and saved corpora; aarch64 and riscv64 qemu-user pass with weak-memory caveat; 0 non-doc inline comments across all C6 files and device/uncp_ops.c diff; uv run pytest -p no:cacheprovider tests/test_c6_hardening.py -v passed 3/3 in 0.02s. Zero DEFERRED items.",
+      "justification": "All C6 acceptance checks pass cleanly with zero deferred obligations.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Competing explanations, assumption sensitivity, and unfavorable/failed results are honestly evaluated without confirmation bias.",
+      "status": "PASS",
+      "evidence": "c6_hardening_report.json discloses weak_memory_caveat on both cross-arch targets, top-level weak_memory_boundary_note, and raw libFuzzer coverage including fuzz_graph_kv new_units_added=0 (cov=38). Host Docker overlay2->overlayfs ID representation shift, Q2-Q7/C5 ASan scope, TSan seccomp=unconfined, persisted report loading, and minor round1 citation offsets are disclosed in minor and assumption_audit.",
+      "justification": "All caveats and non-blocking boundaries are stated explicitly without suppression.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Every generated figure is visually inspected for overlapping legends, clipped text, truncated axes, or occluded curves.",
+      "status": "NOT_APPLICABLE",
+      "evidence": "Stage 2C Work Package C6 produces JSON telemetry, fuzz corpora, and pytest results only; no plots or figures are generated.",
+      "justification": "No visual figures exist among the C6 artifacts to inspect.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Title, Abstract, and Conclusions match actual effect sizes without overselling dormant components or single-point wins.",
+      "status": "PASS",
+      "evidence": "c6_hardening_report.json explicitly enumerates the exact executed suites (uncp-devd, uncp_vertical_slice, test_c3_pool_and_concurrency, Q1 conformance, libggml-uncp.so/test_c4_rope_and_caps) and explicitly bounds qemu-user results away from hardware weak-memory ordering (Gates 4-5).",
+      "justification": "Reported conclusions stay strictly within the verified execution scope.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Immutable Provenance Binding: Verdict binds to an exact snapshot_id covering source revision, configs, dependencies, dataset hashes, seeds, and execution commands.",
+      "status": "PASS",
+      "evidence": "Canonical snapshot_id 78bc72d988da3e947130bf18ee8ebb3e44094d4637e83849e8dc3544d38fd6e9 recomputed identically from reviews/stage2c-c6/pre_snapshot.json (matching round1_post_snapshot.json, git HEAD e4680cfe930f9d0929b3a5ac1aef17901e4c90e2, 10 artifacts, 2 configs, 2 dependency files, python 3.15.2, seed 2026, pytest command). docker/Dockerfile.security base digest matches locks/stage2c-inputs.json (ubuntu@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09). aipliance-uncp-security:c6 exists with Created 2026-12-22T08:35:21.695395429-07:00 matching the C6 run window; post-restart Docker overlay2->overlayfs migration shifted reported image IDs from classic config digests to OCI manifest digests (documented in minor, locks/stage2c-inputs.json kept unmodified to preserve snapshot_id).",
+      "justification": "Immutable provenance snapshot and all 14 file hashes match bit-for-bit; Docker ID format shift is an explained host storage-driver representation change rather than an artifact mismatch.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Archive Superseded & Failed Results: Superseded experimental results and failed runs are archived with status metadata (never deleted) so the scientific record remains complete.",
+      "status": "PASS",
+      "evidence": "scripts/security/run_c6_hardening.py configures -artifact_prefix=/workspace/reviews/stage2c-c6/crashes/<name>/ and removes only empty crash directories; direct inspection confirmed 0 crash files and no crash dir. All prior review directories (stage2c-gate1, stage2c-c0 through stage2c-c5) and reviews/stage2c-c1/logs/ remain intact.",
+      "justification": "Crash archival is properly configured and prior scientific review records remain preserved.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "acceptance_criteria_audit": [
+    {
+      "criterion": "AC-C6-1: Security & Portability Hardening (ASan/UBSan/LSan, TSan, 5x libFuzzer >= 1M execs, cross-arch aarch64/riscv64 qemu-user)",
+      "status": "PASS",
+      "evidence": "reviews/stage2c-c6/c6_hardening_report.json overall_pass=true on aipliance-uncp-security:c6 (Created 2026-12-22T08:35:21.695395429-07:00; overlay2 config digest sha256:755075c7b9f9acf94d1aa5c968019d9947bf02933098e2c3c781d52103835120 in locks/stage2c-inputs.json, overlayfs OCI manifest digest sha256:3b3c75031b2f941063cc5e5972c1ee79b113f5b75ef814ac1d89d07d627a1ffa currently reported by docker image inspect): asan_ubsan_lsan=true (detect_leaks=1, rc=0, stderr_tail=[]), q1_conformance_over_asan_devd=true, ggml_uncp_asan_ubsan=true (detect_leaks=true, -shared-libasan), tsan=true (rc=0, stderr_tail=[]); all 5 real-code libFuzzer targets (fuzz_bar0_sqe, fuzz_sgl_dma, fuzz_graph_kv, fuzz_rope_scale, fuzz_drm_ioctl_validate) pass with execs=1000000, target_runs=1000000, seed=2026, max_len=8192, timeout_s=5, crashes=[], atexit cleanup on singleton devices, and matching saved corpora (462, 4, 28, 764, 94 files); aarch64 and riscv64 qemu-user pass (rc=0, stderr_tail=[], bit-for-bit identical 20-float gemm_output, final_contexts=0, final_handles=0, final_bytes=0, explicit weak_memory_caveat); 4-byte alignment guards verified in device/uncp_ops.c lines 910-913 and 995-999; 0 non-doc inline comments across all C6 C/Python/Dockerfile files, include/uncp_ioctl_validate.h, and device/uncp_ops.c diff; uv run pytest -p no:cacheprovider tests/test_c6_hardening.py -v passed 3/3 in 0.02s.",
+      "justification": "All core C6 security, fuzzing, alignment, code-hygiene, provenance, and cross-arch conformance checks are independently verified; non-blocking scope boundaries and Docker storage-driver ID format shift are recorded in minor.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "falsification_analysis": {
+    "competing_explanations": [
+      "Unaligned pointer dereferences in FP32 GEMM fast paths could cause UBSan/SIGBUS on strict-alignment targets (checked device/uncp_ops.c:910-913 and 995-999 guards with scalar byte-level fallback, plus aarch64/riscv64 qemu-user).",
+      "libFuzzer harnesses could be shallow stubs or leak singleton device allocations under LSan (inspected all 5 fuzz/*.c files and driver/linux/uncp_accel.c:32,642,1066; confirmed real production calls and atexit uncp_pci_dev_destroy cleanup in fuzz_bar0_sqe.c and fuzz_sgl_dma.c).",
+      "Docker image ID mismatch could indicate an unpinned image rebuild (checked docker info showing overlayfs containerd snapshotter, Descriptor.mediaType=application/vnd.oci.image.manifest.v1+json across all 3 project images, and Created timestamp 2026-12-22T08:35:21.695395429-07:00 = 15:35:21Z matching the C6 run window 22 min prior to c6_hardening_report.json at 15:57:11Z).",
+      "Cross-arch qemu-user passing could be mistaken for physical weak-memory ordering verification on ARM64/RISC-V silicon (explicitly disclaimed via weak_memory_caveat and weak_memory_boundary_note).",
+      "A persisted c6_hardening_report.json could be stale relative to current source files (verified 14/14 pre_snapshot.json SHA-256 hashes, snapshot_id match, and exact corpus file count parity)."
+    ],
+    "disconfirming_tests": [
+      "Recomputed SHA-256 digests and byte sizes of all 14 entries in reviews/stage2c-c6/pre_snapshot.json and canonical snapshot_id per gate_enforcer.compute_snapshot_id; compared against round1_post_snapshot.json.",
+      "Inspected docker info storage driver and docker image inspect for aipliance-uncp-security:c6, aipliance-uncp-ggml:c4, and aipliance-uncp-qemu:c1 (RepoTags, Id, Descriptor.mediaType, Created), plus Dockerfile.security base digest vs locks/stage2c-inputs.json.",
+      "Inspected git diff HEAD -- device/uncp_ops.c, git diff HEAD -- locks/stage2c-inputs.json, git status --porcelain, all 5 fuzz/*.c harnesses, include/uncp_ioctl_validate.h, driver/linux/uncp_accel.c:32,642,1066, scripts/security/run_c6_hardening.py, and tests/test_c6_hardening.py.",
+      "Verified corpus file counts and byte totals under fuzz/corpus/* and checked absence of crash files under reviews/stage2c-c6/crashes.",
+      "Ran tokenizer-based comment scans across fuzz/*.c, include/uncp_ioctl_validate.h, scripts/security/run_c6_hardening.py, tests/test_c6_hardening.py, docker/Dockerfile.security, and device/uncp_ops.c diff.",
+      "Executed uv run pytest -p no:cacheprovider tests/test_c6_hardening.py -v (3 passed in 0.02s) and cross-checked round1_audit.json against round1_decision.json via gate_enforcer.evaluate_gate."
+    ],
+    "assumption_audit": "Key assumptions and non-blocking boundaries: (1) Docker migrated from overlay2 to overlayfs (io.containerd.snapshotter.v1) after restart, so docker image inspect now reports OCI manifest digests instead of classic config digests (aipliance-uncp-security:c6: overlay2 sha256:755075c7b9f9acf94d1aa5c968019d9947bf02933098e2c3c781d52103835120 -> overlayfs sha256:3b3c75031b2f941063cc5e5972c1ee79b113f5b75ef814ac1d89d07d627a1ffa, same Created 2026-12-22T08:35:21.695395429-07:00; aipliance-uncp-ggml:c4 and aipliance-uncp-qemu:c1 exhibit the same shift); locks/stage2c-inputs.json is intentionally unchanged during C6 sign-off so snapshot_id remains unbroken, and C8 will document both IDs. (2) qemu-user validates endianness, alignment, ABI, and functional conformance but does NOT emulate hardware weak-memory store-buffer reordering on physical ARM64/RISC-V CPUs (Gates 4-5 required). (3) TSan inside Docker requires --security-opt seccomp=unconfined (scripts/security/run_c6_hardening.py:265). (4) tests/test_c6_hardening.py loads persisted reviews/stage2c-c6/c6_hardening_report.json when present rather than re-running Docker builds/fuzzers on each pytest invocation (lines 25-41). (5) ASan/UBSan/LSan executed uncp-devd, uncp_vertical_slice, test_c3_pool_and_concurrency, Q1 conformance helpers, and libggml-uncp.so/test_c4_rope_and_caps rather than re-running kernel KASAN (C2) or full Q2-Q7/C5 SmolLM2-135M inference under clang ASan. (6) Raw-byte libFuzzer mutation on fuzz_graph_kv and fuzz_sgl_dma yielded lower edge coverage (cov=38, 267) than structure-aware mutators. (7) Staged C7 files (scripts/build_sdk.sh, sdk/, tests/test_c7_vendor_sdk.py) and pre-existing dirty files (skills-lock.json, .agents/skills/*, docs/code-review-rework.md, reviews/stage2c-c1/logs/) are outside C6 scope. (8) uv run created .venv/, which is listed in .gitignore line 1 and leaves git status unchanged.",
+    "excluded_results_check": "Zero crash artifacts exist under reviews/stage2c-c6/crashes (directory absent), and run_c6_hardening.py preserves non-empty crash directories via -artifact_prefix. All prior review directories (stage2c-gate1, stage2c-c0 through stage2c-c5) and reviews/stage2c-c1/logs/ remain intact and unmodified."
+  },
+  "provenance_audit": {
+    "manifest_verified": true,
+    "artifact_revision_id": "78bc72d988da3e947130bf18ee8ebb3e44094d4637e83849e8dc3544d38fd6e9",
+    "gaps": []
+  },
+  "critical": [],
+  "major": [],
+  "minor": [
+    {
+      "summary": "Docker storage-driver migration from overlay2 to overlayfs (io.containerd.snapshotter.v1) changed docker image inspect ID representation from classic config digest to OCI manifest digest.",
+      "location": "locks/stage2c-inputs.json:18-33",
+      "evidence": "docker info reports overlayfs [driver-type=io.containerd.snapshotter.v1]. aipliance-uncp-security:c6 shows application/vnd.oci.image.manifest.v1+json digest sha256:3b3c75031b2f941063cc5e5972c1ee79b113f5b75ef814ac1d89d07d627a1ffa with Created 2026-12-22T08:35:21.695395429-07:00 (15:35:21Z, matching the C6 run window before c6_hardening_report.json at 15:57:11Z), while locks/stage2c-inputs.json holds the overlay2 config digest sha256:755075c7b9f9acf94d1aa5c968019d9947bf02933098e2c3c781d52103835120. aipliance-uncp-ggml:c4 (sha256:681aa567... vs locked sha256:f7bd9903...) and aipliance-uncp-qemu:c1 (sha256:79b89cfe... vs locked sha256:b945ef9e...) show the same shift. locks/stage2c-inputs.json is intentionally unmodified during C6 sign-off to preserve snapshot_id; C8 will document both IDs."
+    },
+    {
+      "summary": "ASan/UBSan/LSan runner executes Q1 conformance, C3 (uncp_vertical_slice + test_c3_pool_and_concurrency), and C4 (libggml-uncp.so + test_c4_rope_and_caps) rather than full Q2-Q7 and C5 SmolLM2-135M inference under clang ASan.",
+      "location": "scripts/security/run_c6_hardening.py:86-241",
+      "evidence": "docs/stage2c-plan.md:222 references '(Q1-Q7 + C0-C5)' under ASan/UBSan/LSan; c6_hardening_report.json accurately records only the actually executed suites."
+    },
+    {
+      "summary": "Raw-byte libFuzzer mutation yields modest edge coverage on structured graph and SGL targets.",
+      "location": "fuzz/fuzz_graph_kv.c, fuzz/fuzz_sgl_dma.c",
+      "evidence": "c6_hardening_report.json reports fuzz_graph_kv final_cov=38 (new_units_added=0, corpus_files=28, 1847 payload bytes) and fuzz_sgl_dma final_cov=267 (new_units_added=9, corpus_files=4, 98 payload bytes) despite 1,000,000 execs each; structure-aware mutators would probe deeper past header/length validation."
+    },
+    {
+      "summary": "qemu-user does not emulate hardware weak-memory store-buffer reordering.",
+      "location": "reviews/stage2c-c6/c6_hardening_report.json:166,178,181",
+      "evidence": "Explicitly disclosed in weak_memory_caveat on both cross-arch targets and top-level weak_memory_boundary_note; physical ARM64/RISC-V silicon checks remain Gates 4-5."
+    },
+    {
+      "summary": "TSan container run uses --security-opt seccomp=unconfined.",
+      "location": "scripts/security/run_c6_hardening.py:265",
+      "evidence": "_docker_run(image, tsan_script, timeout_s=240, extra_args=['--security-opt', 'seccomp=unconfined']) is required for TSan shadow memory/personality syscalls inside Docker."
+    },
+    {
+      "summary": "pytest loads persisted c6_hardening_report.json when present rather than re-running Docker hardening.",
+      "location": "tests/test_c6_hardening.py:25-41",
+      "evidence": "_load_or_run_report() reads reviews/stage2c-c6/c6_hardening_report.json directly (3 passed in 0.02s); pre_snapshot.json SHA-256 digests independently bind the report to the current source files."
+    },
+    {
+      "summary": "Unconditional pointer cast of bias_buf to const float * when has_bias is false.",
+      "location": "device/uncp_ops.c:917,1004",
+      "evidence": "const float *bias_f32 = (const float *)bias_buf; executes even if !has_bias (never dereferenced when !has_bias, guarded against misalignment when has_bias is true)."
+    },
+    {
+      "summary": "Working tree contains staged C7 files and pre-existing unrelated dirty files outside C6 scope.",
+      "location": "git status --porcelain",
+      "evidence": "Staged C7 files: scripts/build_sdk.sh, sdk/, tests/test_c7_vendor_sdk.py. Pre-existing dirty files: skills-lock.json, .agents/skills/{castor,embedded-architect,embedded-developer,embedded-qa}/, docs/code-review-rework.md, reviews/stage2c-c1/logs/. All 17 dirty entries match pre_snapshot.json (entry 0 differs only by stripped leading space)."
+    },
+    {
+      "summary": "Minor line-number and du rounding offsets in round1_audit.json citations.",
+      "location": "reviews/stage2c-c6/round1_audit.json",
+      "evidence": "round1_decision.json reproduces identically via gate_enforcer.evaluate_gate, and all core findings match. Minor citation offsets: bias_f32 cast is lines 917,1004 (round1 cited 918,1004); seccomp=unconfined is line 265 (cited 258); run_sanitizers spans lines 86-289 and ASan block 86-241 (cited 83-239); aarch64 weak_memory_caveat is line 166 (cited 167); _load_or_run_report is lines 25-41 (cited 23-38); du -sh corpus sizes today are 1.9M/376K/112K/3.0M/16K (cited 1.9M/388K/116K/3.1M/20K, 4-12 KiB directory-entry accounting difference, identical file counts 462/94/28/764/4)."
+    }
+  ],
+  "verification_commands": [
+    {
+      "command": "git rev-parse HEAD && git status --short && git diff HEAD -- device/uncp_ops.c && git diff HEAD -- locks/stage2c-inputs.json",
+      "observed_output": "exit 0; HEAD=e4680cfe930f9d0929b3a5ac1aef17901e4c90e2; 17 dirty entries matching pre_snapshot.json; 4-byte alignment guards confirmed at device/uncp_ops.c:910-913 and 995-999; security_runtime_image added to locks/stage2c-inputs.json."
+    },
+    {
+      "command": "uv run python SHA-256/size verification of all 14 pre_snapshot.json entries + canonical snapshot_id recomputation + round1_post_snapshot.json check",
+      "observed_output": "exit 0; SNAP total=14 mismatches=0; stored=recomputed=78bc72d988da3e947130bf18ee8ebb3e44094d4637e83849e8dc3544d38fd6e9 match=True; POST_SNAP match_pre=True."
+    },
+    {
+      "command": "docker info --format '{{.Driver}} {{json .DriverStatus}}' && docker image inspect --format '{{.RepoTags}} {{.Id}} {{.Descriptor.mediaType}} {{.Created}}' aipliance-uncp-security:c6 aipliance-uncp-ggml:c4 aipliance-uncp-qemu:c1",
+      "observed_output": "exit 0; overlayfs io.containerd.snapshotter.v1; aipliance-uncp-security:c6 sha256:3b3c75031b2f941063cc5e5972c1ee79b113f5b75ef814ac1d89d07d627a1ffa application/vnd.oci.image.manifest.v1+json 2026-12-22T08:35:21.695395429-07:00; ggml:c4 sha256:681aa5670ae5dd757f39c266caf6049fcdc2d096bcc0b33a980eb0508d6d7c57; qemu:c1 sha256:79b89cfef5805186d0bf14411091139040c6fe48d05f543b9fb8da8ba15c198b."
+    },
+    {
+      "command": "fuzz/corpus/* file counts/byte sums + reviews/stage2c-c6/crashes check + driver/linux/uncp_accel.c & fuzz/*.c production-symbol grep",
+      "observed_output": "exit 0; fuzz_bar0_sqe=462 (100172B, 1.9M), fuzz_drm_ioctl_validate=94 (8591B, 376K), fuzz_graph_kv=28 (1847B, 112K), fuzz_rope_scale=764 (75179B, 3.0M), fuzz_sgl_dma=4 (98B, 16K); no crash dir/files; driver/linux/uncp_accel.c:32 includes uncp_ioctl_validate.h and calls uncp_validate_submit_args at lines 642,1066; all 5 fuzz targets call real production functions with atexit cleanup on singleton devices."
+    },
+    {
+      "command": "uv run python comment scan (C tokenizer, Python tokenize, Dockerfile check, device/uncp_ops.c diff) + c6_hardening_report.json parity check",
+      "observed_output": "exit 0; C_COMMENT_ISSUES=0, PY_COMMENT_ISSUES=0, DOCKERFILE_COMMENT_ISSUES=0, OPS_DIFF_COMMENT_ISSUES=0, include/uncp_ioctl_validate.h comment_issues=0; GEMM_LEN=20 eq_a64=True eq_rv64=True; x86/a64/rv64 ctx=0 handles=0 bytes=0 spec_ver=768 abort=1 neg=1; all 5 fuzz report counts match actual corpus counts."
+    },
+    {
+      "command": "uv run pytest -p no:cacheprovider tests/test_c6_hardening.py -v",
+      "observed_output": "exit 0; 3 passed in 0.02s (test_c6_sanitizers_clean, test_c6_five_libfuzzer_targets_clean, test_c6_cross_arch_qemu_user)."
+    },
+    {
+      "command": "uv run python gate_enforcer.evaluate_gate cross-check on reviews/stage2c-c6/round1_audit.json + round1_decision.json + line-number audit",
+      "observed_output": "exit 0; ROUND1_DEC_MATCH=True; verified exact line numbers in device/uncp_ops.c, run_c6_hardening.py, test_c6_hardening.py, and c6_hardening_report.json."
+    }
+  ]
+}

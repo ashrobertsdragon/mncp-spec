@@ -27,6 +27,10 @@
     "tag": "aipliance-uncp-ggml:c4",
     "id": "sha256:f7bd99033416c9044ad2a9d7932b42fd2f936c789bfa05cb1326cb0c8f3c1c90"
   },
+  "security_runtime_image": {
+    "tag": "aipliance-uncp-security:c6",
+    "id": "sha256:755075c7b9f9acf94d1aa5c968019d9947bf02933098e2c3c781d52103835120"
+  },
   "smollm2_135m_instruct_q8_0": {
     "url": "https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF/resolve/main/SmolLM2-135M-Instruct-Q8_0.gguf",
     "repo_commit": "09816acd5d99df7be770d85ea30822623dab342c",

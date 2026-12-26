@@ -1,0 +1,162 @@
+/**
+ * @file fuzz_sgl_dma.c
+ * @brief libFuzzer harness targeting SGL chain walking, cycles, depth limits, and DMA bounds.
+ */
+
+#include "uncp_abi.h"
+#include "uncp_pci_dev.h"
+
+#include <stddef.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+
+/** @brief Simulated guest DMA arena backing SGL descriptor chains and payload buffers. */
+struct sgl_dma_state {
+    uint8_t mem[65536];
+};
+
+static struct sgl_dma_state g_dma;
+static struct uncp_bus_ops g_bus;
+static struct uncp_pci_dev *g_dev = NULL;
+
+/** @brief Bounds-checked read callback over simulated guest RAM. */
+static int sgl_dma_read(void *opaque, uint64_t iova, void *dst, size_t len) {
+    struct sgl_dma_state *st = (struct sgl_dma_state *)opaque;
+    if (len > sizeof(st->mem) || iova > sizeof(st->mem) - len) {
+        return -1;
+    }
+    memcpy(dst, st->mem + iova, len);
+    return 0;
+}
+
+/** @brief Bounds-checked write callback over simulated guest RAM. */
+static int sgl_dma_write(void *opaque, uint64_t iova, const void *src, size_t len) {
+    struct sgl_dma_state *st = (struct sgl_dma_state *)opaque;
+    if (len > sizeof(st->mem) || iova > sizeof(st->mem) - len) {
+        return -1;
+    }
+    memcpy(st->mem + iova, src, len);
+    return 0;
+}
+
+/** @brief Discard interrupt notifications during fuzzing. */
+static void sgl_raise_irq(void *opaque, uint16_t vector) {
+    (void)opaque;
+    (void)vector;
+}
+
+/** @brief Release singleton fuzzer device cleanly on process exit for LSan. */
+static void sgl_cleanup(void) {
+    if (g_dev != NULL) {
+        uncp_pci_dev_destroy(g_dev);
+        g_dev = NULL;
+    }
+}
+
+/** @brief Helper submitting an SQE to queue 0 or 1 and advancing doorbell. */
+static struct uncp_cqe submit_sqe(
+    struct uncp_pci_dev *dev,
+    struct sgl_dma_state *dma,
+    uint16_t qid,
+    uint16_t slot,
+    const struct uncp_sqe *sqe,
+    uint64_t sq_base,
+    uint64_t cq_base
+) {
+    struct uncp_cqe cqe;
+    memcpy(dma->mem + sq_base + (size_t)slot * sizeof(*sqe), sqe, sizeof(*sqe));
+    uncp_pci_dev_bar0_write(dev, 0x1000ULL + (uint64_t)qid * 8ULL, (uint64_t)((slot + 1U) & 15U), 4U);
+    memcpy(&cqe, dma->mem + cq_base + (size_t)slot * sizeof(cqe), sizeof(cqe));
+    return cqe;
+}
+
+/** @brief Fuzz SGL DMA_H2D, DMA_D2H, and SGL_IN_PARAM paths against cyclic and malformed chains. */
+int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
+    struct uncp_sqe sqe;
+    struct uncp_cqe cqe;
+    uint32_t ctx_id = 0U;
+    uint64_t handle = 0ULL;
+
+    if (size < 32U) {
+        return 0;
+    }
+    if (g_dev == NULL) {
+        g_bus.opaque = &g_dma;
+        g_bus.dma_read = sgl_dma_read;
+        g_bus.dma_write = sgl_dma_write;
+        g_bus.raise_irq = sgl_raise_irq;
+        g_dev = uncp_pci_dev_create(&g_bus, 64ULL * 1024ULL);
+        if (g_dev == NULL) {
+            return 0;
+        }
+        atexit(sgl_cleanup);
+    }
+
+    uncp_pci_dev_flr(g_dev);
+    memset(&g_dma, 0, sizeof(g_dma));
+
+    uncp_pci_dev_bar0_write(g_dev, UNCP_REG_ASQ, 0x0000ULL, 8U);
+    uncp_pci_dev_bar0_write(g_dev, UNCP_REG_ACQ, 0x1000ULL, 8U);
+    uncp_pci_dev_bar0_write(g_dev, UNCP_REG_AQA, (15ULL << 16U) | 15ULL, 4U);
+    uncp_pci_dev_bar0_write(g_dev, UNCP_REG_CC, UNCP_CC_EN, 4U);
+
+    memset(&sqe, 0, sizeof(sqe));
+    sqe.opcode = UNCP_OP_ADMIN_CREATE_CQ;
+    sqe.cid = 1U;
+    sqe.dst_handle = 0x3000ULL;
+    sqe.cdw10 = (15U << 16U) | 1U;
+    sqe.cdw11 = (1U << 1U);
+    (void)submit_sqe(g_dev, &g_dma, 0U, 0U, &sqe, 0x0000ULL, 0x1000ULL);
+
+    memset(&sqe, 0, sizeof(sqe));
+    sqe.opcode = UNCP_OP_ADMIN_CREATE_SQ;
+    sqe.cid = 2U;
+    sqe.dst_handle = 0x2000ULL;
+    sqe.cdw10 = (15U << 16U) | 1U;
+    sqe.cdw11 = (1U << 16U);
+    (void)submit_sqe(g_dev, &g_dma, 0U, 1U, &sqe, 0x0000ULL, 0x1000ULL);
+
+    memset(&sqe, 0, sizeof(sqe));
+    sqe.opcode = UNCP_OP_ADMIN_CREATE_CTX;
+    sqe.cid = 3U;
+    cqe = submit_sqe(g_dev, &g_dma, 0U, 2U, &sqe, 0x0000ULL, 0x1000ULL);
+    ctx_id = (uint32_t)cqe.result;
+
+    memset(&sqe, 0, sizeof(sqe));
+    sqe.opcode = UNCP_OP_MEM_ALLOC;
+    sqe.cid = 4U;
+    sqe.ctx_id = ctx_id;
+    sqe.length = 4096ULL;
+    cqe = submit_sqe(g_dev, &g_dma, 1U, 0U, &sqe, 0x2000ULL, 0x3000ULL);
+    handle = cqe.result;
+
+    {
+        size_t sgl_bytes = size - 16U;
+        if (sgl_bytes > 0x4000U) {
+            sgl_bytes = 0x4000U;
+        }
+        memcpy(g_dma.mem + 0x4000ULL, data + 16U, sgl_bytes);
+    }
+
+    memset(&sqe, 0, sizeof(sqe));
+    sqe.opcode = (data[0] & 1U) ? UNCP_OP_DMA_D2H : UNCP_OP_DMA_H2D;
+    sqe.flags = (uint8_t)((data[0] & 2U) ? UNCP_SQE_FLAG_DST_SGL : UNCP_SQE_FLAG_SRC_SGL);
+    if (data[0] & 4U) {
+        sqe.flags |= UNCP_SQE_FLAG_SGL_IN_PARAM;
+    }
+    sqe.cid = 5U;
+    sqe.ctx_id = ctx_id;
+    sqe.length = (uint64_t)((uint32_t)data[1] | ((uint32_t)data[2] << 8U));
+    sqe.param_addr = 0x4000ULL + (uint64_t)(data[3] & 0xF0U);
+    if (sqe.opcode == UNCP_OP_DMA_H2D) {
+        sqe.src_handle = 0x4000ULL + (uint64_t)(data[3] & 0xF0U);
+        sqe.dst_handle = handle;
+    } else {
+        sqe.src_handle = handle;
+        sqe.dst_handle = 0x4000ULL + (uint64_t)(data[3] & 0xF0U);
+    }
+    sqe.cdw10 = (uint32_t)data[4];
+    (void)submit_sqe(g_dev, &g_dma, 1U, 1U, &sqe, 0x2000ULL, 0x3000ULL);
+    return 0;
+}
