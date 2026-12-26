@@ -1,0 +1,211 @@
+{
+  "recommended_verdict": "PASS",
+  "trigger_audit": [
+    {
+      "trigger_id": 1,
+      "trigger_name": "Pareto / Trivial-Win / Truncated Frontier",
+      "status": "PASS",
+      "evidence": "Consolidated docs report all 5 C5 prompts (16..489 prompt tokens x 32 decode tokens = 160 rows), full-vocab logits, 2-layer QEMU DRM parity, Q8_0 activation-quantization diagnostic, all 5 libFuzzer targets (including modest fuzz_graph_kv final_cov=38), and full 24-file/95-test suite (steps/1606/output.txt) without cherry-picking or hiding degradation.",
+      "justification": "No truncated parameter frontier or hidden competing-metric degradation appears across consolidated Stage 2C artifacts.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 2,
+      "trigger_name": "Data & Forecast Leakage / Synthetic Circularity",
+      "status": "PASS",
+      "evidence": "C5 uses isolated -DGGML_BACKEND_DL=OFF CPU_F32 reference (model SHA-256 13e1857976aba5f63435c0a068d1efa54d1f5c448409af66711a04767a70ba5c), causal_mask_test pos_t=8/prompt_len=16 max_abs_diff=0.0 (<=1e-5), mutation_kill_test (mutate_rope_scale=0.5) killed=true (min_cosine=0.9561250625658577, max_kl=0.11614104739227492). SDK verified clean-room in /tmp (UNCP_V03_SDK_VERIFY_PASS).",
+      "justification": "Causal isolation, independent reference builds, mutation kill tests, and clean-room SDK verification rule out circularity or leakage.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 3,
+      "trigger_name": "Attribution & Ablation Failure",
+      "status": "PASS",
+      "evidence": "docs/traceability-matrix.md and docs/stage2c-verification-report.md isolate Gate 1 and C0-C8 individually with commit SHAs and final snapshot_ids. C5 separates ggml-cpu dynamic Q8_0 activation quantization (cpu_f32_vs_cpu_q8 max_abs_diff=0.972783088684082, max_kl=0.0050463101205149566) from backend correctness (cpu_f32_vs_uncp_q8 max_abs_diff=0.006127357482910156, max_kl=5.6151226782293356e-08). Archived run 20261222T144514Z_p1_qa matches cpu_q8_vs_uncp_q8 identically.",
+      "justification": "Each work package contribution and numerical discrepancy source is isolated and attributed without headlining dormant components.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 4,
+      "trigger_name": "Math-vs-Code-vs-Prose Contradiction",
+      "status": "PASS",
+      "evidence": "157/157 programmatic scalar/table cross-checks passed across all 4 docs vs C5/C5-QEMU/C6/C7 JSONs, locks/stage2c-inputs.json, docker image inspect (3/3 overlayfs IDs), and 9/9 final_decision.json snapshot_ids and minor counts. 19/19 cited commit SHAs resolve to valid git commits. 8/8 flagship model totals exact (1203/1091/1883/1751). verify_c11_abi_with_gcc() verified 15 structs and 174 offsets. docs/traceability-matrix.md:39 is fixed to 4/4 (40/40 across 9-file sweep). steps/1606/output.txt confirms 24 files, 95/95 passed (26+34+35=95). Non-blocking stale R1 snapshot pointer at docs/stage2c-verification-report.md:131 is logged in minor.",
+      "justification": "Every numeric claim, hash, commit SHA, test count, and model/ABI table matches primary artifacts; stale R1 pointer wording is non-blocking minor.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 5,
+      "trigger_name": "Physical / Domain Plausibility & Conservation Laws",
+      "status": "PASS",
+      "evidence": "measured_tok_s is null in all Stage 2C reports (c5_parity_report.json x2, c5_qemu_2layer_report.json x1); the 14 non-null entries in sims/outputs/sim1_results.json are external published hardware calibration/validation benchmarks (e.g., Strix-Halo-Dense-70B-Q4-Decode=5.3, DGX-Spark-Dense-70B-Q4-Decode=5.5). tests/guest/test_uncp_driver.c:636-680 fragments 416 MB into 53,248 odd single-page VMAs (<65,530 limit) with watermark_boost_factor=0 and 48 MB drain BO. Resource conservation holds (active_ctxs=0, active_dma=0, final_contexts=0, final_handles=0, final_bytes=0). Gates 4-5 physical PCIe/IOMMU/ATS/DPC/USB4/weak-memory/thermal/PDN boundaries are explicit in all docs.",
+      "justification": "No fabricated silicon metrics, physical impossibilities, or resource conservation violations exist; software emulation boundaries are explicit.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 6,
+      "trigger_name": "Statistical Power, Sample Size & Generalization",
+      "status": "PASS",
+      "evidence": "Consolidated coverage spans 5x32=160 full-vocab LLM tokens (16..489 prompt tokens), 2-layer QEMU DRM (16 prompt + 4 decode), 100-cycle seeded (2026) SIGKILL stress, 1,000-cycle Q7 leak stress, 5x1,000,000 libFuzzer runs (seed=2026, max_len=8192, 0 crashes), aarch64/riscv64 qemu-user cross-arch parity, and 95/95 tests across 24 files in 252.56s. Modest raw-byte coverage on fuzz_graph_kv (38) and fuzz_sgl_dma (267) is transparently disclosed in report Section 8.",
+      "justification": "Test suites use deterministic seeds, multi-prompt/multi-cycle stress regimes, and explicitly bound generalization limits.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 7,
+      "trigger_name": "Hypothesis Protection and Confirmation Bias",
+      "status": "PASS",
+      "evidence": "All rejected/failed runs remain archived under reviews/: Gate 1 R1 (REJECT 4C/6M) & R2 (REJECT 1C/2M), C0 R1 (REJECT 2M), C1 R1 (REJECT 1C/3M), C2 R1 (REJECT 3M), R2 (REJECT 3M), R3 (REJECT 1M), C3 R2 (REJECT 4M), C4 R1 (REJECT 0C/0M verdict_override=true), C5 runs/20261222T144514Z_p1_qa (max_kl=0.004763713156470423), C8 R1 (REJECT 0C/1M), and 18 logs in reviews/stage2c-c2/logs/ including sgl_chunk_native-20261226T011624Z-b488d705.log (errno=12). Section 8 preserves C5/C6/C7 minor backlog.",
+      "justification": "Unfavorable, diagnostic, and rejected runs are preserved and accurately summarized without confirmation bias.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "checklist_audit": [
+    {
+      "item": "Every number in every table and paragraph matches raw JSON/CSV artifacts (programmatically verified)",
+      "status": "PASS",
+      "evidence": "Programmatic check verified 157/157 scalar/table values, 19/19 git commits, 8/8 model op totals (1203/1091/1883/1751), 15/15 C11 ABI structs (174 offsets), 3/3 Docker overlay2+overlayfs IDs, 9/9 Stage 2C final_decision.json snapshot_ids and minor counts, and 24-file/95-test breakdown (26+34+35=95). docs/traceability-matrix.md:39 fixed to 4/4 (40/40 across 9-file sweep).",
+      "justification": "All table cells and prose numbers reconcile to primary JSON/log/git/compiler artifacts.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "All Gate 1 acceptance criteria, solver-failure policies, and domain invariant tolerances hold; zero DEFERRED items remain",
+      "status": "PASS",
+      "evidence": "Gate 1's single deferred obligation (locks/stage2c-inputs.json -> gate2) is satisfied with all 10 keys pinned (schema_version, docker_base_ubuntu_24_04, qemu, linux_kernel, busybox_static, qemu_runtime_image, llama_cpp, ggml_runtime_image, security_runtime_image, smollm2_135m_instruct_q8_0). All 8 Gate 3 work packages C0-C7 show computed_verdict=PASS, 0 critical, 0 major, 0 gaps, and 0 deferred_obligations in final_decision.json/final_audit.json. No unresolved DEFERRED items remain in C8.",
+      "justification": "All prior deferred obligations are closed and zero active DEFERRED items exist at final Gate 3.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Competing explanations, assumption sensitivity, and unfavorable/failed results are honestly evaluated without confirmation bias",
+      "status": "PASS",
+      "evidence": "Q8_0 activation quantization vs backend math delta is quantified in both C5 JSONs and docs/stage2c-verification-report.md Section 3.2; Q4_K_M exclusion (576%256=64 -> 166 Q5_0) is explained in locks/stage2c-inputs.json and docs/model-graph-audit.md; Section 7 lists all 10 rejected rounds/failed diagnostics; Section 8 lists C5-C7 minor backlog.",
+      "justification": "Alternative explanations, failure modes, and minor defects are openly evaluated.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Every generated figure is visually inspected for overlapping legends, clipped text, truncated axes, or occluded curves",
+      "status": "NOT_APPLICABLE",
+      "evidence": "Stage 2C C8 generates Markdown documentation, code/test fixes, and a reproducible tarball SDK with no newly generated image figures.",
+      "justification": "No plotted figures or image artifacts are produced or modified by Stage 2C Work Package C8.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Title, Abstract, and Conclusions match actual effect sizes without overselling dormant components or single-point wins",
+      "status": "PASS",
+      "evidence": "All 4 docs frame Stage 2C as software/emulator/kernel-driver/functional-parity evidence (summary_tier=FUNCTIONAL_COMPATIBILITY, measured_tok_s=null, qemu-user weak-memory caveat, and explicit Gates 4-5 physical hardware checklist covering PCIe/CopprLink/USB4 PHY, hardware IOMMU/ATS, DPC, weak-memory silicon ordering, throughput, thermal, acoustics, and PDN).",
+      "justification": "Conclusions stay strictly inside what emulator, virtual PCIe, and software parity tests prove.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Immutable Provenance Binding: Verdict binds to an exact snapshot_id covering source revision, configs, dependencies, dataset hashes, seeds, and execution commands",
+      "status": "PASS",
+      "evidence": "Recomputed snapshot_id from reviews/stage2c-c8/r2_pre_snapshot.json via gate_enforcer.compute_snapshot_id() equals f0e91674eb97411bd967b4d30b3f3fe775040eaee8563f0ddf2340320a8e25f3. All 12 artifacts, 2 configs, 2 dependency files, python_version=3.15.2, and git provenance (HEAD 90dd80bc264f3c390cdaa137d1a6c7d5d2bee389, branch main, dirty_entries) match live disk state with TOTAL_MISMATCHES=0; audit performed zero repo writes (git provenance identical, driver/linux/ clean, TMP_CLEAN).",
+      "justification": "Immutable provenance snapshot matches live workspace bit-for-bit with zero drift.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Archive Superseded & Failed Results: Superseded experimental results and failed runs are archived with status metadata (never deleted)",
+      "status": "PASS",
+      "evidence": "All rejected decisions/audits/snapshots across Gate 1 and C0-C8 (including C8 pre_snapshot.json, round1_decision.json, round1_post_snapshot.json), C5 runs/20261222T144514Z_p1_qa/summary.json, and all 18 reviews/stage2c-c2/logs/ files (including sgl_chunk_native-20261226T011624Z-b488d705.log) remain preserved.",
+      "justification": "Complete scientific record of failed and superseded runs is intact under reviews/.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "acceptance_criteria_audit": [
+    {
+      "criterion": "AC-C8-1: Consolidation & Final Acceptance Gate",
+      "status": "PASS",
+      "evidence": "All 4 consolidated docs (traceability-matrix.md, vendor-implementation-guide.md, model-graph-audit.md, stage2c-verification-report.md) reconciled with 157/157 programmatic checks, 19/19 commit SHAs, 8/8 flagship model totals, 15/15 ABI structs (174 offsets), 3/3 Docker image ID reconciliations, and 9/9 prior Gate/WP final_decision.json records. All 4 C8 code/test/Makefile fixes contain 0 inline comments; read-only Docker Linux 6.8.12 fallback builds uncp_accel.ko cleanly (30K, vermagic=6.8.12 SMP mod_unload, zero warnings, driver/linux/ left clean); test_q7_full_conformance.py matches uncp_pci_remove ordering; test_uncp_driver.c implements 416 MB alternating single-page holes (53,248 VMAs < 65,530) + watermark_boost_factor=0 + 48 MB drain BO; 18 logs preserved in reviews/stage2c-c2/logs/. dist/uncp-v0.3-sdk.tar.gz (0ce167bc2e6da27678ba82a26e9ef83f50c644b7b66b6dee6985f0a6d54446cd, 226,768 B, 66 members = 18 dirs + 48 files, 47 manifest entries, bijection=True, uid=0/gid=0, mtime=1700000000, 0 build artifacts/symlinks, 0 source-repo path refs, 5/5 C8 files identical to repo) rebuilds bit-identically into /tmp under TZ=America/Los_Angeles LC_ALL=C cwd=/tmp and passes clean-room ./sdk/verify_sdk.sh (UNCP_V03_SDK_VERIFY_PASS). Full 24-file sweep in steps/1606/output.txt: 95 passed in 252.56s (0:04:12). Zero unresolved DEFERRED items remain.",
+      "justification": "Every requirement of AC-C8-1 is independently verified against primary artifacts with 0 critical, 0 major, 0 provenance gaps, and 0 unresolved deferrals.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "falsification_analysis": {
+    "competing_explanations": [
+      "The C8 SDK tarball could have passed verify_sdk.sh only due to stale cached repo files or accidental path coupling rather than self-contained reproducibility.",
+      "The C8 doc tables could have copy-pasted stale or misattributed metrics (as occurred in C8 Round 1 traceability-matrix.md:39) instead of matching raw JSON/log outputs.",
+      "The sgl_chunk_native errno=12 fix could have silenced fragmentation testing rather than forcing non-contiguous single-page allocations.",
+      "The Makefile Linux 6.8.12 container fallback could have emitted warnings, leaked build outputs into driver/linux/, or silently skipped compilation."
+    ],
+    "disconfirming_tests": [
+      "Rebuilt SDK tarball via scripts/build_sdk.sh into isolated /tmp with perturbed TZ=America/Los_Angeles, LC_ALL=C, cwd=/tmp -> exact SHA-256 match 0ce167bc2e6da27678ba82a26e9ef83f50c644b7b66b6dee6985f0a6d54446cd; unpacked into clean /tmp and ran ./sdk/verify_sdk.sh -> UNCP_V03_SDK_VERIFY_PASS; scanned all 48 regular files for source-repo paths, symlinks, and build artifacts -> zero defects.",
+      "Ran programmatic cross-check script against raw JSONs, git log, docker image inspect, verify_c11_abi_with_gcc(), conformance.model_audit.build_model_graph_ops(), and steps/1606/output.txt -> 157/157 scalar/table checks, 19/19 commits, 8/8 model totals, 15/15 structs (174 offsets), 24 files / 95/95 tests exact.",
+      "Inspected tests/guest/test_uncp_driver.c:636-680 confirming 416 MB even-page unmapping produces 53,248 odd single-page VMAs (<65,530) with watermark_boost_factor=0 and 48 MB drain BO allocated before bo_in/bo_out, plus verified test_c2_sgl_chunking_and_mid_chunk_abort_native PASSED in steps/1606/output.txt.",
+      "Ran the exact Makefile Docker command with read-only mount writing output to /tmp -> zero warnings/errors, vermagic=6.8.12 SMP mod_unload (30K), and ls -la driver/linux/ showed only Makefile and uncp_accel.c."
+    ],
+    "assumption_audit": "Software emulation (QEMU TCG, IPC memfd SHM, qemu-user) validates ABI, kernel-driver logic, functional parity, sanitizers, and packaging determinism, but assumes away physical PCIe/USB4 link dynamics, hardware IOMMU/ATS latency, DPC, weak-memory store-buffer reordering, and silicon performance/thermal/PDN physics. All docs explicitly treat those as mandatory Gates 4-5 obligations rather than verified facts. Also, host transition from Ubuntu 24.04 (overlay2) to Arch Linux 7.3.10-arch1-1 (overlayfs) changes Docker image digest representations while preserving the same local image tags and locked overlay2 IDs; both are reconciled in report Section 5.",
+    "excluded_results_check": "No failed, diagnostic, or rejected runs were deleted or omitted. Verified intact on disk: Gate 1 R1-R2, C0 R1, C1 R1, C2 R1-R3, C3 R2, C4 R1 (deterministic verdict_override=true), C5 runs/20261222T144514Z_p1_qa/summary.json, C8 R1 (round1_decision.json + pre_snapshot.json + round1_post_snapshot.json), and all 18 reviews/stage2c-c2/logs/ entries including sgl_chunk_native-20261226T011624Z-b488d705.log. C8 round2_decision.json (PASS) is preserved alongside them."
+  },
+  "provenance_audit": {
+    "manifest_verified": true,
+    "artifact_revision_id": "f0e91674eb97411bd967b4d30b3f3fe775040eaee8563f0ddf2340320a8e25f3",
+    "gaps": []
+  },
+  "critical": [],
+  "major": [],
+  "minor": [
+    {
+      "summary": "Stale Round 1 snapshot pointer for post-C8 SDK tarball/manifest digests",
+      "location": "docs/stage2c-verification-report.md:131",
+      "evidence": "Prose points to reviews/stage2c-c8/pre_snapshot.json (Round 1 snapshot a1622ad6b0b1, tarball 3050dc823da9... / 226,581 B, manifest 9067dbfa232a...) instead of the current Round 2 snapshot reviews/stage2c-c8/r2_pre_snapshot.json (f0e91674eb97, tarball 0ce167bc2e6d... / 226,768 B, manifest 0891b1166c8b...). Non-blocking because pre_snapshot.json is authentic archived R1 history and editing the report again solely to rename the snapshot file would churn the tarball hash; recommend using a non-versioned reference (e.g., final_pre_snapshot.json or reviews/stage2c-c8/) in a future release commit."
+    },
+    {
+      "summary": "Expected pre-commit placeholder links to reviews/stage2c-c8/final_decision.json",
+      "location": "docs/traceability-matrix.md:47; docs/stage2c-verification-report.md:28",
+      "evidence": "Both files link to ../reviews/stage2c-c8/final_decision.json (and report row C8 reads 'Pending Gate 3' / '*This commit*'), which does not exist until post-gate finalization writes final_decision.json. Verify links resolve before final commit."
+    },
+    {
+      "summary": "External skill script path retained inside locked Gate 1 plan bundled in SDK tarball",
+      "location": "docs/stage2c-plan.md:246 (inside dist/uncp-v0.3-sdk.tar.gz)",
+      "evidence": "Contains /home/ashlynn/.gemini/skills/hostile-scientific-review/scripts/gate_enforcer.py (outside the source repo; zero source-repo paths exist in the 48 regular files). Already transparently disclosed in docs/traceability-matrix.md:46 and docs/stage2c-verification-report.md:155."
+    },
+    {
+      "summary": "Standalone stdout logs for C8's 3/3 sgl_chunk_native remediation passes not separately archived",
+      "location": "docs/stage2c-verification-report.md:46",
+      "evidence": "Report transparently discloses single-pass logs are not separately archived beyond the 95/95 pytest run (steps/1606/output.txt confirms test_c2_sgl_chunking_and_mid_chunk_abort_native PASSED; earlier errno=12 failure is archived at reviews/stage2c-c2/logs/sgl_chunk_native-20261226T011624Z-b488d705.log)."
+    },
+    {
+      "summary": "Working tree is dirty pre-commit (including pre-existing unrelated items)",
+      "location": "git status --porcelain",
+      "evidence": "18 dirty_entries match r2_pre_snapshot.json exactly via gate_enforcer.collect_git_provenance(). Unrelated items (skills-lock.json, .agents/skills/*, docs/code-review-rework.md, reviews/stage2c-c1/logs/) are untouched; C8 edits are confined to the 8 tracked/untracked C8 files plus reviews/stage2c-c2/logs/sgl_chunk_native-20261226T011624Z-b488d705.log and reviews/stage2c-c8/."
+    },
+    {
+      "summary": "tests/test_c7_vendor_sdk.py overwrites dist/uncp-v0.3-sdk.tar.gz in place",
+      "location": "tests/test_c7_vendor_sdk.py:68",
+      "evidence": "Line 68 runs scripts/build_sdk.sh targeting DIST_TAR directly (note: dispatch brief referenced line 67; line 68 is the exact call). Previously disclosed in report Section 8; audit avoided executing this test directly."
+    },
+    {
+      "summary": "Previously documented C5/C6/C7 minor backlog remains open (non-blocking)",
+      "location": "docs/stage2c-verification-report.md:153-155",
+      "evidence": "Spot-checked device/uncp_ops.c:917 (casts bias_buf before checking has_bias), backends/ggml-uncp/ggml-uncp.cpp:1843 (silent return in uncp_buf_memset_tensor on unresolved tensor), and scripts/build_sdk.sh:55,60 (xargs without -0; default GNU tar format). All accurately recorded in Section 8."
+    }
+  ],
+  "verification_commands": [
+    {
+      "command": "uv run python (verify r2_pre_snapshot.json hashes, sizes, python_version, git provenance, and gate_enforcer.compute_snapshot_id)",
+      "observed_output": "EXPECTED_SNAPSHOT_ID=RECOMPUTED_SNAPSHOT_ID=f0e91674eb97411bd967b4d30b3f3fe775040eaee8563f0ddf2340320a8e25f3; SNAPSHOT_ID_MATCH=True; PYTHON_VERSION=3.15.2 match=True; GIT_MATCH=True; 12/12 artifacts, 2/2 configs, 2/2 dependency_files ok=True; TOTAL_MISMATCHES=0"
+    },
+    {
+      "command": "uv run python (audit reviews/stage2c-*/*decision*.json, final_audit.json, git cat-file commit SHAs, C0 test defs, c1/c2 logs)",
+      "observed_output": "9/9 final_decision.json PASS (0 crit, 0 maj, 0 gaps, 0 active deferrals in C0-C7; Gate 1 deferred locks/stage2c-inputs.json->gate2 satisfied with 10 keys); 19/19 commit SHAs valid; test_c0_rope_scaling_v03.py has 4 test defs and C0 final_audit verification_commands[0] ran 9-file sweep (40 passed in 10.54s); c1 logs=5, c2 logs=18 (including sgl_chunk_native-20261226T011624Z-b488d705.log)."
+    },
+    {
+      "command": "uv run python (programmatic cross-check of 4 docs vs C5/C5-QEMU/C5-run/C6/C7 JSONs, locks/stage2c-inputs.json, steps/1606/output.txt, model_audit, measured_tok_s, inline comments, markdown links)",
+      "observed_output": "Scalar/Table cross-checks: 157 checked, 0 failed; c5r == c5 diag cpu_q8_vs_uncp_q8: True; 8/8 model op totals match (1203/1091/1883/1751); steps/1606/output.txt: 24 files, 95 passed in 252.56s (0:04:12), groups phys=26, Q=34, C=35; measured_tok_s: 125 keys, 0 non-null in Stage 2C (14 non-null are external hardware benchmarks in sims/outputs/sim1_results.json); 0 inline comments in Makefile, test_c2_linux_driver.py, test_q7_full_conformance.py, test_uncp_driver.c; only missing links are pre-commit ../reviews/stage2c-c8/final_decision.json."
+    },
+    {
+      "command": "uv run python (conformance.abi_spec.verify_c11_abi_with_gcc and docker image inspect / docker info)",
+      "observed_output": "15 structs, offsets_checked=174; aipliance-uncp-qemu:c1=sha256:79b89cfef5805186d0bf14411091139040c6fe48d05f543b9fb8da8ba15c198b, aipliance-uncp-ggml:c4=sha256:681aa5670ae5dd757f39c266caf6049fcdc2d096bcc0b33a980eb0508d6d7c57, aipliance-uncp-security:c6=sha256:3b3c75031b2f941063cc5e5972c1ee79b113f5b75ef814ac1d89d07d627a1ffa; storage driver overlayfs."
+    },
+    {
+      "command": "git diff Makefile tests/test_c2_linux_driver.py tests/test_q7_full_conformance.py tests/guest/test_uncp_driver.c + read_file driver/linux/uncp_accel.c:1590-1635",
+      "observed_output": "All 4 C8 fixes verified: Makefile Docker fallback uses :ro mount and atomic mv; test_c2_linux_driver.py removes hardcoded 6.8.0-147 path and checks warning absence/.ko/make clean; test_q7_full_conformance.py matches uncp_pci_remove ordering (dead < drm_dev_unplug < pci_clear_master < synchronize_irq < quiesced < free_irq < uncp_free_dma_resources); test_uncp_driver.c implements 416 MB even-page unmap (53,248 odd VMAs) + watermark_boost_factor=0 + 48 MB drain BO."
+    },
+    {
+      "command": "docker run --rm -v $(pwd):/workspace:ro aipliance-uncp-qemu:c1 (build uncp_accel.ko into /tmp, inspect vermagic, cleanup /tmp)",
+      "observed_output": "Exit 0; zero warnings/errors; uncp_accel.ko 30K, description=UNCP v0.3 PCIe Processing Accelerator Driver, license=GPL, vermagic=6.8.12 SMP mod_unload; driver/linux/ contains only Makefile and uncp_accel.c."
+    },
+    {
+      "command": "uv run python (inspect dist/uncp-v0.3-sdk.tar.gz, rebuild with TZ=America/Los_Angeles LC_ALL=C cwd=/tmp into /tmp, unpack and run ./sdk/verify_sdk.sh, cleanup /tmp)",
+      "observed_output": "ORIG_TAR_SHA256=REBUILT_TAR_SHA256=0ce167bc2e6da27678ba82a26e9ef83f50c644b7b66b6dee6985f0a6d54446cd; SIZE=226768; MEMBER_COUNT=66 (dirs=18, files=48, other=0); MANIFEST_ENTRIES=47; TAR_MANIFEST_EQ_REPO=True; BIJECTION_OK=True; BAD_UID_GID=[]; BAD_MTIME=[]; SYMLINKS=[]; BAD_ARTIFACTS=[]; MANIFEST_HASH_MISMATCHES=[]; REPO_PATH_REFS=['docs/stage2c-plan.md'] (line 246 external skill path only); 5/5 C8_FILE_EQ=True; DETERMINISM_EXACT=True; VERIFY_SDK_RC=0; VERIFY_SDK_STDOUT=UNCP_V03_SDK_VERIFY_PASS; TMP_CLEAN."
+    }
+  ]
+}

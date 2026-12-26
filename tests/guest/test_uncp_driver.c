@@ -625,22 +625,30 @@ static void run_sgl_chunk_native(void) {
     struct uncp_sqe sqe;
     struct drm_uncp_submit sub;
     uint32_t bo_in, bo_out, ctx;
+    uint32_t bo_drain = 0U;
     void *ptr_in, *ptr_out;
+    void *ptr_drain = NULL;
     void *filler, *frag;
     uint32_t *w_in, *w_out;
     uint64_t h_16, h_6;
     uint32_t h2d_chunks, d2h_chunks, fail_chunks;
     uint64_t free_mb = read_memfree_kb() / 1024ULL;
-    uint64_t frag_mb = 192ULL;
-    uint64_t target_mb = free_mb > 32ULL ? (free_mb - 16ULL) : 256ULL;
+    uint64_t frag_mb = 416ULL;
+    uint64_t target_mb = free_mb > 64ULL ? (free_mb - 32ULL) : 256ULL;
     uint64_t filler_mb = target_mb > (frag_mb + 64ULL) ? (target_mb - frag_mb) : 64ULL;
     size_t filler_bytes = (size_t)(filler_mb * MB_1);
     size_t frag_bytes = (size_t)(frag_mb * MB_1);
+    FILE *wbf;
     size_t p;
     size_t i;
 
     if (fd < 0) {
         fail_msg("open accel0 failed", errno);
+    }
+    wbf = fopen("/proc/sys/vm/watermark_boost_factor", "w");
+    if (wbf != NULL) {
+        (void)fputs("0\n", wbf);
+        (void)fclose(wbf);
     }
     filler = mmap(NULL, filler_bytes, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
     if (filler == MAP_FAILED) {
@@ -664,12 +672,12 @@ static void run_sgl_chunk_native(void) {
     }
 
     ctx = create_ctx(fd);
+    create_mapped_bo(fd, 48ULL * MB_1, &bo_drain, &ptr_drain);
     create_mapped_bo(fd, MB_16, &bo_in, &ptr_in);
     create_mapped_bo(fd, MB_16, &bo_out, &ptr_out);
-    munmap(filler, filler_bytes);
-    for (p = 1U; p < frag_bytes / 4096ULL; p += 2U) {
-        (void)munmap((uint8_t *)frag + p * 4096ULL, 4096ULL);
-    }
+    close_bo(fd, bo_drain, ptr_drain, 48ULL * MB_1);
+    (void)munmap(filler, filler_bytes);
+    (void)munmap(frag, frag_bytes);
 
     w_in = (uint32_t *)ptr_in;
     w_out = (uint32_t *)ptr_out;

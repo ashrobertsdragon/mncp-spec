@@ -1,0 +1,24 @@
+{
+  "gate": "gate3",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "Trigger 'Trigger 4 (Math-vs-Code-vs-Prose Contradiction)' triggered REJECT: docs/traceability-matrix.md:39 (C0 row, Verification Test(s) & Gate Record column) states: '`test_c0_rope_scaling_v03.py` (`40/40`, 10/10 mutants)'. However, tests/test_c0_rope_scaling_v03.py defines only 4 test functions (lines 303, 377, 593, 775), steps/1606/output.txt records 4 tests in tests/test_c0_rope_scaling_v03.py, and docs/stage2c-verification-report.md:173 records `test_c0_rope_scaling_v03.py` (`4`). Per reviews/stage2c-c0/final_audit.json verification_commands[0], `40 passed in 10.54s` came from a 9-file regression command (test_c0_rope_scaling_v03.py plus 7 Q1-Q7 files and test_unified_runner.py).",
+    "Checklist 'Every number in every table and paragraph matches raw JSON/CSV artifacts (programmatically verified)' triggered REJECT: 43/43 scalar JSON checks, 5/5 C5 prompt rows, 5/5 C6 libFuzzer rows, 9/9 final snapshot_ids and minor counts, 19/19 commit SHAs, 8/8 model op totals (1203/1091/1883/1751), 15/15 ABI structs (174 offsets), 3/3 Docker overlay2+overlayfs IDs, and 24-file 95/95 counts (26+34+35) matched; however, docs/traceability-matrix.md:39 reports `test_c0_rope_scaling_v03.py` (`40/40`, 10/10 mutants) instead of 4/4 (or 4/4 in that file, 40/40 across 9 files).",
+    "AcceptanceCriterion 'AC-C8-1: Consolidation & Final Acceptance Gate' triggered REJECT: Full 24-file suite green (95 passed in 252.56s), zero inline comments in all 4 C8 code/test/Makefile edits, Makefile Docker fallback builds uncp_accel.ko cleanly (vermagic 6.8.12 SMP mod_unload), tests/test_q7_full_conformance.py matches uncp_pci_remove ordering, tests/guest/test_uncp_driver.c implements 416 MB single-page fragmentation (53,248 VMAs < 65,530) + watermark_boost_factor=0 + 48 MB drain BO and passed live read-only re-run, dist/uncp-v0.3-sdk.tar.gz rebuilds bit-identically (3050dc823da96fbd96d947402c93f23520c314abe937c045c538928e293ee576, 66 members, 47 manifest entries, bijection=True, uid=0/gid=0, UNCP_V03_SDK_VERIFY_PASS), and zero unresolved DEFERRED items remain. Blocked solely by docs/traceability-matrix.md:39 misattributing 40/40 tests to test_c0_rope_scaling_v03.py (which contains 4 tests).",
+    "1 MAJOR defect(s) reported.",
+    "ARTIFACT_DRIFT: reviewed artifacts changed during audit (a1622ad6b0b1 -> 4b0197997b78)."
+  ],
+  "deferred_obligations": [],
+  "snapshot_id": "a1622ad6b0b1c81e558b6c1f7b49010efcdebbdd65de7af83c03cad3ccc98896",
+  "counts": {
+    "critical": 0,
+    "major": 1,
+    "minor": 5,
+    "triggers_audited": 7,
+    "checklist_items": 7,
+    "acceptance_criteria_items": 1,
+    "verification_commands": 10
+  }
+}

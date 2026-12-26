@@ -44,22 +44,27 @@ def _assert_clean_scenario(scenario: str, timeout_s: int = 240) -> str:
 
 
 def test_c2_host_kernel_driver_builds_cleanly() -> None:
-    """Verify driver/linux/uncp_accel.ko builds cleanly with -Wall -Wextra -Werror on host headers."""
-    build = subprocess.run(
-        ["make", "kernel-driver"],
-        cwd=REPO_ROOT,
-        capture_output=True,
-        text=True,
-        timeout=120,
-    )
-    subprocess.run(
-        ["make", "-C", "/lib/modules/6.8.0-147-generic/build", f"M={REPO_ROOT}/driver/linux", "clean"],
-        capture_output=True,
-        text=True,
-        timeout=60,
-    )
-    assert build.returncode == 0, f"Host kernel build failed:\n{build.stdout}\n{build.stderr}"
-    assert "error:" not in build.stderr.lower()
+    """Verify driver/linux/uncp_accel.ko builds cleanly with -Wall -Wextra -Werror via host headers or pinned Linux 6.8.12 container."""
+    try:
+        build = subprocess.run(
+            ["make", "kernel-driver"],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+        assert build.returncode == 0, f"Kernel build failed:\n{build.stdout}\n{build.stderr}"
+        assert "error:" not in build.stderr.lower()
+        assert "warning:" not in build.stderr.lower()
+        assert (REPO_ROOT / "driver" / "linux" / "uncp_accel.ko").is_file()
+    finally:
+        subprocess.run(
+            ["make", "clean"],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
 
 
 def test_c2_driver_suite_iommu() -> None:

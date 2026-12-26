@@ -1,49 +1,45 @@
-# UNCP v0.2 Model-to-UNCP Graph Coverage Audit & Granular Capability Discovery (Q5)
+# UNCP v0.3 Model-to-UNCP Graph Coverage Audit & Real-Model Parity (Q5, C0, C4, C5)
 
-**Work Package:** Stage 2B Q5 (`Q5.1` + `Q5.2`)  
-**Audited Specification:** [uncp-v0.2.md](../uncp-v0.2.md) (`0x20–0x2E` `UNCP_LLM_V1` + `0x0D OP_ADMIN_QUERY_OP_CAPS`)  
+**Work Packages:** Stage 2B `Q5` (`4627b18`) + Stage 2C `C0` (`cc3f682`), `C4` (`ed3bcdf`), `C5` (`e4680cf`)  
+**Audited Specification:** [uncp-v0.3.md](../uncp-v0.3.md) (`0x20–0x2E` `UNCP_LLM_V1`, `0x0D OP_ADMIN_QUERY_OP_CAPS`, v0.3 parameterized RoPE scaling)  
 **Reproducible Audit Module:** [conformance/model_audit.py](../conformance/model_audit.py)  
-**Verification Suite:** [tests/test_q5_model_coverage.py](../tests/test_q5_model_coverage.py)
+**Verification Suites:** [tests/test_q5_model_coverage.py](../tests/test_q5_model_coverage.py) | [tests/test_c0_rope_scaling_v03.py](../tests/test_c0_rope_scaling_v03.py) | [tests/test_c4_ggml_backend.py](../tests/test_c4_ggml_backend.py) | [tests/test_c5_real_model_inference.py](../tests/test_c5_real_model_inference.py)
 
 ---
 
 ## 1. Pinned Flagship Model Configurations
 
-All four representative architectures were audited across both **prefill** (`seq_len = 512`) and **autoregressive decode** (`seq_len = 1`) paths with `BF16` activations and `GGUF_Q4_K` / `MXFP4` weights:
+All four representative architectures were audited across both **prefill** (`seq_len = 512`) and **autoregressive decode** (`seq_len = 1`) paths with `BF16` activations and `GGUF_Q4_K` / `MXFP4` weights, including active UNCP v0.3 RoPE scaling descriptors:
 
-| Model Key | Canonical HF Class | Layers | Attention Topology | FFN / MoE Topology |
-| :--- | :--- | :---: | :--- | :--- |
-| `llama3_3_70b` | `LlamaForCausalLM` | 80 dense | GQA `64Q / 8KV`, `D=128`, RoPE | Dense SwiGLU (`ffn=28672`) |
-| `qwen3_32b` | `Qwen3ForCausalLM` | 64 dense | GQA `64Q / 8KV`, `D=128`, **per-head QK-RMSNorm**, RoPE | Dense SwiGLU (`ffn=25600`) |
-| `qwen3_235b_a22b` | `Qwen3MoeForCausalLM` | 94 MoE | GQA `64Q / 4KV`, `D=128`, **per-head QK-RMSNorm**, RoPE | **128 experts, top-8**, `moe_ffn=1536`, renorm softmax |
-| `deepseek_v3_671b` | `DeepseekV3ForCausalLM` | 3 dense + 58 MoE | **MLA** (Unabsorbed prefill `qk=192, v=128`; Absorbed decode `kv_lora=512, rope=64`) | **256 routed + 1 shared expert**, top-8 (`n_group=8, topk_group=4`), **biased sigmoid + `route_scale`** |
+| Model Key | Canonical HF Class | Layers | Attention Topology | FFN / MoE Topology | RoPE Scaling Coverage (v0.3) |
+| :--- | :--- | :---: | :--- | :--- | :--- |
+| `llama3_3_70b` | `LlamaForCausalLM` | 80 dense | GQA `64Q / 8KV`, `D=128`, RoPE | Dense SwiGLU (`ffn=28672`) | `UNCP_ROPE_SCALE_LLAMA3` (mode `3`) |
+| `qwen3_32b` | `Qwen3ForCausalLM` | 64 dense | GQA `64Q / 8KV`, `D=128`, **per-head QK-RMSNorm**, RoPE | Dense SwiGLU (`ffn=25600`) | `UNCP_ROPE_SCALE_NONE` / `YARN` |
+| `qwen3_235b_a22b` | `Qwen3MoeForCausalLM` | 94 MoE | GQA `64Q / 4KV`, `D=128`, **per-head QK-RMSNorm**, RoPE | **128 experts, top-8**, `moe_ffn=1536`, renorm softmax | `UNCP_ROPE_SCALE_NONE` / `YARN` |
+| `deepseek_v3_671b` | `DeepseekV3ForCausalLM` | 3 dense + 58 MoE | **MLA** (Unabsorbed prefill `qk=192, v=128`; Absorbed decode `kv_lora=512, rope=64`) | **256 routed + 1 shared expert**, top-8 (`n_group=8, topk_group=4`), **biased sigmoid + `route_scale`** | `UNCP_ROPE_SCALE_YARN` (mode `4`, linear `attn_factor`) |
 
 ---
 
 ## 2. Gaps Exposed in Original 12-Op Profile & Justified Resolutions
 
-Auditing the real prefill and decode graphs against the original 12-op `UNCP_LLM_V1` (`0x20–0x2B`) profile exposed **5 concrete capability gaps** that would have forced silent or high-frequency CPU fallback on `qwen3_235b_a22b` and `deepseek_v3_671b`:
-
-1. **MoE Expert Dispatch & Grouped Matmul (`0x2C OP_MOE_GROUPED_GEMM`):** `OP_MOE_ROUTE` only produced `(topk_weights, topk_indices)`; there was no primitive to index `[num_experts, N, K]` weight banks by `expert_indices[M, top_k]` for `gate_proj`, `up_proj`, and `down_proj`.
-2. **MoE Weighted Combine & Shared Expert Residual (`0x2D OP_MOE_COMBINE`):** No primitive existed to compute `sum_r topk_weights[t, r] * expert_out[t, r, :]` with optional `shared_out` residual fusion.
-3. **DeepSeek-V3 Aux-Loss-Free Routing (`0x2A OP_MOE_ROUTE` extension):** DeepSeek-V3 adds `router_bias` to sigmoid selection scores *only* (gathering unbiased sigmoid scores for output weights), uses grouped top-k (`n_group=8, topk_group=4`), and multiplies output weights by `route_scale`.
-4. **DeepSeek-V3 MLA Prefill vs. Decode Execution (`0x2C FIXED_BATCH_EXPERTS=1` + `0x2E OP_TENSOR_CONCAT`):**
-   - **Prefill (`S > 1`):** Uses **unabsorbed MLA** (`q_b_nope_proj`, `q_b_pe_proj`, and `kv_b_proj` via `OP_GEMM`) + `OP_TENSOR_CONCAT` + `OP_SDPA` (`qk_dim=192 != v_dim=128`), keeping all `[B, S, H, D]` tensors strictly contiguous row-major with **zero `[S, H, D] <-> [H, S, D]` transposes**.
-   - **Decode (`S = 1`):** `[1, H, D]` and `[H, 1, D]` have identical contiguous memory layout; `W_UK` and `W_UV` execute via `OP_MOE_GROUPED_GEMM` (`FIXED_BATCH_EXPERTS=1`) with **zero transposes** and `OP_TENSOR_CONCAT` + `OP_SDPA` (`qk_dim=576 != v_dim=512`).
-5. **Per-Head QK-RMSNorm Clarification (`0x22 OP_RMS_NORM`):** Explicitly documented rank `2..4` support normalized along the innermost axis `dims[rank-1]` for Qwen3 `[B, S, H, D]` Q/K normalization.
+1. **MoE Expert Dispatch & Grouped Matmul (`0x2C OP_MOE_GROUPED_GEMM`):** Indexes `[num_experts, N, K]` weight banks by `expert_indices[M, top_k]` for `gate_proj`, `up_proj`, and `down_proj`.
+2. **MoE Weighted Combine & Shared Expert Residual (`0x2D OP_MOE_COMBINE`):** Computes `sum_r topk_weights[t, r] * expert_out[t, r, :]` with optional `shared_out` residual fusion.
+3. **DeepSeek-V3 Aux-Loss-Free Routing (`0x2A OP_MOE_ROUTE` extension):** Adds `router_bias` to sigmoid selection scores only (gathering unbiased scores for output weights), with grouped top-k (`n_group=8, topk_group=4`) and `route_scale`.
+4. **DeepSeek-V3 MLA Prefill vs. Decode Execution (`0x2C FIXED_BATCH_EXPERTS=1` + `0x2E OP_TENSOR_CONCAT`):** Zero-transpose row-major execution for both unabsorbed prefill (`qk_dim=192 != v_dim=128`) and absorbed decode (`qk_dim=576 != v_dim=512`).
+5. **Per-Head QK-RMSNorm (`0x22 OP_RMS_NORM`):** Rank `2..4` normalized along `dims[rank-1]` for Qwen3 `[B, S, H, D]` Q/K normalization.
+6. **Parameterized RoPE Scaling (Closed in Stage 2C `C0`, `cc3f682`):** Added graph-only 32-byte `struct uncp_rope_scale_params` (`magic = 0x52504355U`, `UNCP_ROPE_FLAG_SCALED = (1U << 3)`), 6 canonical FP64 modes (`0=NONE`, `1=LINEAR`, `2=NTK`, `3=LLAMA3`, `4=YARN` with `theta > 1.0`, `5=FREQ_FACTORS`), precomputed linear `attn_factor`, `k == 0` in-place aliasing restriction, and `op_feature_flags = 0xFFU` for `0x24 OP_ROPE`.
 
 ---
 
 ## 3. Granular Capability Discovery (`0x0D OP_ADMIN_QUERY_OP_CAPS`)
 
-`OP_ADMIN_QUERY_OP_SUPPORT` (`0x0C`) returned a 64-bit bitmask that could not express per-axis limits, alignment, layout/strided support, quantization block masks, or opcode-specific features (e.g., `HAS_ROUTER_BIAS`, `FIXED_BATCH_EXPERTS`, `INPUT_PER_TOPK`).  
-`0x0D OP_ADMIN_QUERY_OP_CAPS` writes an extensible 256-byte `struct uncp_op_cap_desc` via DMA (or SGL), allowing `libuncp` / `ggml-uncp` to verify **every** node's dtype tuple, rank, axis bounds, dynamic flags (`PAGED_KV`), and feature bits **before** `OP_GRAPH_COMPILE`.
+`0x0D OP_ADMIN_QUERY_OP_CAPS` emits the extensible 256-byte `struct uncp_op_cap_desc` (`struct_ver = 0x0002U`) over DMA/SGL so `libuncp` and `ggml-uncp` check dtype tuple, rank, axis bounds, dynamic flags (`PAGED_KV`), and feature bits (including `0x24 OP_ROPE` bits `[7:0] = 0xFFU`) before `OP_GRAPH_COMPILE`.
 
 ---
 
-## 4. Reproducible Model-to-UNCP Coverage Matrix
+## 4. Reproducible Flagship Model-to-UNCP Coverage Matrix
 
-Verified live against `struct uncp_op_cap_desc` queried from compiled C11 `build/uncp-devd` (`tests/test_q5_model_coverage.py`):
+Verified live against `struct uncp_op_cap_desc` queried from compiled C11 `uncp-devd` (`tests/test_q5_model_coverage.py` and `tests/test_c0_rope_scaling_v03.py`):
 
 | Model | Mode | Total Op Instances / Step | Native Op Instances | Fallback Cuts | Native Coverage |
 | :--- | :--- | :---: | :---: | :---: | :---: |
@@ -56,4 +52,18 @@ Verified live against `struct uncp_op_cap_desc` queried from compiled C11 `build
 | `deepseek_v3_671b` | `prefill` | 1,751 | 1,751 | 0 | **100.0%** |
 | `deepseek_v3_671b` | `decode` | 1,751 | 1,751 | 0 | **100.0%** |
 
-> **Scope Note:** Non-standard RoPE frequency scaling (e.g., Llama-3 YaRN/NTK scaling factors) is supported without new opcodes by passing precomputed host `pos_ids` or future scaling profile extensions; standard base-`theta` RoPE executes natively via `0x24 OP_ROPE`.
+---
+
+## 5. Real-Model GGML Integration Evidence (`C4` & `C5`)
+
+### 5.1 `SmolLM2-135M-Instruct-Q8_0.gguf` Tensor Compatibility
+- **Selected Model (Apache-2.0):** `SmolLM2-135M-Instruct-Q8_0.gguf` (SHA-256 `5a1395716f7913741cc51d98581b9b1228d80987a9f7d3664106742eb06bba83`, `144,811,360` bytes, `locks/stage2c-inputs.json`).
+- **Native Tensor Coverage:** `211 Q8_0 + 61 F32 = 272/272` (`100.0%`) tensors map natively to frozen UNCP v0.3 `enum uncp_dtype`.
+- **Why `Q4_K_M` Was Excluded:** `SmolLM2-135M` has `embedding_length = 576` (`576 % 256 = 64 != 0`), causing `llama.cpp`'s `Q4_K_M` quantizer to emit `166 Q5_0` tensors outside the frozen UNCP v0.3 `enum uncp_dtype`.
+- **Parity Reference Baseline:** Upstream `ggml-cpu` dynamically quantizes FP32 activations on-the-fly to `Q8_0` (`ggml_vec_dot_q8_0_q8_0`), causing a `~0.38` (2-layer) / `~0.97` (30-layer) logit delta (`KL = 5.05e-3`) even against lossless `CPU_F32`. Comparing `UNCP_Q8` (dequantized FP32 activations) against losslessly dequantized `CPU_F32` isolates exact backend correctness:
+  - Full 30-layer `ipc://` (`5 × 32 = 160` tokens): `top1 = 160/160`, `min_cosine = 0.9999992678206412`, `mean_kl = 1.7610598637996866e-07`, `max_kl = 4.356378198857929e-06`, `cpu_compute_fallback_ops = 0`, `host_fallback_cuts = 0`.
+  - 2-layer QEMU `/dev/accel/accel0` (`16` prompt + `4` decode tokens): `top1 = 4/4`, `min_cosine = 0.9999999999916132`, `max_kl = 1.8856155225940395e-10`, `cpu_compute_fallback_ops = 0`.
+
+### 5.2 `ggml-uncp` `GGML_OP_ROPE` Scope Boundary
+- **Supported & Verified (`8/8` cases, `max_abs_diff <= 2.235e-5` vs `tol = 5e-5`):** `NORM`/`NEOX`, standalone `attn_factor`, `LINEAR` PI, truncated/untruncated `YARN` (with `mscale = 1 + 0.1 * ln(1 / freq_scale)`), `FREQ_FACTORS`, and combined `FREQ_FACTORS + YARN`.
+- **Explicitly Rejected (`supports_op() == false`, logged):** `GGML_ROPE_TYPE_MROPE`/`IMROPE`, `GGML_ROPE_TYPE_VISION`, `n_offs != 0`, partial `0.0f < ext_factor < 1.0f`, and `attn_factor <= 0.0f`.

@@ -1,4 +1,4 @@
-8401efc299c2c69822b5fa75af3df0512c6461381e9acc7970ab1c239a2d3485  ./Makefile
+08b5ca3a11aa405dfc7960637a613790f5a90b1e6f4fd1a4e9aa7346d5e3aa8c  ./Makefile
 80a68b9f5cbe38ce3cd65df38c1e1d953a94026436ecac2427e73a83403fafae  ./backends/ggml-uncp/CMakeLists.txt
 2a8446946af42d0d3558e558d3ac7631caf593fe6d9c991e357abf4ade553230  ./backends/ggml-uncp/ggml-uncp.cpp
 c7309eb96e56fa56075db013117ababe056ad8d75e05a2dfa462b6c60d3049d2  ./backends/ggml-uncp/ggml-uncp.h
@@ -19,10 +19,11 @@ e3f7f3d2e5eb0c8efb7278de18c5bea5a6c6fd909618f704ac8fd42e9141e41f  ./device/uncp_
 e5db1506233858a8c0f13e995d85053dafe77b75c693e626fc719d18c29a2617  ./device/uncp_pci_bridge.h
 b6d565bc7d14e943e3c2daea691b141b49f78fba9b72630a4672b482c761d6f2  ./device/uncp_pci_dev.c
 70f6fe71bde1adfe48361a97b0ca437690fb5b9375b894897447d4def6319d2a  ./device/uncp_pci_dev.h
-75e759d8a1d056f8386e0e3ab9a58b6c1f3563d0fb91d3bebc858f6b312aac3a  ./docs/model-graph-audit.md
+30abc7aebbe428fd896af1880cb8d49de56fff69ef7e9f10181546fc901cd6ea  ./docs/model-graph-audit.md
 d583164d9bb820bc03bf724c4bbac62b391c8218388de53a564b056fe5639a26  ./docs/stage2c-plan.md
-dd35cb300386d310d2b0f248b87ba73d4c30750c3f4160788847394bcbe6ffe3  ./docs/traceability-matrix.md
-5b2197236dbb408c5c798ac702272519ee1fd735d435d0c175fe296c56d90061  ./docs/vendor-implementation-guide.md
+0cc79ae87bf39212769ccf28512f702861dcc1ea5ed95ad7ed909e1476bfd4f8  ./docs/stage2c-verification-report.md
+8fb120a0d737d7d49a13b6b0982485cd27a80cde3ef805b3c6d04bcc3dd46afb  ./docs/traceability-matrix.md
+bba7f9c098aabf5011f30708aa8306effaaa953ab7608f31f2a9fec552b8895a  ./docs/vendor-implementation-guide.md
 7799e23d3e109f1f1b3c8fccb86f4f44720bbbdddaa5e5c77d99b47a59e6052f  ./driver/linux/Makefile
 f9e64a200ce3a3eea768d1d7b0171065102deed7217dc01a562b189aa3b2c960  ./driver/linux/uncp_accel.c
 7629d417fae7b1f6f6169033d396fe4581a8827b2c634633df5c323fc4bd625d  ./fuzz/fuzz_bar0_sqe.c

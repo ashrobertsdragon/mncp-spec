@@ -649,19 +649,22 @@ def test_q7_cat11_12_numerical_oracles_and_dynamic_graph(built_binaries: None, t
 def test_q7_cat13_14_15_16_reset_surprise_leaks_recovery_fuzz_mutants(built_binaries: None, tmp_path: Path) -> None:
     """Cats 13-16: NSSR/FLR/surprise removal (zero post-DL_Down IRQ), 1000-cycle leak stress, recovery, fuzz, 10 mutants.
 
-    Note: driver/linux/uncp_accel.c is a probe/remove skeleton; physical PCIe TLP drain, IOMMU/ATS
-    invalidation latency, DPC, and USB4 PHY surprise-removal safety remain Gate 4-5 hardware checks.
+    Note: driver/linux/uncp_accel.c enforces Q0.4 ordered teardown; physical PCIe TLP drain, IOMMU/ATS
+    invalidation latency, DPC, and USB4 PHY surprise-removal safety remain Gates 4-5 hardware checks.
     """
     drv_src = (REPO_ROOT / "driver" / "linux" / "uncp_accel.c").read_text()
     rm_start = drv_src.index("static void uncp_pci_remove(")
     rm_end = drv_src.index("static const struct pci_device_id", rm_start)
     rm_body = drv_src[rm_start:rm_end]
     idx_dead = rm_body.index("atomic_set(&uk->dead, 1);")
-    idx_bme = rm_body.index("pci_clear_master(pdev);", idx_dead)
-    idx_work = rm_body.index("cancel_work_sync(&uk->reset_work);", idx_bme)
-    idx_irq = rm_body.index("free_irq(uk->irq, uk);", idx_work)
-    idx_free = rm_body.index("dma_free_coherent(", idx_irq)
-    assert idx_dead < idx_bme < idx_work < idx_irq < idx_free
+    idx_unplug = rm_body.index("drm_dev_unplug(&uk->drm);", idx_dead)
+    idx_bme = rm_body.index("pci_clear_master(pdev);", idx_unplug)
+    idx_sync_irq = rm_body.index("synchronize_irq(pci_irq_vector(pdev, i));", idx_bme)
+    idx_quiesce = rm_body.index("atomic_set(&uk->quiesced, 1);", idx_sync_irq)
+    idx_free_irq = rm_body.index("free_irq(pci_irq_vector(pdev, i), uk);", idx_quiesce)
+    idx_free_dma = rm_body.index("uncp_free_dma_resources(uk);", idx_free_irq)
+    assert idx_dead < idx_unplug < idx_bme < idx_sync_irq < idx_quiesce < idx_free_irq < idx_free_dma
+    assert "dma_free_coherent(" in drv_src
 
     devd, dut = _open_dut(tmp_path, "q7_cat13141516", shm_size=16 * 1024 * 1024)
     try:
