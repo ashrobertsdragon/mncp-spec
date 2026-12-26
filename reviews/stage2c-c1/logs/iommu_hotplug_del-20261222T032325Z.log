@@ -1,0 +1,14 @@
+KMOD_BUILD_FAIL
+make: Entering directory '/opt/linux-build'
+  CC [M]  /tmp/tmp7298oeds/kmod/uncp_accel.o
+make: Leaving directory '/opt/linux-build'
+
+/tmp/tmp7298oeds/kmod/uncp_accel.c:13:10: fatal error: drm/uncp_drm.h: No such file or directory
+   13 | #include <drm/uncp_drm.h>
+      |          ^~~~~~~~~~~~~~~~
+compilation terminated.
+make[2]: *** [scripts/Makefile.build:243: /tmp/tmp7298oeds/kmod/uncp_accel.o] Error 1
+make[1]: *** [/opt/linux-build/Makefile:1921: /tmp/tmp7298oeds/kmod] Error 2
+make: *** [Makefile:240: __sub-make] Error 2
+
+
