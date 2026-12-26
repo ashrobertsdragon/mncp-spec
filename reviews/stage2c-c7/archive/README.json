@@ -1,0 +1,12 @@
+{
+  "work_package": "C7",
+  "purpose": "Preserved original C7 baseline SDK report archived before Stage 2C C9 SDK hardening and rebuild.",
+  "source_commit": "90dd80b",
+  "archived_files": [
+    {
+      "file": "c7_sdk_report_v1_c7.json",
+      "original_path": "reviews/stage2c-c7/c7_sdk_report.json",
+      "status": "SUPERSEDED_BY_C9_REBUILD"
+    }
+  ]
+}

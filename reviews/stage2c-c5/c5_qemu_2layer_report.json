@@ -10,15 +10,15 @@
   "n_ctx": 64,
   "n_prompt_tokens": 16,
   "n_gen_tokens": 4,
-  "cpu_f32_elapsed_s": 0.24365,
-  "qemu_uncp_elapsed_s": 2.962158,
+  "cpu_f32_elapsed_s": 0.030626,
+  "qemu_uncp_elapsed_s": 1.397209,
   "metrics": {
     "n_rows": 4,
     "all_finite": true,
     "top1_matches": 4,
     "top1_ratio": 1.0,
-    "min_cosine": 0.9999999999916132,
-    "mean_cosine": 0.9999999999974658,
+    "min_cosine": 0.9999999999916125,
+    "mean_cosine": 0.9999999999974656,
     "mean_kl": 9.371789851287817e-11,
     "max_kl": 1.8856155225940395e-10,
     "max_abs_diff": 0.0002918243408203125
@@ -86,8 +86,8 @@
       "all_finite": true,
       "top1_matches": 4,
       "top1_ratio": 1.0,
-      "min_cosine": 0.9999831959846369,
-      "mean_cosine": 0.9999920381412202,
+      "min_cosine": 0.9999831959846363,
+      "mean_cosine": 0.9999920381412193,
       "mean_kl": 0.0002795406433189005,
       "max_kl": 0.0005421926782638373,
       "max_abs_diff": 0.3823108673095703
@@ -97,11 +97,22 @@
       "all_finite": true,
       "top1_matches": 4,
       "top1_ratio": 1.0,
-      "min_cosine": 0.9999831989902469,
-      "mean_cosine": 0.9999920392857107,
+      "min_cosine": 0.9999831989902461,
+      "mean_cosine": 0.99999203928571,
       "mean_kl": 0.00028502276567855556,
       "max_kl": 0.0005474187603160541,
       "max_abs_diff": 0.382260799407959
+    },
+    "cpu_f32_vs_qemu_q8": {
+      "n_rows": 4,
+      "all_finite": true,
+      "top1_matches": 4,
+      "top1_ratio": 1.0,
+      "min_cosine": 0.9999999999916125,
+      "mean_cosine": 0.9999999999974656,
+      "mean_kl": 9.371789851287817e-11,
+      "max_kl": 1.8856155225940395e-10,
+      "max_abs_diff": 0.0002918243408203125
     }
   },
   "measured_tok_s": null

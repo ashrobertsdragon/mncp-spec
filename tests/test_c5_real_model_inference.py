@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -33,8 +34,8 @@ def _sha256_file(path: Path) -> str:
 
 
 def _load_or_run_ipc_report() -> dict[str, Any]:
-    """Load persisted C5 IPC parity report or execute the full suite if absent."""
-    if not IPC_REPORT_PATH.is_file():
+    """Load persisted C5 IPC parity report or execute the full suite if absent or forced."""
+    if os.environ.get("UNCP_FORCE_LIVE_C5") == "1" or not IPC_REPORT_PATH.is_file():
         proc = subprocess.run(
             [
                 sys.executable,
@@ -56,8 +57,8 @@ def _load_or_run_ipc_report() -> dict[str, Any]:
 
 
 def _load_or_run_qemu_report() -> dict[str, Any]:
-    """Load persisted C5 QEMU 2-layer report or execute live QEMU parity if absent."""
-    if not QEMU_REPORT_PATH.is_file():
+    """Load persisted C5 QEMU 2-layer report or execute live QEMU parity if absent or forced."""
+    if os.environ.get("UNCP_FORCE_LIVE_C5") == "1" or not QEMU_REPORT_PATH.is_file():
         proc = subprocess.run(
             [
                 sys.executable,
@@ -114,6 +115,8 @@ def test_c5_ipc_full_160_token_parity_and_audits() -> None:
     report = _load_or_run_ipc_report()
     assert report["overall_pass"] is True
     assert report["schema_version"] == "uncp-v0.3-c5-parity"
+    lock = json.loads(LOCK_PATH.read_text(encoding="utf-8"))
+    assert report["context"]["model_sha256"] == lock["smollm2_135m_instruct_q8_0"]["sha256"]
     assert report["summary_tier"] in {
         "FULLY_ACCELERATED",
         "PARTIALLY_ACCELERATED",
@@ -168,11 +171,13 @@ def test_c5_ipc_full_160_token_parity_and_audits() -> None:
     assert causal["skipped"] is False
     assert causal["pass"] is True
     assert causal["max_abs_diff"] <= 1e-5
+    assert causal["fallback_errors"] == []
 
     mutation = report["mutation_kill_test"]
     assert mutation["skipped"] is False
     assert mutation["killed"] is True
     assert mutation["pass"] is True
+    assert mutation["fallback_errors"] == []
 
     rope = report["scaled_rope_backend_test"]
     assert rope["pass"] is True
@@ -180,8 +185,10 @@ def test_c5_ipc_full_160_token_parity_and_audits() -> None:
 
     diag = report["q8_activation_quant_diagnostic"]
     assert diag["skipped"] is False
+    assert diag["fallback_errors"] == []
     assert "cpu_f32_vs_cpu_q8" in diag
     assert "cpu_q8_vs_uncp_q8" in diag
+    assert "cpu_f32_vs_uncp_q8" in diag
 
 
 def test_c5_qemu_drm_2layer_real_weight_parity() -> None:
@@ -206,3 +213,19 @@ def test_c5_qemu_drm_2layer_real_weight_parity() -> None:
     assert metrics["mean_cosine"] >= 0.99995
     assert metrics["mean_kl"] <= 1e-4
     assert metrics["max_kl"] <= 5e-4
+    diag = report["q8_activation_quant_diagnostic"]
+    assert "cpu_f32_vs_cpu_q8" in diag
+    assert "cpu_q8_vs_qemu_q8" in diag
+    assert "cpu_f32_vs_qemu_q8" in diag
+
+
+def test_c5_dequant_q8_0_explicit_little_endian() -> None:
+    """Verify Q8_0 dequantizer unpacks explicit little-endian FP16 scales into FP32."""
+    import numpy as np
+    from scripts.eval.dequant_gguf_f32 import dequant_q8_0_bytes
+
+    scale_bytes = np.array([1.5], dtype=np.dtype("<f2")).tobytes()
+    quants = bytes(range(32))
+    out = np.frombuffer(dequant_q8_0_bytes(scale_bytes + quants), dtype=np.dtype("<f4"))
+    expected = np.arange(32, dtype=np.float32) * np.float32(1.5)
+    np.testing.assert_allclose(out, expected, rtol=0.0, atol=0.0)

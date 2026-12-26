@@ -1,6 +1,6 @@
 /**
  * @file uncp_graph.c
- * @brief C11 UNCP v0.2 dynamic graph compiler, Paged KV-cache SDPA, and executor.
+ * @brief C11 UNCP v0.3 dynamic graph compiler, Paged KV-cache SDPA, and executor.
  */
 
 #include "uncp_graph.h"
@@ -1517,7 +1517,7 @@ int uncp_graph_exec_from_buf(
                 std_td = &g->tensors[in_idx[scale_in_slot]];
                 if (std_td->dtype != UNCP_DTYPE_UINT32 || std_td->rank != 1U
                     || std_td->dims[0] != 8U
-                    || (std_td->strides[0] != 0U && std_td->strides[0] != 4U)
+                    || std_td->strides[0] != 4U
                     || std_td->byte_size != sizeof(sp_snap)
                     || in_s[scale_in_slot] != sizeof(sp_snap)) {
                     rc = set_gerr(out_sct, out_sc, out_dnr, UNCP_SCT_GENERIC, UNCP_SC_INVALID_FIELD, 1U);
@@ -1535,7 +1535,7 @@ int uncp_graph_exec_from_buf(
                     ff_td = &g->tensors[in_idx[ff_slot]];
                     if (ff_td->dtype != UNCP_DTYPE_FP32 || ff_td->rank != 1U
                         || ff_td->dims[0] != (d_r_eff / 2U)
-                        || (ff_td->strides[0] != 0U && ff_td->strides[0] != 4U)
+                        || !tensor_is_packed_row_major(ff_td, in_eff[ff_slot])
                         || ff_td->byte_size != (uint64_t)(d_r_eff / 2U) * 4ULL
                         || in_s[ff_slot] != (uint64_t)(d_r_eff / 2U) * 4ULL) {
                         rc = set_gerr(out_sct, out_sc, out_dnr, UNCP_SCT_GENERIC, UNCP_SC_INVALID_FIELD, 1U);

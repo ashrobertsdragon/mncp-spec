@@ -217,7 +217,8 @@ with tempfile.TemporaryDirectory() as tmp:
     cpio_p = subprocess.Popen(['cpio', '-o', '-H', 'newc'], cwd=root, stdin=find_p.stdout, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     find_p.stdout.close()
     raw_cpio, _ = cpio_p.communicate()
-    assert cpio_p.returncode == 0
+    rc_find = find_p.wait()
+    assert rc_find == 0 and cpio_p.returncode == 0
     with gzip.open(cpio_path, 'wb') as gz:
         gz.write(raw_cpio)
 

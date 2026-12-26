@@ -1,0 +1,23 @@
+{
+  "gate": "gate3",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "Trigger 'Trigger 4 (Math-vs-Code-vs-Prose Contradiction)' triggered REJECT: Three locations across two reviewed docs (both packaged inside dist/uncp-v0.3-sdk.tar.gz) explicitly claim MUL_MAT is filtered to 'type_b=f32': docs/stage2c-verification-report.md:39 ('MUL_MAT filtered to type_b=f32, m=(1|16), n=(1|16|32), k=256, 169/169'), docs/stage2c-verification-report.md:168 ('test-backend-ops filters MUL_MAT to type_b=f32, m=(1|16), n=(1|16|32), k=256 (169/169 inside 1426/1426 persisted in c4_backend_ops_summary.json).'), and docs/traceability-matrix.md:43 ('MUL_MAT filter tests type_b=f32, m=(1|16), n=(1|16|32), k=256 across 7 type_a dtypes (169/169);'). Directly contradicted by reviews/stage2c-c4/c4_backend_ops_summary.json:92 ('param_filter': 'type_a=(f32|f16|bf16|q8_0|q4_K|q5_K|q6_K),type_b=(f32|f16|bf16),m=(1|16),n=(1|16|32),k=256,'), tests/test_c4_ggml_backend.py:130 (same filter), and live read-only test-backend-ops execution showing 169/169 passing tests break down as type_b=f32: 117, type_b=f16: 50, type_b=bf16: 2 (plus 50 type_b=f16 cases reported 'not supported [CPU]').",
+    "Checklist 'Every number in every table and paragraph matches raw JSON/CSV artifacts (programmatically verified).' triggered REJECT: Programmatic cross-check matched all commit SHAs (gate1..c8 + fb31cdc/22377ba/Q-series), all final_decision.json snapshot_ids and minor counts, all C5 IPC & QEMU metrics/hashes/fallback_errors, all C6 sanitizer/libFuzzer/cross-arch stats and on-disk corpus counts, C7 v1/C8/C9 sizes/SHAs (verified C8 against 1048045:reviews/stage2c-c8/final_post_snapshot.json), all 3 Docker overlayfs + legacy_overlay2_id pins, all 24 test file counts (26+34+36=96), and all 10 rejected round counts. However, MUL_MAT filter parameter is falsely stated as 'type_b=f32' at docs/stage2c-verification-report.md:39,168 and docs/traceability-matrix.md:43 vs 'type_b=(f32|f16|bf16)' in reviews/stage2c-c4/c4_backend_ops_summary.json:92, tests/test_c4_ggml_backend.py:130, and live breakdown (f32=117, f16=50, bf16=2).",
+    "AcceptanceCriterion '[AC-C9-1] Complete C0-C8 technical-debt zeroing, expanded ASan/UBSan/LSan & libFuzzer verification, live regenerated C4/C5/C6/C7 reports with v1 archives, live overlayfs Docker image pins, hardened reproducible SDK, updated docs, and 96/96 verified across all 24 test files.' triggered REJECT: Code fixes, zero inline comments, Docker overlayfs pins, QEMU invalid vsec-version rejection, v1 archives, 18 C2 logs, 10 prior rejected decisions, C5/C6/C7 reports (incl. cpu_f32_vs_qemu_q8, fallback_errors==[], Q2-Q7+C0 29 passed & C5 2-layer ASan/LSan, 5x1M libFuzzer with exact disk-matched corpora, x86/aarch64/riscv64 bit-exact gemm_output), perturbed-env reproducible SDK + clean-room verify_sdk.sh, and 96/96 tests across 24 files (94/96 steps/1939 + 6/6 re-run) all verified PASS. Blocked solely by 'type_b=f32' prose contradiction at docs/stage2c-verification-report.md:39,168 and docs/traceability-matrix.md:43 (both packaged in dist/uncp-v0.3-sdk.tar.gz) vs 'type_b=(f32|f16|bf16)' in reviews/stage2c-c4/c4_backend_ops_summary.json:92, tests/test_c4_ggml_backend.py:130, and live test-backend-ops breakdown (f32=117, f16=50, bf16=2).",
+    "1 MAJOR defect(s) reported."
+  ],
+  "deferred_obligations": [],
+  "snapshot_id": "b48033c04b57a3eccb5ef08ebeddb492af697a4cab40cc69889f713ea0f9f1c6",
+  "counts": {
+    "critical": 0,
+    "major": 1,
+    "minor": 7,
+    "triggers_audited": 7,
+    "checklist_items": 7,
+    "acceptance_criteria_items": 1,
+    "verification_commands": 9
+  }
+}

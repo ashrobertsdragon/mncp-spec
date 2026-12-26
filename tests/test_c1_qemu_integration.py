@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import time
+import uuid
 from pathlib import Path
 
 import pytest
@@ -24,7 +25,8 @@ def _archive_log(name: str, content: str) -> None:
     log_dir = REPO_ROOT / "reviews" / "stage2c-c1" / "logs"
     log_dir.mkdir(parents=True, exist_ok=True)
     ts = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
-    (log_dir / f"{name}-{ts}.log").write_text(content, encoding="utf-8")
+    uid = uuid.uuid4().hex[:8]
+    (log_dir / f"{name}-{ts}-{uid}.log").write_text(content, encoding="utf-8")
 
 
 def _assert_clean_scenario(scenario: str) -> str:
@@ -42,7 +44,9 @@ def _assert_clean_scenario(scenario: str) -> str:
 
 
 def test_c1_lockfile_pins_present() -> None:
-    """Verify locks/stage2c-inputs.json pins Docker base digest, QEMU, Linux, and BusyBox."""
+    """Verify locks/stage2c-inputs.json pins Docker base digest, image IDs, QEMU, Linux, and BusyBox."""
+    import subprocess
+
     lock_path = REPO_ROOT / "locks" / "stage2c-inputs.json"
     assert lock_path.is_file()
     data = json.loads(lock_path.read_text(encoding="utf-8"))
@@ -50,6 +54,16 @@ def test_c1_lockfile_pins_present() -> None:
     assert len(data["qemu"]["sha256"]) == 64
     assert len(data["linux_kernel"]["sha256"]) == 64
     assert data["busybox_static"]["version"] not in ("", "pending-image-build")
+    for key in ("qemu_runtime_image", "ggml_runtime_image", "security_runtime_image"):
+        entry = data[key]
+        proc = subprocess.run(
+            ["docker", "image", "inspect", entry["tag"], "--format", "{{.Id}}"],
+            capture_output=True,
+            text=True,
+            timeout=15,
+            check=True,
+        )
+        assert proc.stdout.strip() == entry["id"], f"{key} ID mismatch for {entry['tag']}"
 
 
 @pytest.mark.parametrize(

@@ -1,6 +1,6 @@
 /**
  * @file uncp_pci_dev.c
- * @brief Standalone C11 UNCP v0.2 PCIe Class 0x12 reference device implementation.
+ * @brief Standalone C11 UNCP v0.3 PCIe Class 0x12 reference device implementation.
  */
 
 #include "uncp_pci_dev.h"
@@ -333,7 +333,7 @@ void uncp_pci_dev_destroy(struct uncp_pci_dev *dev) {
     free(dev);
 }
 
-/** @brief Overflow-safe 64-bit bounds check matching UNCP v0.2 Section 4.5. */
+/** @brief Overflow-safe 64-bit bounds check matching UNCP v0.3 Section 4.5. */
 static bool check_bounds_u64(uint64_t offset, uint64_t length, uint64_t alloc_size) {
     return offset <= alloc_size && length <= (alloc_size - offset);
 }

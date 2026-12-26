@@ -261,3 +261,24 @@ def test_c3_dual_transport_ipc_vs_drm_exact_parity() -> None:
     assert drm_data["mem_total_bytes"] == 64 * 1024 * 1024
     assert ipc_data["gemm_output"] == drm_data["gemm_output"]
     assert ipc_data["spec_version"] == drm_data["spec_version"]
+
+    m_bare = re.search(r"C3_PARITY_BARE_JSON=(\{.*\})", drm_proc.stdout)
+    assert m_bare is not None, f"Missing C3_PARITY_BARE_JSON in output:\n{drm_proc.stdout[-2000:]}"
+    bare_data = json.loads(m_bare.group(1))
+    assert bare_data["spec_version"] == 0x00000300
+    assert bare_data["mem_total_bytes"] == 64 * 1024 * 1024
+    assert bare_data["caps_ok"] == 1
+    assert bare_data["fill_copy_ok"] == 1
+    assert bare_data["graph_ok"] == 1
+    assert bare_data["fence_ok"] == 1
+    assert bare_data["neg_ok"] == 1
+    assert bare_data["drm_sq0_eperm_ok"] == 1
+    assert bare_data["pool_stress_ok"] == 1
+    assert bare_data["big_chunk_ok"] == 1
+    assert bare_data["pool_total"] == 1048576
+    assert bare_data["pool_in_use"] == 0
+    assert bare_data["pool_allocs"] == bare_data["pool_frees"]
+    assert int(bare_data["pool_allocs"]) >= 144
+    assert bare_data["final_contexts"] == 0
+    assert bare_data["final_bytes"] == 0
+    assert bare_data["gemm_output"] == ipc_data["gemm_output"]

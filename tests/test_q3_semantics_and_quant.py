@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import os
 import struct
 import subprocess
 from pathlib import Path
@@ -58,7 +59,7 @@ from conformance.quant_fixtures import (
     encode_mxfp4,
     get_golden_quant_fixtures,
 )
-from tests.test_q2_vertical_slice import REPO_ROOT, _C11IpcDeviceClient, _spawn_devd
+from tests.test_q2_vertical_slice import REPO_ROOT, _C11IpcDeviceClient, _spawn_devd, _stop_devd
 
 DTYPE_IDS: dict[str, int] = {
     "fp32": 0,
@@ -85,7 +86,8 @@ def _f32_bits(val: float) -> int:
 
 def _setup_ctrl(tmp_path: Path, name: str) -> tuple[subprocess.Popen[str], _C11IpcDeviceClient, _QueueControllerClient, int]:
     """Start C11 uncp-devd, initialize queues, and return (proc, dut, ctrl, ctx_id)."""
-    subprocess.run(["make", "-C", str(REPO_ROOT)], check=True, capture_output=True, text=True)
+    if not os.environ.get("UNCP_DEVD_BIN"):
+        subprocess.run(["make", "-C", str(REPO_ROOT)], check=True, capture_output=True, text=True)
     sock_path = tmp_path / f"{name}.sock"
     devd = _spawn_devd(sock_path)
     dut = _C11IpcDeviceClient(sock_path, shm_size=8 * 1024 * 1024)
@@ -210,8 +212,7 @@ def test_q3_1_golden_quantization_fixtures_and_live_c11_decode(tmp_path: Path) -
         assert np.allclose(dequant_mxfp4(encode_mxfp4(vec), 2), mx_rec, atol=1e-5)
     finally:
         ctrl.dut.close()
-        devd.terminate()
-        devd.wait(timeout=5)
+        _stop_devd(devd)
 
 
 def test_q3_2_all_standalone_operators_live_c11(tmp_path: Path) -> None:
@@ -359,8 +360,7 @@ def test_q3_2_all_standalone_operators_live_c11(tmp_path: Path) -> None:
         assert _d2h(ctrl, ctx_id, 60, hx, 80)[64:80] == struct.pack("<I", 0xDEADBEEF) * 4
     finally:
         ctrl.dut.close()
-        devd.terminate()
-        devd.wait(timeout=5)
+        _stop_devd(devd)
 
 
 def test_q3_3_condition_aware_bounds_exceptional_values_and_oracles(tmp_path: Path) -> None:
@@ -426,8 +426,7 @@ def test_q3_3_condition_aware_bounds_exceptional_values_and_oracles(tmp_path: Pa
         assert check_conformance_tolerance(sub_actual, sub_exp, op_class="elementwise", out_dtype="fp16", ftz_subnormals=True)["passed"]
     finally:
         ctrl.dut.close()
-        devd.terminate()
-        devd.wait(timeout=5)
+        _stop_devd(devd)
 
     rng = np.random.default_rng(99)
     q = rng.normal(0.0, 1.0, size=(1, 2, 4, 16)).astype(np.float32)
@@ -483,8 +482,7 @@ def test_q3_4_stride_inplace_and_negative_contracts(tmp_path: Path) -> None:
         assert cqe_qsup["result"] == 0
     finally:
         ctrl.dut.close()
-        devd.terminate()
-        devd.wait(timeout=5)
+        _stop_devd(devd)
 
 
 def test_q3_5_quantization_and_operator_mutation_campaign() -> None:
@@ -609,5 +607,4 @@ def test_q3_6_fp8_grid_oracle_and_rework_live_branches(tmp_path: Path) -> None:
         assert check_conformance_tolerance(gm_act, gm_exp, "reduction", "fp32", k_dim=16, dot_abs=dot_abs)["passed"]
     finally:
         dut.close()
-        devd.terminate()
-        devd.wait(timeout=5)
+        _stop_devd(devd)

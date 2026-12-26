@@ -143,7 +143,8 @@ int uncp_mem_alloc(struct uncp_device *dev, uint32_t ctx_id, uint64_t size, uint
     struct uncp_cmd_result res;
     int rc;
 
-    if (dev == NULL || out_handle == NULL || size == 0ULL || size > (uint64_t)SIZE_MAX) {
+    if (dev == NULL || out_handle == NULL || size == 0ULL || size > (uint64_t)SIZE_MAX
+        || dev->ops == NULL || dev->ops->submit_io == NULL) {
         return -EINVAL;
     }
     memset(&sqe, 0, sizeof(sqe));
@@ -161,7 +162,7 @@ int uncp_mem_free(struct uncp_device *dev, uint32_t ctx_id, uint64_t handle) {
     struct uncp_sqe sqe;
     struct uncp_cmd_result res;
 
-    if (dev == NULL) {
+    if (dev == NULL || dev->ops == NULL || dev->ops->submit_io == NULL) {
         return -EINVAL;
     }
     memset(&sqe, 0, sizeof(sqe));
@@ -182,7 +183,9 @@ int uncp_dma_h2d(
 ) {
     struct uncp_sqe sqe;
 
-    if (dev == NULL || len > (uint64_t)SIZE_MAX || (len > 0ULL && host_src == NULL)) {
+    if (dev == NULL || len > (uint64_t)SIZE_MAX || (len > 0ULL && host_src == NULL)
+        || dev->ops == NULL || dev->ops->submit_io == NULL) {
+        uncp_set_host_err_res(out_res, -EINVAL);
         return -EINVAL;
     }
     memset(&sqe, 0, sizeof(sqe));
@@ -205,7 +208,9 @@ int uncp_dma_d2h(
 ) {
     struct uncp_sqe sqe;
 
-    if (dev == NULL || len > (uint64_t)SIZE_MAX || (len > 0ULL && host_dst == NULL)) {
+    if (dev == NULL || len > (uint64_t)SIZE_MAX || (len > 0ULL && host_dst == NULL)
+        || dev->ops == NULL || dev->ops->submit_io == NULL) {
+        uncp_set_host_err_res(out_res, -EINVAL);
         return -EINVAL;
     }
     memset(&sqe, 0, sizeof(sqe));
@@ -229,7 +234,8 @@ int uncp_mem_copy_d2d(
 ) {
     struct uncp_sqe sqe;
 
-    if (dev == NULL) {
+    if (dev == NULL || dev->ops == NULL || dev->ops->submit_io == NULL) {
+        uncp_set_host_err_res(out_res, -EINVAL);
         return -EINVAL;
     }
     memset(&sqe, 0, sizeof(sqe));
@@ -256,7 +262,8 @@ int uncp_mem_fill(
 ) {
     struct uncp_sqe sqe;
 
-    if (dev == NULL) {
+    if (dev == NULL || dev->ops == NULL || dev->ops->submit_io == NULL) {
+        uncp_set_host_err_res(out_res, -EINVAL);
         return -EINVAL;
     }
     memset(&sqe, 0, sizeof(sqe));
@@ -286,7 +293,9 @@ int uncp_gemm_f32(
     uint32_t alpha_bits;
 
     if (dev == NULL || m == 0U || n == 0U || k == 0U
-        || !isfinite(alpha) || (flags & UNCP_GEMM_FLAG_RSVD_MASK) != 0U) {
+        || !isfinite(alpha) || (flags & UNCP_GEMM_FLAG_RSVD_MASK) != 0U
+        || dev->ops == NULL || dev->ops->submit_io == NULL) {
+        uncp_set_host_err_res(out_res, -EINVAL);
         return -EINVAL;
     }
     memcpy(&alpha_bits, &alpha, sizeof(alpha_bits));
@@ -319,7 +328,9 @@ int uncp_graph_compile(
     int rc;
 
     if (dev == NULL || dag_buf == NULL || out_graph_handle == NULL
-        || dag_len == 0ULL || dag_len > (uint64_t)SIZE_MAX) {
+        || dag_len == 0ULL || dag_len > (uint64_t)SIZE_MAX
+        || dev->ops == NULL || dev->ops->submit_io == NULL) {
+        uncp_set_host_err_res(out_res, -EINVAL);
         return -EINVAL;
     }
     memset(&sqe, 0, sizeof(sqe));
@@ -343,7 +354,9 @@ int uncp_graph_exec(
 ) {
     struct uncp_sqe sqe;
 
-    if (dev == NULL || args_buf == NULL || args_len == 0ULL || args_len > (uint64_t)SIZE_MAX) {
+    if (dev == NULL || args_buf == NULL || args_len == 0ULL || args_len > (uint64_t)SIZE_MAX
+        || dev->ops == NULL || dev->ops->submit_io == NULL) {
+        uncp_set_host_err_res(out_res, -EINVAL);
         return -EINVAL;
     }
     memset(&sqe, 0, sizeof(sqe));
@@ -362,7 +375,8 @@ int uncp_graph_destroy(
 ) {
     struct uncp_sqe sqe;
 
-    if (dev == NULL) {
+    if (dev == NULL || dev->ops == NULL || dev->ops->submit_io == NULL) {
+        uncp_set_host_err_res(out_res, -EINVAL);
         return -EINVAL;
     }
     memset(&sqe, 0, sizeof(sqe));
@@ -382,7 +396,8 @@ int uncp_fence(
 ) {
     struct uncp_sqe sqe;
 
-    if (dev == NULL) {
+    if (dev == NULL || dev->ops == NULL || dev->ops->submit_io == NULL) {
+        uncp_set_host_err_res(out_res, -EINVAL);
         return -EINVAL;
     }
     memset(&sqe, 0, sizeof(sqe));
@@ -401,6 +416,7 @@ int uncp_submit_raw_sqe(
     struct uncp_cmd_result *out_res
 ) {
     if (dev == NULL || sqe == NULL || dev->ops == NULL || dev->ops->submit_raw_sqe == NULL) {
+        uncp_set_host_err_res(out_res, -EINVAL);
         return -EINVAL;
     }
     return dev->ops->submit_raw_sqe(dev->ctx, sq_id, sqe, out_res);

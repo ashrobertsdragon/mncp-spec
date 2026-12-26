@@ -1,7 +1,7 @@
 {
   "schema_version": "uncp-v0.3-c6-hardening",
   "overall_pass": true,
-  "timestamp_utc": "2026-12-22T15:57:11.942292+00:00",
+  "timestamp_utc": "2026-12-26T14:14:04.037026+00:00",
   "image": "aipliance-uncp-security:c6",
   "sanitizers": {
     "asan_ubsan_lsan": {
@@ -18,27 +18,49 @@
       "pass": true,
       "error": ""
     },
+    "q2_to_q7_c0_asan_pytest": {
+      "pass": true,
+      "returncode": 0,
+      "stdout_tail": [
+        ".............................                                            [100%]",
+        "29 passed, 1 deselected in 1.34s"
+      ],
+      "stderr_tail": []
+    },
     "ggml_uncp_asan_ubsan": {
       "pass": true,
       "detect_leaks": true,
       "note": "Compiled with -shared-libasan and executed with detect_leaks=1 against ASan/UBSan/LSan uncp-devd.",
       "output_tail": [
-        "ROPE_CASE attn_factor_only max_abs_diff=0.00002027 tol=0.00005000",
-        "ROPE_CASE linear_pi max_abs_diff=0.00000477 tol=0.00005000",
-        "ROPE_CASE yarn_truncated max_abs_diff=0.00002235 tol=0.00005000",
-        "ROPE_CASE yarn_untruncated max_abs_diff=0.00002235 tol=0.00005000",
-        "ROPE_CASE freq_factors_only max_abs_diff=0.00001949 tol=0.00005000",
-        "ROPE_CASE freq_factors_yarn max_abs_diff=0.00002193 tol=0.00005000",
-        "C4_ROPE_AND_CAPS_PASS",
-        "",
-        "load_backend: loaded CPU backend from /workspace/external/build-dl/bin/libggml-cpu.so",
-        "load_backend: loaded UNCP backend from /tmp/uncp_ggml_asan_HmUSEJ/libggml-uncp.so",
-        "ggml-uncp: rejecting GGML_OP_ROPE mode MROPE/IMROPE (out of UNCP_LLM_V1 scope)",
-        "ggml-uncp: rejecting GGML_OP_ROPE mode MROPE/IMROPE (out of UNCP_LLM_V1 scope)",
-        "ggml-uncp: rejecting GGML_OP_ROPE mode VISION (out of UNCP_LLM_V1 scope)",
-        "ggml-uncp: rejecting GGML_OP_ROPE partial ext_factor=0.500000",
-        "ggml-uncp: rejecting GGML_OP_ROPE with n_offs=2"
+        "llama_graph_n_input_tensors: input tensor '                 attn_inp_v_idxs' [i64, ne = { 12288,     1,     1,     1 }] is used by node 'cache_v_l0 (reshaped) (view)' (SET_ROWS)",
+        "llama_graph_n_input_tensors: input tensor '                 attn_inp_v_idxs' [i64, ne = { 12288,     1,     1,     1 }] is used by node 'cache_v_l1 (reshaped) (view)' (SET_ROWS)",
+        "llama_graph_n_input_tensors: input tensor '                 attn_inp_k_idxs' [i64, ne = {    64,     1,     1,     1 }] is used by node 'cache_k_l0 (view)' (SET_ROWS)",
+        "llama_graph_n_input_tensors: input tensor '                 attn_inp_k_idxs' [i64, ne = {    64,     1,     1,     1 }] is used by node 'cache_k_l1 (view)' (SET_ROWS)",
+        "llama_graph_n_input_tensors: input tensor '                         inp_pos' [i32, ne = {    64,     1,     1,     1 }] is used by node 'Qcur-0' (ROPE)",
+        "llama_graph_n_input_tensors: input tensor '                         inp_pos' [i32, ne = {    64,     1,     1,     1 }] is used by node 'Kcur-0' (ROPE)",
+        "llama_graph_n_input_tensors: input tensor '                         inp_pos' [i32, ne = {    64,     1,     1,     1 }] is used by node 'Qcur-1' (ROPE)",
+        "llama_graph_n_input_tensors: input tensor '                         inp_pos' [i32, ne = {    64,     1,     1,     1 }] is used by node 'Kcur-1' (ROPE)",
+        "llama_graph_n_input_tensors: input tensor '                 inp_mixed_slots' [i64, ne = {    64,     1,     1,     1 }] is used by node ' (view)' (SET_ROWS)",
+        "llama_graph_n_input_tensors: input tensor '                  inp_mixed_embd' [f32, ne = {   576,    64,     1,     1 }] is used by node 'node_2' (DUP)",
+        "llama_graph_n_input_tensors: input tensor '                inp_mixed_tokens' [i32, ne = {    64,     1,     1,     1 }] is used by node 'node_1' (GET_ROWS)",
+        "llama_graph_n_input_tensors: input tensor '                         out_ids' [i32, ne = {    64,     1,     1,     1 }] is used by node 'node_68' (GET_ROWS)",
+        "llama_graph_n_input_tensors: input tensor '                         out_ids' [i32, ne = {    64,     1,     1,     1 }] is used by node 'node_69' (GET_ROWS)",
+        "llama_graph_n_input_tensors: input tensor '                      inp_tokens' [i32, ne = {    64,     1,     1,     1 }] is used by node 'embd' (GET_ROWS)",
+        "sched_reserve:      UNCP0 compute buffer size =    28.97 MiB",
+        "sched_reserve:        CPU compute buffer size =     0.72 MiB",
+        "sched_reserve: graph: nodes = 81, splits = 4, input objects = 4, input tensors = 9",
+        "sched_reserve: reserve took 2.74 ms, sched copies = 1",
+        "~llama_context:      UNCP0 compute buffer size is  28.9690 MiB, matches expectation of  28.9690 MiB",
+        "~llama_context:        CPU compute buffer size is   0.7207 MiB, matches expectation of   0.7207 MiB"
       ]
+    },
+    "c5_2layer_ggml_asan_ubsan": {
+      "pass": true,
+      "detect_leaks": true,
+      "uncp_compute_ops": 192,
+      "cpu_compute_fallback_ops": 0,
+      "host_fallback_cuts": 0,
+      "error": ""
     },
     "tsan": {
       "pass": true,
@@ -61,14 +83,14 @@
       "max_len": 8192,
       "timeout_s": 5,
       "final_cov": 341,
-      "corpus_files": 462,
+      "corpus_files": 583,
       "crashes": [],
       "stats_tail": [
         "stat::number_of_executed_units: 1000000",
-        "stat::average_exec_per_sec:     6896",
-        "stat::new_units_added:          92",
+        "stat::average_exec_per_sec:     13513",
+        "stat::new_units_added:          61",
         "stat::slowest_unit_time_sec:    0",
-        "stat::peak_rss_mb:              416"
+        "stat::peak_rss_mb:              429"
       ]
     },
     {
@@ -80,15 +102,15 @@
       "seed": 2026,
       "max_len": 8192,
       "timeout_s": 5,
-      "final_cov": 267,
-      "corpus_files": 4,
+      "final_cov": 292,
+      "corpus_files": 13,
       "crashes": [],
       "stats_tail": [
         "stat::number_of_executed_units: 1000000",
-        "stat::average_exec_per_sec:     22222",
-        "stat::new_units_added:          9",
+        "stat::average_exec_per_sec:     43478",
+        "stat::new_units_added:          0",
         "stat::slowest_unit_time_sec:    0",
-        "stat::peak_rss_mb:              133"
+        "stat::peak_rss_mb:              155"
       ]
     },
     {
@@ -100,15 +122,15 @@
       "seed": 2026,
       "max_len": 8192,
       "timeout_s": 5,
-      "final_cov": 38,
-      "corpus_files": 28,
+      "final_cov": 1734,
+      "corpus_files": 141,
       "crashes": [],
       "stats_tail": [
         "stat::number_of_executed_units: 1000000",
-        "stat::average_exec_per_sec:     66666",
-        "stat::new_units_added:          0",
+        "stat::average_exec_per_sec:     40000",
+        "stat::new_units_added:          368",
         "stat::slowest_unit_time_sec:    0",
-        "stat::peak_rss_mb:              211"
+        "stat::peak_rss_mb:              492"
       ]
     },
     {
@@ -120,15 +142,15 @@
       "seed": 2026,
       "max_len": 8192,
       "timeout_s": 5,
-      "final_cov": 331,
-      "corpus_files": 764,
+      "final_cov": 332,
+      "corpus_files": 915,
       "crashes": [],
       "stats_tail": [
         "stat::number_of_executed_units: 1000000",
-        "stat::average_exec_per_sec:     100000",
-        "stat::new_units_added:          148",
+        "stat::average_exec_per_sec:     250000",
+        "stat::new_units_added:          58",
         "stat::slowest_unit_time_sec:    0",
-        "stat::peak_rss_mb:              367"
+        "stat::peak_rss_mb:              374"
       ]
     },
     {
@@ -141,14 +163,14 @@
       "max_len": 8192,
       "timeout_s": 5,
       "final_cov": 94,
-      "corpus_files": 94,
+      "corpus_files": 101,
       "crashes": [],
       "stats_tail": [
         "stat::number_of_executed_units: 1000000",
-        "stat::average_exec_per_sec:     250000",
-        "stat::new_units_added:          3",
+        "stat::average_exec_per_sec:     1000000",
+        "stat::new_units_added:          4",
         "stat::slowest_unit_time_sec:    0",
-        "stat::peak_rss_mb:              269"
+        "stat::peak_rss_mb:              274"
       ]
     }
   ],

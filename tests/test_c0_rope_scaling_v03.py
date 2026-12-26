@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import os
 import socket
 import struct
 import subprocess
@@ -64,7 +65,7 @@ from conformance.numerical_oracles import (
     oracle_rope_scaled,
     yarn_attn_factor,
 )
-from tests.test_q2_vertical_slice import REPO_ROOT, _C11IpcDeviceClient, _spawn_devd
+from tests.test_q2_vertical_slice import REPO_ROOT, _C11IpcDeviceClient, _spawn_devd, _stop_devd
 from tests.test_q4_dynamic_graphs import _alloc_h2d, _crc32c, _d2h, _f32_bits, _setup, _tensor_desc
 
 _DTYPE_SPECS: tuple[tuple[str, int, str, int], ...] = (
@@ -307,7 +308,10 @@ def test_c0_ac1_v03_abi_version_and_v02_rejection(tmp_path: Path) -> None:
     assert len(abi["sizes"]) == 15
     assert abi["sizes"]["uncp_rope_scale_params"] == 32
 
-    subprocess.run(["make", "-C", str(REPO_ROOT)], check=True, capture_output=True, text=True)
+    if not os.environ.get("UNCP_DEVD_BIN"):
+        subprocess.run(["make", "-C", str(REPO_ROOT)], check=True, capture_output=True, text=True)
+    devd_bin = os.environ.get("UNCP_DEVD_BIN") or str(REPO_ROOT / "build" / "uncp-devd")
+    vs_bin = os.environ.get("UNCP_VERTICAL_SLICE_BIN") or str(REPO_ROOT / "build" / "uncp_vertical_slice")
     sock = tmp_path / "c0_v03_id.sock"
     devd = _spawn_devd(sock)
     dut = _C11IpcDeviceClient(sock, shm_size=4 * 1024 * 1024)
@@ -328,12 +332,11 @@ def test_c0_ac1_v03_abi_version_and_v02_rejection(tmp_path: Path) -> None:
         assert struct.unpack_from("<I", id_raw, 0x022C)[0] == 2048
     finally:
         dut.close()
-        devd.terminate()
-        devd.wait(timeout=5)
+        _stop_devd(devd)
 
     sock_ram = tmp_path / "c0_ram128.sock"
     devd_ram = subprocess.Popen(
-        [str(REPO_ROOT / "build" / "uncp-devd"), str(sock_ram), "--ram-mb", "128"],
+        [devd_bin, str(sock_ram), "--ram-mb", "128"],
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
@@ -352,8 +355,7 @@ def test_c0_ac1_v03_abi_version_and_v02_rejection(tmp_path: Path) -> None:
         finally:
             dut_ram.close()
     finally:
-        devd_ram.terminate()
-        devd_ram.wait(timeout=5)
+        _stop_devd(devd_ram)
 
     mock_sock = tmp_path / "mock_v02.sock"
     ready = threading.Event()
@@ -363,7 +365,7 @@ def test_c0_ac1_v03_abi_version_and_v02_rejection(tmp_path: Path) -> None:
     assert ready.wait(timeout=5.0)
     try:
         proc = subprocess.run(
-            [str(REPO_ROOT / "build" / "uncp_vertical_slice"), str(mock_sock)],
+            [vs_bin, str(mock_sock)],
             capture_output=True,
             text=True,
             timeout=10,
@@ -586,8 +588,7 @@ def test_c0_ac2_rope_all_six_modes_five_dtypes_and_high_positions(tmp_path: Path
         assert check_conformance_tolerance(yg, exp_g, "elementwise", "fp32")["passed"]
     finally:
         dut.close()
-        devd.terminate()
-        devd.wait(timeout=5)
+        _stop_devd(devd)
 
 
 def test_c0_ac3_rope_negative_standalone_and_inplace_guards(tmp_path: Path) -> None:
@@ -766,10 +767,44 @@ def test_c0_ac3_rope_negative_standalone_and_inplace_guards(tmp_path: Path) -> N
         assert (cqe_sf_c["sct"], cqe_sf_c["sc"]) == STATUS_SUCCESS
         assert cqe_sf_e is not None and (cqe_sf_e["sct"], cqe_sf_e["sc"]) == STATUS_INVALID_FIELD
         assert cqe_sf_e["dnr"] == 1
+
+        zero_stride_sp = struct.pack(
+            "<IBBBBQQQ4I4I",
+            2, DTYPE_UINT32, 1, 0, 0, h_sp_strided, 0, 32, 8, 0, 0, 0, 0, 0, 0, 0,
+        )
+        dag_zsp = _build_dag(
+            [
+                _tensor_desc(1, DTYPE_FP32, (1, 1, 1, 8), 2, hx, 0, elem_bytes=4),
+                zero_stride_sp,
+                _tensor_desc(3, DTYPE_FP32, (1, 1, 1, 8), 3, hy, 0, elem_bytes=4),
+            ],
+            [_rope_node([1, 2], 3, 1, 1, 8, 10000.0, 0, 8, DTYPE_FP32, ROPE_FLAG_SCALED)],
+        )
+        cqe_zs_c, cqe_zs_e = _compile_and_exec_graph(ctrl, ctx_id, dag_zsp, 1, 1)
+        assert (cqe_zs_c["sct"], cqe_zs_c["sc"]) == STATUS_SUCCESS
+        assert cqe_zs_e is not None and (cqe_zs_e["sct"], cqe_zs_e["sc"]) == STATUS_INVALID_FIELD
+        assert cqe_zs_e["dnr"] == 1
+
+        zero_stride_ff = struct.pack(
+            "<IBBBBQQQ4I4I",
+            4, DTYPE_FP32, 1, 0, 0, h_sp_strided, 0, 16, 4, 0, 0, 0, 0, 0, 0, 0,
+        )
+        dag_zff = _build_dag(
+            [
+                _tensor_desc(1, DTYPE_FP32, (1, 1, 1, 8), 2, hx, 0, elem_bytes=4),
+                _tensor_desc(2, DTYPE_UINT32, (8,), 0, h_sp_ff, 0, elem_bytes=4),
+                _tensor_desc(3, DTYPE_FP32, (1, 1, 1, 8), 3, hy, 0, elem_bytes=4),
+                zero_stride_ff,
+            ],
+            [_rope_node([1, 2, 4], 3, 1, 1, 8, 10000.0, 0, 8, DTYPE_FP32, ROPE_FLAG_SCALED)],
+        )
+        cqe_zf_c, cqe_zf_e = _compile_and_exec_graph(ctrl, ctx_id, dag_zff, 1, 1)
+        assert (cqe_zf_c["sct"], cqe_zf_c["sc"]) == STATUS_SUCCESS
+        assert cqe_zf_e is not None and (cqe_zf_e["sct"], cqe_zf_e["sc"]) == STATUS_INVALID_FIELD
+        assert cqe_zf_e["dnr"] == 1
     finally:
         dut.close()
-        devd.terminate()
-        devd.wait(timeout=5)
+        _stop_devd(devd)
 
 
 def test_c0_ac4_rope_op_caps_and_flagship_audit(tmp_path: Path) -> None:
@@ -808,5 +843,4 @@ def test_c0_ac4_rope_op_caps_and_flagship_audit(tmp_path: Path) -> None:
         assert audit_model_against_caps("deepseek_v3_671b", "decode", caps_no_yarn).native_coverage_pct < 100.0
     finally:
         dut.close()
-        devd.terminate()
-        devd.wait(timeout=5)
+        _stop_devd(devd)

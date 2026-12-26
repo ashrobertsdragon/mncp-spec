@@ -967,15 +967,20 @@ static bool exec_rope(ggml_uncp_backend_ctx * bc, ggml_tensor * dst) {
             }
         }
         if (ok) {
-            float corr_low = yarn_corr_dim(static_cast<int>(plan.n_dims), plan.n_ctx_orig, plan.beta_fast, plan.freq_base);
-            float corr_high = yarn_corr_dim(static_cast<int>(plan.n_dims), plan.n_ctx_orig, plan.beta_slow, plan.freq_base);
-            if (plan.truncate) {
-                corr_low = std::floor(corr_low);
-                corr_high = std::ceil(corr_high);
+            float corr_low = 0.0f;
+            float corr_high = 0.0f;
+            float denom = 1.0f;
+            if (plan.ext_factor != 0.0f) {
+                corr_low = yarn_corr_dim(static_cast<int>(plan.n_dims), plan.n_ctx_orig, plan.beta_fast, plan.freq_base);
+                corr_high = yarn_corr_dim(static_cast<int>(plan.n_dims), plan.n_ctx_orig, plan.beta_slow, plan.freq_base);
+                if (plan.truncate) {
+                    corr_low = std::floor(corr_low);
+                    corr_high = std::ceil(corr_high);
+                }
+                corr_low = std::max(0.0f, corr_low);
+                corr_high = std::min(static_cast<float>(plan.n_dims - 1U), corr_high);
+                denom = std::max(0.001f, corr_high - corr_low);
             }
-            corr_low = std::max(0.0f, corr_low);
-            corr_high = std::min(static_cast<float>(plan.n_dims - 1U), corr_high);
-            const float denom = std::max(0.001f, corr_high - corr_low);
 
             for (size_t j = 0U; j < half_r; ++j) {
                 const double base_ff = static_cast<double>(eff_ff[j]);
@@ -1841,7 +1846,7 @@ static void uncp_buf_memset_tensor(ggml_backend_buffer_t buffer, ggml_tensor * t
     auto * bc = static_cast<ggml_uncp_buffer_ctx *>(buffer->context);
     uint64_t h = 0ULL, o = 0ULL;
     if (!resolve_tensor(tensor, &h, &o)) {
-        return;
+        GGML_ABORT("ggml-uncp: memset_tensor invalid handle");
     }
     uncp_cmd_result res;
     if (((o + offset) % 4U) == 0U && (size % 4U) == 0U) {

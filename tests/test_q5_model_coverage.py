@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import os
 import struct
 import subprocess
 from pathlib import Path
@@ -40,7 +41,7 @@ from conformance.numerical_oracles import (
     oracle_sdpa,
     oracle_tensor_concat,
 )
-from tests.test_q2_vertical_slice import REPO_ROOT, _C11IpcDeviceClient, _spawn_devd
+from tests.test_q2_vertical_slice import REPO_ROOT, _C11IpcDeviceClient, _spawn_devd, _stop_devd
 
 
 def _query_all_caps_from_c11(ctrl: _QueueControllerClient) -> dict[int, dict[str, Any]]:
@@ -58,7 +59,8 @@ def _query_all_caps_from_c11(ctrl: _QueueControllerClient) -> dict[int, dict[str
 
 def test_q5_1_admin_query_op_caps_live_c11_and_sgl(tmp_path: Path) -> None:
     """Verify 0x0D OP_ADMIN_QUERY_OP_CAPS contiguous, SGL, FILTER_DTYPES, and negative paths."""
-    subprocess.run(["make", "-C", str(REPO_ROOT)], check=True, capture_output=True, text=True)
+    if not os.environ.get("UNCP_DEVD_BIN"):
+        subprocess.run(["make", "-C", str(REPO_ROOT)], check=True, capture_output=True, text=True)
     sock_path = tmp_path / "q5_caps.sock"
     devd = _spawn_devd(sock_path)
     dut = _C11IpcDeviceClient(sock_path, shm_size=4 * 1024 * 1024)
@@ -127,13 +129,13 @@ def test_q5_1_admin_query_op_caps_live_c11_and_sgl(tmp_path: Path) -> None:
             assert (cqe_io["sct"], cqe_io["sc"]) == STATUS_INVALID_FIELD
     finally:
         dut.close()
-        devd.terminate()
-        devd.wait(timeout=5)
+        _stop_devd(devd)
 
 
 def test_q5_2_flagship_model_graphs_100pct_native_against_c11_caps(tmp_path: Path) -> None:
     """Audit Llama-3.3-70B, Qwen3-32B, Qwen3-235B MoE, and DeepSeek-V3 MLA against C11 caps."""
-    subprocess.run(["make", "-C", str(REPO_ROOT)], check=True, capture_output=True, text=True)
+    if not os.environ.get("UNCP_DEVD_BIN"):
+        subprocess.run(["make", "-C", str(REPO_ROOT)], check=True, capture_output=True, text=True)
     sock_path = tmp_path / "q5_audit.sock"
     devd = _spawn_devd(sock_path)
     dut = _C11IpcDeviceClient(sock_path, shm_size=4 * 1024 * 1024)
@@ -142,8 +144,7 @@ def test_q5_2_flagship_model_graphs_100pct_native_against_c11_caps(tmp_path: Pat
         caps = _query_all_caps_from_c11(ctrl)
     finally:
         dut.close()
-        devd.terminate()
-        devd.wait(timeout=5)
+        _stop_devd(devd)
 
     for model_name in MODEL_CONFIGS:
         for mode in ("prefill", "decode"):
@@ -216,7 +217,8 @@ def test_q5_3_absorbed_mla_and_moe_oracles_equivalence() -> None:
 
 def test_q5_4_capability_audit_mutation_detection(tmp_path: Path) -> None:
     """Strip Q5 capabilities and verify audit_model_against_caps detects exact fallback gaps."""
-    subprocess.run(["make", "-C", str(REPO_ROOT)], check=True, capture_output=True, text=True)
+    if not os.environ.get("UNCP_DEVD_BIN"):
+        subprocess.run(["make", "-C", str(REPO_ROOT)], check=True, capture_output=True, text=True)
     sock_path = tmp_path / "q5_mut.sock"
     devd = _spawn_devd(sock_path)
     dut = _C11IpcDeviceClient(sock_path, shm_size=4 * 1024 * 1024)
@@ -225,8 +227,7 @@ def test_q5_4_capability_audit_mutation_detection(tmp_path: Path) -> None:
         caps = _query_all_caps_from_c11(ctrl)
     finally:
         dut.close()
-        devd.terminate()
-        devd.wait(timeout=5)
+        _stop_devd(devd)
 
     caps_no_ggemm = dict(caps)
     caps_no_ggemm.pop(OP_MOE_GROUPED_GEMM)
@@ -270,7 +271,8 @@ def test_q5_4_capability_audit_mutation_detection(tmp_path: Path) -> None:
 
 def test_q5_5_caps_predict_live_execution_and_detect_lying_caps(tmp_path: Path) -> None:
     """Verify 0x0D capability claims predict live C11 GEMM execution across dtype combos."""
-    subprocess.run(["make", "-C", str(REPO_ROOT)], check=True, capture_output=True, text=True)
+    if not os.environ.get("UNCP_DEVD_BIN"):
+        subprocess.run(["make", "-C", str(REPO_ROOT)], check=True, capture_output=True, text=True)
     sock_path = tmp_path / "q5_live_caps.sock"
     devd = _spawn_devd(sock_path)
     dut = _C11IpcDeviceClient(sock_path, shm_size=4 * 1024 * 1024)
@@ -356,5 +358,4 @@ def test_q5_5_caps_predict_live_execution_and_detect_lying_caps(tmp_path: Path) 
         assert not _verify_cap_matches_exec(lying_cap, cqe_lied)
     finally:
         dut.close()
-        devd.terminate()
-        devd.wait(timeout=5)
+        _stop_devd(devd)

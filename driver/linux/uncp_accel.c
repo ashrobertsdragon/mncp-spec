@@ -331,6 +331,7 @@ static int uncp_submit_wait_mode(
     const struct uncp_sqe *in_sqe,
     uint32_t timeout_ms,
     struct drm_syncobj *syncobj,
+    bool *out_syncobj_attached,
     struct uncp_cqe *out_cqe,
     uint64_t *out_seq,
     bool interruptible
@@ -346,6 +347,9 @@ static int uncp_submit_wait_mode(
     uint32_t i;
     int rc = 0;
 
+    if (out_syncobj_attached) {
+        *out_syncobj_attached = false;
+    }
     if (qid >= UNCP_NUM_QUEUES || !in_sqe) {
         return -EINVAL;
     }
@@ -430,6 +434,9 @@ static int uncp_submit_wait_mode(
 
     if (syncobj && fence) {
         drm_syncobj_replace_fence(syncobj, fence);
+        if (out_syncobj_attached) {
+            *out_syncobj_attached = true;
+        }
     }
 
     next_tail = (kq->sq_tail + 1U) % kq->depth;
@@ -511,10 +518,11 @@ static int uncp_submit_wait(
     const struct uncp_sqe *in_sqe,
     uint32_t timeout_ms,
     struct drm_syncobj *syncobj,
+    bool *out_syncobj_attached,
     struct uncp_cqe *out_cqe,
     uint64_t *out_seq
 ) {
-    return uncp_submit_wait_mode(uk, qid, in_sqe, timeout_ms, syncobj, out_cqe, out_seq, true);
+    return uncp_submit_wait_mode(uk, qid, in_sqe, timeout_ms, syncobj, out_syncobj_attached, out_cqe, out_seq, true);
 }
 
 /** @brief Validate ownership of ctx_id by file_priv, distinguishing -ENOENT vs -EPERM. */
@@ -736,7 +744,7 @@ static int uncp_submit_with_bo(
                     dma_wmb();
                     chunks_used += 1U;
                     atomic64_inc(&uk->sgl_chunks_submitted);
-                    rc = uncp_submit_wait(uk, 1U, &sub_sqe, args->timeout_ms, NULL, out_cqe, out_seq);
+                    rc = uncp_submit_wait(uk, 1U, &sub_sqe, args->timeout_ms, NULL, NULL, out_cqe, out_seq);
                     if (rc != 0) {
                         goto out_unlock_sgl;
                     }
@@ -785,10 +793,7 @@ static int uncp_submit_with_bo(
         dma_wmb();
         chunks_used += 1U;
         atomic64_inc(&uk->sgl_chunks_submitted);
-        if (out_syncobj_attached) {
-            *out_syncobj_attached = (syncobj != NULL);
-        }
-        rc = uncp_submit_wait(uk, 1U, &sub_sqe, args->timeout_ms, syncobj, out_cqe, out_seq);
+        rc = uncp_submit_wait(uk, 1U, &sub_sqe, args->timeout_ms, syncobj, out_syncobj_attached, out_cqe, out_seq);
     }
 
 out_unlock_sgl:
@@ -854,7 +859,7 @@ static int uncp_ioctl_get_info(struct drm_device *dev, void *data, struct drm_fi
             sqe.opcode = UNCP_OP_ADMIN_IDENTIFY;
             sqe.dst_handle = (uint64_t)uk->id_dma;
             sqe.length = sizeof(struct uncp_identify);
-            rc = uncp_submit_wait(uk, 0U, &sqe, UNCP_DRM_DEFAULT_TIMEOUT, NULL, &cqe, NULL);
+            rc = uncp_submit_wait(uk, 0U, &sqe, UNCP_DRM_DEFAULT_TIMEOUT, NULL, NULL, &cqe, NULL);
             if (rc == 0) {
                 if (copy_to_user((void __user *)(uintptr_t)args->identify_ptr, uk->id_buf, sizeof(struct uncp_identify)) != 0) {
                     rc = -EFAULT;
@@ -945,6 +950,8 @@ static int uncp_ioctl_ctx_create(struct drm_device *dev, void *data, struct drm_
     struct drm_uncp_ctx_create *args = data;
     struct uncp_sqe sqe;
     struct uncp_cqe cqe;
+    bool global_tracked = false;
+    bool file_tracked = false;
     uint32_t i;
     int idx;
     int rc;
@@ -958,7 +965,7 @@ static int uncp_ioctl_ctx_create(struct drm_device *dev, void *data, struct drm_
 
     memset(&sqe, 0, sizeof(sqe));
     sqe.opcode = UNCP_OP_ADMIN_CREATE_CTX;
-    rc = uncp_submit_wait(uk, 0U, &sqe, UNCP_DRM_DEFAULT_TIMEOUT, NULL, &cqe, NULL);
+    rc = uncp_submit_wait(uk, 0U, &sqe, UNCP_DRM_DEFAULT_TIMEOUT, NULL, NULL, &cqe, NULL);
     if (rc != 0) {
         goto out;
     }
@@ -971,6 +978,7 @@ static int uncp_ioctl_ctx_create(struct drm_device *dev, void *data, struct drm_
             uk->ctx_owners[i].active = true;
             uk->ctx_owners[i].ctx_id = args->ctx_id;
             uk->ctx_owners[i].owner = fp;
+            global_tracked = true;
             break;
         }
     }
@@ -981,10 +989,21 @@ static int uncp_ioctl_ctx_create(struct drm_device *dev, void *data, struct drm_
         if (!fp->owns_ctx[i]) {
             fp->owns_ctx[i] = true;
             fp->ctx_ids[i] = args->ctx_id;
+            file_tracked = true;
             break;
         }
     }
     mutex_unlock(&fp->lock);
+
+    if (!global_tracked || !file_tracked) {
+        uncp_remove_ctx_owner(uk, fp, args->ctx_id);
+        memset(&sqe, 0, sizeof(sqe));
+        sqe.opcode = UNCP_OP_ADMIN_DESTROY_CTX;
+        sqe.cdw10 = args->ctx_id;
+        (void)uncp_submit_wait_mode(uk, 0U, &sqe, UNCP_DRM_DEFAULT_TIMEOUT, NULL, NULL, &cqe, NULL, false);
+        args->ctx_id = 0U;
+        rc = -ENOSPC;
+    }
 
 out:
     drm_dev_exit(idx);
@@ -1026,7 +1045,7 @@ static int uncp_ioctl_ctx_destroy(struct drm_device *dev, void *data, struct drm
             sqe.opcode = UNCP_OP_GRAPH_DESTROY;
             sqe.ctx_id = args->ctx_id;
             sqe.dst_handle = gh;
-            (void)uncp_submit_wait(uk, 1U, &sqe, UNCP_DRM_DEFAULT_TIMEOUT, NULL, &cqe, NULL);
+            (void)uncp_submit_wait(uk, 1U, &sqe, UNCP_DRM_DEFAULT_TIMEOUT, NULL, NULL, &cqe, NULL);
             mutex_lock(&fp->lock);
         }
     }
@@ -1035,7 +1054,7 @@ static int uncp_ioctl_ctx_destroy(struct drm_device *dev, void *data, struct drm
     memset(&sqe, 0, sizeof(sqe));
     sqe.opcode = UNCP_OP_ADMIN_DESTROY_CTX;
     sqe.cdw10 = args->ctx_id;
-    rc = uncp_submit_wait(uk, 0U, &sqe, UNCP_DRM_DEFAULT_TIMEOUT, NULL, &cqe, NULL);
+    rc = uncp_submit_wait(uk, 0U, &sqe, UNCP_DRM_DEFAULT_TIMEOUT, NULL, NULL, &cqe, NULL);
     if (rc == 0) {
         uncp_remove_ctx_owner(uk, fp, args->ctx_id);
     }
@@ -1100,8 +1119,7 @@ static int uncp_ioctl_submit(struct drm_device *dev, void *data, struct drm_file
             &syncobj_attached, &cqe, &seq, &chunks_used
         );
     } else {
-        syncobj_attached = (syncobj != NULL);
-        rc = uncp_submit_wait(uk, 1U, &sqe, args->timeout_ms, syncobj, &cqe, &seq);
+        rc = uncp_submit_wait(uk, 1U, &sqe, args->timeout_ms, syncobj, &syncobj_attached, &cqe, &seq);
     }
 
     if (rc != 0 && syncobj && !syncobj_attached) {
@@ -1226,7 +1244,7 @@ static int uncp_ioctl_query_op_caps(struct drm_device *dev, void *data, struct d
                 | ((uint32_t)args->acc_dt << 24U);
     sqe.cdw12 = args->filter_dtypes ? 1U : 0U;
 
-    rc = uncp_submit_wait(uk, 0U, &sqe, UNCP_DRM_DEFAULT_TIMEOUT, NULL, &cqe, NULL);
+    rc = uncp_submit_wait(uk, 0U, &sqe, UNCP_DRM_DEFAULT_TIMEOUT, NULL, NULL, &cqe, NULL);
     if (rc == 0) {
         memcpy(args->desc, uk->cap_buf, sizeof(struct uncp_op_cap_desc));
     }
@@ -1282,7 +1300,7 @@ static void uncp_drm_postclose(struct drm_device *dev, struct drm_file *file_pri
                     sqe.opcode = UNCP_OP_GRAPH_DESTROY;
                     sqe.ctx_id = fp->graphs[i].ctx_id;
                     sqe.dst_handle = fp->graphs[i].graph_handle;
-                    (void)uncp_submit_wait_mode(uk, 1U, &sqe, UNCP_DRM_DEFAULT_TIMEOUT, NULL, &cqe, NULL, false);
+                    (void)uncp_submit_wait_mode(uk, 1U, &sqe, UNCP_DRM_DEFAULT_TIMEOUT, NULL, NULL, &cqe, NULL, false);
                     fp->graphs[i].active = false;
                 }
             }
@@ -1292,7 +1310,7 @@ static void uncp_drm_postclose(struct drm_device *dev, struct drm_file *file_pri
                     memset(&sqe, 0, sizeof(sqe));
                     sqe.opcode = UNCP_OP_ADMIN_DESTROY_CTX;
                     sqe.cdw10 = cid;
-                    (void)uncp_submit_wait_mode(uk, 0U, &sqe, UNCP_DRM_DEFAULT_TIMEOUT, NULL, &cqe, NULL, false);
+                    (void)uncp_submit_wait_mode(uk, 0U, &sqe, UNCP_DRM_DEFAULT_TIMEOUT, NULL, NULL, &cqe, NULL, false);
                     uncp_remove_ctx_owner(uk, fp, cid);
                 }
             }
@@ -1393,7 +1411,7 @@ static int uncp_create_io_queues(struct uncp_kdev *uk) {
     sqe.dst_handle = (uint64_t)uk->q[1].cq_dma;
     sqe.cdw10 = uncp_pack_q_cdw10(1U, UNCP_IO_DEPTH);
     sqe.cdw11 = (1U << 1U) | ((uint32_t)iv << 16U);
-    rc = uncp_submit_wait(uk, 0U, &sqe, UNCP_DRM_DEFAULT_TIMEOUT, NULL, &cqe, NULL);
+    rc = uncp_submit_wait(uk, 0U, &sqe, UNCP_DRM_DEFAULT_TIMEOUT, NULL, NULL, &cqe, NULL);
     if (rc != 0) {
         return rc;
     }
@@ -1403,7 +1421,7 @@ static int uncp_create_io_queues(struct uncp_kdev *uk) {
     sqe.dst_handle = (uint64_t)uk->q[1].sq_dma;
     sqe.cdw10 = uncp_pack_q_cdw10(1U, UNCP_IO_DEPTH);
     sqe.cdw11 = (1U << 16U);
-    rc = uncp_submit_wait(uk, 0U, &sqe, UNCP_DRM_DEFAULT_TIMEOUT, NULL, &cqe, NULL);
+    rc = uncp_submit_wait(uk, 0U, &sqe, UNCP_DRM_DEFAULT_TIMEOUT, NULL, NULL, &cqe, NULL);
     if (rc != 0) {
         return rc;
     }

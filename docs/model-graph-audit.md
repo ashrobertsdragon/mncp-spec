@@ -61,8 +61,8 @@ Verified live against `struct uncp_op_cap_desc` queried from compiled C11 `uncp-
 - **Native Tensor Coverage:** `211 Q8_0 + 61 F32 = 272/272` (`100.0%`) tensors map natively to frozen UNCP v0.3 `enum uncp_dtype`.
 - **Why `Q4_K_M` Was Excluded:** `SmolLM2-135M` has `embedding_length = 576` (`576 % 256 = 64 != 0`), causing `llama.cpp`'s `Q4_K_M` quantizer to emit `166 Q5_0` tensors outside the frozen UNCP v0.3 `enum uncp_dtype`.
 - **Parity Reference Baseline:** Upstream `ggml-cpu` dynamically quantizes FP32 activations on-the-fly to `Q8_0` (`ggml_vec_dot_q8_0_q8_0`), causing a `~0.38` (2-layer) / `~0.97` (30-layer) logit delta (`KL = 5.05e-3`) even against lossless `CPU_F32`. Comparing `UNCP_Q8` (dequantized FP32 activations) against losslessly dequantized `CPU_F32` isolates exact backend correctness:
-  - Full 30-layer `ipc://` (`5 × 32 = 160` tokens): `top1 = 160/160`, `min_cosine = 0.9999992678206412`, `mean_kl = 1.7610598637996866e-07`, `max_kl = 4.356378198857929e-06`, `cpu_compute_fallback_ops = 0`, `host_fallback_cuts = 0`.
-  - 2-layer QEMU `/dev/accel/accel0` (`16` prompt + `4` decode tokens): `top1 = 4/4`, `min_cosine = 0.9999999999916132`, `max_kl = 1.8856155225940395e-10`, `cpu_compute_fallback_ops = 0`.
+  - Full 30-layer `ipc://` (`5 × 32 = 160` tokens): `top1 = 160/160`, `min_cosine = 0.9999992678206379`, `mean_kl = 1.7610598637996866e-07`, `max_kl = 4.356378198857929e-06`, `cpu_compute_fallback_ops = 0`, `host_fallback_cuts = 0`.
+  - 2-layer QEMU `/dev/accel/accel0` (`16` prompt + `4` decode tokens): `top1 = 4/4`, `min_cosine = 0.9999999999916125`, `max_kl = 1.8856155225940395e-10`, `cpu_compute_fallback_ops = 0`.
 
 ### 5.2 `ggml-uncp` `GGML_OP_ROPE` Scope Boundary
 - **Supported & Verified (`8/8` cases, `max_abs_diff <= 2.235e-5` vs `tol = 5e-5`):** `NORM`/`NEOX`, standalone `attn_factor`, `LINEAR` PI, truncated/untruncated `YARN` (with `mscale = 1 + 0.1 * ln(1 / freq_scale)`), `FREQ_FACTORS`, and combined `FREQ_FACTORS + YARN`.

@@ -375,6 +375,7 @@ def run_qemu_2layer_vs_cpu(
             "q8_activation_quant_diagnostic": {
                 "cpu_f32_vs_cpu_q8": rmp.compute_row_metrics(cf_arr, cq_arr),
                 "cpu_q8_vs_qemu_q8": rmp.compute_row_metrics(cq_arr, uq_arr),
+                "cpu_f32_vs_qemu_q8": metrics,
             },
             "measured_tok_s": None,
         }

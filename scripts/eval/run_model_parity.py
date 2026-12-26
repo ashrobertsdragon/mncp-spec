@@ -556,14 +556,19 @@ def main() -> int:
                         raise RuntimeError(f"Causal {label} failed: {rc_c.stderr}")
                 p1_cpu_prefill = load_logits(c_orig_bin, 1, p1_vocab)
                 p1_uncp_prefill = load_logits(c_pert_bin, 1, p1_vocab)
+                causal_fb_errors = (
+                    validate_no_compute_fallback(json.loads(c_orig_meta.read_text(encoding="utf-8")))
+                    + validate_no_compute_fallback(json.loads(c_pert_meta.read_text(encoding="utf-8")))
+                )
                 max_diff = float(np.max(np.abs(p1_cpu_prefill - p1_uncp_prefill)))
-                causal_ok = bool(np.all(np.isfinite(p1_uncp_prefill)) and max_diff <= 1e-5)
+                causal_ok = bool(np.all(np.isfinite(p1_uncp_prefill)) and max_diff <= 1e-5 and not causal_fb_errors)
                 causal_result = {
                     "skipped": False,
                     "pos_t": t_pos,
                     "prompt_len": len(p1_tokens),
                     "max_abs_diff": max_diff,
                     "atol": 1e-5,
+                    "fallback_errors": causal_fb_errors,
                     "pass": causal_ok,
                 }
                 if not causal_ok:
@@ -632,6 +637,10 @@ def main() -> int:
                 cf_arr = load_logits(m_cpu_bin, 4, p1_vocab)
                 cq_arr = load_logits(m_cpu_q8_bin, 4, p1_vocab)
                 uq_arr = load_logits(m_uncp_q8_bin, 4, p1_vocab)
+                diag_fb_errors = validate_no_compute_fallback(json.loads(m_uncp_q8_meta.read_text(encoding="utf-8")))
+                mut_fb_errors = validate_no_compute_fallback(json.loads(m_mut_meta.read_text(encoding="utf-8")))
+                if diag_fb_errors:
+                    all_ok = False
                 q8_diagnostic = {
                     "skipped": False,
                     "prompt": "p1_qa",
@@ -640,19 +649,22 @@ def main() -> int:
                     "cpu_f32_vs_cpu_q8": compute_row_metrics(cf_arr, cq_arr),
                     "cpu_q8_vs_uncp_q8": compute_row_metrics(cq_arr, uq_arr),
                     "cpu_f32_vs_uncp_q8": compute_row_metrics(cf_arr, uq_arr),
+                    "fallback_errors": diag_fb_errors,
                 }
                 mut_metrics = compute_row_metrics(
                     cf_arr,
                     load_logits(m_mut_bin, 4, p1_vocab),
                 )
                 killed = bool(
-                    mut_metrics["min_cosine"] < 0.9999 or mut_metrics["max_kl"] > 5e-4
+                    (mut_metrics["min_cosine"] < 0.9999 or mut_metrics["max_kl"] > 5e-4)
+                    and not mut_fb_errors
                 )
                 mutation_result = {
                     "skipped": False,
                     "mutate_rope_scale": 0.5,
                     "metrics": mut_metrics,
                     "killed": killed,
+                    "fallback_errors": mut_fb_errors,
                     "pass": killed,
                 }
                 if not killed:

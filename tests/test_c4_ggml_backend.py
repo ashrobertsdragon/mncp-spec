@@ -141,6 +141,7 @@ def test_c4_upstream_test_backend_ops_all_advertised() -> None:
         try:
             _wait_for_socket(sock)
             total_passed = 0
+            per_op: list[dict[str, object]] = []
             for op_name, param_filter in ops:
                 cmd = [
                     "docker", "run", "--rm", "--memory=4g", "--cpus=2",
@@ -164,8 +165,31 @@ def test_c4_upstream_test_backend_ops_all_advertised() -> None:
                 assert m is not None and m.group(1) == m.group(2) and int(m.group(1)) > 0, (
                     f"Unexpected pass count on {op_name}:\n{combined[-1500:]}"
                 )
-                total_passed += int(m.group(1))
+                passed_n = int(m.group(1))
+                total_passed += passed_n
+                per_op.append({
+                    "op": op_name,
+                    "param_filter": param_filter,
+                    "passed": passed_n,
+                    "total": int(m.group(2)),
+                })
             assert total_passed >= 1400, f"Unexpectedly low total passed count: {total_passed}"
+            if os.environ.get("UNCP_WRITE_C4_SUMMARY") == "1":
+                summary_path = REPO_ROOT / "reviews" / "stage2c-c4" / "c4_backend_ops_summary.json"
+                summary_path.parent.mkdir(parents=True, exist_ok=True)
+                summary_path.write_text(
+                    json.dumps(
+                        {
+                            "schema_version": "uncp-v0.3-c4-backend-ops",
+                            "total_passed": total_passed,
+                            "total_tests": total_passed,
+                            "groups": per_op,
+                        },
+                        indent=2,
+                    )
+                    + "\n",
+                    encoding="utf-8",
+                )
         finally:
             proc.terminate()
             try:

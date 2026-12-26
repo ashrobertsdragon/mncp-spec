@@ -1,0 +1,17 @@
+{
+  "work_package": "C5",
+  "purpose": "Preserved original C5 baseline reports archived before Stage 2C C9 live regeneration.",
+  "source_commit": "e4680cf",
+  "archived_files": [
+    {
+      "file": "c5_parity_report_v1_c5.json",
+      "original_path": "reviews/stage2c-c5/c5_parity_report.json",
+      "status": "SUPERSEDED_BY_C9_REGENERATION"
+    },
+    {
+      "file": "c5_qemu_2layer_report_v1_c5.json",
+      "original_path": "reviews/stage2c-c5/c5_qemu_2layer_report.json",
+      "status": "SUPERSEDED_BY_C9_REGENERATION"
+    }
+  ]
+}

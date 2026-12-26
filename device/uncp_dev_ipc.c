@@ -9,6 +9,7 @@
 #include "uncp_pci_dev.h"
 
 #include <errno.h>
+#include <signal.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -17,6 +18,15 @@
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <unistd.h>
+
+/** @brief Flag set by signal handler to trigger clean daemon exit. */
+static volatile sig_atomic_t g_stop_requested = 0;
+
+/** @brief Record SIGTERM or SIGINT without performing unsafe operations. */
+static void handle_stop_signal(int sig) {
+    (void)sig;
+    g_stop_requested = 1;
+}
 
 /** @brief Shared host DMA aperture mapped via SCM_RIGHTS memfd. */
 struct uncp_shm_dma_ctx {
@@ -84,7 +94,16 @@ static int recv_req_with_fd(int sock, struct uncp_ipc_req *req, int *out_fd) {
     msg.msg_controllen = sizeof(cbuf);
 
     *out_fd = -1;
-    n = recvmsg(sock, &msg, MSG_WAITALL);
+    for (;;) {
+        n = recvmsg(sock, &msg, MSG_WAITALL);
+        if (n < 0 && errno == EINTR) {
+            if (g_stop_requested != 0) {
+                return 0;
+            }
+            continue;
+        }
+        break;
+    }
     if (n == 0) {
         return 0;
     }
@@ -117,7 +136,7 @@ static int send_resp(int sock, const struct uncp_ipc_resp *resp) {
 
 /** @brief Handle a single connected client session until disconnect. */
 static void serve_client(int client_fd, struct uncp_pci_dev *dev, struct uncp_shm_dma_ctx *shm) {
-    for (;;) {
+    while (g_stop_requested == 0) {
         struct uncp_ipc_req req;
         struct uncp_ipc_resp resp;
         struct uncp_resource_stats st;
@@ -219,6 +238,7 @@ int main(int argc, char **argv) {
     struct uncp_shm_dma_ctx shm;
     struct uncp_bus_ops bus;
     struct uncp_pci_dev *dev;
+    struct sigaction sa;
     int argi;
 
     if (argc < 2) {
@@ -274,13 +294,28 @@ int main(int argc, char **argv) {
         return 1;
     }
 
+    memset(&sa, 0, sizeof(sa));
+    sa.sa_handler = handle_stop_signal;
+    sigemptyset(&sa.sa_mask);
+    sa.sa_flags = 0;
+    if (sigaction(SIGTERM, &sa, NULL) != 0 || sigaction(SIGINT, &sa, NULL) != 0) {
+        perror("sigaction");
+        uncp_pci_dev_destroy(dev);
+        close(srv_fd);
+        unlink(sock_path);
+        return 1;
+    }
+
     fprintf(stdout, "READY %s\n", sock_path);
     fflush(stdout);
 
-    for (;;) {
+    while (g_stop_requested == 0) {
         int client_fd = accept(srv_fd, NULL, NULL);
         if (client_fd < 0) {
             if (errno == EINTR) {
+                if (g_stop_requested != 0) {
+                    break;
+                }
                 continue;
             }
             break;

@@ -1,6 +1,6 @@
 # Stage 2C: Software Ecosystem Integration Plan (UNCP v0.3)
 
-**Status:** Rev 3 — Remediated after Hostile Gate 1 Round 2 (`REJECT` archived in `reviews/stage2c-gate1/round2_decision.json`)  
+**Status:** Rev 3.1 — Remediated after Hostile Gate 1 Round 2 (`REJECT` archived in `reviews/stage2c-gate1/round2_decision.json`); literal enforcer path generalized in `C9`  
 **Spec Target:** `uncp-v0.3.md` (`UNCP_SPEC_VERSION_0_3 = 0x00000300U`, `UNCP_VSEC_REV = 0x3U`)  
 **Archived Baseline:** [uncp-v0.2.md](../uncp-v0.2.md) (Stage 2B `Q0`–`Q8`, commit `fb31cdc`)  
 **Traceability:** [traceability-matrix.md](traceability-matrix.md) | [vendor-implementation-guide.md](vendor-implementation-guide.md) | [model-graph-audit.md](model-graph-audit.md) | [prd-prototype.md](../prd-prototype.md)
@@ -243,4 +243,4 @@ No failed, crashed, or unfavorable run may be deleted:
 
 - **External Dependency Lockfile:** `locks/stage2c-inputs.json` (created in `C1`–`C5` before building/running each external dependency) records exact Git commit SHAs and SHA-256 digests for QEMU 8.2, Linux 6.8, BusyBox, Docker base images (`@sha256:...`), `llama.cpp`, and `SmolLM2-135M-Instruct Q8_0` (and optional `Qwen2.5-0.5B-Instruct`).
 - **Deterministic Seeds:** Conformance fuzzer seed `2026`, `libFuzzer` seed `2026`, randomized `SIGKILL` phase seed `2026`, greedy decoding (`temperature=0`).
-- **Gate Enforcement:** External `hostile-scientific-review` skill enforcer (`/home/ashlynn/.gemini/skills/hostile-scientific-review/scripts/gate_enforcer.py`, outside the product repository) computes binding `computed_verdict` for every gate (`reviews/stage2c-<wp>/`) followed by a Fresh Final Acceptance Referee.
+- **Gate Enforcement:** External `hostile-scientific-review` skill enforcer (`$HOME/.gemini/skills/hostile-scientific-review/scripts/gate_enforcer.py`, outside the product repository) computes binding `computed_verdict` for every gate (`reviews/stage2c-<wp>/`) followed by a Fresh Final Acceptance Referee.

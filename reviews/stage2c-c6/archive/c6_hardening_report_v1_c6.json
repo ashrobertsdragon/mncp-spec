@@ -1,0 +1,182 @@
+{
+  "schema_version": "uncp-v0.3-c6-hardening",
+  "overall_pass": true,
+  "timestamp_utc": "2026-12-22T15:57:11.942292+00:00",
+  "image": "aipliance-uncp-security:c6",
+  "sanitizers": {
+    "asan_ubsan_lsan": {
+      "pass": true,
+      "returncode": 0,
+      "stdout_tail": [
+        "{\"spec_version\": 768, \"mem_type\": 1, \"mem_channels\": 12, \"op_caps_ok\": 1, \"graph_ok\": 1, \"fence_ok\": 1, \"power_cap_mw\": 250000, \"log_page_ok\": 1, \"abort_ok\": 1, \"libuncp_neg_ok\": 1, \"neg_rsvd_sct\": 0, \"neg_rsvd_sc\": 2, \"neg_handle_sct\": 1, \"neg_handle_sc\": 8, \"neg_ovf_sct\": 1, \"neg_ovf_sc\": 4, \"final_contexts\": 0, \"final_handles\": 0, \"final_bytes\": 0, \"gemm_output\": [0.250000, -0.750000, 12.750000, -4.250000, -7.000000, 1.125000, 17.312500, -13.000000, 11.875000, 10.125000, 1.250000, 0.500000, -1.750000, 7.750000, -2.250000, 0.500000, -2.500000, 12.375000, -4.625000, -1.312500]}",
+        "C3_POOL_CONC_PASS",
+        "ASAN_UBSAN_LSAN_PASS"
+      ],
+      "stderr_tail": []
+    },
+    "q1_conformance_over_asan_devd": {
+      "pass": true,
+      "error": ""
+    },
+    "ggml_uncp_asan_ubsan": {
+      "pass": true,
+      "detect_leaks": true,
+      "note": "Compiled with -shared-libasan and executed with detect_leaks=1 against ASan/UBSan/LSan uncp-devd.",
+      "output_tail": [
+        "ROPE_CASE attn_factor_only max_abs_diff=0.00002027 tol=0.00005000",
+        "ROPE_CASE linear_pi max_abs_diff=0.00000477 tol=0.00005000",
+        "ROPE_CASE yarn_truncated max_abs_diff=0.00002235 tol=0.00005000",
+        "ROPE_CASE yarn_untruncated max_abs_diff=0.00002235 tol=0.00005000",
+        "ROPE_CASE freq_factors_only max_abs_diff=0.00001949 tol=0.00005000",
+        "ROPE_CASE freq_factors_yarn max_abs_diff=0.00002193 tol=0.00005000",
+        "C4_ROPE_AND_CAPS_PASS",
+        "",
+        "load_backend: loaded CPU backend from /workspace/external/build-dl/bin/libggml-cpu.so",
+        "load_backend: loaded UNCP backend from /tmp/uncp_ggml_asan_HmUSEJ/libggml-uncp.so",
+        "ggml-uncp: rejecting GGML_OP_ROPE mode MROPE/IMROPE (out of UNCP_LLM_V1 scope)",
+        "ggml-uncp: rejecting GGML_OP_ROPE mode MROPE/IMROPE (out of UNCP_LLM_V1 scope)",
+        "ggml-uncp: rejecting GGML_OP_ROPE mode VISION (out of UNCP_LLM_V1 scope)",
+        "ggml-uncp: rejecting GGML_OP_ROPE partial ext_factor=0.500000",
+        "ggml-uncp: rejecting GGML_OP_ROPE with n_offs=2"
+      ]
+    },
+    "tsan": {
+      "pass": true,
+      "returncode": 0,
+      "stdout_tail": [
+        "C3_POOL_CONC_PASS",
+        "TSAN_PASS"
+      ],
+      "stderr_tail": []
+    }
+  },
+  "libfuzzer": [
+    {
+      "name": "fuzz_bar0_sqe",
+      "pass": true,
+      "returncode": 0,
+      "execs": 1000000,
+      "target_runs": 1000000,
+      "seed": 2026,
+      "max_len": 8192,
+      "timeout_s": 5,
+      "final_cov": 341,
+      "corpus_files": 462,
+      "crashes": [],
+      "stats_tail": [
+        "stat::number_of_executed_units: 1000000",
+        "stat::average_exec_per_sec:     6896",
+        "stat::new_units_added:          92",
+        "stat::slowest_unit_time_sec:    0",
+        "stat::peak_rss_mb:              416"
+      ]
+    },
+    {
+      "name": "fuzz_sgl_dma",
+      "pass": true,
+      "returncode": 0,
+      "execs": 1000000,
+      "target_runs": 1000000,
+      "seed": 2026,
+      "max_len": 8192,
+      "timeout_s": 5,
+      "final_cov": 267,
+      "corpus_files": 4,
+      "crashes": [],
+      "stats_tail": [
+        "stat::number_of_executed_units: 1000000",
+        "stat::average_exec_per_sec:     22222",
+        "stat::new_units_added:          9",
+        "stat::slowest_unit_time_sec:    0",
+        "stat::peak_rss_mb:              133"
+      ]
+    },
+    {
+      "name": "fuzz_graph_kv",
+      "pass": true,
+      "returncode": 0,
+      "execs": 1000000,
+      "target_runs": 1000000,
+      "seed": 2026,
+      "max_len": 8192,
+      "timeout_s": 5,
+      "final_cov": 38,
+      "corpus_files": 28,
+      "crashes": [],
+      "stats_tail": [
+        "stat::number_of_executed_units: 1000000",
+        "stat::average_exec_per_sec:     66666",
+        "stat::new_units_added:          0",
+        "stat::slowest_unit_time_sec:    0",
+        "stat::peak_rss_mb:              211"
+      ]
+    },
+    {
+      "name": "fuzz_rope_scale",
+      "pass": true,
+      "returncode": 0,
+      "execs": 1000000,
+      "target_runs": 1000000,
+      "seed": 2026,
+      "max_len": 8192,
+      "timeout_s": 5,
+      "final_cov": 331,
+      "corpus_files": 764,
+      "crashes": [],
+      "stats_tail": [
+        "stat::number_of_executed_units: 1000000",
+        "stat::average_exec_per_sec:     100000",
+        "stat::new_units_added:          148",
+        "stat::slowest_unit_time_sec:    0",
+        "stat::peak_rss_mb:              367"
+      ]
+    },
+    {
+      "name": "fuzz_drm_ioctl_validate",
+      "pass": true,
+      "returncode": 0,
+      "execs": 1000000,
+      "target_runs": 1000000,
+      "seed": 2026,
+      "max_len": 8192,
+      "timeout_s": 5,
+      "final_cov": 94,
+      "corpus_files": 94,
+      "crashes": [],
+      "stats_tail": [
+        "stat::number_of_executed_units: 1000000",
+        "stat::average_exec_per_sec:     250000",
+        "stat::new_units_added:          3",
+        "stat::slowest_unit_time_sec:    0",
+        "stat::peak_rss_mb:              269"
+      ]
+    }
+  ],
+  "cross_arch": {
+    "aarch64": {
+      "pass": true,
+      "compiler": "aarch64-linux-gnu-gcc",
+      "emulator": "qemu-aarch64",
+      "returncode": 0,
+      "stdout_tail": [
+        "{\"spec_version\": 768, \"mem_type\": 1, \"mem_channels\": 12, \"op_caps_ok\": 1, \"graph_ok\": 1, \"fence_ok\": 1, \"power_cap_mw\": 250000, \"log_page_ok\": 1, \"abort_ok\": 1, \"libuncp_neg_ok\": 1, \"neg_rsvd_sct\": 0, \"neg_rsvd_sc\": 2, \"neg_handle_sct\": 1, \"neg_handle_sc\": 8, \"neg_ovf_sct\": 1, \"neg_ovf_sc\": 4, \"final_contexts\": 0, \"final_handles\": 0, \"final_bytes\": 0, \"gemm_output\": [0.250000, -0.750000, 12.750000, -4.250000, -7.000000, 1.125000, 17.312500, -13.000000, 11.875000, 10.125000, 1.250000, 0.500000, -1.750000, 7.750000, -2.250000, 0.500000, -2.500000, 12.375000, -4.625000, -1.312500]}",
+        "CROSS_AARCH64_PASS"
+      ],
+      "stderr_tail": [],
+      "weak_memory_caveat": "qemu-user does not emulate hardware weak-memory store-buffer reordering; physical silicon runs remain Gates 4-5."
+    },
+    "riscv64": {
+      "pass": true,
+      "compiler": "riscv64-linux-gnu-gcc",
+      "emulator": "qemu-riscv64",
+      "returncode": 0,
+      "stdout_tail": [
+        "{\"spec_version\": 768, \"mem_type\": 1, \"mem_channels\": 12, \"op_caps_ok\": 1, \"graph_ok\": 1, \"fence_ok\": 1, \"power_cap_mw\": 250000, \"log_page_ok\": 1, \"abort_ok\": 1, \"libuncp_neg_ok\": 1, \"neg_rsvd_sct\": 0, \"neg_rsvd_sc\": 2, \"neg_handle_sct\": 1, \"neg_handle_sc\": 8, \"neg_ovf_sct\": 1, \"neg_ovf_sc\": 4, \"final_contexts\": 0, \"final_handles\": 0, \"final_bytes\": 0, \"gemm_output\": [0.250000, -0.750000, 12.750000, -4.250000, -7.000000, 1.125000, 17.312500, -13.000000, 11.875000, 10.125000, 1.250000, 0.500000, -1.750000, 7.750000, -2.250000, 0.500000, -2.500000, 12.375000, -4.625000, -1.312500]}",
+        "CROSS_RISCV64_PASS"
+      ],
+      "stderr_tail": [],
+      "weak_memory_caveat": "qemu-user does not emulate hardware weak-memory store-buffer reordering; physical silicon runs remain Gates 4-5."
+    }
+  },
+  "weak_memory_boundary_note": "qemu-user validates endianness/alignment/ABI/conformance but does not emulate physical ARM64/RISC-V weak-memory store-buffer reordering; physical hardware checks remain Gates 4-5."
+}

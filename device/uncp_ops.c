@@ -831,6 +831,18 @@ void uncp_fill_op_cap_desc(
     }
 }
 
+/** @brief Read an FP32 value from a possibly unaligned byte buffer. */
+static float load_f32_bytes(const uint8_t *buf, size_t idx) {
+    float val;
+    memcpy(&val, buf + idx * sizeof(float), sizeof(float));
+    return val;
+}
+
+/** @brief Write an FP32 value into a possibly unaligned byte buffer. */
+static void store_f32_bytes(uint8_t *buf, size_t idx, float val) {
+    memcpy(buf + idx * sizeof(float), &val, sizeof(float));
+}
+
 int uncp_exec_gemm_core(
     const uint8_t *a_buf,
     uint64_t a_bytes,
@@ -907,45 +919,41 @@ int uncp_exec_gemm_core(
         }
         uint64_t row_bytes = 0ULL;
         uncp_tensor_byte_size(wt_dt, (uint64_t)k, &row_bytes);
-        if (src_dt == UNCP_DTYPE_FP32 && !trans_a
-            && (((uintptr_t)a_buf & 3U) == 0U)
-            && (((uintptr_t)y_buf & 3U) == 0U)
-            && (!has_bias || ((uintptr_t)bias_buf & 3U) == 0U)) {
-            const float *a_f32 = (const float *)a_buf;
+        if (src_dt == UNCP_DTYPE_FP32 && !trans_a) {
             const bool dst_is_f32 = (dst_dt == UNCP_DTYPE_FP32);
-            float *y_f32 = (float *)y_buf;
-            const float *bias_f32 = (const float *)bias_buf;
             for (c = 0U; c < n; ++c) {
                 if (!dequant_row_to_f32(b_buf + (size_t)c * (size_t)row_bytes, wt_dt, k, b_row_tmp)) {
                     free(b_row_tmp);
                     return set_err(out_sct, out_sc, out_dnr, UNCP_SCT_GENERIC, UNCP_SC_INVALID_FIELD, 1U);
                 }
-                const float bias_val = has_bias ? (dst_is_f32 ? bias_f32[c] : read_scalar_as_f32(bias_buf, dst_dt, c)) : 0.0f;
+                const float bias_val = has_bias
+                    ? (dst_is_f32 ? load_f32_bytes(bias_buf, c) : read_scalar_as_f32(bias_buf, dst_dt, c))
+                    : 0.0f;
                 for (r = 0U; r + 4U <= m; r += 4U) {
-                    const float *a0 = a_f32 + (size_t)r * k;
-                    const float *a1 = a0 + k;
-                    const float *a2 = a1 + k;
-                    const float *a3 = a2 + k;
+                    const uint8_t *a0 = a_buf + (size_t)r * (size_t)k * sizeof(float);
+                    const uint8_t *a1 = a0 + (size_t)k * sizeof(float);
+                    const uint8_t *a2 = a1 + (size_t)k * sizeof(float);
+                    const uint8_t *a3 = a2 + (size_t)k * sizeof(float);
                     float acc0 = 0.0f;
                     float acc1 = 0.0f;
                     float acc2 = 0.0f;
                     float acc3 = 0.0f;
                     for (p = 0U; p < k; ++p) {
                         const float bv = b_row_tmp[p];
-                        acc0 += a0[p] * bv;
-                        acc1 += a1[p] * bv;
-                        acc2 += a2[p] * bv;
-                        acc3 += a3[p] * bv;
+                        acc0 += load_f32_bytes(a0, p) * bv;
+                        acc1 += load_f32_bytes(a1, p) * bv;
+                        acc2 += load_f32_bytes(a2, p) * bv;
+                        acc3 += load_f32_bytes(a3, p) * bv;
                     }
                     acc0 = acc0 * alpha + bias_val;
                     acc1 = acc1 * alpha + bias_val;
                     acc2 = acc2 * alpha + bias_val;
                     acc3 = acc3 * alpha + bias_val;
                     if (dst_is_f32) {
-                        y_f32[(size_t)r * n + c] = acc0;
-                        y_f32[(size_t)(r + 1U) * n + c] = acc1;
-                        y_f32[(size_t)(r + 2U) * n + c] = acc2;
-                        y_f32[(size_t)(r + 3U) * n + c] = acc3;
+                        store_f32_bytes(y_buf, (size_t)r * n + c, acc0);
+                        store_f32_bytes(y_buf, (size_t)(r + 1U) * n + c, acc1);
+                        store_f32_bytes(y_buf, (size_t)(r + 2U) * n + c, acc2);
+                        store_f32_bytes(y_buf, (size_t)(r + 3U) * n + c, acc3);
                     } else {
                         write_f32_as_scalar(y_buf, dst_dt, (size_t)r * n + c, acc0, sat);
                         write_f32_as_scalar(y_buf, dst_dt, (size_t)(r + 1U) * n + c, acc1, sat);
@@ -954,14 +962,14 @@ int uncp_exec_gemm_core(
                     }
                 }
                 for (; r < m; ++r) {
-                    const float *a_row = a_f32 + (size_t)r * k;
+                    const uint8_t *a_row = a_buf + (size_t)r * (size_t)k * sizeof(float);
                     float acc = 0.0f;
                     for (p = 0U; p < k; ++p) {
-                        acc += a_row[p] * b_row_tmp[p];
+                        acc += load_f32_bytes(a_row, p) * b_row_tmp[p];
                     }
                     acc = acc * alpha + bias_val;
                     if (dst_is_f32) {
-                        y_f32[(size_t)r * n + c] = acc;
+                        store_f32_bytes(y_buf, (size_t)r * n + c, acc);
                     } else {
                         write_f32_as_scalar(y_buf, dst_dt, (size_t)r * n + c, acc, sat);
                     }
@@ -992,44 +1000,38 @@ int uncp_exec_gemm_core(
         return 0;
     }
 
-    if (src_dt == UNCP_DTYPE_FP32 && wt_dt == UNCP_DTYPE_FP32 && !trans_a && trans_b
-        && (((uintptr_t)a_buf & 3U) == 0U)
-        && (((uintptr_t)b_buf & 3U) == 0U)
-        && (((uintptr_t)y_buf & 3U) == 0U)
-        && (!has_bias || ((uintptr_t)bias_buf & 3U) == 0U)) {
-        const float *a_f32 = (const float *)a_buf;
-        const float *b_f32 = (const float *)b_buf;
+    if (src_dt == UNCP_DTYPE_FP32 && wt_dt == UNCP_DTYPE_FP32 && !trans_a && trans_b) {
         const bool dst_is_f32 = (dst_dt == UNCP_DTYPE_FP32);
-        float *y_f32 = (float *)y_buf;
-        const float *bias_f32 = (const float *)bias_buf;
         for (c = 0U; c < n; ++c) {
-            const float *b_row = b_f32 + (size_t)c * k;
-            const float bias_val = has_bias ? (dst_is_f32 ? bias_f32[c] : read_scalar_as_f32(bias_buf, dst_dt, c)) : 0.0f;
+            const uint8_t *b_row = b_buf + (size_t)c * (size_t)k * sizeof(float);
+            const float bias_val = has_bias
+                ? (dst_is_f32 ? load_f32_bytes(bias_buf, c) : read_scalar_as_f32(bias_buf, dst_dt, c))
+                : 0.0f;
             for (r = 0U; r + 4U <= m; r += 4U) {
-                const float *a0 = a_f32 + (size_t)r * k;
-                const float *a1 = a0 + k;
-                const float *a2 = a1 + k;
-                const float *a3 = a2 + k;
+                const uint8_t *a0 = a_buf + (size_t)r * (size_t)k * sizeof(float);
+                const uint8_t *a1 = a0 + (size_t)k * sizeof(float);
+                const uint8_t *a2 = a1 + (size_t)k * sizeof(float);
+                const uint8_t *a3 = a2 + (size_t)k * sizeof(float);
                 float acc0 = 0.0f;
                 float acc1 = 0.0f;
                 float acc2 = 0.0f;
                 float acc3 = 0.0f;
                 for (p = 0U; p < k; ++p) {
-                    const float bv = b_row[p];
-                    acc0 += a0[p] * bv;
-                    acc1 += a1[p] * bv;
-                    acc2 += a2[p] * bv;
-                    acc3 += a3[p] * bv;
+                    const float bv = load_f32_bytes(b_row, p);
+                    acc0 += load_f32_bytes(a0, p) * bv;
+                    acc1 += load_f32_bytes(a1, p) * bv;
+                    acc2 += load_f32_bytes(a2, p) * bv;
+                    acc3 += load_f32_bytes(a3, p) * bv;
                 }
                 acc0 = acc0 * alpha + bias_val;
                 acc1 = acc1 * alpha + bias_val;
                 acc2 = acc2 * alpha + bias_val;
                 acc3 = acc3 * alpha + bias_val;
                 if (dst_is_f32) {
-                    y_f32[(size_t)r * n + c] = acc0;
-                    y_f32[(size_t)(r + 1U) * n + c] = acc1;
-                    y_f32[(size_t)(r + 2U) * n + c] = acc2;
-                    y_f32[(size_t)(r + 3U) * n + c] = acc3;
+                    store_f32_bytes(y_buf, (size_t)r * n + c, acc0);
+                    store_f32_bytes(y_buf, (size_t)(r + 1U) * n + c, acc1);
+                    store_f32_bytes(y_buf, (size_t)(r + 2U) * n + c, acc2);
+                    store_f32_bytes(y_buf, (size_t)(r + 3U) * n + c, acc3);
                 } else {
                     write_f32_as_scalar(y_buf, dst_dt, (size_t)r * n + c, acc0, sat);
                     write_f32_as_scalar(y_buf, dst_dt, (size_t)(r + 1U) * n + c, acc1, sat);
@@ -1038,14 +1040,14 @@ int uncp_exec_gemm_core(
                 }
             }
             for (; r < m; ++r) {
-                const float *a_row = a_f32 + (size_t)r * k;
+                const uint8_t *a_row = a_buf + (size_t)r * (size_t)k * sizeof(float);
                 float acc = 0.0f;
                 for (p = 0U; p < k; ++p) {
-                    acc += a_row[p] * b_row[p];
+                    acc += load_f32_bytes(a_row, p) * load_f32_bytes(b_row, p);
                 }
                 acc = acc * alpha + bias_val;
                 if (dst_is_f32) {
-                    y_f32[(size_t)r * n + c] = acc;
+                    store_f32_bytes(y_buf, (size_t)r * n + c, acc);
                 } else {
                     write_f32_as_scalar(y_buf, dst_dt, (size_t)r * n + c, acc, sat);
                 }

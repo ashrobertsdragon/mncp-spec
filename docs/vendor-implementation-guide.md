@@ -37,7 +37,7 @@ The **Universal Neural Compute Protocol (UNCP v0.3)** is a vendor-neutral PCIe C
    - Enforce `offset <= alloc_size && length <= alloc_size - offset` on every buffer access; reject `ctx_id` mismatches (`STATUS_INVALID_CTX`) and freed/prior-`DEV_GEN` handles (`STATUS_INVALID_HANDLE`).
    - Validate descriptor snapshots once before execution (TOCTOU prevention). Reject cyclic/deep (`> 16`), oversized (`> 1024`), zero-length, or reserved-bit-set SGLs (`STATUS_SGL_INVALID`, `DNR=1`).
    - Zero-scrub freed device memory before cross-context reuse.
-   - Enforce 4-byte alignment checks on fast-path FP32 loads with byte-safe fallback (as implemented in `device/uncp_ops.c`).
+   - Use alignment-agnostic `memcpy` helpers (`load_f32_bytes` / `store_f32_bytes`, without `float *` casts) on fast-path FP32 loads/stores and guard optional `bias_buf` access behind `has_bias` (as implemented in `device/uncp_ops.c`).
 5. **Computational Primitives (`UNCP_LLM_V1`, `0x20–0x2E`) & Parameterized RoPE Scaling (§6):**
    - Support all 15 normative ABI structs (`_Static_assert` verified against `conformance/abi_spec.py`), including the 32-byte graph-only `struct uncp_rope_scale_params` (`magic = 0x52504355U`, `UNCP_ROPE_FLAG_SCALED = (1U << 3)`).
    - Reject standalone `OP_ROPE` with `UNCP_ROPE_FLAG_SCALED` or non-zero `sqe.length` (`STATUS_INVALID_FIELD`, `DNR=1`).
@@ -77,7 +77,7 @@ cd /tmp/uncp-v0.3-sdk
 ./sdk/verify_sdk.sh
 ```
 
-Expected output: `UNCP_V03_SDK_VERIFY_PASS`. The script verifies `sdk/MANIFEST.sha256`, compiles `uncp-devd`, `uncp_vertical_slice`, and `fuzz_drm_ioctl_validate.o` with `-std=c11 -O2 -Wall -Wextra -Werror`, and asserts `spec_version: 768`, `op_caps_ok: 1`, `graph_ok: 1`, `fence_ok: 1`, and zero leaked contexts/handles/bytes.
+Expected output: `UNCP_V03_SDK_VERIFY_PASS`. The script verifies exact file-set bijection against `sdk/MANIFEST.sha256` (rejecting extra unmanifested files), compiles `uncp-devd`, `uncp_vertical_slice`, and all 5 `fuzz/*.c` harnesses with `-std=c11 -O2 -Wall -Wextra -Werror`, bytecode-checks `conformance/*.py` (`PYTHONDONTWRITEBYTECODE=1`), dumps `devd.log` on startup timeout, and asserts `spec_version: 768`, `op_caps_ok: 1`, `graph_ok: 1`, `fence_ok: 1`, and zero leaked contexts/handles/bytes.
 
 ### Full Repository Build & Conformance Suites
 All Python tooling runs strictly via `uv run` (never bare `python3`, `pytest`, or `pip`):

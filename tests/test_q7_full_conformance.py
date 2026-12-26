@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import subprocess
 from pathlib import Path
 
@@ -99,7 +100,7 @@ from conformance.numerical_oracles import (
     oracle_tensor_concat,
 )
 from conformance.quant_fixtures import dequant_gguf_q8_0, dequant_mxfp4, encode_gguf_q8_0, encode_mxfp4
-from tests.test_q2_vertical_slice import REPO_ROOT, _C11IpcDeviceClient, _spawn_devd
+from tests.test_q2_vertical_slice import REPO_ROOT, _C11IpcDeviceClient, _spawn_devd, _stop_devd
 from tests.test_q4_dynamic_graphs import _build_dag, _f32_bits, _graph_node, _pack_exec_args, _tensor_desc
 
 IPC_SURPRISE_REMOVE = 9
@@ -113,7 +114,8 @@ NSSR_TRIGGER = 0x50434E55
 @pytest.fixture(scope="module")
 def built_binaries() -> None:
     """Ensure C11 reference daemon and vertical slice binary are compiled."""
-    subprocess.run(["make", "-C", str(REPO_ROOT)], check=True, capture_output=True, text=True)
+    if not os.environ.get("UNCP_DEVD_BIN"):
+        subprocess.run(["make", "-C", str(REPO_ROOT)], check=True, capture_output=True, text=True)
 
 
 def _open_dut(tmp_path: Path, name: str, shm_size: int = 8 * 1024 * 1024) -> tuple[subprocess.Popen[str], _C11IpcDeviceClient]:
@@ -123,12 +125,7 @@ def _open_dut(tmp_path: Path, name: str, shm_size: int = 8 * 1024 * 1024) -> tup
     try:
         dut = _C11IpcDeviceClient(sock_path, shm_size=shm_size)
     except Exception:
-        devd.terminate()
-        try:
-            devd.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            devd.kill()
-            devd.wait(timeout=5)
+        _stop_devd(devd)
         raise
     return devd, dut
 
@@ -136,12 +133,7 @@ def _open_dut(tmp_path: Path, name: str, shm_size: int = 8 * 1024 * 1024) -> tup
 def _close_dut(devd: subprocess.Popen[str], dut: _C11IpcDeviceClient) -> None:
     """Close IPC client and cleanly terminate uncp-devd with kill fallback."""
     dut.close()
-    devd.terminate()
-    try:
-        devd.wait(timeout=5)
-    except subprocess.TimeoutExpired:
-        devd.kill()
-        devd.wait(timeout=5)
+    _stop_devd(devd)
 
 
 def _create_ctx(ctrl: _QueueControllerClient) -> int:

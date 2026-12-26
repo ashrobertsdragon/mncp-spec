@@ -75,6 +75,8 @@ int main(int argc, char **argv) {
     int graph_ok = 0;
     int fence_ok = 0;
     int neg_ok = 0;
+    int nan_err_ok = 0;
+    int null_err_ok = 0;
     int drm_sq0_eperm_ok = 0;
     int is_drm = 0;
     int pool_stress_ok = 0;
@@ -243,12 +245,17 @@ int main(int argc, char **argv) {
 
     rc_ovf = uncp_dma_h2d(dev, ctx_id, ha, UINT64_MAX - 16ULL, a_mat, 64ULL, &res);
     rc_zero = uncp_mem_alloc(dev, ctx_id, 0ULL, &tmp_h);
+    memset(&res, 0, sizeof(res));
     rc_nan = uncp_gemm_f32(dev, ctx_id, hy, ha, hb, 4U, 5U, 6U, NAN, 0U, &res);
+    nan_err_ok = (res.sct != 0U || res.sc != 0U);
+    memset(&res, 0, sizeof(res));
     rc_null = uncp_dma_h2d(dev, ctx_id, ha, 0ULL, NULL, 16ULL, &res);
+    null_err_ok = (res.sct != 0U || res.sc != 0U);
 
     if (rc_rsvd == -EINVAL && rc_bad_h == -ENOENT
         && (rc_ovf == -EINVAL || rc_ovf == -EFAULT)
-        && rc_zero == -EINVAL && rc_nan == -EINVAL && rc_null == -EINVAL) {
+        && rc_zero == -EINVAL && rc_nan == -EINVAL && nan_err_ok
+        && rc_null == -EINVAL && null_err_ok) {
         neg_ok = 1;
     }
 
@@ -307,25 +314,55 @@ int main(int argc, char **argv) {
         }
     }
 
-    (void)uncp_query_pool_stats(dev, &pool_total, &pool_in_use, &pool_allocs, &pool_frees);
+    if (uncp_query_pool_stats(dev, &pool_total, &pool_in_use, &pool_allocs, &pool_frees) != 0) {
+        fprintf(stderr, "C3_FAIL: uncp_query_pool_stats failed\n");
+        goto cleanup;
+    }
 
-    (void)uncp_mem_free(dev, ctx_id, hbig);
+    if (uncp_mem_free(dev, ctx_id, hbig) != 0) {
+        fprintf(stderr, "C3_FAIL: uncp_mem_free(hbig) failed\n");
+        goto cleanup;
+    }
     hbig = 0ULL;
-    (void)uncp_mem_free(dev, ctx_id, hpool);
+    if (uncp_mem_free(dev, ctx_id, hpool) != 0) {
+        fprintf(stderr, "C3_FAIL: uncp_mem_free(hpool) failed\n");
+        goto cleanup;
+    }
     hpool = 0ULL;
-    (void)uncp_mem_free(dev, ctx_id, ha);
+    if (uncp_mem_free(dev, ctx_id, ha) != 0) {
+        fprintf(stderr, "C3_FAIL: uncp_mem_free(ha) failed\n");
+        goto cleanup;
+    }
     ha = 0ULL;
-    (void)uncp_mem_free(dev, ctx_id, hb);
+    if (uncp_mem_free(dev, ctx_id, hb) != 0) {
+        fprintf(stderr, "C3_FAIL: uncp_mem_free(hb) failed\n");
+        goto cleanup;
+    }
     hb = 0ULL;
-    (void)uncp_mem_free(dev, ctx_id, hy);
+    if (uncp_mem_free(dev, ctx_id, hy) != 0) {
+        fprintf(stderr, "C3_FAIL: uncp_mem_free(hy) failed\n");
+        goto cleanup;
+    }
     hy = 0ULL;
-    (void)uncp_mem_free(dev, ctx_id, hfill);
+    if (uncp_mem_free(dev, ctx_id, hfill) != 0) {
+        fprintf(stderr, "C3_FAIL: uncp_mem_free(hfill) failed\n");
+        goto cleanup;
+    }
     hfill = 0ULL;
-    (void)uncp_mem_free(dev, ctx_id, hcopy);
+    if (uncp_mem_free(dev, ctx_id, hcopy) != 0) {
+        fprintf(stderr, "C3_FAIL: uncp_mem_free(hcopy) failed\n");
+        goto cleanup;
+    }
     hcopy = 0ULL;
-    (void)uncp_mem_free(dev, ctx_id, gx);
+    if (uncp_mem_free(dev, ctx_id, gx) != 0) {
+        fprintf(stderr, "C3_FAIL: uncp_mem_free(gx) failed\n");
+        goto cleanup;
+    }
     gx = 0ULL;
-    (void)uncp_mem_free(dev, ctx_id, gy);
+    if (uncp_mem_free(dev, ctx_id, gy) != 0) {
+        fprintf(stderr, "C3_FAIL: uncp_mem_free(gy) failed\n");
+        goto cleanup;
+    }
     gy = 0ULL;
     if (uncp_destroy_ctx(dev, ctx_id) != 0) {
         fprintf(stderr, "C3_FAIL: uncp_destroy_ctx failed\n");

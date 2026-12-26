@@ -53,16 +53,21 @@ chmod 755 "$PKG_ROOT/sdk/verify_sdk.sh"
 
 (
   cd "$PKG_ROOT"
-  LC_ALL=C find . -type f ! -path './sdk/MANIFEST.sha256' | LC_ALL=C sort | xargs sha256sum > sdk/MANIFEST.sha256
+  LC_ALL=C find . -type f ! -path './sdk/MANIFEST.sha256' -print0 | LC_ALL=C sort -z | xargs -0 sha256sum > sdk/MANIFEST.sha256
 )
 chmod 644 "$PKG_ROOT/sdk/MANIFEST.sha256"
 
-mkdir -p "$(dirname "$OUT_TAR")"
-tar --sort=name \
+OUT_DIR="$(dirname "$OUT_TAR")"
+mkdir -p "$OUT_DIR"
+TMP_TAR="$(mktemp "$OUT_DIR/.uncp_sdk_tmp_XXXXXX.tar.gz")"
+trap 'rm -rf "$STAGE_DIR" "$TMP_TAR"' EXIT
+tar --format=gnu \
+    --sort=name \
     --mtime='UTC 2023-11-14 22:13:20' \
     --owner=0 --group=0 --numeric-owner \
     -C "$STAGE_DIR" \
-    -cf - uncp-v0.3-sdk | gzip -n > "$OUT_TAR"
+    -cf - uncp-v0.3-sdk | gzip -n > "$TMP_TAR"
+mv -f "$TMP_TAR" "$OUT_TAR"
 
 if [ "$(realpath -m "$OUT_TAR")" = "$(realpath -m "$REPO_ROOT/dist/uncp-v0.3-sdk.tar.gz")" ]; then
   cp "$PKG_ROOT/sdk/MANIFEST.sha256" "$REPO_ROOT/sdk/MANIFEST.sha256"

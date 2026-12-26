@@ -22,7 +22,7 @@ def dequant_q8_0_bytes(raw_bytes: bytes) -> bytes:
         raise ValueError(f"Q8_0 buffer length {len(raw_bytes)} is not a multiple of 34")
     nblk = len(raw_bytes) // 34
     blocks = np.frombuffer(raw_bytes, dtype=np.uint8).reshape((nblk, 34))
-    scales = blocks[:, :2].copy().view(np.float16).astype(np.float32)
+    scales = blocks[:, :2].copy().view(np.dtype("<f2")).astype(np.float32)
     quants = blocks[:, 2:].view(np.int8).astype(np.float32)
     out = (quants * scales).astype("<f4", copy=False)
     return out.tobytes()

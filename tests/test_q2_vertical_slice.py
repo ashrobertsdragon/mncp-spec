@@ -143,8 +143,13 @@ class _C11IpcDeviceClient:
 
 def _spawn_devd(sock_path: Path) -> subprocess.Popen[str]:
     """Start compiled C11 uncp-devd daemon and wait for READY banner."""
+    bin_path = os.environ.get("UNCP_DEVD_BIN") or str(REPO_ROOT / "build" / "uncp-devd")
+    cmd = [bin_path, str(sock_path)]
+    ram_mb = os.environ.get("UNCP_DEVD_RAM_MB")
+    if ram_mb:
+        cmd.extend(["--ram-mb", ram_mb])
     proc = subprocess.Popen(
-        [str(REPO_ROOT / "build" / "uncp-devd"), str(sock_path)],
+        cmd,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
@@ -162,21 +167,38 @@ def _spawn_devd(sock_path: Path) -> subprocess.Popen[str]:
     raise TimeoutError("Timed out waiting for uncp-devd READY")
 
 
+def _stop_devd(proc: subprocess.Popen[str], timeout_s: float = 10.0) -> None:
+    """Terminate uncp-devd cleanly and assert zero exit code when UNCP_DEVD_ASSERT_ZERO_RC=1."""
+    proc.terminate()
+    try:
+        rc = proc.wait(timeout=timeout_s)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        rc = proc.wait(timeout=timeout_s)
+        if os.environ.get("UNCP_DEVD_ASSERT_ZERO_RC") == "1":
+            err = proc.stderr.read() if proc.stderr else ""
+            raise AssertionError(f"uncp-devd hung on SIGTERM and was killed:\n{err}")
+    if os.environ.get("UNCP_DEVD_ASSERT_ZERO_RC") == "1" and rc != 0:
+        err = proc.stderr.read() if proc.stderr else ""
+        raise AssertionError(f"uncp-devd exited with rc={rc}:\n{err}")
+
+
 def test_q2_c11_end_to_end_vertical_slice(tmp_path: Path) -> None:
     """Verify 13-step C11 vertical slice against independent FP64 oracle and negative paths."""
-    subprocess.run(["make", "-C", str(REPO_ROOT)], check=True, capture_output=True, text=True)
+    if not os.environ.get("UNCP_DEVD_BIN"):
+        subprocess.run(["make", "-C", str(REPO_ROOT)], check=True, capture_output=True, text=True)
+    vs_bin = os.environ.get("UNCP_VERTICAL_SLICE_BIN") or str(REPO_ROOT / "build" / "uncp_vertical_slice")
     sock_path = tmp_path / "uncp_vs.sock"
     devd = _spawn_devd(sock_path)
     try:
         out = subprocess.run(
-            [str(REPO_ROOT / "build" / "uncp_vertical_slice"), str(sock_path)],
+            [vs_bin, str(sock_path)],
             check=True,
             capture_output=True,
             text=True,
         )
     finally:
-        devd.terminate()
-        devd.wait(timeout=5)
+        _stop_devd(devd)
 
     payload: dict[str, Any] = json.loads(out.stdout.strip())
     assert payload["spec_version"] == SPEC_VERSION_0_3
@@ -223,7 +245,8 @@ def test_q2_c11_end_to_end_vertical_slice(tmp_path: Path) -> None:
 
 def test_q2_independent_q1_conformance_against_c11_device(tmp_path: Path) -> None:
     """Run all 6 Q1 independent conformance suites directly against compiled C11 uncp-devd."""
-    subprocess.run(["make", "-C", str(REPO_ROOT)], check=True, capture_output=True, text=True)
+    if not os.environ.get("UNCP_DEVD_BIN"):
+        subprocess.run(["make", "-C", str(REPO_ROOT)], check=True, capture_output=True, text=True)
     sock_path = tmp_path / "uncp_q1.sock"
     devd = _spawn_devd(sock_path)
     dut = _C11IpcDeviceClient(sock_path)
@@ -241,8 +264,7 @@ def test_q2_independent_q1_conformance_against_c11_device(tmp_path: Path) -> Non
         assert gen_after == gen_before + 1
     finally:
         dut.close()
-        devd.terminate()
-        devd.wait(timeout=5)
+        _stop_devd(devd)
 
 
 def test_q2_linux_6_8_kernel_driver_compiles() -> None:

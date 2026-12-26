@@ -109,15 +109,26 @@ static int ipc_call(
         memcpy(CMSG_DATA(cmsg), &fd_to_send, sizeof(int));
     }
 
+    size_t sent = 0U;
+    const uint8_t *req_bytes = (const uint8_t *)&req;
     for (;;) {
+        iov.iov_base = (void *)(req_bytes + sent);
+        iov.iov_len = sizeof(req) - sent;
+        if (sent > 0U) {
+            msg.msg_control = NULL;
+            msg.msg_controllen = 0U;
+        }
         n = sendmsg(ic->sock_fd, &msg, 0);
         if (n < 0 && errno == EINTR) {
             continue;
         }
-        break;
-    }
-    if (n != (ssize_t)sizeof(req)) {
-        return -EIO;
+        if (n <= 0) {
+            return -EIO;
+        }
+        sent += (size_t)n;
+        if (sent == sizeof(req)) {
+            break;
+        }
     }
 
     rp = (uint8_t *)out_resp;

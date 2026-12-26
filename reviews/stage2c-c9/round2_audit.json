@@ -1,0 +1,226 @@
+{
+  "recommended_verdict": "REJECT",
+  "trigger_audit": [
+    {
+      "trigger_id": 1,
+      "trigger_name": "Pareto / Trivial-Win / Truncated Frontier",
+      "status": "PASS",
+      "evidence": "reviews/stage2c-c5/c5_parity_report.json (5 prompts spanning 16..489 prompt tokens, 32 decode tokens each = 160 rows, CPU vs UNCP elapsed times reported alongside H2D/D2H MB/tok and summary_tier=FUNCTIONAL_COMPATIBILITY with measured_tok_s=null); reviews/stage2c-c5/c5_qemu_2layer_report.json (measured_tok_s=null, cpu_f32_elapsed_s=0.030626 vs qemu_uncp_elapsed_s=1.397209); reviews/stage2c-c4/c4_backend_ops_summary.json (15/15 advertised op groups, 1426/1426, MUL_MAT bounded shape filter explicitly disclosed though mislabeled on type_b, tracked under Trigger 4).",
+      "justification": "No speedup overselling or cherry-picked operating points; software emulation latencies and hardware-only throughput fields remain explicitly separated and null.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 2,
+      "trigger_name": "Data & Forecast Leakage / Synthetic Circularity",
+      "status": "PASS",
+      "evidence": "reviews/stage2c-c5/c5_parity_report.json: causal_mask_test={skipped:false, pos_t:8, prompt_len:16, max_abs_diff:0.0, atol:1e-05, fallback_errors:[], pass:true}; mutation_kill_test={skipped:false, mutate_rope_scale:0.5, min_cosine:0.956125062565856, mean_kl:0.03838837401131053, max_kl:0.11614104739227492, max_abs_diff:9.645342826843262, killed:true, fallback_errors:[], pass:true}; CPU_F32 reference uses isolated -DGGML_BACKEND_DL=OFF build and explicit little-endian '<f2' dequantization verified by test_c5_dequant_q8_0_explicit_little_endian (6 passed in 4.22s).",
+      "justification": "Causal masking passes to 0.0 difference with zero fallback errors, the reference build is isolated from the plugin, and mutation testing kills corrupted RoPE scaling.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 3,
+      "trigger_name": "Attribution & Ablation Failure",
+      "status": "PASS",
+      "evidence": "reviews/stage2c-c5/c5_parity_report.json q8_activation_quant_diagnostic isolates ggml-cpu dynamic Q8_0 activation quantization (cpu_f32_vs_cpu_q8 max_kl=0.0050463101205149566, cpu_q8_vs_uncp_q8 max_kl=0.004763713156470423, cpu_f32_vs_uncp_q8 max_kl=5.6151226782293356e-08, fallback_errors=[]); reviews/stage2c-c5/c5_qemu_2layer_report.json adds cpu_f32_vs_qemu_q8 (matching metrics); git diff verifies each C9 technical-debt fix is implemented directly in code (device/uncp_dev_ipc.c, uncp_graph.c, uncp_ops.c, uncp_pci_dev.c, driver/linux/uncp_accel.c, qemu/hw/misc/uncp_pci.c, runtime/libuncp.c, uncp_transport.h, uncp_transport_ipc.c, backends/ggml-uncp/ggml-uncp.cpp, fuzz/fuzz_graph_kv.c, fuzz/fuzz_sgl_dma.c, scripts/build_sdk.sh, sdk/verify_sdk.sh).",
+      "justification": "Each component contribution and C9 fix is isolated, non-cosmetic, and verified independently without bundling dormant features as headline wins.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 4,
+      "trigger_name": "Math-vs-Code-vs-Prose Contradiction",
+      "status": "REJECT",
+      "evidence": "Three locations across two reviewed docs (both packaged inside dist/uncp-v0.3-sdk.tar.gz) explicitly claim MUL_MAT is filtered to 'type_b=f32': docs/stage2c-verification-report.md:39 ('MUL_MAT filtered to type_b=f32, m=(1|16), n=(1|16|32), k=256, 169/169'), docs/stage2c-verification-report.md:168 ('test-backend-ops filters MUL_MAT to type_b=f32, m=(1|16), n=(1|16|32), k=256 (169/169 inside 1426/1426 persisted in c4_backend_ops_summary.json).'), and docs/traceability-matrix.md:43 ('MUL_MAT filter tests type_b=f32, m=(1|16), n=(1|16|32), k=256 across 7 type_a dtypes (169/169);'). Directly contradicted by reviews/stage2c-c4/c4_backend_ops_summary.json:92 ('param_filter': 'type_a=(f32|f16|bf16|q8_0|q4_K|q5_K|q6_K),type_b=(f32|f16|bf16),m=(1|16),n=(1|16|32),k=256,'), tests/test_c4_ggml_backend.py:130 (same filter), and live read-only test-backend-ops execution showing 169/169 passing tests break down as type_b=f32: 117, type_b=f16: 50, type_b=bf16: 2 (plus 50 type_b=f16 cases reported 'not supported [CPU]').",
+      "justification": "Unambiguous prose-vs-JSON/code/execution contradiction on a primary benchmark filter parameter across 3 lines (including one explicitly citing c4_backend_ops_summary.json) where 52/169 (30.8%) of passing MUL_MAT tests use non-f32 type_b.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 5,
+      "trigger_name": "Physical / Domain Plausibility & Conservation Laws",
+      "status": "PASS",
+      "evidence": "measured_tok_s is null in c5_parity_report.json (context.provenance and metrics_7d) and c5_qemu_2layer_report.json; Gates 4-5 physical hardware qualification boundaries are explicit in docs/stage2c-verification-report.md §10, docs/traceability-matrix.md §4, and docs/vendor-implementation-guide.md §6; qemu-user weak-memory caveat is stated in c6_hardening_report.json and docs; zero-leak counters final_contexts=0, final_handles=0, final_bytes=0 pass under ASan/LSan and aarch64/riscv64 qemu-user; uncp_accel.c rolls back ctx_create with -ENOSPC and sets out_syncobj_attached=true only after drm_syncobj_replace_fence(); live QEMU probe rejects vsec-version=0x0002 with EXIT=1.",
+      "justification": "Software/emulator evidence is never misrepresented as physical silicon qualification, resource conservation counters stay zero, and driver/QEMU safety invariants hold.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 6,
+      "trigger_name": "Statistical Power, Sample Size & Generalization",
+      "status": "PASS",
+      "evidence": "Deterministic software conformance scope: 5x32=160-token C5 IPC parity (top1=160/160, min_cosine=0.9999992678206379, mean_kl=1.7610598637996866e-07, max_kl=4.356378198857929e-06, fallback_errors=[] across all prompts/causal/mutation/diagnostic); 1426/1426 test-backend-ops across 15 op groups; 5x1,000,000 libFuzzer runs (seed=2026, max_len=8192, crashes=[], corpus counts on disk match JSON exactly: fuzz_bar0_sqe=583, fuzz_sgl_dma=13, fuzz_graph_kv=141, fuzz_rope_scale=915, fuzz_drm_ioctl_validate=101); 96 collected tests across 24 test_*.py files; GGML_ABORT on invalid memset_tensor handle and out_res -EINVAL propagation across all 10 out_res-taking libuncp wrappers (all 11 submit_io wrappers guard dev->ops/submit_io).",
+      "justification": "All deterministic conformance, sanitizer, fuzzing, and fallback-telemetry checks execute loudly with zero silent fallbacks and exact corpus/count reconciliation.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 7,
+      "trigger_name": "Hypothesis Protection and Confirmation Bias",
+      "status": "PASS",
+      "evidence": "steps/1939/output.txt ('94 passed, 2 failed in 251.05s (0:04:11)': KeyError 'model_sha256' at test_c5_real_model_inference.py:119 and gzip.name at test_c7_vendor_sdk.py:110) is honestly disclosed in docs/stage2c-verification-report.md §9; intermediate C9 C6 failure task-1896 is recorded in reviews/stage2c-c6/archive/README.json; all 10 prior REJECT decision files (gate1 R1/R2, c0 R1, c1 R1, c2 R1-R3, c3 R2, c4 R1, c8 R1), 18 logs in reviews/stage2c-c2/logs/, diagnostic run reviews/stage2c-c5/runs/20261222T144514Z_p1_qa/, and byte-identical v1 reports in reviews/stage2c-{c5,c6,c7}/archive/ remain intact.",
+      "justification": "Unfavorable, intermediate, and superseded runs are preserved with status metadata and honestly reported rather than deleted or masked.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "checklist_audit": [
+    {
+      "item": "Every number in every table and paragraph matches raw JSON/CSV artifacts (programmatically verified).",
+      "status": "REJECT",
+      "evidence": "Programmatic cross-check matched all commit SHAs (gate1..c8 + fb31cdc/22377ba/Q-series), all final_decision.json snapshot_ids and minor counts, all C5 IPC & QEMU metrics/hashes/fallback_errors, all C6 sanitizer/libFuzzer/cross-arch stats and on-disk corpus counts, C7 v1/C8/C9 sizes/SHAs (verified C8 against 1048045:reviews/stage2c-c8/final_post_snapshot.json), all 3 Docker overlayfs + legacy_overlay2_id pins, all 24 test file counts (26+34+36=96), and all 10 rejected round counts. However, MUL_MAT filter parameter is falsely stated as 'type_b=f32' at docs/stage2c-verification-report.md:39,168 and docs/traceability-matrix.md:43 vs 'type_b=(f32|f16|bf16)' in reviews/stage2c-c4/c4_backend_ops_summary.json:92, tests/test_c4_ggml_backend.py:130, and live breakdown (f32=117, f16=50, bf16=2).",
+      "justification": "Fails exact prose-vs-JSON verification on the 3 MUL_MAT type_b filter citations inside release-packaged docs.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "All Gate 1 acceptance criteria, solver-failure policies, and domain invariant tolerances hold; zero DEFERRED items remain.",
+      "status": "PASS",
+      "evidence": "Zero DEFERRED items remain across C0-C8 final_decision.json (Gate 1's single deferred lockfile obligation was fulfilled); live docker image inspect confirms overlayfs IDs match locks/stage2c-inputs.json (qemu=sha256:a9a59e42..., ggml=sha256:681aa567..., security=sha256:3b3c7503...); QEMU rejects vsec-version=0x0002 (EXIT=1); comment scan on all 33 modified code/script/test files found only Doxygen /** @brief ... */ lines (plus 2 pointer derefs); independent perturbed-env SDK double-rebuild matches dist/uncp-v0.3-sdk.tar.gz (0162e586dfc40be2d56b5838a19e3b26de0e6c6a4fa723f1c083015a3f2e2d15, 231304B, 66 members, 47 manifest entries, exact bijection, gzip flags=0x0 mtime=0 name='', zero links/artifacts/path leaks) and clean-room ./sdk/verify_sdk.sh returns UNCP_V03_SDK_VERIFY_PASS.",
+      "justification": "All code fixes, tolerances, Docker pins, hygiene rules, and SDK reproducibility/clean-room checks hold with zero deferred obligations.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Competing explanations, assumption sensitivity, and unfavorable/failed results are honestly evaluated without confirmation bias.",
+      "status": "PASS",
+      "evidence": "Q8_0 dynamic activation-quantization explanation verified by 3-way diagnostic in c5_parity_report.json and c5_qemu_2layer_report.json; QEMU 8.2.7 void pcie_add_capability() constraint documented honestly; steps/1939/output.txt 94/96 failure and task-1896 C6 failure disclosed; all 10 prior rejected decisions intact.",
+      "justification": "Alternative explanations and failure histories are documented accurately and tested directly.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Every generated figure is visually inspected for overlapping legends, clipped text, truncated axes, or occluded curves.",
+      "status": "NOT_APPLICABLE",
+      "evidence": "No plotted figures or image artifacts are part of pre_snapshot.json or Stage 2C C9.",
+      "justification": "Stage 2C C9 contains only Markdown documentation, JSON reports, C/C++/Python/shell sources, and a Vendor SDK tarball with no plotted figures or images.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Title, Abstract, and Conclusions match actual effect sizes without overselling dormant components or single-point wins.",
+      "status": "PASS",
+      "evidence": "docs/stage2c-verification-report.md §1, §3.1, and §10 classify C5 as FUNCTIONAL_COMPATIBILITY with measured_tok_s=null and enumerate 5 mandatory Gates 4-5 physical hardware checks; docs/traceability-matrix.md §4 and docs/vendor-implementation-guide.md §6 preserve the same boundary; docs/model-graph-audit.md reports functional op coverage and logit parity only without throughput claims.",
+      "justification": "Narrative conclusions accurately reflect software functional parity without claiming physical silicon throughput or qualification.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Immutable Provenance Binding: Verdict binds to an exact snapshot_id covering source revision, configs, dependencies, dataset hashes, seeds, and execution commands.",
+      "status": "PASS",
+      "evidence": "gate_enforcer.compute_snapshot_id(pre_snapshot) == b48033c04b57a3eccb5ef08ebeddb492af697a4cab40cc69889f713ea0f9f1c6; python_version 3.15.2 == snap; collect_git_provenance == snap.git (HEAD 104804557915e10de8fe11100d03c9dd1f59ed8e); all 11 artifacts, 2 configs, and 2 dependency_files hash/size matched live disk identically before and after audit (zero drift).",
+      "justification": "Immutable provenance snapshot recomputes identically and binds to unchanged primary artifacts.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Archive Superseded & Failed Results: Superseded experimental results and failed runs are archived with status metadata (never deleted) so the scientific record remains complete; only unreferenced scratch files are cleaned up.",
+      "status": "PASS",
+      "evidence": "Byte-identical match against git show HEAD:... confirmed for reviews/stage2c-c5/archive/{c5_parity_report_v1_c5.json (14827B, 3016f5d1a45b...), c5_qemu_2layer_report_v1_c5.json (2768B, c2f25b8d6c3a...)}, reviews/stage2c-c6/archive/c6_hardening_report_v1_c6.json (7594B, bba3471ff237...), and reviews/stage2c-c7/archive/c7_sdk_report_v1_c7.json (803B, 41ed6c10a2de...), each with README.json metadata (incl. task-1896 in c6/archive/README.json); reviews/stage2c-c2/logs/ has 18 logs; all 10 prior rejected Gate/WP decisions remain on disk.",
+      "justification": "Complete archival record of superseded v1 reports, intermediate C9 failure, C2 logs, C5 diagnostic run, and rejected decisions is preserved.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "acceptance_criteria_audit": [
+    {
+      "criterion": "[AC-C9-1] Complete C0-C8 technical-debt zeroing, expanded ASan/UBSan/LSan & libFuzzer verification, live regenerated C4/C5/C6/C7 reports with v1 archives, live overlayfs Docker image pins, hardened reproducible SDK, updated docs, and 96/96 verified across all 24 test files.",
+      "status": "REJECT",
+      "evidence": "Code fixes, zero inline comments, Docker overlayfs pins, QEMU invalid vsec-version rejection, v1 archives, 18 C2 logs, 10 prior rejected decisions, C5/C6/C7 reports (incl. cpu_f32_vs_qemu_q8, fallback_errors==[], Q2-Q7+C0 29 passed & C5 2-layer ASan/LSan, 5x1M libFuzzer with exact disk-matched corpora, x86/aarch64/riscv64 bit-exact gemm_output), perturbed-env reproducible SDK + clean-room verify_sdk.sh, and 96/96 tests across 24 files (94/96 steps/1939 + 6/6 re-run) all verified PASS. Blocked solely by 'type_b=f32' prose contradiction at docs/stage2c-verification-report.md:39,168 and docs/traceability-matrix.md:43 (both packaged in dist/uncp-v0.3-sdk.tar.gz) vs 'type_b=(f32|f16|bf16)' in reviews/stage2c-c4/c4_backend_ops_summary.json:92, tests/test_c4_ggml_backend.py:130, and live test-backend-ops breakdown (f32=117, f16=50, bf16=2).",
+      "justification": "The updated docs clause of AC-C9-1 fails exact consistency against the C4 JSON summary and code on 3 lines shipped inside the Vendor SDK tarball.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "falsification_analysis": {
+    "competing_explanations": [
+      "C5 Q8_0 parity matches only because ggml-cpu and UNCP share identical Q8_0 dynamic activation quantization — disconfirmed by q8_activation_quant_diagnostic showing cpu_f32_vs_cpu_q8 (max_kl=0.005046) and cpu_q8_vs_uncp_q8 (max_kl=0.004764) share the ~0.97 activation-quant delta while cpu_f32_vs_uncp_q8 agrees to max_kl=5.615e-08.",
+      "C4 MUL_MAT 169/169 reflects only type_b=f32 tests as claimed in prose — disconfirmed by live read-only test-backend-ops execution showing f32=117, f16=50, bf16=2 passing tests (and 50 f16 cases skipped as 'not supported [CPU]').",
+      "C5 parity passes via silent CPU fallback — disconfirmed by cpu_compute_fallback_ops==0, host_fallback_cuts==0, and fallback_errors==[] across all 5 prompts, causal_mask_test, mutation_kill_test, q8_activation_quant_diagnostic, and c5_qemu_2layer_report.json.",
+      "C9 SDK tarball determinism depends on host TZ/LC_ALL/TMPDIR or leaks repo paths — disconfirmed by two independent /tmp rebuilds under perturbed TZ/LC_ALL/TMPDIR producing bit-identical SHA-256 0162e586dfc40be2d56b5838a19e3b26de0e6c6a4fa723f1c083015a3f2e2d15 with gzip flags=0x0, mtime=0, name='', zero symlinks/artifacts, and zero path leaks across all 48 regular files.",
+      "C9 doc/code fixes are cosmetic or left unverified — disconfirmed by diff inspection of every modified module, QEMU vsec-version=0x0002 EXIT=1 probe, fuzz_graph_kv CRC32C body-offset fix (cov 38->1734), and fuzz_sgl_dma structured multi-segment harness (cov 267->292)."
+    ],
+    "disconfirming_tests": [
+      "Probed qemu-system-x86_64 -device uncp-pci,vsec-version=0x0002 in aipliance-uncp-qemu:c1: rejected with EXIT=1 and explicit error message.",
+      "Executed read-only upstream test-backend-ops -b UNCP0 -o MUL_MAT -j 1 with the exact c4_backend_ops_summary.json filter: exposed prose contradiction ('type_b=f32' vs actual passing breakdown f32=117, f16=50, bf16=2).",
+      "Rebuilt SDK twice under TZ=UTC/LC_ALL=C and TZ=Asia/Tokyo/TMPDIR=/tmp/... and scanned every tarball member for forbidden path substrings, build artifacts, links, uid/gid/uname/gname/mtime/mode anomalies, and manifest bijection.",
+      "Re-ran tests/test_c5_real_model_inference.py and tests/test_c7_vendor_sdk.py read-only (-p no:cacheprovider) confirming 6 passed in 4.22s with unchanged dist/ and sdk/MANIFEST.sha256."
+    ],
+    "assumption_audit": "All Stage 2C evidence is software/emulator/virtual-PCIe/qemu-user scope; physical silicon assumptions (PCIe Gen5/CopprLink/USB4 PHY, hardware IOMMU/ATS/DPC, weak-memory store-buffer reordering on ARM64/RISC-V, thermals, PDN droop, measured_tok_s) remain explicitly deferred to Gates 4-5. Upstream QEMU 8.2.7 pcie_add_capability() returns void and asserts internally. Pre-commit dirty git tree (45 modified + 5 untracked top-level entries, incl. skills-lock.json and untracked docs/code-review-rework.md) and forward link to reviews/stage2c-c9/final_decision.json are expected pre-commit state. Host kernel is Linux 7.3.10-arch1-1 with Docker overlayfs (io.containerd.snapshotter.v1), reconciled cleanly in locks/stage2c-inputs.json with legacy_overlay2_id preserved.",
+    "excluded_results_check": "No failed or unfavorable runs were deleted or hidden: steps/1939/output.txt (94 passed, 2 failed) is disclosed in §9; task-1896 intermediate C6 failure is logged in reviews/stage2c-c6/archive/README.json; all 10 prior rejected Gate/WP decisions, 18 C2 logs, C5 runs/20261222T144514Z_p1_qa/, and byte-identical v1 reports in reviews/stage2c-{c5,c6,c7}/archive/ remain intact. Only the 50 upstream CPU 'not supported [CPU]' f16 MUL_MAT cases are excluded by test-backend-ops from the 169/169 denominator, noted in minor."
+  },
+  "provenance_audit": {
+    "manifest_verified": true,
+    "artifact_revision_id": "b48033c04b57a3eccb5ef08ebeddb492af697a4cab40cc69889f713ea0f9f1c6",
+    "gaps": []
+  },
+  "critical": [],
+  "major": [
+    {
+      "summary": "MUL_MAT test-backend-ops filter prose falsely states 'type_b=f32' in 3 locations across 2 SDK-packaged docs, contradicting c4_backend_ops_summary.json, test_c4_ggml_backend.py, and live execution.",
+      "location": "docs/stage2c-verification-report.md:39, docs/stage2c-verification-report.md:168, docs/traceability-matrix.md:43",
+      "evidence": "Observed prose: \"MUL_MAT filtered to type_b=f32, m=(1|16), n=(1|16|32), k=256\" (also explicitly citing c4_backend_ops_summary.json at line 168). Expected (matching reviews/stage2c-c4/c4_backend_ops_summary.json:92 and tests/test_c4_ggml_backend.py:130): \"type_a=(f32|f16|bf16|q8_0|q4_K|q5_K|q6_K),type_b=(f32|f16|bf16),m=(1|16),n=(1|16|32),k=256,\". Live read-only test-backend-ops run confirmed 169/169 passing tests comprise type_b=f32: 117, type_b=f16: 50, type_b=bf16: 2 (52/169 = 30.8% non-f32). Both docs are bundled in dist/uncp-v0.3-sdk.tar.gz (sdk/MANIFEST.sha256), so fixing them also requires rebuilding the SDK and re-running test_c7_vendor_sdk.py."
+    }
+  ],
+  "minor": [
+    {
+      "summary": "Pre-commit dirty git working tree includes 45 modified and 5 untracked top-level entries.",
+      "location": "git status / reviews/stage2c-c9/pre_snapshot.json",
+      "evidence": "is_dirty=true (incl. C9 changes, untracked reviews/stage2c-c4/c4_backend_ops_summary.json, reviews/stage2c-c9/, docs/code-review-rework.md, .agents/skills/*, and skills-lock.json +28 lines). Expected pre-commit; commit cleanly once Gate 3 passes."
+    },
+    {
+      "summary": "Pre-commit forward references to reviews/stage2c-c9/final_decision.json and 'Pending Gate 3' status text.",
+      "location": "docs/stage2c-verification-report.md:29,134; docs/traceability-matrix.md:48",
+      "evidence": "Links target reviews/stage2c-c9/final_decision.json which is written upon Gate 3 enforcement after sign-off."
+    },
+    {
+      "summary": "fuzz_graph_kv structured RoPE generator samples scaling types 0..4, omitting mode 5 (FREQ_FACTORS).",
+      "location": "fuzz/fuzz_graph_kv.c:149",
+      "evidence": "uint32_t stype = (uint32_t)(data[3] % 5U); structured branch covers NONE/LINEAR/NTK/LLAMA3/YARN only (raw byte branch can still reach other values)."
+    },
+    {
+      "summary": "Upstream test-backend-ops skips 50 type_b=f16 MUL_MAT cases as 'not supported [CPU]' (outside the 169/169 denominator).",
+      "location": "tests/test_c4_ggml_backend.py:130",
+      "evidence": "Live MUL_MAT probe printed 219 MUL_MAT lines: 169 OK (f32=117, f16=50, bf16=2) and 50 'not supported [CPU]' (all f16). Consider noting the CPU skip count alongside the corrected type_b=(f32|f16|bf16) filter prose."
+    },
+    {
+      "summary": "Targeted C5/C7 pytest wall-clock time varies slightly from cited value.",
+      "location": "docs/stage2c-verification-report.md:180",
+      "evidence": "Doc reports '6 passed in 4.38s'; independent read-only re-run yielded '6 passed in 4.22s' (expected runtime jitter)."
+    },
+    {
+      "summary": "C8 did not regenerate reviews/stage2c-c7/c7_sdk_report.json, leaving C8 SDK rebuild hash recorded only in C8 snapshot.",
+      "location": "1048045:reviews/stage2c-c7/c7_sdk_report.json vs docs/stage2c-verification-report.md:133",
+      "evidence": "1048045:reviews/stage2c-c7/c7_sdk_report.json still shows C7 baseline 212589 bytes; C8 rebuild (226768 bytes, 0ce167bc..., manifest 0891b116..., 47 entries) was independently verified against 1048045:reviews/stage2c-c8/final_post_snapshot.json and 1048045:sdk/MANIFEST.sha256."
+    },
+    {
+      "summary": "Initial 94/96 sweep output lives in an external harness log rather than an in-repo archive file.",
+      "location": "docs/stage2c-verification-report.md:177",
+      "evidence": "Verified read-only at /home/ashlynn/.gemini/antigravity-cli/brain/272023b5-f275-463d-9456-91dc9eaea282/.system_generated/steps/1939/output.txt ('2 failed, 94 passed in 251.05s (0:04:11)')."
+    }
+  ],
+  "verification_commands": [
+    {
+      "command": "uv run python (gate_enforcer.compute_snapshot_id, hash_path, collect_git_provenance, archive byte-equality, C2 logs, fuzz corpora, prior decisions)",
+      "observed_output": "snapshot_id match: True b48033c04b57a3eccb5ef08ebeddb492af697a4cab40cc69889f713ea0f9f1c6; python_version match: True (3.15.2); git match: True; all 11 artifacts, 2 configs, 2 dependency_files ok=True; all 4 archived v1 reports byte_identical=True vs git show HEAD:...; c2 log count: 18; 10 prior REJECT decisions intact; post_snapshot_id == pre_snapshot_id: True."
+    },
+    {
+      "command": "docker image inspect aipliance-uncp-{qemu:c1,ggml:c4,security:c6} --format '{{.RepoTags}} {{.Id}}' && docker info --format 'Driver={{.Driver}} DriverStatus={{.DriverStatus}}' && uname -sr",
+      "observed_output": "qemu:c1 sha256:a9a59e428371e57cd17d8863636557a55b776b74c34bc94b456a7471b953024a; ggml:c4 sha256:681aa5670ae5dd757f39c266caf6049fcdc2d096bcc0b33a980eb0508d6d7c57; security:c6 sha256:3b3c75031b2f941063cc5e5972c1ee79b113f5b75ef814ac1d89d07d627a1ffa; Driver=overlayfs [[driver-type io.containerd.snapshotter.v1]]; Linux 7.3.10-arch1-1."
+    },
+    {
+      "command": "docker run --rm --entrypoint qemu-system-x86_64 aipliance-uncp-qemu:c1 -nographic -machine q35 -device uncp-pci,vsec-version=0x0002 -S -monitor none -serial none",
+      "observed_output": "qemu-system-x86_64: -device uncp-pci,vsec-version=0x0002: Invalid UNCP vsec-version: 0x00000002 (must be 0x00000200 or 0x00000300); EXIT=1."
+    },
+    {
+      "command": "git diff across all C9 modified files + inline-comment scan on 33 code/script/test files",
+      "observed_output": "45 files changed, 1299 insertions(+), 442 deletions(-); all claimed C9 code fixes verified real and non-cosmetic; 9 comment-pattern matches on added lines: 7 Doxygen /** @brief ... */ / ' * @brief ...' docstrings and 2 '*out_syncobj_attached =' pointer dereferences (0 inline comments)."
+    },
+    {
+      "command": "uv run python (programmatic cross-check across all 4 docs, primary JSONs, git commits, 24 test files / 96 collected tests, 1048045 C8 snapshot, C6 v1 vs C9 cov, cross-arch gemm_output)",
+      "observed_output": "All commit SHAs, final_decision.json snapshot_ids/minor counts, C5 IPC/QEMU metrics/hashes/fallback_errors==[], C6 sanitizers/libFuzzer/on-disk corpus counts (583, 13, 141, 915, 101), C6 x86==aarch64==riscv64 gemm_output, C7 v1/C8/C9 hashes, Docker pins, 24 test files (26+34+36=96), and rejected-round counts matched. Detected 3-location contradiction: 'type_b=f32' at docs/stage2c-verification-report.md:39,168 and docs/traceability-matrix.md:43 vs 'type_b=(f32|f16|bf16)' in c4_backend_ops_summary.json:92."
+    },
+    {
+      "command": "docker run --rm aipliance-uncp-ggml:c4 /workspace/external/build-dl/bin/test-backend-ops test -b UNCP0 -o MUL_MAT -j 1 -p 'type_a=(f32|f16|bf16|q8_0|q4_K|q5_K|q6_K),type_b=(f32|f16|bf16),m=(1|16),n=(1|16|32),k=256,' (with temp /tmp uncp-devd)",
+      "observed_output": "rc: 0; summary: 169/169 tests passed; OK by type_b: {'f32': 117, 'f16': 50, 'bf16': 2}; 50 non-OK MUL_MAT lines (all type_b=f16) printed 'not supported [CPU]'."
+    },
+    {
+      "command": "uv run python (independent SDK rebuild x2 into /tmp under TZ=UTC/LC_ALL=C and TZ=Asia/Tokyo/TMPDIR=/tmp/... + metadata/path/manifest bijection audit + clean-room ./sdk/verify_sdk.sh + cleanup)",
+      "observed_output": "dist_before == rebuild_a == rebuild_b == 0162e586dfc40be2d56b5838a19e3b26de0e6c6a4fa723f1c083015a3f2e2d15 (231304 bytes); gzip magic=1f8b flags=0x0 FNAME=False mtime=0 name=''; member_count=66 manifest_entries=47 tar_files=47 bijection_ok=True; tar_manifest_matches_repo=True; links=[] bad_meta=[] artifacts=[] leaks=[]; verify_sdk rc=0 stdout='UNCP_V03_SDK_VERIFY_PASS'; dist_unchanged=True manifest_unchanged=True; cleaned_tmp_exists=False."
+    },
+    {
+      "command": "uv run pytest -p no:cacheprovider tests/test_c5_real_model_inference.py tests/test_c7_vendor_sdk.py -v",
+      "observed_output": "6 passed in 4.22s."
+    },
+    {
+      "command": "read_file /home/ashlynn/.gemini/antigravity-cli/brain/272023b5-f275-463d-9456-91dc9eaea282/.system_generated/steps/1939/output.txt",
+      "observed_output": "FAILED tests/test_c5_real_model_inference.py:119 KeyError: 'model_sha256'; FAILED tests/test_c7_vendor_sdk.py:110 gz.name == '/tmp/uncp_c7_det_iouov15l/a.tar.gz'; 2 failed, 94 passed in 251.05s (0:04:11)."
+    }
+  ]
+}

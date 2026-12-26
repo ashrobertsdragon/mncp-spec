@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import struct
 import subprocess
 from pathlib import Path
@@ -68,7 +69,7 @@ from conformance.numerical_oracles import (
     oracle_softmax,
     oracle_tensor_concat,
 )
-from tests.test_q2_vertical_slice import REPO_ROOT, _C11IpcDeviceClient, _spawn_devd
+from tests.test_q2_vertical_slice import REPO_ROOT, _C11IpcDeviceClient, _spawn_devd, _stop_devd
 
 
 def _f32_bits(val: float) -> int:
@@ -195,7 +196,8 @@ def _pack_kv_table(
 
 def _setup(tmp_path: Path, name: str) -> tuple[subprocess.Popen[str], _C11IpcDeviceClient, _QueueControllerClient, int]:
     """Start C11 uncp-devd and return (proc, dut, ctrl, ctx_id)."""
-    subprocess.run(["make", "-C", str(REPO_ROOT)], check=True, capture_output=True, text=True)
+    if not os.environ.get("UNCP_DEVD_BIN"):
+        subprocess.run(["make", "-C", str(REPO_ROOT)], check=True, capture_output=True, text=True)
     sock = tmp_path / f"{name}.sock"
     devd = _spawn_devd(sock)
     dut = _C11IpcDeviceClient(sock, shm_size=8 * 1024 * 1024)
@@ -328,8 +330,7 @@ def test_q4_1_multistep_transformer_decode_zero_recompilation(tmp_path: Path) ->
             assert check_conformance_tolerance(actual, out_ref, op_class="reduction", out_dtype="fp32", k_dim=d_model)["passed"]
     finally:
         dut.close()
-        devd.terminate()
-        devd.wait(timeout=5)
+        _stop_devd(devd)
 
 
 def test_q4_2_heterogeneous_batching_and_mla_paged_kv(tmp_path: Path) -> None:
@@ -405,8 +406,7 @@ def test_q4_2_heterogeneous_batching_and_mla_paged_kv(tmp_path: Path) -> None:
         assert check_conformance_tolerance(out_act[1:2], ref1, op_class="reduction", out_dtype="fp32", k_dim=4)["passed"]
     finally:
         dut.close()
-        devd.terminate()
-        devd.wait(timeout=5)
+        _stop_devd(devd)
 
 
 def test_q4_3_shared_kv_prefix_copy_on_write_and_collision_guard(tmp_path: Path) -> None:
@@ -476,8 +476,7 @@ def test_q4_3_shared_kv_prefix_copy_on_write_and_collision_guard(tmp_path: Path)
         assert check_conformance_tolerance(out_act[1:2], ref1, op_class="reduction", out_dtype="fp32", k_dim=2)["passed"]
     finally:
         dut.close()
-        devd.terminate()
-        devd.wait(timeout=5)
+        _stop_devd(devd)
 
 
 def test_q4_4_cross_sq_op_fence_and_handle_refcounting(tmp_path: Path) -> None:
@@ -529,8 +528,7 @@ def test_q4_4_cross_sq_op_fence_and_handle_refcounting(tmp_path: Path) -> None:
         assert (cqe_free["sct"], cqe_free["sc"]) == STATUS_SUCCESS
     finally:
         dut.close()
-        devd.terminate()
-        devd.wait(timeout=5)
+        _stop_devd(devd)
 
 
 def test_q4_5_live_c11_moe_and_concat_graph_execution_and_negatives(tmp_path: Path) -> None:
@@ -629,8 +627,7 @@ def test_q4_5_live_c11_moe_and_concat_graph_execution_and_negatives(tmp_path: Pa
         assert cqe_un["result"] == 1
     finally:
         dut.close()
-        devd.terminate()
-        devd.wait(timeout=5)
+        _stop_devd(devd)
 
 
 def _strided_tensor_desc(
@@ -657,7 +654,8 @@ def _strided_tensor_desc(
 
 def test_q4_6_strided_mixed_kv_causal_and_rework_guards(tmp_path: Path) -> None:
     """Verify strided graph ops, mixed-dtype paged KV, non-paged causal cutoff, 4D mask, WEIGHT in-place, and exact lengths."""
-    subprocess.run(["make", "-C", str(REPO_ROOT)], check=True, capture_output=True, text=True)
+    if not os.environ.get("UNCP_DEVD_BIN"):
+        subprocess.run(["make", "-C", str(REPO_ROOT)], check=True, capture_output=True, text=True)
     sock_path = tmp_path / "q4_rework1.sock"
     devd = _spawn_devd(sock_path)
     dut = _C11IpcDeviceClient(sock_path, shm_size=8 * 1024 * 1024)
@@ -955,13 +953,13 @@ def test_q4_6_strided_mixed_kv_causal_and_rework_guards(tmp_path: Path) -> None:
         assert (cqe_dcow["sct"], cqe_dcow["sc"]) == STATUS_SUCCESS
     finally:
         dut.close()
-        devd.terminate()
-        devd.wait(timeout=5)
+        _stop_devd(devd)
 
 
 def test_q4_7_destroy_ctx_busy_fence_abort_and_admin_ops(tmp_path: Path) -> None:
     """Verify DESTROY_CTX busy check, STATUS_ABORTED on fence waiters, IDENTIFY SGL, and Admin 0x07-0x0B."""
-    subprocess.run(["make", "-C", str(REPO_ROOT)], check=True, capture_output=True, text=True)
+    if not os.environ.get("UNCP_DEVD_BIN"):
+        subprocess.run(["make", "-C", str(REPO_ROOT)], check=True, capture_output=True, text=True)
     sock_path = tmp_path / "q4_rework2.sock"
     devd = _spawn_devd(sock_path)
     dut = _C11IpcDeviceClient(sock_path, shm_size=4 * 1024 * 1024)
@@ -1056,5 +1054,4 @@ def test_q4_7_destroy_ctx_busy_fence_abort_and_admin_ops(tmp_path: Path) -> None
         assert (cqe_ab_rst["sct"], cqe_ab_rst["sc"]) == (0, 0x07)
     finally:
         dut.close()
-        devd.terminate()
-        devd.wait(timeout=5)
+        _stop_devd(devd)

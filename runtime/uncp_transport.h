@@ -187,8 +187,13 @@ static inline size_t uncp_staging_pool_bytes_from_env(void) {
     char *end = NULL;
     unsigned long long val;
 
-    if (env == NULL || env[0] == '\0' || env[0] == '-') {
+    if (env == NULL || env[0] == '\0') {
         return (size_t)UNCP_STAGING_POOL_BYTES;
+    }
+    for (const char *p = env; *p != '\0'; ++p) {
+        if (*p < '0' || *p > '9') {
+            return (size_t)UNCP_STAGING_POOL_BYTES;
+        }
     }
     errno = 0;
     val = strtoull(env, &end, 10);

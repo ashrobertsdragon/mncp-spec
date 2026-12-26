@@ -1,0 +1,5 @@
+{
+  "work_package": "C9",
+  "acceptance_criterion": "AC-C9-1",
+  "purpose": "Stage 2C C9 Hostile Gate 3 review artifacts covering C0-C8 technical-debt zeroing, expanded ASan/libFuzzer/SDK checks, and regenerated live reports."
+}

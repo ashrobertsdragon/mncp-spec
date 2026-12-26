@@ -89,6 +89,11 @@ static void uncp_pci_realize(PCIDevice *pdev, Error **errp) {
                    (unsigned long long)UNCP_DEV_MAX_MEM);
         return;
     }
+    if (s->vsec_version != UNCP_SPEC_VERSION_0_2 && s->vsec_version != UNCP_SPEC_VERSION_0_3) {
+        error_setg(errp, "Invalid UNCP vsec-version: 0x%08x (must be 0x%08x or 0x%08x)",
+                   s->vsec_version, UNCP_SPEC_VERSION_0_2, UNCP_SPEC_VERSION_0_3);
+        return;
+    }
 
     bus.opaque = pdev;
     bus.dma_read = qemu_uncp_dma_read;

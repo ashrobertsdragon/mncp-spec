@@ -131,6 +131,59 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     cqe = submit_sqe(g_dev, &g_dma, 1U, 0U, &sqe, 0x2000ULL, 0x3000ULL);
     handle = cqe.result;
 
+    if ((data[0] & 8U) != 0U && size >= 32U) {
+        uint32_t n_segs = (uint32_t)((data[5] % 6U) + 1U);
+        uint32_t i;
+        uint32_t total_len = 0U;
+        uint64_t list_off = 0x4000ULL;
+        uint64_t next_list_off = 0x4800ULL;
+        for (i = 0U; i < n_segs; ++i) {
+            struct uncp_sgl_desc d;
+            memset(&d, 0, sizeof(d));
+            if (i == 2U && n_segs >= 4U && (data[6] & 1U) != 0U) {
+                d.addr = next_list_off;
+                d.length = (uint32_t)((n_segs - i) * sizeof(d));
+                d.type_sub = 0x01U;
+                memcpy(g_dma.mem + list_off + (size_t)i * sizeof(d), &d, sizeof(d));
+                list_off = next_list_off;
+                for (; i < n_segs; ++i) {
+                    struct uncp_sgl_desc cd;
+                    uint32_t seg_len = (uint32_t)(((data[7 + (i % 16U)] % 16U) + 1U) * 16U);
+                    memset(&cd, 0, sizeof(cd));
+                    cd.addr = 0x6000ULL + (uint64_t)((i - 2U) * 256U);
+                    cd.length = seg_len;
+                    cd.type_sub = (i + 1U == n_segs) ? 0x08U : 0x00U;
+                    memcpy(g_dma.mem + list_off + (size_t)(i - 2U) * sizeof(cd), &cd, sizeof(cd));
+                    total_len += seg_len;
+                }
+                break;
+            }
+            {
+                uint32_t seg_len = (uint32_t)(((data[7 + (i % 16U)] % 16U) + 1U) * 16U);
+                d.addr = 0x6000ULL + (uint64_t)(i * 256U);
+                d.length = seg_len;
+                d.type_sub = (i + 1U == n_segs) ? 0x08U : 0x00U;
+                memcpy(g_dma.mem + list_off + (size_t)i * sizeof(d), &d, sizeof(d));
+                total_len += seg_len;
+            }
+        }
+        memset(&sqe, 0, sizeof(sqe));
+        sqe.opcode = (data[0] & 1U) ? UNCP_OP_DMA_D2H : UNCP_OP_DMA_H2D;
+        sqe.flags = (uint8_t)(sqe.opcode == UNCP_OP_DMA_H2D ? UNCP_SQE_FLAG_SRC_SGL : UNCP_SQE_FLAG_DST_SGL);
+        sqe.cid = 5U;
+        sqe.ctx_id = ctx_id;
+        sqe.length = (data[6] & 2U) ? (uint64_t)(total_len + 64U) : (uint64_t)total_len;
+        if (sqe.opcode == UNCP_OP_DMA_H2D) {
+            sqe.src_handle = 0x4000ULL;
+            sqe.dst_handle = handle;
+        } else {
+            sqe.src_handle = handle;
+            sqe.dst_handle = 0x4000ULL;
+        }
+        (void)submit_sqe(g_dev, &g_dma, 1U, 1U, &sqe, 0x2000ULL, 0x3000ULL);
+        return 0;
+    }
+
     {
         size_t sgl_bytes = size - 16U;
         if (sgl_bytes > 0x4000U) {

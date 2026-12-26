@@ -17,7 +17,8 @@
   },
   "qemu_runtime_image": {
     "tag": "aipliance-uncp-qemu:c1",
-    "id": "sha256:b945ef9ef07bdbeec0599a3f848a2623fcb2de35b247a02c5ff05d1b9d2da1e9"
+    "id": "sha256:a9a59e428371e57cd17d8863636557a55b776b74c34bc94b456a7471b953024a",
+    "legacy_overlay2_id": "sha256:b945ef9ef07bdbeec0599a3f848a2623fcb2de35b247a02c5ff05d1b9d2da1e9"
   },
   "llama_cpp": {
     "repo": "https://github.com/ggml-org/llama.cpp.git",
@@ -25,11 +26,13 @@
   },
   "ggml_runtime_image": {
     "tag": "aipliance-uncp-ggml:c4",
-    "id": "sha256:f7bd99033416c9044ad2a9d7932b42fd2f936c789bfa05cb1326cb0c8f3c1c90"
+    "id": "sha256:681aa5670ae5dd757f39c266caf6049fcdc2d096bcc0b33a980eb0508d6d7c57",
+    "legacy_overlay2_id": "sha256:f7bd99033416c9044ad2a9d7932b42fd2f936c789bfa05cb1326cb0c8f3c1c90"
   },
   "security_runtime_image": {
     "tag": "aipliance-uncp-security:c6",
-    "id": "sha256:755075c7b9f9acf94d1aa5c968019d9947bf02933098e2c3c781d52103835120"
+    "id": "sha256:3b3c75031b2f941063cc5e5972c1ee79b113f5b75ef814ac1d89d07d627a1ffa",
+    "legacy_overlay2_id": "sha256:755075c7b9f9acf94d1aa5c968019d9947bf02933098e2c3c781d52103835120"
   },
   "smollm2_135m_instruct_q8_0": {
     "url": "https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF/resolve/main/SmolLM2-135M-Instruct-Q8_0.gguf",

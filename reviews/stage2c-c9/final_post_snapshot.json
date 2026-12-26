@@ -1,0 +1,198 @@
+{
+  "gate": "gate3",
+  "workspace": "/home/ashlynn/projects/research/aipliance",
+  "git": {
+    "available": true,
+    "head": "104804557915e10de8fe11100d03c9dd1f59ed8e",
+    "branch": "main",
+    "is_dirty": true,
+    "dirty_entries": [
+      "M backends/ggml-uncp/ggml-uncp.cpp",
+      " M device/uncp_dev_ipc.c",
+      " M device/uncp_graph.c",
+      " M device/uncp_ops.c",
+      " M device/uncp_pci_dev.c",
+      " M docs/model-graph-audit.md",
+      " M docs/stage2c-plan.md",
+      " M docs/stage2c-verification-report.md",
+      " M docs/traceability-matrix.md",
+      " M docs/vendor-implementation-guide.md",
+      " M driver/linux/uncp_accel.c",
+      " M fuzz/fuzz_graph_kv.c",
+      " M fuzz/fuzz_sgl_dma.c",
+      " M locks/stage2c-inputs.json",
+      " M qemu/hw/misc/uncp_pci.c",
+      " M reviews/stage2c-c5/c5_parity_report.json",
+      " M reviews/stage2c-c5/c5_qemu_2layer_report.json",
+      " M reviews/stage2c-c6/c6_hardening_report.json",
+      " M reviews/stage2c-c7/c7_sdk_report.json",
+      " M runtime/libuncp.c",
+      " M runtime/uncp_transport.h",
+      " M runtime/uncp_transport_ipc.c",
+      " M scripts/build_sdk.sh",
+      " M scripts/eval/dequant_gguf_f32.py",
+      " M scripts/eval/run_model_parity.py",
+      " M scripts/security/run_c6_hardening.py",
+      " M scripts/vm/run_qemu_c1.py",
+      " M scripts/vm/run_qemu_c3.py",
+      " M scripts/vm/run_qemu_c5.py",
+      " M sdk/MANIFEST.sha256",
+      " M sdk/verify_sdk.sh",
+      " M skills-lock.json",
+      " M tests/guest/test_c3_parity.c",
+      " M tests/test_c0_rope_scaling_v03.py",
+      " M tests/test_c1_qemu_integration.py",
+      " M tests/test_c3_libuncp_transports.py",
+      " M tests/test_c4_ggml_backend.py",
+      " M tests/test_c5_real_model_inference.py",
+      " M tests/test_c6_hardening.py",
+      " M tests/test_c7_vendor_sdk.py",
+      " M tests/test_q2_vertical_slice.py",
+      " M tests/test_q3_semantics_and_quant.py",
+      " M tests/test_q4_dynamic_graphs.py",
+      " M tests/test_q5_model_coverage.py",
+      " M tests/test_q7_full_conformance.py",
+      "?? .agents/skills/castor/",
+      "?? .agents/skills/embedded-architect/",
+      "?? .agents/skills/embedded-developer/",
+      "?? .agents/skills/embedded-qa/",
+      "?? docs/code-review-rework.md"
+    ]
+  },
+  "artifacts": [
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/docs/stage2c-verification-report.md",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/docs/stage2c-verification-report.md",
+      "exists": true,
+      "kind": "file",
+      "sha256": "0609dc76d16c1e3a8867d9a38c6f5fc967d08b2fb1ce2b546d9592950b9dffb6",
+      "size_bytes": 31468
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/docs/traceability-matrix.md",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/docs/traceability-matrix.md",
+      "exists": true,
+      "kind": "file",
+      "sha256": "c4e0fd6de8ac71e1dd10aba47ff53c6e29ab5757124c70cce2506e62bf0ead7a",
+      "size_bytes": 24805
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/docs/vendor-implementation-guide.md",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/docs/vendor-implementation-guide.md",
+      "exists": true,
+      "kind": "file",
+      "sha256": "a2e310896b9655447e77d165708cb4c885bcd8b388e48e841aafdca2072f14e9",
+      "size_bytes": 11841
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/docs/model-graph-audit.md",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/docs/model-graph-audit.md",
+      "exists": true,
+      "kind": "file",
+      "sha256": "bdc703a1f39f452e19506661b64f6b3547031a79ad97a0ef4dd0acecefcb225a",
+      "size_bytes": 6859
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/reviews/stage2c-c4/c4_backend_ops_summary.json",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/reviews/stage2c-c4/c4_backend_ops_summary.json",
+      "exists": true,
+      "kind": "file",
+      "sha256": "66960f28895e09a8844f52f5fb699fb08f98357d04f9a63ed65e8692ce68d1d4",
+      "size_bytes": 1746
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/reviews/stage2c-c5/c5_parity_report.json",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/reviews/stage2c-c5/c5_parity_report.json",
+      "exists": true,
+      "kind": "file",
+      "sha256": "fbf423861de506e5ced1b9f86803af92c6e351cbcc309e3cc12f5370427b45d2",
+      "size_bytes": 14907
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/reviews/stage2c-c5/c5_qemu_2layer_report.json",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/reviews/stage2c-c5/c5_qemu_2layer_report.json",
+      "exists": true,
+      "kind": "file",
+      "sha256": "feba1d219723180a414050997bb0a4959d98268dbe7ed5d1fcc8a8397cd6e2f7",
+      "size_bytes": 3102
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/reviews/stage2c-c6/c6_hardening_report.json",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/reviews/stage2c-c6/c6_hardening_report.json",
+      "exists": true,
+      "kind": "file",
+      "sha256": "034d29128e29942696d7ede8c566f8070fecc7ed837ce102d7f08e29427d0ea5",
+      "size_bytes": 9905
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/reviews/stage2c-c7/c7_sdk_report.json",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/reviews/stage2c-c7/c7_sdk_report.json",
+      "exists": true,
+      "kind": "file",
+      "sha256": "0a1fb0847acb38c0cd80070caaa41e0045340007843e05d1a0eb5ff3b104f26f",
+      "size_bytes": 803
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/sdk/MANIFEST.sha256",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/sdk/MANIFEST.sha256",
+      "exists": true,
+      "kind": "file",
+      "sha256": "db8dcc8c7b9e2777c046a809216396784b650a75a47383674c0fe45dc4d3f6bb",
+      "size_bytes": 4354
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/dist/uncp-v0.3-sdk.tar.gz",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/dist/uncp-v0.3-sdk.tar.gz",
+      "exists": true,
+      "kind": "file",
+      "sha256": "1b3f7ec1f728da052b55b628ce0a86bc9784ada909da1786b6e665d391612785",
+      "size_bytes": 231483
+    }
+  ],
+  "configs": [
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/locks/stage2c-inputs.json",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/locks/stage2c-inputs.json",
+      "exists": true,
+      "kind": "file",
+      "sha256": "0b3a6ab43b74aa657dab82020cfc663e8c7205ff2e2789e4d871902fdb6dca03",
+      "size_bytes": 2159
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/docs/stage2c-plan.md",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/docs/stage2c-plan.md",
+      "exists": true,
+      "kind": "file",
+      "sha256": "50e67358dea9dd91052b0fd973937e56cd64c58a23e2ce3652089d723f99701d",
+      "size_bytes": 34274
+    }
+  ],
+  "datasets": [],
+  "dependency_files": [
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/uv.lock",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/uv.lock",
+      "exists": true,
+      "kind": "file",
+      "sha256": "423fb5abafaad5d8d5919c77a3b0d0fa14275e24e024a9039765fa96410e57b9",
+      "size_bytes": 59521
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/pyproject.toml",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/pyproject.toml",
+      "exists": true,
+      "kind": "file",
+      "sha256": "b6f5213195c16ad30e022afc5a670603a17ecd0c398e33c8d9a22ed3c599adbe",
+      "size_bytes": 258
+    }
+  ],
+  "python_version": "3.15.2",
+  "random_seeds": [
+    "2026"
+  ],
+  "execution_commands": [
+    "uv run pytest -p no:cacheprovider tests/test_*.py -v"
+  ],
+  "snapshot_id": "05d94b371010daf4dec29fd7ddcece10613f083651ba912cbdfa937fbf54974b",
+  "captured_at_utc": "2026-12-26T14:36:12.761002+00:00"
+}

@@ -1,0 +1,20 @@
+{
+  "work_package": "C6",
+  "purpose": "Preserved original C6 baseline report and intermediate C9 failure record prior to final C9 regeneration.",
+  "source_commit": "01ad89c",
+  "archived_files": [
+    {
+      "file": "c6_hardening_report_v1_c6.json",
+      "original_path": "reviews/stage2c-c6/c6_hardening_report.json",
+      "status": "SUPERSEDED_BY_C9_REGENERATION"
+    }
+  ],
+  "intermediate_c9_runs": [
+    {
+      "run_id": "task-1896",
+      "status": "FAILED_FIXED_IN_C9",
+      "summary": "asan=True, q2q7c0=True (29 passed, 1 deselected in 1.50s), tsan=True, aarch64=True, riscv64=True, 4/5 libFuzzer passed (fuzz_sgl_dma cov=292, fuzz_rope_scale cov=332). Two failures fixed immediately before rerun task-1908: (1) fuzz_graph_kv.c used wrong ABI struct member names (buffer_handle/input_ids/output_id/uncp_kv_cache_hdr instead of buf_handle/inputs/outputs/uncp_kv_page_table_hdr); (2) scripts/security/run_c6_hardening.py compiled compare_logits.cpp without -DGGML_BACKEND_DL and linked -lggml-uncp directly instead of loading plugin via ggml_backend_load.",
+      "resolved_by": "task-1908 (overall_pass=True, fuzz_graph_kv cov=1734, c5_2layer_ggml_asan_ubsan=True)"
+    }
+  ]
+}
