@@ -1,0 +1,127 @@
+{
+  "gate": "gate3",
+  "workspace": "/home/ashlynn/projects/research/aipliance",
+  "git": {
+    "available": true,
+    "head": "01ad89cd906130f3c379b12d30f46e10b871107f",
+    "branch": "main",
+    "is_dirty": true,
+    "dirty_entries": [
+      "M skills-lock.json",
+      "?? .agents/skills/castor/",
+      "?? .agents/skills/embedded-architect/",
+      "?? .agents/skills/embedded-developer/",
+      "?? .agents/skills/embedded-qa/",
+      "?? docs/code-review-rework.md",
+      "?? reviews/stage2c-c1/logs/",
+      "?? reviews/stage2c-c7/",
+      "?? scripts/build_sdk.sh",
+      "?? sdk/",
+      "?? tests/test_c7_vendor_sdk.py"
+    ]
+  },
+  "artifacts": [
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/scripts/build_sdk.sh",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/scripts/build_sdk.sh",
+      "exists": true,
+      "kind": "file",
+      "sha256": "eb484fef6df6bde98c70ba71de593cb83a7079f9231b4a535b36daf1b2a8c6d1",
+      "size_bytes": 2414
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/sdk/verify_sdk.sh",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/sdk/verify_sdk.sh",
+      "exists": true,
+      "kind": "file",
+      "sha256": "57492117d1231624dafc3145b39dcc7a0203019bf5866b3b35e2b97e475bcc56",
+      "size_bytes": 1675
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/sdk/README.md",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/sdk/README.md",
+      "exists": true,
+      "kind": "file",
+      "sha256": "3d5a581a38de1d7bbf1cadc89b65830fa41ef81b6df36b9c11ce68a0d0f02312",
+      "size_bytes": 2464
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/sdk/MANIFEST.sha256",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/sdk/MANIFEST.sha256",
+      "exists": true,
+      "kind": "file",
+      "sha256": "794c17edfd5ac7e925d596061b02604a5a3e24ee2c3e865dcde125c3c836774a",
+      "size_bytes": 4250
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/tests/test_c7_vendor_sdk.py",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/tests/test_c7_vendor_sdk.py",
+      "exists": true,
+      "kind": "file",
+      "sha256": "43d3ad3998bfe782e202d1c10949ebe7325b71d8de8bd2b5455302b2d37edb9e",
+      "size_bytes": 3760
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/reviews/stage2c-c7/c7_sdk_report.json",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/reviews/stage2c-c7/c7_sdk_report.json",
+      "exists": true,
+      "kind": "file",
+      "sha256": "41ed6c10a2de341c505c97bfcf125fd04455cfbf26cdd4d1704a8d8a9ce61185",
+      "size_bytes": 803
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/dist/uncp-v0.3-sdk.tar.gz",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/dist/uncp-v0.3-sdk.tar.gz",
+      "exists": true,
+      "kind": "file",
+      "sha256": "2a154025ce6838125837d30caed54d0ecb7a5b312aa336cc6608a965beeda49f",
+      "size_bytes": 212589
+    }
+  ],
+  "configs": [
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/locks/stage2c-inputs.json",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/locks/stage2c-inputs.json",
+      "exists": true,
+      "kind": "file",
+      "sha256": "b4245358d311fd22592f3a4b30287595c72f49e0fc6e9732ff459a2165ca5bb7",
+      "size_bytes": 1856
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/docs/stage2c-plan.md",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/docs/stage2c-plan.md",
+      "exists": true,
+      "kind": "file",
+      "sha256": "d583164d9bb820bc03bf724c4bbac62b391c8218388de53a564b056fe5639a26",
+      "size_bytes": 34237
+    }
+  ],
+  "datasets": [],
+  "dependency_files": [
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/uv.lock",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/uv.lock",
+      "exists": true,
+      "kind": "file",
+      "sha256": "423fb5abafaad5d8d5919c77a3b0d0fa14275e24e024a9039765fa96410e57b9",
+      "size_bytes": 59521
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/pyproject.toml",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/pyproject.toml",
+      "exists": true,
+      "kind": "file",
+      "sha256": "b6f5213195c16ad30e022afc5a670603a17ecd0c398e33c8d9a22ed3c599adbe",
+      "size_bytes": 258
+    }
+  ],
+  "python_version": "3.15.2",
+  "random_seeds": [
+    "2026"
+  ],
+  "execution_commands": [
+    "uv run pytest -p no:cacheprovider tests/test_c7_vendor_sdk.py -v"
+  ],
+  "snapshot_id": "2ead1e44f49b1becbb1024b6cf214b17a6eb0ee8ba4464dcc88999d0e2e28ce8",
+  "captured_at_utc": "2026-12-26T01:14:30.715281+00:00"
+}

@@ -1,0 +1,220 @@
+{
+  "recommended_verdict": "PASS",
+  "trigger_audit": [
+    {
+      "trigger_id": 1,
+      "trigger_name": "Pareto / Trivial-Win / Truncated Frontier",
+      "status": "NOT_APPLICABLE",
+      "evidence": "docs/stage2c-plan.md:223 defines AC-C7-1 solely as deterministic packaging and clean-room verification of dist/uncp-v0.3-sdk.tar.gz.",
+      "justification": "C7 is a deterministic SDK packaging and clean-room verification deliverable with no Pareto frontier, competing baseline sweep, or performance optimization claim.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 2,
+      "trigger_name": "Data & Forecast Leakage / Synthetic Circularity",
+      "status": "PASS",
+      "evidence": "Unpacked dist/uncp-v0.3-sdk.tar.gz into isolated /tmp/uncp_ref_audit_*/clean; ./sdk/verify_sdk.sh exited 0 with UNCP_V03_SDK_VERIFY_PASS. Full scan across all 47 regular files found 0 matches for '/home/ashlynn/projects/research/aipliance', 0 matches for 'projects/research/aipliance', 0 matches for 'prosepal', and 0 symlinks. One unrelated host home-dir path appears in prose at docs/stage2c-plan.md:246 ('/home/ashlynn/.gemini/skills/hostile-scientific-review/scripts/gate_enforcer.py'), explicitly noted as outside the product repository.",
+      "justification": "Zero source-repository leakage and zero symlinks exist in the clean-room archive; the single external skill-script path in docs/stage2c-plan.md:246 is tracked as a MINOR hygiene defect.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 3,
+      "trigger_name": "Attribution & Ablation Failure",
+      "status": "NOT_APPLICABLE",
+      "evidence": "scripts/build_sdk.sh, sdk/verify_sdk.sh, sdk/README.md, sdk/MANIFEST.sha256, and tests/test_c7_vendor_sdk.py contain no multi-component ablation claims or dormant headline safeguards.",
+      "justification": "C7 packages already-built Stage 2C artifacts into a single deterministic tarball and makes no component-attribution or ablation performance claim.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 4,
+      "trigger_name": "Math-vs-Code-vs-Prose Contradiction",
+      "status": "PASS",
+      "evidence": "Every field in reviews/stage2c-c7/c7_sdk_report.json matches actual bytes and runtime output: sha256=2a154025ce6838125837d30caed54d0ecb7a5b312aa336cc6608a965beeda49f, size_bytes=212589, member_count=65 (18 dirs + 47 regular files), manifest_entries=46, manifest_sha256=794c17edfd5ac7e925d596061b02604a5a3e24ee2c3e865dcde125c3c836774a, build1_sha256==build2_sha256==dist sha256, verify_sdk_stdout=['UNCP_V03_SDK_VERIFY_PASS'], all_uid_gid_zero=true, no_build_artifacts=true, zero_repo_path_refs=true (for source repo path). All pre_snapshot.json SHA-256 digests, size_bytes, python_version=3.15.2, git head/branch/dirty_entries, and snapshot_id match exactly. Minor prose-vs-artifact note: sdk/README.md:18 lists 'and verification report', which is deferred to C8 and conditionally copied by scripts/build_sdk.sh:25-27 once authored.",
+      "justification": "All quantitative claims, checksums, counts, and provenance metadata match independent recomputation exactly; the premature C8 doc mention in sdk/README.md:18 is recorded as MINOR.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 5,
+      "trigger_name": "Physical / Domain Plausibility & Conservation Laws",
+      "status": "PASS",
+      "evidence": "Tarball structural invariants hold: member_count=65 (18 dirs mode 0o755, 47 regular files mode 0o644 except sdk/verify_sdk.sh mode 0o755, 0 symlinks/hardlinks/specials), uid={0}, gid={0}, uname={''}, gname={''}, mtime={1700000000} (UTC 2023-11-14 22:13:20), byte-order sorted members, gzip header magic=1f8b method=8 flg=0x0 mtime=0 xfl=0 os=3, 0 occurrences of .o/.ko/.pyc/__pycache__/.git/.env/.mod/Module.symvers/modules.order/.cmd. Manifest completeness holds: 46 entries, actual_minus_manifest=['sdk/MANIFEST.sha256'], manifest_minus_actual=[]. Clean-room vertical slice resource conservation reports final_contexts=0, final_handles=0, final_bytes=0.",
+      "justification": "Packaging normalization invariants, checksum bijection, clean-room zero-leak resource teardown, and bit-identical rebuild invariance all pass.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 6,
+      "trigger_name": "Statistical Power, Sample Size & Generalization",
+      "status": "NOT_APPLICABLE",
+      "evidence": "Deterministic tar/gzip rebuilds across default env, TZ=Asia/Tokyo + umask 0007 + LC_ALL=en_US.UTF-8, and cwd=/tmp all yielded identical SHA-256 2a154025ce6838125837d30caed54d0ecb7a5b312aa336cc6608a965beeda49f.",
+      "justification": "C7 has no stochastic simulation, tail-risk estimator, sampling distribution, or statistical power claim; determinism is verified bit-for-bit across perturbed build environments.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 7,
+      "trigger_name": "Hypothesis Protection and Confirmation Bias",
+      "status": "PASS",
+      "evidence": "Executed disconfirming tests in /tmp: (1) appending 1 byte to uncp-v0.3.md caused ./sdk/verify_sdk.sh rc=1 ('sha256sum: WARNING: 1 computed checksum did NOT match'); (2) deleting locks/stage2c-inputs.json caused rc=1 ('1 listed file could not be read'); (3) adding unlisted extra.txt still passed rc=0 (noted as MINOR); (4) altered TZ/umask/LC_ALL and cwd=/tmp produced identical tarball SHA-256; (5) clean-room 'make all' exited 0 with empty stderr and Python conformance import exited 0 ('CONFORMANCE_IMPORT_OK'); (6) full-tree scan of all 47 files uncovered docs/stage2c-plan.md:246 host path leak missed by narrow tests/test_c7_vendor_sdk.py:89-90. Inspected reviews/ tree: no deleted or hidden failed C7 rounds exist.",
+      "justification": "Disconfirming tampering, missing-file, environment-perturbation, clean-room build, and full-tree leakage audits were executed and faithfully surfaced minor weaknesses in test breadth and docs hygiene.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "checklist_audit": [
+    {
+      "item": "Every number in every table and paragraph matches raw JSON/CSV artifacts (programmatically verified).",
+      "status": "PASS",
+      "evidence": "Programmatically verified every key of reviews/stage2c-c7/c7_sdk_report.json and reviews/stage2c-c7/pre_snapshot.json against dist/uncp-v0.3-sdk.tar.gz, sdk/MANIFEST.sha256, and live command outputs; all digests, byte counts, member counts (65), manifest entries (46), and stdout markers match exactly.",
+      "justification": "100% numeric and hash agreement across report, snapshot, manifest, and unpacked archive.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "All Gate 1 acceptance criteria, solver-failure policies, and domain invariant tolerances hold; zero DEFERRED items remain.",
+      "status": "PASS",
+      "evidence": "AC-C7-1 holds in full (deterministic tarball, MANIFEST.sha256, locks/stage2c-inputs.json, clean-room /tmp verify_sdk.sh PASS, 0 source-repo references). No items within C7 are marked DEFERRED; docs/stage2c-verification-report.md belongs to separate work package AC-C8-1.",
+      "justification": "AC-C7-1 is fully satisfied at C7 with zero intra-WP deferrals; C8 doc consolidation is outside AC-C7-1.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Competing explanations, assumption sensitivity, and unfavorable/failed results are honestly evaluated without confirmation bias.",
+      "status": "PASS",
+      "evidence": "Evaluated alternative explanations (environment-dependent tar/gzip output, stale pre-existing dist tarball, weak verify_sdk.sh failing to detect corruption, hidden repo-path references outside MANIFEST/verify_sdk.sh) via rebuilds under altered TZ/umask/LC_ALL/cwd, tamper/deletion tests, and 47-file scan. Logged all minor defects honestly.",
+      "justification": "Competing failure modes were actively tested rather than assumed away.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Every generated figure is visually inspected for overlapping legends, clipped text, truncated axes, or occluded curves.",
+      "status": "NOT_APPLICABLE",
+      "evidence": "reviews/stage2c-c7/ contains only pre_snapshot.json and c7_sdk_report.json; dist/uncp-v0.3-sdk.tar.gz contains no image or plot artifacts.",
+      "justification": "Stage 2C C7 generates no figures, charts, or visual plots; only archive, manifest, and JSON artifacts exist.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Title, Abstract, and Conclusions match actual effect sizes without overselling dormant components or single-point wins.",
+      "status": "PASS",
+      "evidence": "sdk/README.md:30-33 explicitly bounds Stage 2C evidence to software/QEMU/emulation and assigns physical PCIe Gen5/CopprLink/USB4 PHY, hardware IOMMU/ATS revocation latency, DPC/hot-unplug, weak-memory ordering on physical ARM64/RISC-V, and silicon tok/s/power/thermals to Gates 4-5. Minor note: sdk/README.md:18 mentions 'and verification report' prior to C8.",
+      "justification": "Scope claims accurately avoid overselling virtualized evidence as silicon qualification.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Immutable Provenance Binding: Verdict binds to an exact snapshot_id covering source revision, configs, dependencies, dataset hashes, seeds, and execution commands.",
+      "status": "PASS",
+      "evidence": "Recomputed gate_enforcer.compute_snapshot_id(pre_snapshot) == '2ead1e44f49b1becbb1024b6cf214b17a6eb0ee8ba4464dcc88999d0e2e28ce8' (exact match). All 7 artifacts, 2 configs (locks/stage2c-inputs.json, docs/stage2c-plan.md), 2 dependency_files (uv.lock, pyproject.toml), python_version=3.15.2, git head=01ad89cd906130f3c379b12d30f46e10b871107f, branch=main, and dirty_entries match live disk state (note dirty_entries matched after .strip(), matching gate_enforcer._run_git). Pre-existing unrelated dirty entries (skills-lock.json, .agents/skills/*, docs/code-review-rework.md, reviews/stage2c-c1/logs/) are untouched.",
+      "justification": "Complete byte-level provenance match to the immutable pre-audit snapshot_id.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Archive Superseded & Failed Results: Superseded experimental results and failed runs are archived with status metadata (never deleted) so the scientific record remains complete; only unreferenced scratch files are cleaned up.",
+      "status": "PASS",
+      "evidence": "Listed reviews/ across stage2c-gate1 and stage2c-c0 through stage2c-c7; prior round audits/decisions/logs remain intact (including reviews/stage2c-c1/logs/ and reviews/stage2c-c2/logs/). reviews/stage2c-c7/ contains only pre_snapshot.json and c7_sdk_report.json (first round). Verified /tmp/uncp_* cleaned up after audit.",
+      "justification": "Historical review records and failed logs remain archived and no repository files were modified.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "acceptance_criteria_audit": [
+    {
+      "criterion": "AC-C7-1: Reproducible Vendor SDK (Deterministic dist/uncp-v0.3-sdk.tar.gz with MANIFEST.sha256 and locks/stage2c-inputs.json; clean-room /tmp unpack passes sdk/verify_sdk.sh with zero references to source repo.)",
+      "status": "PASS",
+      "evidence": "Three independent rebuilds via ./scripts/build_sdk.sh (default env, TZ=Asia/Tokyo + umask 0007 + LC_ALL=en_US.UTF-8, cwd=/tmp) produced SHA-256 2a154025ce6838125837d30caed54d0ecb7a5b312aa336cc6608a965beeda49f, matching dist/uncp-v0.3-sdk.tar.gz (212589 bytes, 65 members: 18 dirs + 47 regular files, uid=0, gid=0, uname='', gname='', mtime=1700000000, gzip mtime=0/flg=0x0, zero build artifacts, zero symlinks). Contains uncp-v0.3.md, include/uncp_abi.h, include/uapi/drm/uncp_drm.h, include/uncp_ioctl_validate.h, locks/stage2c-inputs.json (sha256 b4245358d311fd22592f3a4b30287595c72f49e0fc6e9732ff459a2165ca5bb7), and sdk/MANIFEST.sha256 (46 entries covering all other 46 regular files; sha256 794c17edfd5ac7e925d596061b02604a5a3e24ee2c3e865dcde125c3c836774a). Clean-room /tmp unpack passed ./sdk/verify_sdk.sh (rc=0, stdout='UNCP_V03_SDK_VERIFY_PASS\\n', stderr='') with 0 occurrences of '/home/ashlynn/projects/research/aipliance' or 'projects/research/aipliance' across all 47 files. Inline-comment check confirmed 0 inline comments in scripts/build_sdk.sh, sdk/verify_sdk.sh, and tests/test_c7_vendor_sdk.py (shebangs and Python docstrings only).",
+      "justification": "Every clause of AC-C7-1 passed independent hostile verification; non-blocking hygiene, test-strength, and C8-pending doc observations are reported in minor.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "falsification_analysis": {
+    "competing_explanations": [
+      "Reproducibility could be an artifact of identical wall-clock environment (same TZ, umask, LC_ALL, and cwd) rather than true build normalization.",
+      "dist/uncp-v0.3-sdk.tar.gz could be a stale tarball that happened to pass without matching current source inputs.",
+      "sdk/verify_sdk.sh could silently pass despite corrupted or missing SDK files.",
+      "Source-repository paths or symlinks could leak inside files outside the two files checked by tests/test_c7_vendor_sdk.py (MANIFEST.sha256 and verify_sdk.sh).",
+      "Reproducibility could break across differing GNU/BSD tar or zlib/gzip tool versions (gzip header carries os=3 Unix and tar uses default GNU format)."
+    ],
+    "disconfirming_tests": [
+      "Rebuilt SDK into /tmp with TZ=Asia/Tokyo, umask 0007, LC_ALL=en_US.UTF-8, and separately from cwd=/tmp; all outputs matched dist/uncp-v0.3-sdk.tar.gz bit-for-bit (2a154025ce6838125837d30caed54d0ecb7a5b312aa336cc6608a965beeda49f).",
+      "Tampered 1 byte in unpacked uncp-v0.3.md and re-ran ./sdk/verify_sdk.sh -> rc=1 ('sha256sum: WARNING: 1 computed checksum did NOT match'), no PASS marker.",
+      "Deleted unpacked locks/stage2c-inputs.json and re-ran ./sdk/verify_sdk.sh -> rc=1 ('1 listed file could not be read'), no PASS marker.",
+      "Added unlisted extra.txt to unpacked SDK and re-ran ./sdk/verify_sdk.sh -> rc=0 (demonstrates manifest verifies listed entries only, not unexpected extras).",
+      "Executed clean-room 'make all' (rc=0, empty stderr) and Python conformance import check (rc=0, 'CONFORMANCE_IMPORT_OK') inside unpacked /tmp SDK.",
+      "Scanned all 47 unpacked files and checked for symlinks: 0 symlinks, 0 source-repo references, 1 external home-dir path in docs/stage2c-plan.md:246 ('/home/ashlynn/.gemini/skills/hostile-scientific-review/scripts/gate_enforcer.py')."
+    ],
+    "assumption_audit": "We did not execute tests/test_c7_vendor_sdk.py directly because line 67 unconditionally overwrites dist/uncp-v0.3-sdk.tar.gz (and sdk/MANIFEST.sha256 via build_sdk.sh:63-66), which would violate read-only auditing and cause artifact drift. Same-host rebuilding holds across perturbed TZ/umask/LC_ALL/cwd, while cross-OS/cross-toolchain reproducibility (BSD tar, different gzip/zlib versions) was not tested. verify_sdk.sh validates manifest integrity, C11 compilation of uncp-devd/uncp_vertical_slice/fuzz_drm_ioctl_validate.o, and IPC vertical-slice runtime, but does not build/test driver/linux, qemu/hw/misc/uncp_pci.c, backends/ggml-uncp (which expects unbundled ../../external/llama.cpp and ../../external/build-dl), or run conformance/ tests. docs/stage2c-verification-report.md is intentionally deferred to C8 and absent today; build_sdk.sh:25-27 includes it conditionally when C8 runs. fuzz/corpus/ (1352 files, 185887 bytes) is excluded by design (only fuzz/*.c copied, matching sdk/README.md). locks/stage2c-inputs.json retains Docker image tag strings 'aipliance-uncp-*:c*' which are image identifiers, not filesystem references.",
+    "excluded_results_check": "Inspected all subdirectories under reviews/ and confirmed all prior Stage 2C gate artifacts and failed logs (reviews/stage2c-c1/logs/, reviews/stage2c-c2/logs/) remain archived. reviews/stage2c-c7/ contains only pre_snapshot.json and c7_sdk_report.json with no deleted or suppressed failed C7 runs. Pre-existing unrelated dirty git entries match pre_snapshot.json exactly and were left untouched."
+  },
+  "falsification_check": {
+    "competing_explanations": [
+      "Reproducibility could be an artifact of identical wall-clock environment (same TZ, umask, LC_ALL, and cwd) rather than true build normalization.",
+      "dist/uncp-v0.3-sdk.tar.gz could be a stale tarball that happened to pass without matching current source inputs.",
+      "sdk/verify_sdk.sh could silently pass despite corrupted or missing SDK files.",
+      "Source-repository paths or symlinks could leak inside files outside the two files checked by tests/test_c7_vendor_sdk.py (MANIFEST.sha256 and verify_sdk.sh).",
+      "Reproducibility could break across differing GNU/BSD tar or zlib/gzip tool versions (gzip header carries os=3 Unix and tar uses default GNU format)."
+    ],
+    "disconfirming_tests": [
+      "Rebuilt SDK into /tmp with TZ=Asia/Tokyo, umask 0007, LC_ALL=en_US.UTF-8, and separately from cwd=/tmp; all outputs matched dist/uncp-v0.3-sdk.tar.gz bit-for-bit (2a154025ce6838125837d30caed54d0ecb7a5b312aa336cc6608a965beeda49f).",
+      "Tampered 1 byte in unpacked uncp-v0.3.md and re-ran ./sdk/verify_sdk.sh -> rc=1 ('sha256sum: WARNING: 1 computed checksum did NOT match'), no PASS marker.",
+      "Deleted unpacked locks/stage2c-inputs.json and re-ran ./sdk/verify_sdk.sh -> rc=1 ('1 listed file could not be read'), no PASS marker.",
+      "Added unlisted extra.txt to unpacked SDK and re-ran ./sdk/verify_sdk.sh -> rc=0 (demonstrates manifest verifies listed entries only, not unexpected extras).",
+      "Executed clean-room 'make all' (rc=0, empty stderr) and Python conformance import check (rc=0, 'CONFORMANCE_IMPORT_OK') inside unpacked /tmp SDK.",
+      "Scanned all 47 unpacked files and checked for symlinks: 0 symlinks, 0 source-repo references, 1 external home-dir path in docs/stage2c-plan.md:246 ('/home/ashlynn/.gemini/skills/hostile-scientific-review/scripts/gate_enforcer.py')."
+    ],
+    "assumption_audit": "We did not execute tests/test_c7_vendor_sdk.py directly because line 67 unconditionally overwrites dist/uncp-v0.3-sdk.tar.gz (and sdk/MANIFEST.sha256 via build_sdk.sh:63-66), which would violate read-only auditing and cause artifact drift. Same-host rebuilding holds across perturbed TZ/umask/LC_ALL/cwd, while cross-OS/cross-toolchain reproducibility (BSD tar, different gzip/zlib versions) was not tested. verify_sdk.sh validates manifest integrity, C11 compilation of uncp-devd/uncp_vertical_slice/fuzz_drm_ioctl_validate.o, and IPC vertical-slice runtime, but does not build/test driver/linux, qemu/hw/misc/uncp_pci.c, backends/ggml-uncp (which expects unbundled ../../external/llama.cpp and ../../external/build-dl), or run conformance/ tests. docs/stage2c-verification-report.md is intentionally deferred to C8 and absent today; build_sdk.sh:25-27 includes it conditionally when C8 runs. fuzz/corpus/ (1352 files, 185887 bytes) is excluded by design (only fuzz/*.c copied, matching sdk/README.md). locks/stage2c-inputs.json retains Docker image tag strings 'aipliance-uncp-*:c*' which are image identifiers, not filesystem references.",
+    "excluded_results_check": "Inspected all subdirectories under reviews/ and confirmed all prior Stage 2C gate artifacts and failed logs (reviews/stage2c-c1/logs/, reviews/stage2c-c2/logs/) remain archived. reviews/stage2c-c7/ contains only pre_snapshot.json and c7_sdk_report.json with no deleted or suppressed failed C7 runs. Pre-existing unrelated dirty git entries match pre_snapshot.json exactly and were left untouched."
+  },
+  "provenance_audit": {
+    "manifest_verified": true,
+    "artifact_revision_id": "2ead1e44f49b1becbb1024b6cf214b17a6eb0ee8ba4464dcc88999d0e2e28ce8",
+    "gaps": []
+  },
+  "critical": [],
+  "major": [],
+  "minor": [
+    {
+      "summary": "Developer home-directory path leaked in packaged planning doc prose (outside source repo).",
+      "location": "docs/stage2c-plan.md:246 (inside dist/uncp-v0.3-sdk.tar.gz)",
+      "evidence": "Line 246 contains '/home/ashlynn/.gemini/skills/hostile-scientific-review/scripts/gate_enforcer.py'. Not a source-repo reference ('projects/research/aipliance' count is 0 across all 47 files), but exposes local username/home path in a vendor-distributable archive."
+    },
+    {
+      "summary": "Repo-path leakage test only scans 2 of 47 packaged files.",
+      "location": "tests/test_c7_vendor_sdk.py:89-90",
+      "evidence": "Only asserts str(REPO_ROOT) is absent from sdk/MANIFEST.sha256 and sdk/verify_sdk.sh; does not scan the other 45 files, does not check '/home/' or 'projects/research/aipliance', and does not assert absence of symlinks."
+    },
+    {
+      "summary": "Test suite mutates release artifacts in place and omits several archive-normalization assertions.",
+      "location": "tests/test_c7_vendor_sdk.py:57-68",
+      "evidence": "Line 67 runs build_sdk.sh against DIST_TAR (overwriting dist/uncp-v0.3-sdk.tar.gz and sdk/MANIFEST.sha256 as a pytest side effect). Lines 57-65 omit assertions for member mtime uniformity, empty uname/gname, gzip header mtime=0/flg=0x0, normalized modes (0644 vs 0755), MANIFEST completeness (46 == regular_files - 1), and kernel leftovers (.mod*, Module.symvers, modules.order, .*.cmd)."
+    },
+    {
+      "summary": "sdk/README.md prematurely lists docs/stage2c-verification-report.md before C8 creates it.",
+      "location": "sdk/README.md:18",
+      "evidence": "Lists 'Stage 2C plan, traceability matrix, vendor implementation guide, model graph audit, and verification report', while current tarball docs/ has only 4 files (verification report is intentionally deferred to C8 and conditionally included by scripts/build_sdk.sh:25-27). C8 must author the report and rebuild the SDK and MANIFEST.sha256."
+    },
+    {
+      "summary": "verify_sdk.sh has minor diagnostic and coverage blind spots.",
+      "location": "sdk/verify_sdk.sh:33-48",
+      "evidence": "Socket poll loop silently exits after 5s without dumping $WORK/devd.log on daemon crash/timeout; script checks listed MANIFEST entries only (extra unlisted file extra.txt still passed rc=0); and it exercises uncp-devd + uncp_vertical_slice + compile-only fuzz_drm_ioctl_validate.c without testing conformance/, driver/linux/, qemu/hw/misc/uncp_pci.c, or backends/ggml-uncp/."
+    },
+    {
+      "summary": "Manifest generation pipeline uses newline-delimited xargs and non-atomic tarball write.",
+      "location": "scripts/build_sdk.sh:52,59",
+      "evidence": "Line 52 uses 'find ... | sort | xargs sha256sum' (safe for current filenames, fragile if filenames ever contain whitespace; prefer -print0/-z/-0). Line 59 redirects directly into '$OUT_TAR' rather than writing to a temp sibling and renaming atomically. Also note fuzz/corpus/ (1352 files, 185887 bytes) is intentionally excluded and backends/ggml-uncp/CMakeLists.txt:10,13 references unbundled ../../external/llama.cpp and ../../external/build-dl."
+    }
+  ],
+  "verification_commands": [
+    {
+      "command": "git status --porcelain && git rev-parse HEAD && git rev-parse --abbrev-ref HEAD && uv run python -B -V && ls -la reviews/stage2c-c7 dist sdk scripts tests docs",
+      "observed_output": "HEAD=01ad89cd906130f3c379b12d30f46e10b871107f, branch=main, Python 3.15.2; dirty_entries matched pre_snapshot.json exactly after .strip() (skills-lock.json, .agents/skills/*, docs/code-review-rework.md, reviews/stage2c-c1/logs/ untouched plus C7 files reviews/stage2c-c7/, scripts/build_sdk.sh, sdk/, tests/test_c7_vendor_sdk.py). dist/uncp-v0.3-sdk.tar.gz size 212589 bytes."
+    },
+    {
+      "command": "uv run python -B - (verify all pre_snapshot.json SHA-256/size_bytes, recompute gate_enforcer.compute_snapshot_id, inspect gzip header and all tarball members, diff repo subdirs vs tarball)",
+      "observed_output": "All 7 artifacts, 2 configs, and 2 dependency_files ok=True; python_version match True (3.15.2); snapshot_id recomputed == 2ead1e44f49b1becbb1024b6cf214b17a6eb0ee8ba4464dcc88999d0e2e28ce8 (match True). Gzip magic=1f8b method=8 flg=0x0 mtime=0 xfl=0 os=3; tar sha256=2a154025ce6838125837d30caed54d0ecb7a5b312aa336cc6608a965beeda49f size=212589. member_count=65 (18 dirs 0o755, 47 regular files 0o644 except sdk/verify_sdk.sh 0o755, 0 other), uid=[0], gid=[0], uname=[''], gname=[''], mtime=[1700000000], byte-order sorted=True, suspicious_artifacts=[]. missing_from_tar=[] for device, runtime, driver/linux, backends/ggml-uncp, include, qemu, sdk, conformance (excl __pycache__), fuzz (excl corpus); docs missing only docs/code-review-rework.md."
+    },
+    {
+      "command": "uv run python -B - (rebuild SDK via scripts/build_sdk.sh with default env and TZ=Asia/Tokyo umask=0007 LC_ALL=en_US.UTF-8; unpack dist tarball to /tmp; run ./sdk/verify_sdk.sh; verify MANIFEST completeness; scan all 47 files for paths and symlinks; delete /tmp dir)",
+      "observed_output": "sha_a == sha_b == sha_c == dist_sha == 2a154025ce6838125837d30caed54d0ecb7a5b312aa336cc6608a965beeda49f. verify_sdk rc=0, stdout='UNCP_V03_SDK_VERIFY_PASS\\n', stderr=''. manifest_entries=46, actual_files=47, actual_minus_manifest=['sdk/MANIFEST.sha256'], manifest_minus_actual=[], unpacked MANIFEST sha256=794c17edfd5ac7e925d596061b02604a5a3e24ee2c3e865dcde125c3c836774a matches_repo=True. symlinks=[], '/home/ashlynn': 1 (docs/stage2c-plan.md:246), 'projects/research/aipliance': 0, '/home/': 1 (same line), '/Users/': 0, 'prosepal': 0, 'aipliance': 3 (locks/stage2c-inputs.json Docker tags). cleaned_tmp=True."
+    },
+    {
+      "command": "uv run python -B - (build from cwd=/tmp; clean-room make all + vertical_slice; disconfirming tamper/missing-file/extra-file tests; clean-room conformance import; inspect reviews/ and fuzz/corpus/)",
+      "observed_output": "UTC 2023-11-14 22:13:20 epoch=1700000000. build_from_tmp_cwd match_dist=True. clean_room_make_all rc=0 stderr=''; vertical_slice rc=0 final_contexts=0 final_handles=0 final_bytes=0 spec_version=768 op_caps_ok=1 graph_ok=1 fence_ok=1. tamper_test rc=1 pass_in_stdout=False. missing_file_test rc=1 pass_in_stdout=False. extra_unlisted_file_test rc=0 pass_in_stdout=True. clean_room_conformance_import rc=0 out=CONFORMANCE_IMPORT_OK. fuzz/corpus files=1352 total_bytes=185887. cleaned_tmp=True."
+    },
+    {
+      "command": "cat .gitignore && ls -la /tmp/uncp_* 2>&1 || true",
+      "observed_output": "dist/ is gitignored as expected; ls: cannot access '/tmp/uncp_*': No such file or directory."
+    }
+  ]
+}
