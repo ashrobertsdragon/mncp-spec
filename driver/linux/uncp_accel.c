@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 /**
  * @file uncp_accel.c
  * @brief Production Linux 6.8 PCIe + DRM Compute Accel driver for UNCP v0.3.

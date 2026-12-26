@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
 /**
  * @file uncp_ioctl_validate.h
  * @brief Pure kernel/userspace submission validation shared between uncp_accel.ko and libFuzzer.

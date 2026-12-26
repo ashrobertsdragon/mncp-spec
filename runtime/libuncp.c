@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
 /**
  * @file libuncp.c
  * @brief Transport-independent C11 UNCP v0.3 host runtime facade.

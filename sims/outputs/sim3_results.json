@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "config": "/home/ashlynn/projects/research/aipliance/sims/configs/pcb_si_params.toml",
+    "config": "~/projects/research/aipliance/sims/configs/pcb_si_params.toml",
     "search_restarts": 30,
     "mc_si_samples": 500,
     "form_factors_tested": [

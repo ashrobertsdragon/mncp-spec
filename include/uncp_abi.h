@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
 /**
  * @file uncp_abi.h
  * @brief Normative UNCP v0.3 C11 binary wire ABI definitions.

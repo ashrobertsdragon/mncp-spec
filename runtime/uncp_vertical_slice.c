@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
 /**
  * @file uncp_vertical_slice.c
  * @brief Q2+ extended executable vertical slice exercising admin caps, GEMM, graph, fence, and negative paths.

@@ -162,7 +162,7 @@
     {
       "summary": "External host skill path echoed in packaged verification report alongside stage2c-plan.md:246",
       "location": "docs/stage2c-verification-report.md:161",
-      "evidence": "Tarball scan found '/home/ashlynn/.gemini' in two packaged files (uncp-v0.3-sdk/docs/stage2c-plan.md and uncp-v0.3-sdk/docs/stage2c-verification-report.md) when quoting the C7 minor backlog; zero hits for source-repo path '/home/ashlynn/projects/research/aipliance'."
+      "evidence": "Tarball scan found '~/.gemini' in two packaged files (uncp-v0.3-sdk/docs/stage2c-plan.md and uncp-v0.3-sdk/docs/stage2c-verification-report.md) when quoting the C7 minor backlog; zero hits for source-repo path '~/projects/research/aipliance'."
     },
     {
       "summary": "Pre-decision forward links to reviews/stage2c-c8/final_decision.json and expected untracked reviews/stage2c-c8/ directory",

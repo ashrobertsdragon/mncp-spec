@@ -16,8 +16,12 @@ copy_rel() {
 }
 
 copy_rel "Makefile"
+copy_rel "LICENSE.md"
+copy_rel "REUSE.toml"
 copy_rel "uncp-v0.3.md"
 copy_rel "locks/stage2c-inputs.json"
+mkdir -p "$PKG_ROOT/LICENSES"
+find "$REPO_ROOT/LICENSES" -maxdepth 1 -type f -exec cp -a {} "$PKG_ROOT/LICENSES/" \;
 copy_rel "include/uncp_abi.h"
 copy_rel "include/uapi/drm/uncp_drm.h"
 copy_rel "include/uncp_ioctl_validate.h"

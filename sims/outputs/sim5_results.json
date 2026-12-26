@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "config": "/home/ashlynn/projects/research/aipliance/sims/configs/pdn_params.toml",
+    "config": "~/projects/research/aipliance/sims/configs/pdn_params.toml",
     "mc_samples": 200,
     "v_nom_mv": 800.0,
     "v_tol_mv": 40.00000000000001

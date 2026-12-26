@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
 /**
  * @file uncp_transport.h
  * @brief Internal transport vtable and coalescing DMA staging pool shared by IPC and DRM backends.

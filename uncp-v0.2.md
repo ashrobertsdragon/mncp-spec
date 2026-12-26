@@ -1,4 +1,9 @@
+<!-- SPDX-License-Identifier: Community-Spec-1.0 -->
+
 # Universal Neural Compute Protocol (UNCP) — Binary Wire Specification v0.2
+
+> Archived baseline. Superseded by [uncp-v0.3.md](uncp-v0.3.md); kept for
+> traceability of the Stage 2B conformance record.
 
 **Status:** Stage 2B Consolidated Release (`v0.2` — Software & Independent Conformance Verified; Physical Hardware Validation Pending Gates 4–5)
 **Traceability:** [docs/traceability-matrix.md](docs/traceability-matrix.md) | [docs/vendor-implementation-guide.md](docs/vendor-implementation-guide.md) | [docs/model-graph-audit.md](docs/model-graph-audit.md) | [prd-prototype.md](prd-prototype.md) | [architecture-v0.1.md](architecture-v0.1.md) | [prototype-roadmap.md](prototype-roadmap.md)

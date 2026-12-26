@@ -1,6 +1,6 @@
 {
   "gate": "gate3",
-  "workspace": "/home/ashlynn/projects/research/aipliance",
+  "workspace": "~/projects/research/aipliance",
   "git": {
     "available": true,
     "head": "22377bae1686c33a91c822a2b1b88d60fcec9d8a",
@@ -24,48 +24,48 @@
   },
   "artifacts": [
     {
-      "path": "/home/ashlynn/projects/research/aipliance/qemu/hw/misc/uncp_pci.c",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/qemu/hw/misc/uncp_pci.c",
+      "path": "~/projects/research/aipliance/qemu/hw/misc/uncp_pci.c",
+      "resolved_path": "~/projects/research/aipliance/qemu/hw/misc/uncp_pci.c",
       "exists": true,
       "kind": "file",
       "sha256": "6e7f00d139630666fa68fbfec4bbf381d598473349ad34a1ebf061edd7a4fc8e",
       "size_bytes": 6479
     },
     {
-      "path": "/home/ashlynn/projects/research/aipliance/docker/Dockerfile.qemu",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/docker/Dockerfile.qemu",
+      "path": "~/projects/research/aipliance/docker/Dockerfile.qemu",
+      "resolved_path": "~/projects/research/aipliance/docker/Dockerfile.qemu",
       "exists": true,
       "kind": "file",
       "sha256": "25c5cbbffc214ede0b2bcb6161ebae75252419be94cf558f23092875ce318f1c",
       "size_bytes": 5345
     },
     {
-      "path": "/home/ashlynn/projects/research/aipliance/locks/stage2c-inputs.json",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/locks/stage2c-inputs.json",
+      "path": "~/projects/research/aipliance/locks/stage2c-inputs.json",
+      "resolved_path": "~/projects/research/aipliance/locks/stage2c-inputs.json",
       "exists": true,
       "kind": "file",
       "sha256": "704341ba2f01e48f3429e55c647dee977df97161e939ea8f75bccf6eaec5a8a6",
       "size_bytes": 777
     },
     {
-      "path": "/home/ashlynn/projects/research/aipliance/scripts/vm/run_qemu_c1.py",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/scripts/vm/run_qemu_c1.py",
+      "path": "~/projects/research/aipliance/scripts/vm/run_qemu_c1.py",
+      "resolved_path": "~/projects/research/aipliance/scripts/vm/run_qemu_c1.py",
       "exists": true,
       "kind": "file",
       "sha256": "2f5624c59f0dba97105c5c1c3a33f2849980e2ddcc308c4992e6d06860b1f370",
       "size_bytes": 12496
     },
     {
-      "path": "/home/ashlynn/projects/research/aipliance/tests/test_c1_qemu_integration.py",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/tests/test_c1_qemu_integration.py",
+      "path": "~/projects/research/aipliance/tests/test_c1_qemu_integration.py",
+      "resolved_path": "~/projects/research/aipliance/tests/test_c1_qemu_integration.py",
       "exists": true,
       "kind": "file",
       "sha256": "d1c1395af6726264bac3df0bf58d4824ea18c95ff61c9a9b622769759abb05a5",
       "size_bytes": 3570
     },
     {
-      "path": "/home/ashlynn/projects/research/aipliance/docs/stage2c-plan.md",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/docs/stage2c-plan.md",
+      "path": "~/projects/research/aipliance/docs/stage2c-plan.md",
+      "resolved_path": "~/projects/research/aipliance/docs/stage2c-plan.md",
       "exists": true,
       "kind": "file",
       "sha256": "72f05e3b2e417a206517a664ee7558a09a37bbae100a5bd2d9a3d3f07a611d21",
@@ -74,8 +74,8 @@
   ],
   "configs": [
     {
-      "path": "/home/ashlynn/projects/research/aipliance/locks/stage2c-inputs.json",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/locks/stage2c-inputs.json",
+      "path": "~/projects/research/aipliance/locks/stage2c-inputs.json",
+      "resolved_path": "~/projects/research/aipliance/locks/stage2c-inputs.json",
       "exists": true,
       "kind": "file",
       "sha256": "704341ba2f01e48f3429e55c647dee977df97161e939ea8f75bccf6eaec5a8a6",
@@ -85,16 +85,16 @@
   "datasets": [],
   "dependency_files": [
     {
-      "path": "/home/ashlynn/projects/research/aipliance/uv.lock",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/uv.lock",
+      "path": "~/projects/research/aipliance/uv.lock",
+      "resolved_path": "~/projects/research/aipliance/uv.lock",
       "exists": true,
       "kind": "file",
       "sha256": "423fb5abafaad5d8d5919c77a3b0d0fa14275e24e024a9039765fa96410e57b9",
       "size_bytes": 59521
     },
     {
-      "path": "/home/ashlynn/projects/research/aipliance/pyproject.toml",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/pyproject.toml",
+      "path": "~/projects/research/aipliance/pyproject.toml",
+      "resolved_path": "~/projects/research/aipliance/pyproject.toml",
       "exists": true,
       "kind": "file",
       "sha256": "b6f5213195c16ad30e022afc5a670603a17ecd0c398e33c8d9a22ed3c599adbe",

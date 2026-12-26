@@ -1,6 +1,6 @@
 {
   "gate": "gate3",
-  "workspace": "/home/ashlynn/projects/research/aipliance",
+  "workspace": "~/projects/research/aipliance",
   "git": {
     "available": true,
     "head": "104804557915e10de8fe11100d03c9dd1f59ed8e",
@@ -61,88 +61,88 @@
   },
   "artifacts": [
     {
-      "path": "/home/ashlynn/projects/research/aipliance/docs/stage2c-verification-report.md",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/docs/stage2c-verification-report.md",
+      "path": "~/projects/research/aipliance/docs/stage2c-verification-report.md",
+      "resolved_path": "~/projects/research/aipliance/docs/stage2c-verification-report.md",
       "exists": true,
       "kind": "file",
       "sha256": "c4e55a56f7dfb0935cee3d573968628bd7dcbcf3f39a2505a7a24077c30b3155",
       "size_bytes": 30765
     },
     {
-      "path": "/home/ashlynn/projects/research/aipliance/docs/traceability-matrix.md",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/docs/traceability-matrix.md",
+      "path": "~/projects/research/aipliance/docs/traceability-matrix.md",
+      "resolved_path": "~/projects/research/aipliance/docs/traceability-matrix.md",
       "exists": true,
       "kind": "file",
       "sha256": "98c3ea8b7af9f428aaf4b07c685eebbb51fdec5f8982a740cc01fdfefeab78c3",
       "size_bytes": 24706
     },
     {
-      "path": "/home/ashlynn/projects/research/aipliance/docs/vendor-implementation-guide.md",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/docs/vendor-implementation-guide.md",
+      "path": "~/projects/research/aipliance/docs/vendor-implementation-guide.md",
+      "resolved_path": "~/projects/research/aipliance/docs/vendor-implementation-guide.md",
       "exists": true,
       "kind": "file",
       "sha256": "a2e310896b9655447e77d165708cb4c885bcd8b388e48e841aafdca2072f14e9",
       "size_bytes": 11841
     },
     {
-      "path": "/home/ashlynn/projects/research/aipliance/docs/model-graph-audit.md",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/docs/model-graph-audit.md",
+      "path": "~/projects/research/aipliance/docs/model-graph-audit.md",
+      "resolved_path": "~/projects/research/aipliance/docs/model-graph-audit.md",
       "exists": true,
       "kind": "file",
       "sha256": "bdc703a1f39f452e19506661b64f6b3547031a79ad97a0ef4dd0acecefcb225a",
       "size_bytes": 6859
     },
     {
-      "path": "/home/ashlynn/projects/research/aipliance/reviews/stage2c-c4/c4_backend_ops_summary.json",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/reviews/stage2c-c4/c4_backend_ops_summary.json",
+      "path": "~/projects/research/aipliance/reviews/stage2c-c4/c4_backend_ops_summary.json",
+      "resolved_path": "~/projects/research/aipliance/reviews/stage2c-c4/c4_backend_ops_summary.json",
       "exists": true,
       "kind": "file",
       "sha256": "66960f28895e09a8844f52f5fb699fb08f98357d04f9a63ed65e8692ce68d1d4",
       "size_bytes": 1746
     },
     {
-      "path": "/home/ashlynn/projects/research/aipliance/reviews/stage2c-c5/c5_parity_report.json",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/reviews/stage2c-c5/c5_parity_report.json",
+      "path": "~/projects/research/aipliance/reviews/stage2c-c5/c5_parity_report.json",
+      "resolved_path": "~/projects/research/aipliance/reviews/stage2c-c5/c5_parity_report.json",
       "exists": true,
       "kind": "file",
       "sha256": "fbf423861de506e5ced1b9f86803af92c6e351cbcc309e3cc12f5370427b45d2",
       "size_bytes": 14907
     },
     {
-      "path": "/home/ashlynn/projects/research/aipliance/reviews/stage2c-c5/c5_qemu_2layer_report.json",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/reviews/stage2c-c5/c5_qemu_2layer_report.json",
+      "path": "~/projects/research/aipliance/reviews/stage2c-c5/c5_qemu_2layer_report.json",
+      "resolved_path": "~/projects/research/aipliance/reviews/stage2c-c5/c5_qemu_2layer_report.json",
       "exists": true,
       "kind": "file",
       "sha256": "feba1d219723180a414050997bb0a4959d98268dbe7ed5d1fcc8a8397cd6e2f7",
       "size_bytes": 3102
     },
     {
-      "path": "/home/ashlynn/projects/research/aipliance/reviews/stage2c-c6/c6_hardening_report.json",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/reviews/stage2c-c6/c6_hardening_report.json",
+      "path": "~/projects/research/aipliance/reviews/stage2c-c6/c6_hardening_report.json",
+      "resolved_path": "~/projects/research/aipliance/reviews/stage2c-c6/c6_hardening_report.json",
       "exists": true,
       "kind": "file",
       "sha256": "034d29128e29942696d7ede8c566f8070fecc7ed837ce102d7f08e29427d0ea5",
       "size_bytes": 9905
     },
     {
-      "path": "/home/ashlynn/projects/research/aipliance/reviews/stage2c-c7/c7_sdk_report.json",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/reviews/stage2c-c7/c7_sdk_report.json",
+      "path": "~/projects/research/aipliance/reviews/stage2c-c7/c7_sdk_report.json",
+      "resolved_path": "~/projects/research/aipliance/reviews/stage2c-c7/c7_sdk_report.json",
       "exists": true,
       "kind": "file",
       "sha256": "f5caf8318e4de25005cab6d5560418aeabf2cb9761223fcf6b60cd85f7a8df36",
       "size_bytes": 803
     },
     {
-      "path": "/home/ashlynn/projects/research/aipliance/sdk/MANIFEST.sha256",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/sdk/MANIFEST.sha256",
+      "path": "~/projects/research/aipliance/sdk/MANIFEST.sha256",
+      "resolved_path": "~/projects/research/aipliance/sdk/MANIFEST.sha256",
       "exists": true,
       "kind": "file",
       "sha256": "b487bfe830761e33eeb409ad4ecab15ced3a19182e18b9c3be4843b3693fb026",
       "size_bytes": 4354
     },
     {
-      "path": "/home/ashlynn/projects/research/aipliance/dist/uncp-v0.3-sdk.tar.gz",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/dist/uncp-v0.3-sdk.tar.gz",
+      "path": "~/projects/research/aipliance/dist/uncp-v0.3-sdk.tar.gz",
+      "resolved_path": "~/projects/research/aipliance/dist/uncp-v0.3-sdk.tar.gz",
       "exists": true,
       "kind": "file",
       "sha256": "0162e586dfc40be2d56b5838a19e3b26de0e6c6a4fa723f1c083015a3f2e2d15",
@@ -151,16 +151,16 @@
   ],
   "configs": [
     {
-      "path": "/home/ashlynn/projects/research/aipliance/locks/stage2c-inputs.json",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/locks/stage2c-inputs.json",
+      "path": "~/projects/research/aipliance/locks/stage2c-inputs.json",
+      "resolved_path": "~/projects/research/aipliance/locks/stage2c-inputs.json",
       "exists": true,
       "kind": "file",
       "sha256": "0b3a6ab43b74aa657dab82020cfc663e8c7205ff2e2789e4d871902fdb6dca03",
       "size_bytes": 2159
     },
     {
-      "path": "/home/ashlynn/projects/research/aipliance/docs/stage2c-plan.md",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/docs/stage2c-plan.md",
+      "path": "~/projects/research/aipliance/docs/stage2c-plan.md",
+      "resolved_path": "~/projects/research/aipliance/docs/stage2c-plan.md",
       "exists": true,
       "kind": "file",
       "sha256": "50e67358dea9dd91052b0fd973937e56cd64c58a23e2ce3652089d723f99701d",
@@ -170,16 +170,16 @@
   "datasets": [],
   "dependency_files": [
     {
-      "path": "/home/ashlynn/projects/research/aipliance/uv.lock",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/uv.lock",
+      "path": "~/projects/research/aipliance/uv.lock",
+      "resolved_path": "~/projects/research/aipliance/uv.lock",
       "exists": true,
       "kind": "file",
       "sha256": "423fb5abafaad5d8d5919c77a3b0d0fa14275e24e024a9039765fa96410e57b9",
       "size_bytes": 59521
     },
     {
-      "path": "/home/ashlynn/projects/research/aipliance/pyproject.toml",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/pyproject.toml",
+      "path": "~/projects/research/aipliance/pyproject.toml",
+      "resolved_path": "~/projects/research/aipliance/pyproject.toml",
       "exists": true,
       "kind": "file",
       "sha256": "b6f5213195c16ad30e022afc5a670603a17ecd0c398e33c8d9a22ed3c599adbe",

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
 /**
  * @file uncp_drm.h
  * @brief Userspace/kernel UAPI definitions for the UNCP v0.3 DRM Compute Accel driver.

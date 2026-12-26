@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "config": "/home/ashlynn/projects/research/aipliance/sims/configs/thermal_params.toml",
+    "config": "~/projects/research/aipliance/sims/configs/thermal_params.toml",
     "mc_samples": 500,
     "ambient_nominal_c": 25.0,
     "ambient_worst_c": 35.0,
