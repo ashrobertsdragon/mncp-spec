@@ -1,7 +1,7 @@
 e5315c9e84ffc3985f31a1918e65752d1c85a4206e69a657112f3cfae345a55a  ./Makefile
 80a68b9f5cbe38ce3cd65df38c1e1d953a94026436ecac2427e73a83403fafae  ./backends/ggml-uncp/CMakeLists.txt
-2ff39a7a6b37b273d7882980f5cf32c7e2543ab25d3643ea52e945e5890fe71b  ./backends/ggml-uncp/ggml-uncp.cpp
-c7309eb96e56fa56075db013117ababe056ad8d75e05a2dfa462b6c60d3049d2  ./backends/ggml-uncp/ggml-uncp.h
+8e6cbd02ca954c8488a1a6251a71ac10abe07f2b2bbb34aaae20745b3c799ecf  ./backends/ggml-uncp/ggml-uncp.cpp
+aca4c808cf82b7fe2764b07524ce9bf73555cfd5cbfa84be57cb7cba9057cb17  ./backends/ggml-uncp/ggml-uncp.h
 e5d1045984bb708b347a4f3d3722e99af5f629d096d9e96d6cf9bdc292a1d0c2  ./conformance/__init__.py
 fe4c7032dad3d446c1e94ea7fa991d39581607e189d99b1ff36b9d2f652de82f  ./conformance/abi_spec.py
 cf65fbbc910b0105e7e223d845c9445d425869025a09f7946d302c91442533d4  ./conformance/fallback_model.py
@@ -19,10 +19,10 @@ a3801054c5a49e1a12726f338755f15216daa813a3cf1dca4cc1f26828a19293  ./device/uncp_
 e5db1506233858a8c0f13e995d85053dafe77b75c693e626fc719d18c29a2617  ./device/uncp_pci_bridge.h
 1805793d159678365806050dc9c7bc5f9b7d6dbe96d33962937e2e14b405a49a  ./device/uncp_pci_dev.c
 70f6fe71bde1adfe48361a97b0ca437690fb5b9375b894897447d4def6319d2a  ./device/uncp_pci_dev.h
-6fdfba70023dfa1c7dd0657b30f5d2dde58243ea2e63d53990a310879a04bc40  ./docs/model-graph-audit.md
+bec999568410e1b813bc9bdf0aeede37a750af27512cfd9d4503e36813bbe9ab  ./docs/model-graph-audit.md
 8f6975c4602fa945be7a220a7d1bbf6e4f67a74e5464151c8350ba510fbcb9c8  ./docs/stage2c-plan.md
-046ac3d50bdb98831e3fa5b7e167a81a47d07671c8d0bbdb885d7d03b71e7a08  ./docs/stage2c-verification-report.md
-73143862f44db604edf88c207078367af165cb46b6a3b7228cb236e71511c459  ./docs/traceability-matrix.md
+9b4da591992553794d4726b3cec0ebc8bb005dc31609df2026bde07d335e9546  ./docs/stage2c-verification-report.md
+36270e684befeb3fb3a944403596d302ef6f3f677a19e20901bbb153bfd8ea3f  ./docs/traceability-matrix.md
 d18d5fc98b6788a23e51875de33d7bc75d900cb210dd9da7a89399994c0a9c8c  ./docs/vendor-implementation-guide.md
 7799e23d3e109f1f1b3c8fccb86f4f44720bbbdddaa5e5c77d99b47a59e6052f  ./driver/linux/Makefile
 e181d7742a6d662ab8f1a7d9320fd1211bfe58d8c596b7110a067a3ed09e1b1b  ./driver/linux/uncp_accel.c
@@ -38,7 +38,7 @@ bf7ed300eaf3f5cbfb11687b81e6664bcdd3e2e0100073f8af2ac0a25ecb2a28  ./include/uncp
 936f56d1a379484cce6570e216930b30136d41dead2ce2ef33a91511f2b76e33  ./qemu/hw/misc/uncp_pci.c
 5dd1d03d1045812eee7999b47512d5612342df4b97ec239e274bb0b134938d67  ./runtime/libuncp.c
 aca6b367fc8d25fd7607daae84974c4945aa2ca31cb8ea9f3c385edc7c84976e  ./runtime/libuncp.h
-0ed93c193f655f84395e8fc3db95a43e873f257af07c9431a4a95b3b7b3c26cd  ./runtime/uncp_transport.h
+7a24cddfd898e043ee1fad6e20506027953ea36cc52ab309df64d582a9500ac9  ./runtime/uncp_transport.h
 7f243ede9fad4d69824753a9e0957c5d74184e18cc49ea33e19cbc726d6fc7a5  ./runtime/uncp_transport_drm.c
 6196e43339c39f3c5849f44adfcd6cc939f4a074d81d9114a6ca12d272cad66c  ./runtime/uncp_transport_ipc.c
 5d05dbe46192773fa62eae4180ac9ffb22a4c290795df513b964967aba662f45  ./runtime/uncp_vertical_slice.c

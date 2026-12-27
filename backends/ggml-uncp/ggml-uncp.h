@@ -14,7 +14,16 @@
 extern "C" {
 #endif
 
-/** @brief Per-backend execution, transfer, and rejection telemetry counters. */
+/**
+ * @brief Per-backend execution, transfer, and rejection telemetry counters.
+ *
+ * Two-layer node accounting contract:
+ * - total_meta_nodes counts zero-command tensor alias/view nodes
+ *   (GGML_OP_NONE, VIEW, RESHAPE, PERMUTE, TRANSPOSE) that emit no UNCP SQEs.
+ * - total_compute_nodes counts every device-dispatched node executed on UNCP
+ *   device memory, intentionally including GGML_OP_CONT (strided-to-contiguous
+ *   materialization via exec_cpy_dup_cont / UNCP_OP_MEM_COPY_D2D).
+ */
 struct ggml_uncp_stats {
     uint64_t op_counts[GGML_OP_COUNT];
     uint64_t total_compute_nodes;

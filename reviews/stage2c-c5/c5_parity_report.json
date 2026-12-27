@@ -1,10 +1,10 @@
 {
   "schema_version": "uncp-v0.3-c5-parity",
   "overall_pass": true,
-  "timestamp_utc": "2026-12-27T22:24:35.235002+00:00",
+  "timestamp_utc": "2026-12-27T23:41:22.814508+00:00",
   "context": {
-    "source_git_head": "c7c3fb9971992fa44749bc1946c6f43ec423f773",
-    "code_tree_sha256": "c4ed85b4a8a4245246e5f3fd8e5ed416df12568271549795d5264fc305bbc208",
+    "source_git_head": "2a16abf190248a2d9ee12c0c763e75bfab0d59f6",
+    "code_tree_sha256": "5a66742181df2127eab810a49ba3e496ea6f0a60401c861abaff7485ec313578",
     "model": "SmolLM2-135M-Instruct-Q8_0.gguf",
     "model_sha256": "5a1395716f7913741cc51d98581b9b1228d80987a9f7d3664106742eb06bba83",
     "cpu_ref_model": "SmolLM2-135M-Instruct-Q8_0-dequant-f32.gguf",
@@ -181,7 +181,7 @@
         "name": "p1_qa",
         "n_prompt_tokens": 16,
         "n_gen_tokens": 32,
-        "cpu_q8_elapsed_s": 0.285497,
+        "cpu_q8_elapsed_s": 0.297821,
         "uncp_q8_vs_cpu_q8": {
           "n_rows": 32,
           "all_finite": true,
@@ -209,7 +209,7 @@
         "name": "p2_arith",
         "n_prompt_tokens": 38,
         "n_gen_tokens": 32,
-        "cpu_q8_elapsed_s": 0.319732,
+        "cpu_q8_elapsed_s": 0.370274,
         "uncp_q8_vs_cpu_q8": {
           "n_rows": 32,
           "all_finite": true,
@@ -237,7 +237,7 @@
         "name": "p3_code",
         "n_prompt_tokens": 46,
         "n_gen_tokens": 32,
-        "cpu_q8_elapsed_s": 0.326054,
+        "cpu_q8_elapsed_s": 0.406096,
         "uncp_q8_vs_cpu_q8": {
           "n_rows": 32,
           "all_finite": true,
@@ -265,7 +265,7 @@
         "name": "p4_chat",
         "n_prompt_tokens": 84,
         "n_gen_tokens": 32,
-        "cpu_q8_elapsed_s": 0.387294,
+        "cpu_q8_elapsed_s": 0.400857,
         "uncp_q8_vs_cpu_q8": {
           "n_rows": 32,
           "all_finite": true,
@@ -293,7 +293,7 @@
         "name": "p5_recall",
         "n_prompt_tokens": 489,
         "n_gen_tokens": 32,
-        "cpu_q8_elapsed_s": 1.172062,
+        "cpu_q8_elapsed_s": 1.161199,
         "uncp_q8_vs_cpu_q8": {
           "n_rows": 32,
           "all_finite": true,
@@ -336,8 +336,8 @@
       "name": "p1_qa",
       "n_prompt_tokens": 16,
       "n_gen_tokens": 32,
-      "cpu_elapsed_s": 0.89747,
-      "uncp_elapsed_s": 69.823561,
+      "cpu_elapsed_s": 0.870018,
+      "uncp_elapsed_s": 70.152948,
       "metrics": {
         "n_rows": 32,
         "all_finite": true,
@@ -377,6 +377,15 @@
         "SET_ROWS": 32
       },
       "fallback_errors": [],
+      "node_accounting": {
+        "conserved": true,
+        "scheduled_graph_nodes": 34752,
+        "plugin_accounted_nodes": 34752,
+        "arithmetic_compute_ops": 20352,
+        "device_materialized_cont_ops": 960,
+        "zero_copy_alias_meta_ops": 13440,
+        "errors": []
+      },
       "plugin_stats": {
         "total_compute_nodes": 21312,
         "total_meta_nodes": 13440,
@@ -412,8 +421,8 @@
       "name": "p2_arith",
       "n_prompt_tokens": 38,
       "n_gen_tokens": 32,
-      "cpu_elapsed_s": 0.867575,
-      "uncp_elapsed_s": 73.712282,
+      "cpu_elapsed_s": 0.995068,
+      "uncp_elapsed_s": 74.582726,
       "metrics": {
         "n_rows": 32,
         "all_finite": true,
@@ -453,6 +462,15 @@
         "SET_ROWS": 32
       },
       "fallback_errors": [],
+      "node_accounting": {
+        "conserved": true,
+        "scheduled_graph_nodes": 34752,
+        "plugin_accounted_nodes": 34752,
+        "arithmetic_compute_ops": 20352,
+        "device_materialized_cont_ops": 960,
+        "zero_copy_alias_meta_ops": 13440,
+        "errors": []
+      },
       "plugin_stats": {
         "total_compute_nodes": 21312,
         "total_meta_nodes": 13440,
@@ -488,8 +506,8 @@
       "name": "p3_code",
       "n_prompt_tokens": 46,
       "n_gen_tokens": 32,
-      "cpu_elapsed_s": 0.875075,
-      "uncp_elapsed_s": 75.453226,
+      "cpu_elapsed_s": 1.084538,
+      "uncp_elapsed_s": 76.162507,
       "metrics": {
         "n_rows": 32,
         "all_finite": true,
@@ -529,6 +547,15 @@
         "SET_ROWS": 32
       },
       "fallback_errors": [],
+      "node_accounting": {
+        "conserved": true,
+        "scheduled_graph_nodes": 34752,
+        "plugin_accounted_nodes": 34752,
+        "arithmetic_compute_ops": 20352,
+        "device_materialized_cont_ops": 960,
+        "zero_copy_alias_meta_ops": 13440,
+        "errors": []
+      },
       "plugin_stats": {
         "total_compute_nodes": 21312,
         "total_meta_nodes": 13440,
@@ -564,8 +591,8 @@
       "name": "p4_chat",
       "n_prompt_tokens": 84,
       "n_gen_tokens": 32,
-      "cpu_elapsed_s": 0.933501,
-      "uncp_elapsed_s": 82.600231,
+      "cpu_elapsed_s": 0.96137,
+      "uncp_elapsed_s": 81.761363,
       "metrics": {
         "n_rows": 32,
         "all_finite": true,
@@ -605,6 +632,15 @@
         "SET_ROWS": 32
       },
       "fallback_errors": [],
+      "node_accounting": {
+        "conserved": true,
+        "scheduled_graph_nodes": 34752,
+        "plugin_accounted_nodes": 34752,
+        "arithmetic_compute_ops": 20352,
+        "device_materialized_cont_ops": 960,
+        "zero_copy_alias_meta_ops": 13440,
+        "errors": []
+      },
       "plugin_stats": {
         "total_compute_nodes": 21312,
         "total_meta_nodes": 13440,
@@ -640,8 +676,8 @@
       "name": "p5_recall",
       "n_prompt_tokens": 489,
       "n_gen_tokens": 32,
-      "cpu_elapsed_s": 1.672196,
-      "uncp_elapsed_s": 238.071703,
+      "cpu_elapsed_s": 1.663711,
+      "uncp_elapsed_s": 235.912842,
       "metrics": {
         "n_rows": 32,
         "all_finite": true,
@@ -681,6 +717,15 @@
         "SET_ROWS": 32
       },
       "fallback_errors": [],
+      "node_accounting": {
+        "conserved": true,
+        "scheduled_graph_nodes": 34752,
+        "plugin_accounted_nodes": 34752,
+        "arithmetic_compute_ops": 20352,
+        "device_materialized_cont_ops": 960,
+        "zero_copy_alias_meta_ops": 13440,
+        "errors": []
+      },
       "plugin_stats": {
         "total_compute_nodes": 21312,
         "total_meta_nodes": 13440,

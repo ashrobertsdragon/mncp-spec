@@ -16,6 +16,13 @@
       "status": "superseded",
       "superseded_by": "C10_MINOR_CLEARANCE_REGENERATION",
       "source_commit": "c7c3fb9"
+    },
+    {
+      "file": "c10_surprise_remove_runs_v3_c10.json",
+      "original_path": "reviews/stage2c-c2/c10_surprise_remove_runs.json",
+      "status": "superseded",
+      "superseded_by": "C11_CONTRACT_ACCOUNTING_TOLERANCE_REGENERATION",
+      "source_commit": "2a16abf190248a2d9ee12c0c763e75bfab0d59f6"
     }
   ]
 }

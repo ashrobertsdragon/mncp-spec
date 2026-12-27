@@ -21,6 +21,9 @@ import numpy as np
 STRICT_META_ALLOWLIST: frozenset[str] = frozenset(
     {"NONE", "VIEW", "RESHAPE", "PERMUTE", "TRANSPOSE", "CONT"}
 )
+ZERO_COPY_META_OPS: frozenset[str] = frozenset(
+    {"NONE", "VIEW", "RESHAPE", "PERMUTE", "TRANSPOSE"}
+)
 
 PROMPTS: list[tuple[str, str, int]] = [
     (
@@ -204,6 +207,57 @@ def archive_failed_run(archive_root: Path, tag: str, files: list[Path], note: di
             shutil.copy2(src, dest / src.name)
     (dest / "summary.json").write_text(json.dumps(note, indent=2) + "\n", encoding="utf-8")
     return dest
+
+
+def reconcile_node_accounting(meta: dict[str, Any], plugin_stats: dict[str, Any]) -> dict[str, Any]:
+    """Reconcile cb_eval scheduler counts against plugin_stats with explicit GGML_OP_CONT tracking."""
+    uncp_compute = int(meta.get("uncp_compute_ops", 0))
+    cpu_fallback = int(meta.get("cpu_compute_fallback_ops", 0))
+    meta_ops = int(meta.get("meta_ops", 0))
+    meta_counts = {str(k): int(v) for k, v in meta.get("meta_op_counts", {}).items() if int(v) != 0}
+    uncp_counts = {str(k): int(v) for k, v in meta.get("uncp_op_counts", {}).items() if int(v) != 0}
+    plugin_counts = {str(k): int(v) for k, v in plugin_stats.get("op_counts", {}).items() if int(v) != 0}
+    plugin_compute = int(plugin_stats.get("total_compute_nodes", -1))
+    plugin_meta = int(plugin_stats.get("total_meta_nodes", -1))
+    scheduled_total = uncp_compute + cpu_fallback + meta_ops
+    plugin_total = plugin_compute + plugin_meta if (plugin_compute >= 0 and plugin_meta >= 0) else -1
+    cont_ops = meta_counts.get("CONT", 0)
+    zero_copy_alias = sum(v for k, v in meta_counts.items() if k in ZERO_COPY_META_OPS)
+    expected_plugin_counts: dict[str, int] = dict(uncp_counts)
+    for k, v in meta_counts.items():
+        expected_plugin_counts[k] = expected_plugin_counts.get(k, 0) + v
+
+    errors: list[str] = []
+    if scheduled_total != plugin_total:
+        errors.append(
+            f"scheduled_graph_nodes={scheduled_total} != plugin_accounted_nodes={plugin_total}"
+        )
+    if plugin_compute != uncp_compute + cont_ops:
+        errors.append(
+            f"plugin_stats.total_compute_nodes={plugin_compute} != uncp_compute_ops({uncp_compute}) + CONT({cont_ops})"
+        )
+    if plugin_meta != zero_copy_alias:
+        errors.append(
+            f"plugin_stats.total_meta_nodes={plugin_meta} != zero_copy_alias_meta_ops({zero_copy_alias})"
+        )
+    if plugin_counts != expected_plugin_counts:
+        errors.append(
+            f"plugin_stats.op_counts mismatch: plugin={plugin_counts} expected={expected_plugin_counts}"
+        )
+    if cpu_fallback == 0 and list(meta.get("observed_backends", [])) != ["UNCP0"]:
+        errors.append(
+            f"unexpected observed_backends for zero-fallback run: {meta.get('observed_backends')}"
+        )
+
+    return {
+        "conserved": len(errors) == 0,
+        "scheduled_graph_nodes": scheduled_total,
+        "plugin_accounted_nodes": plugin_total,
+        "arithmetic_compute_ops": uncp_compute,
+        "device_materialized_cont_ops": cont_ops,
+        "zero_copy_alias_meta_ops": zero_copy_alias,
+        "errors": errors,
+    }
 
 
 def validate_no_compute_fallback(meta: dict[str, Any]) -> list[str]:
@@ -529,6 +583,7 @@ def main() -> int:
                 pm_same_gguf = compute_row_metrics(cpu_q8_arr, uncp_arr)
                 pm_f32_vs_q8 = compute_row_metrics(cpu_arr, cpu_q8_arr)
                 fb_errors = validate_no_compute_fallback(um)
+                node_acct = reconcile_node_accounting(um, st)
                 prompt_ok = (
                     pm["all_finite"]
                     and pm["min_cosine"] >= 0.9999
@@ -536,6 +591,7 @@ def main() -> int:
                     and pm["mean_kl"] <= 1e-4
                     and pm["max_kl"] <= 5e-4
                     and not fb_errors
+                    and bool(node_acct["conserved"])
                 )
                 if not prompt_ok:
                     all_ok = False
@@ -582,6 +638,7 @@ def main() -> int:
                         "meta_op_counts": um["meta_op_counts"],
                         "unselected_op_counts": um.get("unselected_op_counts", {}),
                         "fallback_errors": fb_errors,
+                        "node_accounting": node_acct,
                         "plugin_stats": st,
                         "pass": prompt_ok,
                     }

@@ -363,6 +363,7 @@ def run_qemu_2layer_vs_cpu(
         )
         metrics = rmp.compute_row_metrics(cf_arr, uq_arr)
         fb_errors = rmp.validate_no_compute_fallback(qm)
+        node_acct = rmp.reconcile_node_accounting(qm, qres["stats"])
         passed = bool(
             metrics["all_finite"]
             and metrics["top1_matches"] == n_rows
@@ -371,6 +372,7 @@ def run_qemu_2layer_vs_cpu(
             and metrics["mean_kl"] <= 1e-4
             and metrics["max_kl"] <= 5e-4
             and not fb_errors
+            and node_acct["conserved"]
         )
         report = {
             "schema_version": "uncp-v0.3-c5-qemu-2layer",
@@ -413,6 +415,7 @@ def run_qemu_2layer_vs_cpu(
             "meta_op_counts": qm["meta_op_counts"],
             "unselected_op_counts": qm.get("unselected_op_counts", {}),
             "fallback_errors": fb_errors,
+            "node_accounting": node_acct,
             "plugin_stats": qres["stats"],
             "q8_activation_quant_diagnostic": {
                 "cpu_f32_vs_cpu_q8": metrics_f32_vs_q8,

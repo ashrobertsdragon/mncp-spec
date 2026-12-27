@@ -82,7 +82,7 @@ static size_t uncp_block_elems(ggml_type t) {
     }
 }
 
-/** @brief Return true when a GGML op only alters tensor metadata without compute or copies. */
+/** @brief Return true when a GGML op is a zero-command tensor alias emitting no UNCP SQEs or copies. */
 static bool is_meta_op(enum ggml_op op) {
     return op == GGML_OP_NONE
         || op == GGML_OP_VIEW
@@ -2053,6 +2053,7 @@ static void uncp_backend_synchronize(ggml_backend_t backend) {
     }
 }
 
+/** @brief Execute scheduled graph nodes on UNCP, counting zero-command aliases in total_meta_nodes and device-dispatched ops (including GGML_OP_CONT) in total_compute_nodes. */
 static enum ggml_status uncp_backend_graph_compute(ggml_backend_t backend, ggml_cgraph * cgraph) {
     auto * bc = static_cast<ggml_uncp_backend_ctx *>(backend->context);
     ggml_uncp_device_ctx * dc = bc->dev_ctx;

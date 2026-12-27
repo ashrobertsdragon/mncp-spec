@@ -1,0 +1,55 @@
+{
+  "schema_version": "uncp-v0.3-c10-surprise-remove-runs",
+  "source_git_head": "c7c3fb9971992fa44749bc1946c6f43ec423f773",
+  "code_tree_sha256": "c4ed85b4a8a4245246e5f3fd8e5ed416df12568271549795d5264fc305bbc208",
+  "timestamp_utc": "2026-12-27T22:10:35.274835+00:00",
+  "synchronization": "drm_syncobj_wait_etime_plus_ready_pipe",
+  "runs_executed": 4,
+  "runs_passed": 4,
+  "runs": [
+    {
+      "run": 1,
+      "pass": true,
+      "ready_active_dma": 1,
+      "enodev_iter": 0,
+      "post_quiesce_irqs": 0,
+      "drained_irqs": 0,
+      "leaked_dma": 0,
+      "active_reqs_at_dead": 1,
+      "active_dma_at_dead": 1
+    },
+    {
+      "run": 2,
+      "pass": true,
+      "ready_active_dma": 1,
+      "enodev_iter": 0,
+      "post_quiesce_irqs": 0,
+      "drained_irqs": 0,
+      "leaked_dma": 0,
+      "active_reqs_at_dead": 1,
+      "active_dma_at_dead": 1
+    },
+    {
+      "run": 3,
+      "pass": true,
+      "ready_active_dma": 1,
+      "enodev_iter": 0,
+      "post_quiesce_irqs": 0,
+      "drained_irqs": 1,
+      "leaked_dma": 0,
+      "active_reqs_at_dead": 2,
+      "active_dma_at_dead": 1
+    },
+    {
+      "run": 4,
+      "pass": true,
+      "ready_active_dma": 1,
+      "enodev_iter": 0,
+      "post_quiesce_irqs": 0,
+      "drained_irqs": 1,
+      "leaked_dma": 0,
+      "active_reqs_at_dead": 2,
+      "active_dma_at_dead": 1
+    }
+  ]
+}

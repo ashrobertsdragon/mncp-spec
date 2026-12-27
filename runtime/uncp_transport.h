@@ -42,7 +42,24 @@ struct uncp_dma_pool {
     size_t                 max_spans;
 };
 
-/** @brief Internal transport operations vtable implemented by IPC and DRM backends. */
+/**
+ * @brief Internal transport operations vtable implemented by IPC and DRM backends.
+ *
+ * Facade-boundary precondition contract (private to runtime/libuncp.c and
+ * runtime/uncp_transport_{ipc,drm}.c; never exported in include/ or libuncp.h):
+ * - Device handle invariant: every handle returned by uncp_transport_ipc_open()
+ *   or uncp_transport_drm_open() carries non-NULL ops with all 13 hooks
+ *   populated and non-NULL initialized ctx until uncp_close().
+ * - Caller preconditions enforced by runtime/libuncp.c before dispatching:
+ *   dev != NULL, dev->ops != NULL, dev->ops->fn != NULL, and all mandatory
+ *   pointer/size arguments (out_id, out_mask, out_desc, host_dst with len > 0,
+ *   out_ctx_id, sqe, and transfer buffers when len > 0) are non-NULL and valid.
+ *   Only close(ctx) (for partial-open teardown) and white-box-tested
+ *   submit_io(ctx, sqe, ...) accept ctx == NULL.
+ * - Optional output pointers (query_stats ctxs/handles/bytes, query_pool_stats
+ *   out_*, set_power_limit out_applied_mw, abort out_not_found, and submit_io /
+ *   submit_raw_sqe out_res) may be NULL and are checked by each transport.
+ */
 struct uncp_transport_ops {
     void (*close)(void *ctx);
     int (*query_stats)(void *ctx, uint32_t *ctxs, uint32_t *handles, uint64_t *bytes);

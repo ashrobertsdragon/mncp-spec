@@ -286,3 +286,189 @@ def test_c3_dual_transport_ipc_vs_drm_exact_parity() -> None:
     assert bare_data["final_contexts"] == 0
     assert bare_data["final_bytes"] == 0
     assert bare_data["gemm_output"] == ipc_data["gemm_output"]
+
+
+def test_c3_transport_vtable_contract_and_public_null_guards() -> None:
+    """Verify private vtable encapsulation, all 23 libuncp.c caller guards, 13 hooks, and live NULL behavior."""
+    public_headers = [REPO_ROOT / "runtime" / "libuncp.h", *sorted((REPO_ROOT / "include").rglob("*.h"))]
+    for hdr in public_headers:
+        text = hdr.read_text(encoding="utf-8")
+        assert "uncp_transport.h" not in text, f"Private header leaked into {hdr}"
+
+    expected_hooks = {
+        "close",
+        "query_stats",
+        "identify",
+        "query_op_support",
+        "query_op_caps",
+        "set_power_limit",
+        "get_log_page",
+        "abort",
+        "create_ctx",
+        "destroy_ctx",
+        "submit_io",
+        "submit_raw_sqe",
+        "query_pool_stats",
+    }
+    for rel_path, table_name in (
+        ("runtime/uncp_transport_ipc.c", "g_ipc_ops"),
+        ("runtime/uncp_transport_drm.c", "g_drm_ops"),
+    ):
+        src = (REPO_ROOT / rel_path).read_text(encoding="utf-8")
+        m_tbl = re.search(rf"static const struct uncp_transport_ops {table_name}\s*=\s*\{{(.*?)\}};", src, re.DOTALL)
+        assert m_tbl is not None, f"Missing {table_name} in {rel_path}"
+        populated = set(re.findall(r"\.([a-z_]+)\s*=\s*[a-zA-Z0-9_]+", m_tbl.group(1)))
+        assert populated == expected_hooks, f"{table_name} hooks mismatch: {populated ^ expected_hooks}"
+
+    prod_call_files: list[str] = []
+    for suffix in ("*.c", "*.cpp", "*.h"):
+        for path in sorted(REPO_ROOT.rglob(suffix)):
+            rel = path.relative_to(REPO_ROOT).as_posix()
+            if rel.startswith(("external/", "tests/")):
+                continue
+            code_only = re.sub(r"/\*.*?\*/", "", path.read_text(encoding="utf-8", errors="ignore"), flags=re.DOTALL)
+            if "->ops->" in code_only:
+                prod_call_files.append(rel)
+    assert prod_call_files == ["runtime/libuncp.c"], f"Unexpected ->ops-> dispatchers: {prod_call_files}"
+
+    facade_src = (REPO_ROOT / "runtime" / "libuncp.c").read_text(encoding="utf-8")
+    dispatch_count = 0
+    for fn_match in re.finditer(r"^[a-zA-Z0-9_ \t\*]+\([^)]*\)\s*\{(.*?)^\}", facade_src, re.MULTILINE | re.DOTALL):
+        body = fn_match.group(1)
+        for call in re.finditer(r"dev->ops->([a-z_]+)\s*\(", body):
+            hook = call.group(1)
+            prefix = body[:call.start()]
+            dispatch_count += 1
+            assert "dev == NULL" in prefix, f"Missing dev == NULL guard before {hook}"
+            assert "dev->ops != NULL" in prefix or "dev->ops == NULL" in prefix, (
+                f"Missing dev->ops NULL guard before {hook}"
+            )
+            assert f"dev->ops->{hook} != NULL" in prefix or f"dev->ops->{hook} == NULL" in prefix, (
+                f"Missing dev->ops->{hook} NULL guard"
+            )
+    assert dispatch_count == 23, f"Expected 23 dev->ops-> dispatch sites in libuncp.c, got {dispatch_count}"
+
+    harness_c = """
+#include "libuncp.h"
+#include <errno.h>
+#include <stdio.h>
+#include <string.h>
+
+int main(int argc, char **argv) {
+    struct uncp_device *dev;
+    struct uncp_identify id;
+    struct uncp_op_cap_desc cap;
+    struct uncp_cmd_result res;
+    uint64_t mask = 0ULL;
+    uint64_t h = 0ULL;
+    uint64_t gh = 0ULL;
+    uint32_t ctx_id = 0U;
+    uint32_t u32 = 0U;
+    uint64_t u64 = 0ULL;
+    size_t sz = 0U;
+    bool nf = false;
+    uint8_t buf[64];
+    struct uncp_sqe sqe;
+
+    if (argc != 2) {
+        return 2;
+    }
+    memset(buf, 0, sizeof(buf));
+    memset(&sqe, 0, sizeof(sqe));
+    uncp_close(NULL);
+    if (uncp_query_stats(NULL, &u32, &u32, &u64) != -EINVAL) return 10;
+    if (uncp_query_pool_stats(NULL, &sz, &sz, &u64, &u64) != -EINVAL) return 11;
+    if (uncp_identify(NULL, &id) != -EINVAL) return 12;
+    if (uncp_query_op_support(NULL, UNCP_OP_GEMM, 0, 0, 0, 0, 0, &mask) != -EINVAL) return 13;
+    if (uncp_query_op_caps(NULL, UNCP_OP_GEMM, false, 0, 0, 0, 0, &cap) != -EINVAL) return 14;
+    if (uncp_set_power_limit(NULL, 25000U, &u32) != -EINVAL) return 15;
+    if (uncp_get_log_page(NULL, 1U, buf, sizeof(buf)) != -EINVAL) return 16;
+    if (uncp_abort(NULL, 1U, 1U, &nf) != -EINVAL) return 17;
+    if (uncp_create_ctx(NULL, &ctx_id) != -EINVAL) return 18;
+    if (uncp_destroy_ctx(NULL, 1U) != -EINVAL) return 19;
+    if (uncp_mem_alloc(NULL, 1U, 64ULL, &h) != -EINVAL) return 20;
+    if (uncp_mem_free(NULL, 1U, 1ULL) != -EINVAL) return 21;
+    if (uncp_dma_h2d(NULL, 1U, 1ULL, 0ULL, buf, sizeof(buf), &res) != -EINVAL) return 22;
+    if (uncp_dma_d2h(NULL, 1U, buf, 1ULL, 0ULL, sizeof(buf), &res) != -EINVAL) return 23;
+    if (uncp_mem_copy_d2d(NULL, 1U, 1ULL, 0ULL, 1ULL, 0ULL, 64ULL, &res) != -EINVAL) return 24;
+    if (uncp_mem_fill(NULL, 1U, 1ULL, 0ULL, 64ULL, 0U, &res) != -EINVAL) return 25;
+    if (uncp_gemm_f32(NULL, 1U, 1ULL, 1ULL, 1ULL, 1U, 1U, 1U, 1.0f, 0U, &res) != -EINVAL) return 26;
+    if (uncp_graph_compile(NULL, 1U, buf, sizeof(buf), &gh, &res) != -EINVAL) return 27;
+    if (uncp_graph_exec(NULL, 1U, 1ULL, buf, sizeof(buf), &res) != -EINVAL) return 28;
+    if (uncp_graph_destroy(NULL, 1U, 1ULL, &res) != -EINVAL) return 29;
+    if (uncp_fence(NULL, 1U, 0U, true, 1ULL, &res) != -EINVAL) return 30;
+    if (uncp_submit_raw_sqe(NULL, 1U, &sqe, &res) != -EINVAL) return 31;
+
+    dev = uncp_open(argv[1], 16U);
+    if (dev == NULL) return 40;
+    if (uncp_identify(dev, NULL) != -EINVAL) return 41;
+    if (uncp_query_op_support(dev, UNCP_OP_GEMM, 0, 0, 0, 0, 0, NULL) != -EINVAL) return 42;
+    if (uncp_query_op_caps(dev, UNCP_OP_GEMM, false, 0, 0, 0, 0, NULL) != -EINVAL) return 43;
+    if (uncp_get_log_page(dev, 1U, NULL, 64ULL) != -EINVAL) return 44;
+    if (uncp_create_ctx(dev, NULL) != -EINVAL) return 45;
+    if (uncp_create_ctx(dev, &ctx_id) != 0) return 46;
+    if (uncp_mem_alloc(dev, ctx_id, 64ULL, NULL) != -EINVAL) return 47;
+    if (uncp_mem_alloc(dev, ctx_id, 64ULL, &h) != 0) return 48;
+    memset(&res, 0, sizeof(res));
+    if (uncp_dma_h2d(dev, ctx_id, h, 0ULL, NULL, 64ULL, &res) != -EINVAL || (res.sct == 0U && res.sc == 0U)) return 49;
+    memset(&res, 0, sizeof(res));
+    if (uncp_dma_d2h(dev, ctx_id, NULL, h, 0ULL, 64ULL, &res) != -EINVAL || (res.sct == 0U && res.sc == 0U)) return 50;
+    memset(&res, 0, sizeof(res));
+    if (uncp_graph_compile(dev, ctx_id, NULL, 64ULL, &gh, &res) != -EINVAL || (res.sct == 0U && res.sc == 0U)) return 51;
+    memset(&res, 0, sizeof(res));
+    if (uncp_graph_exec(dev, ctx_id, gh, NULL, 64ULL, &res) != -EINVAL || (res.sct == 0U && res.sc == 0U)) return 52;
+    memset(&res, 0, sizeof(res));
+    if (uncp_submit_raw_sqe(dev, 1U, NULL, &res) != -EINVAL || (res.sct == 0U && res.sc == 0U)) return 53;
+
+    if (uncp_query_stats(dev, NULL, NULL, NULL) != 0) return 60;
+    if (uncp_query_pool_stats(dev, NULL, NULL, NULL, NULL) != 0) return 61;
+    if (uncp_set_power_limit(dev, 25000U, NULL) != 0) return 62;
+    if (uncp_abort(dev, 1U, 0x7FFFU, NULL) != 0) return 63;
+    if (uncp_mem_fill(dev, ctx_id, h, 0ULL, 64ULL, 0U, NULL) != 0) return 64;
+    if (uncp_mem_free(dev, ctx_id, h) != 0) return 65;
+    if (uncp_destroy_ctx(dev, ctx_id) != 0) return 66;
+    uncp_close(dev);
+    printf("C3_VTABLE_CONTRACT_PASS\\n");
+    return 0;
+}
+"""
+    with tempfile.TemporaryDirectory(prefix="uncp_c3_contract_") as td:
+        tdir = Path(td)
+        devd, _, _ = _build_host_binaries(tdir)
+        harness_src = tdir / "test_contract.c"
+        harness_bin = tdir / "test_contract"
+        harness_src.write_text(harness_c, encoding="utf-8")
+        subprocess.run(
+            [
+                "gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
+                "-Iinclude", "-Iinclude/uapi", "-Idevice", "-Iruntime",
+                "runtime/libuncp.c", "runtime/uncp_transport_ipc.c", "runtime/uncp_transport_drm.c",
+                str(harness_src),
+                "-o", str(harness_bin), "-lm", "-pthread",
+            ],
+            cwd=REPO_ROOT,
+            check=True,
+        )
+        sock = tdir / "uncp.sock"
+        proc = subprocess.Popen(
+            [str(devd), str(sock), "--ram-mb", "64"],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+        try:
+            _wait_for_socket(sock)
+            run = subprocess.run(
+                [str(harness_bin), f"ipc://{sock}"],
+                capture_output=True,
+                text=True,
+                timeout=30,
+            )
+            assert run.returncode == 0, f"Contract harness failed (rc={run.returncode}):\n{run.stdout}\n{run.stderr}"
+            assert "C3_VTABLE_CONTRACT_PASS" in run.stdout
+        finally:
+            proc.terminate()
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait(timeout=5)
