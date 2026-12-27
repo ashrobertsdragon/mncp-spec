@@ -416,6 +416,10 @@ static int ipc_query_op_support_op(
     struct uncp_cmd_result res;
     int rc;
 
+    if (ic == NULL || out_mask == NULL) {
+        return -EINVAL;
+    }
+    *out_mask = 0ULL;
     memset(&sqe, 0, sizeof(sqe));
     sqe.opcode = UNCP_OP_ADMIN_QUERY_OP_SUPPORT;
     sqe.cdw10 = opcode;
@@ -446,6 +450,9 @@ static int ipc_query_op_caps_op(
     size_t aligned = 0U;
     int rc;
 
+    if (ic == NULL || out_desc == NULL) {
+        return -EINVAL;
+    }
     rc = uncp_pool_alloc(&ic->pool, sizeof(*out_desc), &off, &aligned);
     if (rc != 0) {
         return rc;
@@ -491,7 +498,7 @@ static int ipc_get_log_page_op(void *ctx, uint32_t page_id, void *host_dst, uint
     size_t aligned = 0U;
     int rc;
 
-    if (len > (uint64_t)SIZE_MAX) {
+    if (ic == NULL || (len > 0ULL && host_dst == NULL) || len > (uint64_t)SIZE_MAX) {
         return -EINVAL;
     }
     rc = uncp_pool_alloc(&ic->pool, (size_t)len, &off, &aligned);
@@ -566,7 +573,7 @@ static int ipc_submit_io_op(
     struct uncp_cmd_result *out_res
 ) {
     struct uncp_ipc_ctx *ic = (struct uncp_ipc_ctx *)ctx;
-    struct uncp_sqe sqe = *in_sqe;
+    struct uncp_sqe sqe;
     size_t off = 0U;
     size_t aligned = 0U;
     size_t chunk_cap;
@@ -579,6 +586,7 @@ static int ipc_submit_io_op(
         uncp_set_host_err_res(out_res, -EINVAL);
         return -EINVAL;
     }
+    sqe = *in_sqe;
     if (host_len == 0ULL && h2d_src == NULL && d2h_dst == NULL) {
         return ipc_submit_wait(ic, 1U, &sqe, out_res);
     }

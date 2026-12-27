@@ -1,0 +1,25 @@
+{
+  "gate": "gate3",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "Checklist 'All Gate 1 acceptance criteria, solver-failure policies, and domain invariant tolerances hold; zero DEFERRED items remain.' triggered REJECT: All 10 prior WP final_decision.json files (c0-c9) report deferred_obligations=[]; gate1's sole deferred obligation (locks/stage2c-inputs.json -> gate2) is satisfied with all 3 live Docker image IDs and SmolLM2 SHA-256 matching. However, AC-C10-1's fresh-evidence qualification gate is incomplete: reviews/stage2c-c4/c4_backend_ops_summary.json (16:44:40Z) and reviews/stage2c-c6/c6_hardening_report.json (16:46:53Z) omit code_tree_sha256 and predate 17:09:35Z edits to tests/test_c4_ggml_backend.py and scripts/security/run_c6_hardening.py; scripts/source_provenance.py:149-156 skips code_tree_sha256 verification when None and omits scripts/ and tests/ from CODE_WATCH_REL_PATHS.",
+    "Checklist 'Immutable Provenance Binding: Verdict binds to an exact snapshot_id covering source revision, configs, dependencies, dataset hashes, seeds, and execution commands.' triggered REJECT: final_pre_snapshot.json recomputes identically to d99cfc9e481e01feb08386ae7cf40b7874808f6d0954e16aecd5d9ab8ef79501 with 0 drift across 26 artifacts, 3 configs, and 2 dependency files. However: (1) git.is_dirty=true with 978 porcelain entries (truncated to 50 in snapshot), so HEAD c7c3fb9971992fa44749bc1946c6f43ec423f773 reflects the pre-C10 tree; (2) datasets=[] in final_pre_snapshot.json (the 4 GGUF files under external/models/ are hashed in locks/stage2c-inputs.json and C5 reports rather than the snapshot's datasets field); (3) c2/c4/c6 JSON reports omit code_tree_sha256, and c4/c6 predate 17:09:35Z edits to their generator scripts.",
+    "AcceptanceCriterion '[AC-1] AC-C10-1: Calder review corrective pass & SDK re-freeze' triggered REJECT: All Calder technical remediations are present and clean (0 inline/body comments in modified/new Python/C/C++/Makefile files): flag-aware 0x0C in device/uncp_ops.c & uncp_pci_dev.c + DRM ioctl 0x08 with [31:5] mask preserving [63:32] in include/uapi/drm/uncp_drm.h & driver/linux/uncp_accel.c + 57 independent test cases in tests/guest/test_c3_parity.c; dual C5 reports; zero-timeout drm_syncobj_wait pipe-synced surprise_remove 4/4 runs & strict SIGKILL checks; C4 18/18 FP64 RoPE; C0 5x4 matrix + HF golden vectors + 5 formula mutants + 5 live perturbations; *in_sqe null-guard order & IPC admin NULL guards; fuzz_bar0_sqe/fuzz_sgl_dma CC (IOSQES=6, IOCQES=4) + type_sub fixes + llvm-cov (cov 2085/1001); ggml-uncp atomic stats/g_uncp_empty_reg + test_c6_ggml_tsan.cpp; Makefile clean-kernel & release-qualify; deterministic SDK tarball verified byte-for-byte with 47/47 manifest bijection, zero leaks, uid=0/gid=0/mtime=1700000000, gz_flags=0, gz_mtime=0; C9 ledger reconciled. Gap: c4_backend_ops_summary.json (16:44:40Z) and c6_hardening_report.json (16:46:53Z) lack code_tree_sha256 and predate 17:09:35Z edits to tests/test_c4_ggml_backend.py and scripts/security/run_c6_hardening.py; c10_surprise_remove_runs.json lacks code_tree_sha256; scripts/source_provenance.py skips None digests and omits scripts/ and tests/ from CODE_WATCH_REL_PATHS.",
+    "1 MAJOR defect(s) reported.",
+    "Provenance audit failed: manifest_verified is not true.",
+    "Provenance gaps reported: Dirty git working tree: final_pre_snapshot.json has git.is_dirty=true atop pre-C10 HEAD c7c3fb9971992fa44749bc1946c6f43ec423f773, with 978 actual git status --porcelain entries truncated to 50 by gate_enforcer.py.; c4_backend_ops_summary.json (2026-12-27T16:44:40.132000+00:00) and c6_hardening_report.json (2026-12-27T16:46:53.290788+00:00) omit code_tree_sha256 and predate 2026-12-27T17:09:35Z edits to tests/test_c4_ggml_backend.py and scripts/security/run_c6_hardening.py that added code_tree_sha256 output; c10_surprise_remove_runs.json (16:42:53Z) also omits code_tree_sha256.; scripts/source_provenance.py:assert_qualify_report_fresh() (lines 149-156) silently skips code_tree_sha256 validation when None, and CODE_WATCH_REL_PATHS (lines 12-26) excludes scripts/, tests/, and (when include_sdk_docs=False) Makefile, allowing UNCP_RELEASE_QUALIFY_VERIFY=1 to pass tests/test_c6_hardening.py despite the missing digest and newer runner script.; final_pre_snapshot.json records datasets=[] rather than explicitly listing the 4 GGUF model/reference files under external/models/ (though their SHA-256 digests are pinned in locks/stage2c-inputs.json and C5 reports and were independently verified on disk)."
+  ],
+  "deferred_obligations": [],
+  "snapshot_id": "d99cfc9e481e01feb08386ae7cf40b7874808f6d0954e16aecd5d9ab8ef79501",
+  "counts": {
+    "critical": 0,
+    "major": 1,
+    "minor": 5,
+    "triggers_audited": 7,
+    "checklist_items": 7,
+    "acceptance_criteria_items": 2,
+    "verification_commands": 6
+  }
+}

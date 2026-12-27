@@ -256,6 +256,47 @@ static void run_driver_suite(void) {
         fail_msg("QUERY_OP_CAPS(OP_ROPE) mismatch", 0);
     }
 
+    {
+        struct drm_uncp_query_op_support qs;
+        memset(&qs, 0, sizeof(qs));
+        qs.opcode = UNCP_OP_GEMM;
+        qs.src_dt = UNCP_DTYPE_FP32;
+        qs.dst_dt = UNCP_DTYPE_FP32;
+        qs.wt_dt = UNCP_DTYPE_FP32;
+        qs.acc_dt = UNCP_DTYPE_FP32;
+        if (ioctl(fd, DRM_IOCTL_UNCP_QUERY_OP_SUPPORT, &qs) != 0 || qs.out_mask != 0x0BULL) {
+            fail_msg("QUERY_OP_SUPPORT(GEMM) mismatch", errno);
+        }
+        qs.opcode = UNCP_OP_SDPA;
+        if (ioctl(fd, DRM_IOCTL_UNCP_QUERY_OP_SUPPORT, &qs) != 0 || qs.out_mask != 0x1BULL) {
+            fail_msg("QUERY_OP_SUPPORT(SDPA) mismatch", errno);
+        }
+        qs.opcode = UNCP_OP_ROPE;
+        qs.wt_dt = UNCP_DTYPE_INT32;
+        if (ioctl(fd, DRM_IOCTL_UNCP_QUERY_OP_SUPPORT, &qs) != 0 || qs.out_mask != 0x0BULL) {
+            fail_msg("QUERY_OP_SUPPORT(ROPE) mismatch", errno);
+        }
+        qs.opcode = UNCP_OP_GEMM;
+        qs.wt_dt = UNCP_DTYPE_GGUF_Q8_0;
+        qs.op_flags = 0U;
+        if (ioctl(fd, DRM_IOCTL_UNCP_QUERY_OP_SUPPORT, &qs) != 0 || qs.out_mask != 0ULL) {
+            fail_msg("QUERY_OP_SUPPORT(GEMM Q8 no TRANS_B) mismatch", errno);
+        }
+        qs.op_flags = UNCP_GEMM_FLAG_TRANS_B;
+        if (ioctl(fd, DRM_IOCTL_UNCP_QUERY_OP_SUPPORT, &qs) != 0 || qs.out_mask != 0x0BULL) {
+            fail_msg("QUERY_OP_SUPPORT(GEMM Q8 TRANS_B) mismatch", errno);
+        }
+        qs.pad[0] = 1U;
+        if (ioctl(fd, DRM_IOCTL_UNCP_QUERY_OP_SUPPORT, &qs) == 0 || errno != EINVAL) {
+            fail_msg("QUERY_OP_SUPPORT non-zero pad not rejected", errno);
+        }
+        qs.pad[0] = 0U;
+        qs.reserved = 1U;
+        if (ioctl(fd, DRM_IOCTL_UNCP_QUERY_OP_SUPPORT, &qs) == 0 || errno != EINVAL) {
+            fail_msg("QUERY_OP_SUPPORT non-zero reserved not rejected", errno);
+        }
+    }
+
     ctx = create_ctx(fd);
     create_mapped_bo(fd, 4096ULL, &bo_a, &ptr_a);
     create_mapped_bo(fd, 4096ULL, &bo_b, &ptr_b);
@@ -864,14 +905,21 @@ static void run_sigkill_stress(void) {
             uint8_t ack = 0U;
             int status = 0;
             ssize_t r = read(pipefd[0], &ack, 1U);
-            (void)r;
             close(pipefd[0]);
+            if (r != 1 || ack != 1U) {
+                fail_msg("invalid child ack in sigkill_stress", errno);
+            }
             if (delay_us > 0U) {
                 usleep(delay_us);
             }
-            kill(pid, SIGKILL);
+            if (kill(pid, SIGKILL) != 0) {
+                fail_msg("kill(SIGKILL) failed in sigkill_stress", errno);
+            }
             if (waitpid(pid, &status, 0) != pid) {
                 fail_msg("waitpid failed", errno);
+            }
+            if (!WIFSIGNALED(status) || WTERMSIG(status) != SIGKILL) {
+                fail_msg("child did not terminate via SIGKILL", 0);
             }
         }
     }
@@ -899,15 +947,29 @@ static void run_sigkill_stress(void) {
     printf("TEST_MODE_PASS=sigkill_stress\n");
 }
 
-/** @brief Continuously submit DMA H2D + syncobj across QMP device_del until -ENODEV. */
+/** @brief Deterministically lock an in-flight request and active DMA mapping across QMP device_del. */
 static void run_surprise_remove(void) {
     int fd = open(ACCEL_DEV_PATH, O_RDWR);
-    uint32_t bo, ctx;
-    void *ptr;
-    uint64_t h_x;
-    struct drm_syncobj_create sc;
+    int dma_ready_pipe[2];
+    int dma_go_pipe[2];
+    struct drm_syncobj_create sc_create;
+    struct drm_syncobj_handle sh_exp;
+    struct drm_syncobj_wait sw;
+    struct drm_syncobj_destroy sd;
+    uint32_t wait_handle;
+    pid_t fence_pid;
+    pid_t dma_pid;
+    pid_t close_pid;
+    int fence_st = 0;
+    int dma_st = 0;
+    int close_st = 0;
+    uint8_t ack = 0U;
+    uint8_t go = 1U;
+    struct drm_uncp_get_info info;
     struct uncp_sqe sqe;
     struct drm_uncp_submit sub;
+    int fence_attached = 0;
+    int consecutive_dma = 0;
     int iter;
     int saw_enodev = 0;
     struct stat st;
@@ -915,31 +977,186 @@ static void run_surprise_remove(void) {
     if (fd < 0) {
         fail_msg("open accel0 failed", errno);
     }
-    ctx = create_ctx(fd);
-    create_mapped_bo(fd, MB_1, &bo, &ptr);
-    memset(ptr, 0x5A, (size_t)MB_1);
-    h_x = dev_mem_alloc(fd, ctx, MB_1);
-
-    memset(&sc, 0, sizeof(sc));
-    if (ioctl(fd, DRM_IOCTL_SYNCOBJ_CREATE, &sc) != 0) {
-        fail_msg("SYNCOBJ_CREATE failed", errno);
+    if (pipe(dma_ready_pipe) != 0 || pipe(dma_go_pipe) != 0) {
+        fail_msg("pipe failed in surprise_remove", errno);
     }
 
-    memset(&sqe, 0, sizeof(sqe));
-    sqe.opcode = UNCP_OP_DMA_H2D;
-    sqe.ctx_id = ctx;
-    sqe.dst_handle = h_x;
-    sqe.length = MB_1;
+    dma_pid = fork();
+    if (dma_pid < 0) {
+        fail_msg("fork dma_pid failed", errno);
+    }
+    if (dma_pid == 0) {
+        int df;
+        uint32_t dctx;
+        uint32_t dbo = 0U;
+        void *dptr = NULL;
+        uint64_t dh;
+        uint8_t ready_b = 1U;
+        uint8_t go_b = 0U;
+        struct uncp_sqe dsqe;
+        struct drm_uncp_submit dsub;
+        int k;
 
-    pid_t close_pid;
-    int close_st = 0;
+        close(fd);
+        close(dma_ready_pipe[0]);
+        close(dma_go_pipe[1]);
+        df = open(ACCEL_DEV_PATH, O_RDWR);
+        if (df < 0) {
+            _exit(1);
+        }
+        dctx = create_ctx(df);
+        create_mapped_bo(df, MB_16, &dbo, &dptr);
+        memset(dptr, 0x5A, (size_t)MB_16);
+        dh = dev_mem_alloc(df, dctx, MB_16);
+        if (write(dma_ready_pipe[1], &ready_b, 1U) != 1) {
+            _exit(4);
+        }
+        close(dma_ready_pipe[1]);
+        if (read(dma_go_pipe[0], &go_b, 1U) != 1 || go_b != 1U) {
+            _exit(5);
+        }
+        close(dma_go_pipe[0]);
+        memset(&dsqe, 0, sizeof(dsqe));
+        dsqe.opcode = UNCP_OP_DMA_H2D;
+        dsqe.ctx_id = dctx;
+        dsqe.dst_handle = dh;
+        dsqe.length = MB_16;
+        for (k = 0; k < 1000; ++k) {
+            memset(&dsub, 0, sizeof(dsub));
+            memcpy(dsub.sqe, &dsqe, sizeof(dsqe));
+            dsub.bo_handle = dbo;
+            dsub.timeout_ms = 30000U;
+            if (ioctl(df, DRM_IOCTL_UNCP_SUBMIT, &dsub) != 0) {
+                if (errno == ENODEV) {
+                    close(df);
+                    _exit(0);
+                }
+                close(df);
+                _exit(2);
+            }
+        }
+        close(df);
+        _exit(3);
+    }
 
-    printf("READY_FOR_SURPRISE_DEL\n");
-    fflush(stdout);
+    close(dma_ready_pipe[1]);
+    close(dma_go_pipe[0]);
+    if (read(dma_ready_pipe[0], &ack, 1U) != 1 || ack != 1U) {
+        fail_msg("dma_pid ready ack failed", errno);
+    }
+    close(dma_ready_pipe[0]);
+
+    memset(&sc_create, 0, sizeof(sc_create));
+    if (ioctl(fd, DRM_IOCTL_SYNCOBJ_CREATE, &sc_create) != 0) {
+        fail_msg("SYNCOBJ_CREATE failed in surprise_remove", errno);
+    }
+    memset(&sh_exp, 0, sizeof(sh_exp));
+    sh_exp.handle = sc_create.handle;
+    if (ioctl(fd, DRM_IOCTL_SYNCOBJ_HANDLE_TO_FD, &sh_exp) != 0) {
+        fail_msg("SYNCOBJ_HANDLE_TO_FD failed in surprise_remove", errno);
+    }
+
+    fence_pid = fork();
+    if (fence_pid < 0) {
+        fail_msg("fork fence_pid failed", errno);
+    }
+    if (fence_pid == 0) {
+        int ff;
+        struct drm_syncobj_handle sh_imp;
+        uint32_t fctx;
+        struct uncp_sqe fsqe;
+        struct drm_uncp_submit fsub;
+
+        close(fd);
+        close(dma_go_pipe[1]);
+        ff = open(ACCEL_DEV_PATH, O_RDWR);
+        if (ff < 0) {
+            close(sh_exp.fd);
+            _exit(1);
+        }
+        memset(&sh_imp, 0, sizeof(sh_imp));
+        sh_imp.fd = sh_exp.fd;
+        if (ioctl(ff, DRM_IOCTL_SYNCOBJ_FD_TO_HANDLE, &sh_imp) != 0) {
+            close(sh_exp.fd);
+            close(ff);
+            _exit(2);
+        }
+        close(sh_exp.fd);
+        fctx = create_ctx(ff);
+        memset(&fsqe, 0, sizeof(fsqe));
+        fsqe.opcode = UNCP_OP_FENCE;
+        fsqe.ctx_id = fctx;
+        fsqe.cdw10 = 0U;
+        fsqe.cdw11 = 1U;
+        fsqe.cdw12 = 0U;
+        memset(&fsub, 0, sizeof(fsub));
+        memcpy(fsub.sqe, &fsqe, sizeof(fsqe));
+        fsub.out_syncobj = sh_imp.handle;
+        fsub.timeout_ms = 30000U;
+        if (ioctl(ff, DRM_IOCTL_UNCP_SUBMIT, &fsub) != 0 && errno == ENODEV) {
+            close(ff);
+            _exit(0);
+        }
+        close(ff);
+        _exit(3);
+    }
+
+    close(sh_exp.fd);
+    wait_handle = sc_create.handle;
+    for (iter = 0; iter < 500; ++iter) {
+        memset(&sw, 0, sizeof(sw));
+        sw.handles = (uint64_t)(uintptr_t)&wait_handle;
+        sw.count_handles = 1U;
+        sw.timeout_nsec = 0;
+        sw.flags = 0U;
+        if (ioctl(fd, DRM_IOCTL_SYNCOBJ_WAIT, &sw) != 0) {
+            if (errno == ETIME) {
+                fence_attached = 1;
+                break;
+            }
+            if (errno != EINVAL) {
+                fail_msg("SYNCOBJ_WAIT while awaiting fence_pid attachment failed", errno);
+            }
+        } else {
+            fail_msg("OP_FENCE unexpectedly signaled before surprise_remove", 0);
+        }
+        usleep(10000U);
+    }
+    if (!fence_attached) {
+        fail_msg("timed out waiting for fence_pid to attach syncobj fence", 0);
+    }
+
+    if (write(dma_go_pipe[1], &go, 1U) != 1) {
+        fail_msg("dma_go_pipe write failed", errno);
+    }
+    close(dma_go_pipe[1]);
+
+    for (iter = 0; iter < 500; ++iter) {
+        memset(&info, 0, sizeof(info));
+        if (ioctl(fd, DRM_IOCTL_UNCP_GET_INFO, &info) != 0) {
+            fail_msg("GET_INFO while waiting for active DMA failed", errno);
+        }
+        if (info.active_dma_mappings >= 1U) {
+            consecutive_dma += 1;
+            if (consecutive_dma >= 2) {
+                break;
+            }
+        } else {
+            consecutive_dma = 0;
+        }
+        usleep(10000U);
+    }
+    if (consecutive_dma < 2) {
+        fail_msg("did not confirm active in-flight DMA mapping before device_del", 0);
+    }
 
     close_pid = fork();
+    if (close_pid < 0) {
+        fail_msg("fork close_pid failed", errno);
+    }
     if (close_pid == 0) {
         int c_iter;
+        close(fd);
         for (c_iter = 0; c_iter < 10000; ++c_iter) {
             int f2 = open(ACCEL_DEV_PATH, O_RDWR);
             struct drm_uncp_ctx_create cc;
@@ -959,8 +1176,13 @@ static void run_surprise_remove(void) {
         _exit(0);
     }
 
+    printf("READY_FOR_SURPRISE_DEL active_dma=%u\n", info.active_dma_mappings);
+    fflush(stdout);
+
+    memset(&sqe, 0, sizeof(sqe));
+    sqe.opcode = UNCP_OP_NOP;
     for (iter = 0; iter < 50000; ++iter) {
-        if (submit_sqe(fd, &sqe, bo, 0ULL, sc.handle, &sub) != 0) {
+        if (submit_sqe(fd, &sqe, 0U, 0ULL, 0U, &sub) != 0) {
             if (errno == ENODEV) {
                 saw_enodev = 1;
                 printf("SURPRISE_ENODEV_OK iter=%d\n", iter);
@@ -972,16 +1194,23 @@ static void run_surprise_remove(void) {
         usleep(500U);
     }
 
-    if (close_pid > 0) {
-        if (waitpid(close_pid, &close_st, 0) != close_pid || !WIFEXITED(close_st) || WEXITSTATUS(close_st) != 0) {
-            fail_msg("concurrent postclose child failed during surprise removal", 0);
-        }
+    if (waitpid(fence_pid, &fence_st, 0) != fence_pid || !WIFEXITED(fence_st) || WEXITSTATUS(fence_st) != 0) {
+        fail_msg("fence_pid did not exit cleanly with ENODEV", 0);
+    }
+    if (waitpid(dma_pid, &dma_st, 0) != dma_pid || !WIFEXITED(dma_st) || WEXITSTATUS(dma_st) != 0) {
+        fail_msg("dma_pid did not exit cleanly with ENODEV", 0);
+    }
+    if (waitpid(close_pid, &close_st, 0) != close_pid || !WIFEXITED(close_st) || WEXITSTATUS(close_st) != 0) {
+        fail_msg("concurrent postclose child failed during surprise removal", 0);
     }
 
     if (!saw_enodev) {
         fail_msg("did not observe ENODEV after surprise removal", 0);
     }
 
+    memset(&sd, 0, sizeof(sd));
+    sd.handle = sc_create.handle;
+    (void)ioctl(fd, DRM_IOCTL_SYNCOBJ_DESTROY, &sd);
     close(fd);
     for (iter = 0; iter < 50; ++iter) {
         if (stat(ACCEL_DEV_PATH, &st) != 0) {

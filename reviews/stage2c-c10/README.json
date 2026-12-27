@@ -1,0 +1,57 @@
+{
+  "work_package": "C10",
+  "acceptance_criterion": "AC-C10-1",
+  "purpose": "Stage 2C C10 Hostile Gate 3 review artifacts covering Calder independent review (c7c3fb9) corrective pass, Pass-2 minor-finding remediation, live regenerated reports with archives, re-frozen deterministic Vendor SDK, and 97/97 UNCP_RELEASE_QUALIFY_VERIFY=1 verification.",
+  "rounds": [
+    {
+      "files": "round1_*",
+      "role": "Pass-1 Hostile Gate 3 Referee (pre-minor-remediation)",
+      "status": "superseded"
+    },
+    {
+      "files": "round2_*",
+      "role": "Pass-1 Fresh Final Acceptance Referee (copied from initial final_*, pre-minor-remediation)",
+      "status": "superseded"
+    },
+    {
+      "files": "round3_*",
+      "role": "Pass-2 Hostile Gate 3 Referee (post-minor-remediation, pre-Round-4 fixes)",
+      "status": "superseded"
+    },
+    {
+      "files": "round4_*",
+      "role": "Pass-2 Fresh Final Acceptance Referee (REJECT: stale traceability-matrix.md:45 cov=301 and 2026-12-26 C5 reports)",
+      "status": "rejected_preserved"
+    },
+    {
+      "files": "round5_*",
+      "role": "Post-Round-4 Hostile Gate 3 Referee (PASS, superseded by post-Round-6 full provenance regeneration)",
+      "status": "superseded"
+    },
+    {
+      "files": "round6_*",
+      "role": "Post-Round-4 Unanchored Fresh Final Acceptance Referee (REJECT: missing code_tree_sha256 on C2/C4/C6, optional digest skip / missing scripts/tests/Makefile watch, snapshot datasets=[])",
+      "status": "rejected_preserved"
+    },
+    {
+      "files": "round7_*",
+      "role": "Post-Round-6 Hostile Gate 3 Referee (PASS, superseded by minor-finding clearance regeneration)",
+      "status": "superseded"
+    },
+    {
+      "files": "round8_*",
+      "role": "Post-Round-6 Unanchored Fresh Final Acceptance Referee (copied from prior final_*, PASS, superseded by minor-finding clearance regeneration)",
+      "status": "superseded"
+    },
+    {
+      "files": "round9_*",
+      "role": "Minor-Clearance Hostile Gate 3 Referee (expanded source_provenance.py, live DRM TSan, zero caches, MiB labeling, regenerated C2/C4/C5/C6/C7)",
+      "status": "active"
+    },
+    {
+      "files": "final_*",
+      "role": "Minor-Clearance Unanchored Fresh Final Acceptance Referee",
+      "status": "active"
+    }
+  ]
+}

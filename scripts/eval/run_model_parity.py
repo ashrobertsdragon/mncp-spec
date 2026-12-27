@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 from typing import Any
@@ -229,8 +230,13 @@ def build_report(
     model_sha: str,
     cpu_ref_path: Path,
     cpu_ref_sha: str,
+    source_git_head: str,
+    code_tree_sha256: str,
     prompt_results: list[dict[str, Any]],
+    same_gguf_prompt_results: list[dict[str, Any]],
     agg: dict[str, Any],
+    agg_same_gguf: dict[str, Any],
+    agg_f32_vs_q8: dict[str, Any],
     causal_result: dict[str, Any],
     mutation_result: dict[str, Any],
     scaled_rope_result: dict[str, Any],
@@ -243,24 +249,35 @@ def build_report(
     total_tokens_decoded: int,
     overall_pass: bool,
 ) -> dict[str, Any]:
-    """Construct full 7-dimension §7.4.1 report plus summary_tier."""
+    """Construct full 7-dimension §7.4.1 report with distinct mathematical and same-GGUF outcomes."""
     h2d_mb_per_tok = (total_h2d_bytes / (1024.0 * 1024.0)) / max(total_tokens_decoded, 1)
     d2h_mb_per_tok = (total_d2h_bytes / (1024.0 * 1024.0)) / max(total_tokens_decoded, 1)
     total_op_instances = total_compute_ops + total_fallback_ops
     native_cov_pct = (100.0 * total_compute_ops / total_op_instances) if total_op_instances > 0 else 0.0
     fallback_op_pct = (100.0 * total_fallback_ops / total_op_instances) if total_op_instances > 0 else 0.0
     fallback_cuts_per_tok = total_fallback_cuts / max(total_tokens_decoded, 1)
+    same_gguf_thresh_pass = bool(
+        agg_same_gguf["all_finite"]
+        and (agg_same_gguf["n_rows"] < 160 or agg_same_gguf["top1_matches"] >= 157)
+        and agg_same_gguf["min_cosine"] >= 0.9999
+        and agg_same_gguf["mean_cosine"] >= 0.99995
+        and agg_same_gguf["mean_kl"] <= 1e-4
+        and agg_same_gguf["max_kl"] <= 5e-4
+    )
     return {
         "schema_version": "uncp-v0.3-c5-parity",
         "overall_pass": overall_pass,
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
         "context": {
+            "source_git_head": source_git_head,
+            "code_tree_sha256": code_tree_sha256,
             "model": model_path.name,
             "model_sha256": model_sha,
             "cpu_ref_model": cpu_ref_path.name,
             "cpu_ref_model_sha256": cpu_ref_sha,
+            "plan_amendment_date": "2026-12-26",
             "mode": "prefill+greedy_decode",
-            "dtypes": "UNCP: Q8_0 weights, F32 activations, F16 KV cache; CPU_F32 ref: losslessly dequantized Q8_0->F32 weights, F32 activations, F16 KV cache; flash_attn=DISABLED",
+            "dtypes": "UNCP: Q8_0 weights, F32 activations, F16 KV cache; CPU_F32 ref: losslessly dequantized Q8_0->F32 weights, F32 activations, F16 KV cache; CPU_Q8 same-GGUF: Q8_0 weights with dynamic Q8_0 activations; flash_attn=DISABLED",
             "host_cpu_profile": "isolated build-cpu (-DGGML_BACKEND_DL=OFF, ggml-cpu x86_64 AVX2)",
             "accelerator_profile": "UNCP v0.3 C11 reference device (ipc://, 512 MB VRAM)",
             "host_link": "Unix domain socket + memfd SHM (software emulation)",
@@ -290,6 +307,31 @@ def build_report(
         },
         "summary_tier": "FUNCTIONAL_COMPATIBILITY" if overall_pass else "UNSUPPORTED",
         "aggregate_parity": agg,
+        "mathematical_fp32_parity": {
+            "reference_model": cpu_ref_path.name,
+            "reference_sha256": cpu_ref_sha,
+            "aggregate": agg,
+            "per_prompt": [
+                {
+                    "name": item["name"],
+                    "n_gen_tokens": item["n_gen_tokens"],
+                    "metrics": item["metrics"],
+                    "pass": item["pass"],
+                }
+                for item in prompt_results
+            ],
+            "passes_thresholds": bool(overall_pass),
+        },
+        "upstream_same_gguf_comparison": {
+            "reference_model": model_path.name,
+            "reference_sha256": model_sha,
+            "same_gguf_sha256": True,
+            "activation_quant_note": "ggml-cpu quantizes FP32 activations on-the-fly to Q8_0 (vec_dot_q8_0_q8_0); UNCP dequantizes Q8_0 weights to FP32 and multiplies by exact FP32 activations.",
+            "uncp_q8_vs_cpu_q8_aggregate": agg_same_gguf,
+            "cpu_f32_vs_cpu_q8_aggregate": agg_f32_vs_q8,
+            "per_prompt": same_gguf_prompt_results,
+            "passes_original_numerical_thresholds": same_gguf_thresh_pass,
+        },
         "thresholds": {
             "top1_matches_min": 157,
             "top1_ratio_min": 0.98125,
@@ -357,13 +399,27 @@ def main() -> int:
     out_report = args.out_report if args.out_report.is_absolute() else (repo_root / args.out_report)
     out_report.parent.mkdir(parents=True, exist_ok=True)
 
+    source_git_head = subprocess.run(
+        ["git", "-C", str(repo_root), "rev-parse", "HEAD"],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+    if str(repo_root) not in sys.path:
+        sys.path.insert(0, str(repo_root))
+    from scripts.source_provenance import compute_code_tree_sha256
+
+    code_tree_sha256 = compute_code_tree_sha256(repo_root=repo_root)
+
     with tempfile.TemporaryDirectory(prefix="uncp_c5_", dir="/tmp") as td:
         work = Path(td)
         sock_path = work / "uncp_c5.sock"
         devd = start_devd(repo_root, sock_path, args.ram_mb)
         try:
             prompt_results: list[dict[str, Any]] = []
+            same_gguf_prompt_results: list[dict[str, Any]] = []
             all_cpu_rows: list[np.ndarray] = []
+            all_cpu_q8_rows: list[np.ndarray] = []
             all_uncp_rows: list[np.ndarray] = []
             total_h2d = 0
             total_d2h = 0
@@ -382,6 +438,8 @@ def main() -> int:
                 tok_meta = work / f"{pname}_tok.json"
                 cpu_bin = work / f"{pname}_cpu.bin"
                 cpu_meta = work / f"{pname}_cpu.json"
+                cpu_q8_bin = work / f"{pname}_cpu_q8.bin"
+                cpu_q8_meta = work / f"{pname}_cpu_q8.json"
                 uncp_bin = work / f"{pname}_uncp.bin"
                 uncp_meta = work / f"{pname}_uncp.json"
                 uncp_stats = work / f"{pname}_stats.json"
@@ -420,6 +478,21 @@ def main() -> int:
                     raise RuntimeError(f"CPU baseline failed for {pname}: {rc_cpu.stderr}")
                 cm = json.loads(cpu_meta.read_text(encoding="utf-8"))
 
+                rc_cpu_q8 = run_docker_cmd(
+                    repo_root,
+                    args.image,
+                    f"LD_LIBRARY_PATH=/workspace/external/build-cpu/bin "
+                    f"/workspace/external/build-cpu/bin/compare_logits_cpu "
+                    f"--model {model_container} --tokens {tok_csv} "
+                    f"--n-gen {n_gen} --n-gpu-layers 0 --n-ctx {args.n_ctx} "
+                    f"--n-threads 2 --logits-bin {cpu_q8_bin} --meta-json {cpu_q8_meta}",
+                    {},
+                    timeout_s=300,
+                )
+                if rc_cpu_q8.returncode != 0:
+                    raise RuntimeError(f"Same-GGUF CPU Q8 run failed for {pname}: {rc_cpu_q8.stderr}")
+                cm_q8 = json.loads(cpu_q8_meta.read_text(encoding="utf-8"))
+
                 rc_uncp = run_docker_cmd(
                     repo_root,
                     args.image,
@@ -450,8 +523,11 @@ def main() -> int:
                 vocab_size = int(cm["vocab_size"])
                 n_rows = int(cm["n_logits_rows"])
                 cpu_arr = load_logits(cpu_bin, n_rows, vocab_size)
+                cpu_q8_arr = load_logits(cpu_q8_bin, n_rows, vocab_size)
                 uncp_arr = load_logits(uncp_bin, n_rows, vocab_size)
                 pm = compute_row_metrics(cpu_arr, uncp_arr)
+                pm_same_gguf = compute_row_metrics(cpu_q8_arr, uncp_arr)
+                pm_f32_vs_q8 = compute_row_metrics(cpu_arr, cpu_q8_arr)
                 fb_errors = validate_no_compute_fallback(um)
                 prompt_ok = (
                     pm["all_finite"]
@@ -471,7 +547,18 @@ def main() -> int:
                     )
 
                 all_cpu_rows.append(cpu_arr)
+                all_cpu_q8_rows.append(cpu_q8_arr)
                 all_uncp_rows.append(uncp_arr)
+                same_gguf_prompt_results.append(
+                    {
+                        "name": pname,
+                        "n_prompt_tokens": len(tokens),
+                        "n_gen_tokens": n_rows,
+                        "cpu_q8_elapsed_s": cm_q8["elapsed_s"],
+                        "uncp_q8_vs_cpu_q8": pm_same_gguf,
+                        "cpu_f32_vs_cpu_q8": pm_f32_vs_q8,
+                    }
+                )
                 total_h2d += int(st.get("h2d_bytes", 0))
                 total_d2h += int(st.get("d2h_bytes", 0))
                 total_uncp_ops += int(um["uncp_compute_ops"])
@@ -509,6 +596,8 @@ def main() -> int:
                 )
 
             agg = compute_row_metrics(np.vstack(all_cpu_rows), np.vstack(all_uncp_rows))
+            agg_same_gguf = compute_row_metrics(np.vstack(all_cpu_q8_rows), np.vstack(all_uncp_rows))
+            agg_f32_vs_q8 = compute_row_metrics(np.vstack(all_cpu_rows), np.vstack(all_cpu_q8_rows))
             if agg["n_rows"] >= 160 and agg["top1_matches"] < 157:
                 all_ok = False
             if (
@@ -701,8 +790,13 @@ def main() -> int:
                 model_sha,
                 cpu_ref_path,
                 cpu_ref_sha,
+                source_git_head,
+                code_tree_sha256,
                 prompt_results,
+                same_gguf_prompt_results,
                 agg,
+                agg_same_gguf,
+                agg_f32_vs_q8,
                 causal_result,
                 mutation_result,
                 scaled_rope_result,

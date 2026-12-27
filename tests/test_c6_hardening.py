@@ -24,8 +24,12 @@ EXPECTED_FUZZ_TARGETS: frozenset[str] = frozenset(
 
 
 def _load_or_run_report() -> dict[str, Any]:
-    """Load persisted C6 hardening report or execute the full suite if absent or forced."""
-    if os.environ.get("UNCP_FORCE_LIVE_C6") == "1" or not REPORT_PATH.is_file():
+    """Load persisted C6 hardening report or execute live suite when absent, forced, or release-qualifying."""
+    force_live = (
+        os.environ.get("UNCP_FORCE_LIVE_C6") == "1"
+        or os.environ.get("UNCP_RELEASE_QUALIFY") == "1"
+    )
+    if force_live or not REPORT_PATH.is_file():
         proc = subprocess.run(
             [
                 sys.executable,
@@ -54,10 +58,23 @@ def test_c6_sanitizers_clean() -> None:
     assert report["sanitizers"]["c5_2layer_ggml_asan_ubsan"]["cpu_compute_fallback_ops"] == 0
     assert report["sanitizers"]["c5_2layer_ggml_asan_ubsan"]["host_fallback_cuts"] == 0
     assert report["sanitizers"]["tsan"]["pass"] is True
+    assert report["sanitizers"]["ggml_uncp_tsan"]["pass"] is True
+    assert report["sanitizers"]["ggml_uncp_drm_tsan"]["pass"] is True
+    if os.environ.get("UNCP_RELEASE_QUALIFY_VERIFY") == "1":
+        if str(REPO_ROOT) not in sys.path:
+            sys.path.insert(0, str(REPO_ROOT))
+        from scripts.source_provenance import assert_qualify_report_fresh
+
+        assert_qualify_report_fresh(
+            report.get("timestamp_utc"),
+            report.get("source_git_head"),
+            report.get("code_tree_sha256"),
+            repo_root=REPO_ROOT,
+        )
 
 
 def test_c6_five_libfuzzer_targets_clean() -> None:
-    """Verify all 5 libFuzzer targets executed >= 1M units with zero crashes and non-empty corpora."""
+    """Verify all 5 libFuzzer targets executed >= 1M units with zero crashes, corpora, and llvm-cov data."""
     report = _load_or_run_report()
     items = report["libfuzzer"]
     names = {item["name"] for item in items}
@@ -69,6 +86,13 @@ def test_c6_five_libfuzzer_targets_clean() -> None:
         assert item["max_len"] == 8192
         assert item["crashes"] == []
         assert item["corpus_files"] > 0
+        sc = item["source_coverage"]
+        assert sc["lines_total"] > 0 and sc["lines_covered"] > 0
+        assert sc["functions_total"] > 0 and sc["functions_covered"] > 0
+        assert sc["regions_total"] > 0 and sc["regions_covered"] > 0
+        tfc = item["target_file_coverage"]
+        assert tfc["lines_total"] > 0 and tfc["lines_pct"] >= 20.0
+        assert tfc["functions_covered"] > 0
         corpus_dir = REPO_ROOT / "fuzz" / "corpus" / item["name"]
         assert corpus_dir.is_dir()
         on_disk = sum(1 for p in corpus_dir.iterdir() if p.is_file())

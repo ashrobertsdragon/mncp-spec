@@ -61,6 +61,13 @@ FUZZ_TARGETS: tuple[tuple[str, list[str]], ...] = (
         ],
     ),
 )
+FUZZ_TARGET_FILES: dict[str, str] = {
+    "fuzz_bar0_sqe": "device/uncp_pci_dev.c",
+    "fuzz_sgl_dma": "device/uncp_pci_dev.c",
+    "fuzz_graph_kv": "device/uncp_graph.c",
+    "fuzz_rope_scale": "device/uncp_ops.c",
+    "fuzz_drm_ioctl_validate": "include/uncp_ioctl_validate.h",
+}
 
 
 def _docker_run(image: str, script: str, timeout_s: int, extra_args: list[str] | None = None) -> subprocess.CompletedProcess[str]:
@@ -296,6 +303,7 @@ echo "C5_2L_GGML_ASAN_DONE"
                 c5_2l_err = f"rc={r_ggml.returncode}: " + " | ".join(ggml_tail[-5:])
 
             env_q = os.environ.copy()
+            env_q["PYTHONDONTWRITEBYTECODE"] = "1"
             env_q["UNCP_DEVD_BIN"] = str(host_devd)
             env_q["UNCP_VERTICAL_SLICE_BIN"] = str(host_vs)
             env_q["UNCP_DEVD_RAM_MB"] = "64"
@@ -358,6 +366,220 @@ wait "$DEVD"
 echo "TSAN_PASS"
 """
     r_tsan = _docker_run(image, tsan_script, timeout_s=240, extra_args=["--security-opt", "seccomp=unconfined"])
+
+    ggml_tsan_script = """set -eu
+WORK=$(mktemp -d /tmp/uncp_ggml_tsan_XXXXXX)
+trap 'rm -rf "$WORK"' EXIT
+clang -std=c11 -O1 -g -fno-omit-frame-pointer -fsanitize=thread -Wall -Wextra -Werror \
+  -I/workspace/include -I/workspace/include/uapi -I/workspace/device -I/workspace/runtime \
+  /workspace/device/uncp_pci_dev.c /workspace/device/uncp_ops.c /workspace/device/uncp_graph.c /workspace/device/uncp_dev_ipc.c \
+  -o "$WORK/uncp-devd" -lm
+for src in libuncp.c uncp_transport_ipc.c uncp_transport_drm.c; do
+  clang -std=c11 -O1 -g -fno-omit-frame-pointer -fsanitize=thread -fPIC -c \
+    -I/workspace/include -I/workspace/include/uapi -I/workspace/device -I/workspace/runtime \
+    "/workspace/runtime/$src" -o "$WORK/$src.o"
+done
+clang++ -std=c++17 -O1 -g -fno-omit-frame-pointer -fsanitize=thread -shared -fPIC \
+  -DGGML_BACKEND_DL -DGGML_BACKEND_BUILD -DGGML_BACKEND_SHARED -DGGML_SHARED \
+  -I/workspace/backends/ggml-uncp -I/workspace/external/llama.cpp/ggml/include -I/workspace/external/llama.cpp/ggml/src \
+  -I/workspace/include -I/workspace/include/uapi -I/workspace/device -I/workspace/runtime \
+  /workspace/backends/ggml-uncp/ggml-uncp.cpp \
+  "$WORK/libuncp.c.o" "$WORK/uncp_transport_ipc.c.o" "$WORK/uncp_transport_drm.c.o" \
+  -L/workspace/external/build-dl/bin -lggml-base -lm -pthread \
+  -Wl,-rpath,/workspace/external/build-dl/bin \
+  -o "$WORK/libggml-uncp.so"
+clang++ -std=c++17 -O1 -g -fno-omit-frame-pointer -fsanitize=thread \
+  -I/workspace/backends/ggml-uncp -I/workspace/external/llama.cpp/ggml/include \
+  /workspace/tests/test_c6_ggml_tsan.cpp \
+  -L/workspace/external/build-dl/bin -L"$WORK" -lggml -lggml-base \
+  -Wl,-rpath,/workspace/external/build-dl/bin:"$WORK" \
+  -o "$WORK/test_c6_ggml_tsan" -pthread
+
+export TSAN_OPTIONS=halt_on_error=1:second_deadlock_stack=1
+"$WORK/uncp-devd" "$WORK/uncp.sock" --ram-mb 64 >"$WORK/devd.log" 2>&1 &
+DEVD=$!
+for i in $(seq 1 50); do [ -S "$WORK/uncp.sock" ] && break; sleep 0.05; done
+LD_LIBRARY_PATH=/workspace/external/build-dl/bin:"$WORK" \
+UNCP_DEVICE_URI="ipc://$WORK/uncp.sock" \
+GGML_BACKEND_PATH="$WORK/libggml-uncp.so" \
+"$WORK/test_c6_ggml_tsan" /workspace/external/build-dl/bin
+kill -TERM "$DEVD" 2>/dev/null || true
+wait "$DEVD"
+echo "GGML_TSAN_OK"
+"""
+    r_ggml_tsan = _docker_run(image, ggml_tsan_script, timeout_s=240, extra_args=["--security-opt", "seccomp=unconfined"])
+
+    drm_tsan_bad_markers: tuple[str, ...] = (
+        "Oops:",
+        "BUG:",
+        "Call Trace:",
+        "WARNING:",
+        "Kernel panic",
+        "Leaked DMA mappings",
+    )
+    with tempfile.TemporaryDirectory(prefix="uncp_c6_drm_tsan_", dir="/tmp") as td_drm:
+        build_drm_tsan_script = f"""set -eu
+for src in libuncp.c uncp_transport_ipc.c uncp_transport_drm.c; do
+  clang -std=c11 -O1 -g -fno-omit-frame-pointer -fsanitize=thread -fPIC -c \
+    -I/workspace/include -I/workspace/include/uapi -I/workspace/device -I/workspace/runtime \
+    "/workspace/runtime/$src" -o "{td_drm}/$src.o"
+done
+clang++ -std=c++17 -O1 -g -fno-omit-frame-pointer -fsanitize=thread -shared -fPIC \
+  -DGGML_BACKEND_DL -DGGML_BACKEND_BUILD -DGGML_BACKEND_SHARED -DGGML_SHARED \
+  -I/workspace/backends/ggml-uncp -I/workspace/external/llama.cpp/ggml/include -I/workspace/external/llama.cpp/ggml/src \
+  -I/workspace/include -I/workspace/include/uapi -I/workspace/device -I/workspace/runtime \
+  /workspace/backends/ggml-uncp/ggml-uncp.cpp \
+  "{td_drm}/libuncp.c.o" "{td_drm}/uncp_transport_ipc.c.o" "{td_drm}/uncp_transport_drm.c.o" \
+  -L/workspace/external/build-dl/bin -lggml-base -lm -pthread \
+  -Wl,-rpath,/opt/uncp/lib \
+  -o "{td_drm}/libggml-uncp.so"
+clang++ -std=c++17 -O1 -g -fno-omit-frame-pointer -fsanitize=thread \
+  -I/workspace/backends/ggml-uncp -I/workspace/external/llama.cpp/ggml/include \
+  /workspace/tests/test_c6_ggml_tsan.cpp \
+  -L/workspace/external/build-dl/bin -lggml -lggml-base \
+  -Wl,-rpath,/opt/uncp/lib \
+  -o "{td_drm}/test_c6_ggml_tsan" -pthread
+"""
+        r_drm_build = subprocess.run(
+            [
+                "docker",
+                "run",
+                "--rm",
+                "--memory=4g",
+                "--cpus=2",
+                "-u",
+                f"{os.getuid()}:{os.getgid()}",
+                "-v",
+                f"{REPO_ROOT}:/workspace:ro",
+                "-v",
+                f"{td_drm}:{td_drm}",
+                image,
+                "sh",
+                "-c",
+                build_drm_tsan_script,
+            ],
+            text=True,
+            capture_output=True,
+            timeout=240,
+            check=False,
+        )
+        if r_drm_build.returncode != 0:
+            drm_tsan_rc = r_drm_build.returncode
+            drm_tsan_out = r_drm_build.stdout
+            drm_tsan_err = r_drm_build.stderr
+            drm_tsan_ok = False
+        else:
+            vm_script = f"""
+import os, shutil, subprocess, tempfile
+work = tempfile.mkdtemp(prefix='uncp_drm_tsan_vm_')
+try:
+    shutil.copytree('/workspace/include', os.path.join(work, 'include'))
+    shutil.copytree('/workspace/driver', os.path.join(work, 'driver'))
+    subprocess.run(['make', '-C', '/opt/linux-build', f'M={{work}}/driver/linux', 'modules'], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    root = os.path.join(work, 'rootfs')
+    for d in ('bin', 'sbin', 'proc', 'sys', 'dev', 'tmp', 'lib/x86_64-linux-gnu', 'lib64', 'opt/uncp/bin', 'opt/uncp/lib'):
+        os.makedirs(os.path.join(root, d), exist_ok=True)
+    shutil.copy('/bin/busybox', os.path.join(root, 'bin/busybox'))
+    for applet in ('sh', 'mount', 'cat', 'sleep', 'poweroff', 'insmod', 'sysctl'):
+        os.symlink('busybox', os.path.join(root, 'bin', applet))
+    for lib in ('libc.so.6', 'libm.so.6', 'libgcc_s.so.1', 'libgomp.so.1', 'libstdc++.so.6', 'libresolv.so.2', 'libdl.so.2', 'libpthread.so.0', 'librt.so.1'):
+        src = os.path.join('/lib/x86_64-linux-gnu', lib)
+        if os.path.exists(src):
+            shutil.copy(src, os.path.join(root, 'lib/x86_64-linux-gnu', lib), follow_symlinks=True)
+    shutil.copy('/lib64/ld-linux-x86-64.so.2', os.path.join(root, 'lib64/ld-linux-x86-64.so.2'), follow_symlinks=True)
+    dl_bin = '/workspace/external/build-dl/bin'
+    for lib_name, target_name in [
+        ('libggml.so.1.3.0', 'libggml.so.1'),
+        ('libggml-base.so.1.3.0', 'libggml-base.so.1'),
+        ('libggml-cpu.so', 'libggml-cpu.so'),
+    ]:
+        shutil.copy(os.path.join(dl_bin, lib_name), os.path.join(root, 'opt/uncp/lib', target_name))
+    shutil.copy('{td_drm}/libggml-uncp.so', os.path.join(root, 'opt/uncp/lib/libggml-uncp.so'))
+    shutil.copy('{td_drm}/test_c6_ggml_tsan', os.path.join(root, 'opt/uncp/bin/test_c6_ggml_tsan'))
+    os.chmod(os.path.join(root, 'opt/uncp/bin/test_c6_ggml_tsan'), 0o755)
+    shutil.copy(os.path.join(work, 'driver/linux/uncp_accel.ko'), os.path.join(root, 'uncp_accel.ko'))
+    init_script = '''#!/bin/sh
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev
+echo 1 > /proc/sys/vm/overcommit_memory || true
+insmod /uncp_accel.ko
+sleep 1
+export LD_LIBRARY_PATH=/opt/uncp/lib:/lib/x86_64-linux-gnu
+export UNCP_DEVICE_URI=drm:///dev/accel/accel0
+export GGML_BACKEND_PATH=/opt/uncp/lib/libggml-uncp.so
+export TSAN_OPTIONS=halt_on_error=1:second_deadlock_stack=1:use_madv_dontdump=0
+/opt/uncp/bin/test_c6_ggml_tsan /opt/uncp/lib
+echo "TSAN_DRM_RC=$?"
+poweroff -f
+'''
+    init_path = os.path.join(root, 'init')
+    with open(init_path, 'w') as f:
+        f.write(init_script)
+    os.chmod(init_path, 0o755)
+    initrd = os.path.join(work, 'initrd.cpio.gz')
+    with open(initrd, 'wb') as out_f:
+        p1 = subprocess.Popen(['find', '.', '-print0'], cwd=root, stdout=subprocess.PIPE)
+        p2 = subprocess.Popen(['cpio', '--null', '-ov', '--format=newc'], cwd=root, stdin=p1.stdout, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        p3 = subprocess.Popen(['gzip', '-1'], stdin=p2.stdout, stdout=out_f)
+        p1.stdout.close()
+        p2.stdout.close()
+        p3.wait()
+        p2.wait()
+        p1.wait()
+    cmd = [
+        '/usr/local/bin/qemu-system-x86_64',
+        '-machine', 'q35,kernel-irqchip=split',
+        '-cpu', 'max',
+        '-smp', '2',
+        '-m', '1024',
+        '-nographic',
+        '-no-reboot',
+        '-kernel', '/opt/bzImage',
+        '-initrd', initrd,
+        '-append', 'console=ttyS0 panic=1 oops=panic loglevel=4',
+        '-device', 'intel-iommu,intremap=on,caching-mode=on',
+        '-device', 'pcie-root-port,id=rp0,slot=1,chassis=1',
+        '-device', 'uncp-pci,id=uncp0,bus=rp0,ram-bytes=67108864',
+    ]
+    proc = subprocess.run(cmd, text=True, capture_output=True, timeout=180, check=False)
+    print(proc.stdout)
+    if proc.stderr:
+        print(proc.stderr)
+    raise SystemExit(proc.returncode)
+finally:
+    shutil.rmtree(work, ignore_errors=True)
+"""
+            r_drm_vm = subprocess.run(
+                [
+                    "docker",
+                    "run",
+                    "--rm",
+                    "--memory=4g",
+                    "--cpus=2",
+                    "-v",
+                    f"{REPO_ROOT}:/workspace:ro",
+                    "-v",
+                    f"{td_drm}:{td_drm}:ro",
+                    "aipliance-uncp-qemu:c1",
+                    "python3",
+                    "-c",
+                    vm_script,
+                ],
+                text=True,
+                capture_output=True,
+                timeout=240,
+                check=False,
+            )
+            drm_tsan_rc = r_drm_vm.returncode
+            drm_tsan_out = r_drm_vm.stdout
+            drm_tsan_err = r_drm_vm.stderr
+            drm_tsan_ok = (
+                drm_tsan_rc == 0
+                and "GGML_UNCP_TSAN_PASS" in drm_tsan_out
+                and "TSAN_DRM_RC=0" in drm_tsan_out
+                and not any(marker in drm_tsan_out for marker in drm_tsan_bad_markers)
+            )
     return {
         "asan_ubsan_lsan": {
             "pass": asan_rc == 0 and "ASAN_UBSAN_LSAN_PASS" in asan_out,
@@ -395,6 +617,20 @@ echo "TSAN_PASS"
             "stdout_tail": r_tsan.stdout.strip().splitlines()[-15:],
             "stderr_tail": r_tsan.stderr.strip().splitlines()[-15:],
         },
+        "ggml_uncp_tsan": {
+            "pass": r_ggml_tsan.returncode == 0 and "GGML_TSAN_OK" in r_ggml_tsan.stdout,
+            "returncode": r_ggml_tsan.returncode,
+            "stdout_tail": r_ggml_tsan.stdout.strip().splitlines()[-15:],
+            "stderr_tail": r_ggml_tsan.stderr.strip().splitlines()[-15:],
+            "scope_note": "Covers 4 concurrent ggml-uncp IPC streams over TSan-instrumented uncp-devd; live kernel DRM /dev/accel/accel0 TSan concurrency is covered by ggml_uncp_drm_tsan.",
+        },
+        "ggml_uncp_drm_tsan": {
+            "pass": drm_tsan_ok,
+            "returncode": drm_tsan_rc,
+            "stdout_tail": drm_tsan_out.strip().splitlines()[-15:],
+            "stderr_tail": drm_tsan_err.strip().splitlines()[-15:],
+            "scope_note": "Covers 4 concurrent TSan-instrumented ggml-uncp streams over live /dev/accel/accel0 inside a 2-vCPU QEMU 8.2.7 + Linux 6.8.12 guest (TSAN_OPTIONS=use_madv_dontdump=0, overcommit_memory=1).",
+        },
     }
 
 
@@ -407,7 +643,7 @@ def run_fuzz_target(
     max_len: int,
     timeout_per_input: int,
 ) -> dict[str, Any]:
-    """Compile and execute one libFuzzer target with ASan+UBSan and persist corpus."""
+    """Compile and execute one libFuzzer target with ASan+UBSan, persist corpus, and measure llvm-cov."""
     corpus_dir = REPO_ROOT / "fuzz" / "corpus" / name
     crash_dir = REPO_ROOT / "reviews" / "stage2c-c6" / "crashes" / name
     corpus_dir.mkdir(parents=True, exist_ok=True)
@@ -427,6 +663,71 @@ UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 \
   -artifact_prefix=/workspace/reviews/stage2c-c6/crashes/{name}/ \
   -print_final_stats=1 \
   /workspace/fuzz/corpus/{name}
+
+cat > "$WORK/replay.c" <<'EOF'
+#include <dirent.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+
+extern int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
+
+int main(int argc, char **argv) {{
+    if (argc != 2) {{
+        return 2;
+    }}
+    DIR *d = opendir(argv[1]);
+    if (!d) {{
+        return 1;
+    }}
+    struct dirent *ent;
+    while ((ent = readdir(d)) != NULL) {{
+        if (ent->d_name[0] == '.') {{
+            continue;
+        }}
+        char path[4096];
+        int n = snprintf(path, sizeof(path), "%s/%s", argv[1], ent->d_name);
+        if (n <= 0 || (size_t)n >= sizeof(path)) {{
+            continue;
+        }}
+        struct stat st;
+        if (stat(path, &st) != 0 || !S_ISREG(st.st_mode)) {{
+            continue;
+        }}
+        FILE *f = fopen(path, "rb");
+        if (!f) {{
+            continue;
+        }}
+        size_t sz = (size_t)st.st_size;
+        uint8_t *buf = (uint8_t *)malloc(sz > 0 ? sz : 1);
+        if (!buf) {{
+            fclose(f);
+            closedir(d);
+            return 1;
+        }}
+        size_t got = sz > 0 ? fread(buf, 1, sz, f) : 0;
+        fclose(f);
+        if (got == sz) {{
+            (void)LLVMFuzzerTestOneInput(buf, sz);
+        }}
+        free(buf);
+    }}
+    closedir(d);
+    return 0;
+}}
+EOF
+
+clang -std=c11 -O1 -g -fno-omit-frame-pointer \
+  -fprofile-instr-generate -fcoverage-mapping \
+  -I/workspace/include -I/workspace/include/uapi -I/workspace/device -I/workspace/runtime \
+  "$WORK/replay.c" {src_args} -o "$WORK/{name}_cov" -lm
+LLVM_PROFILE_FILE="$WORK/{name}.profraw" "$WORK/{name}_cov" /workspace/fuzz/corpus/{name}
+llvm-profdata merge -sparse "$WORK/{name}.profraw" -o "$WORK/{name}.profdata"
+printf '===COV_JSON_BEGIN===\n'
+llvm-cov export --summary-only "$WORK/{name}_cov" -instr-profile="$WORK/{name}.profdata"
+printf '\n===COV_JSON_END===\n'
 """
     proc = _docker_run(image, script, timeout_s=300)
     combined = proc.stdout + "\n" + proc.stderr
@@ -434,6 +735,46 @@ UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 \
     cov_matches = re.findall(r"cov:\s*(\d+)", combined)
     execs = int(m_exec.group(1)) if m_exec else 0
     cov = int(cov_matches[-1]) if cov_matches else 0
+    source_coverage: dict[str, Any] = {}
+    target_file_coverage: dict[str, Any] = {}
+    target_file = FUZZ_TARGET_FILES[name]
+    m_cov_json = re.search(r"===COV_JSON_BEGIN===\r?\n(.*?)\r?\n===COV_JSON_END===", proc.stdout, re.DOTALL)
+    if m_cov_json:
+        try:
+            cov_obj = json.loads(m_cov_json.group(1))
+            data0 = cov_obj["data"][0]
+            totals = data0["totals"]
+            source_coverage = {
+                "functions_covered": int(totals["functions"]["covered"]),
+                "functions_total": int(totals["functions"]["count"]),
+                "functions_pct": round(float(totals["functions"]["percent"]), 2),
+                "lines_covered": int(totals["lines"]["covered"]),
+                "lines_total": int(totals["lines"]["count"]),
+                "lines_pct": round(float(totals["lines"]["percent"]), 2),
+                "regions_covered": int(totals["regions"]["covered"]),
+                "regions_total": int(totals["regions"]["count"]),
+                "regions_pct": round(float(totals["regions"]["percent"]), 2),
+            }
+            for fobj in data0.get("files", []):
+                fname = str(fobj.get("filename", ""))
+                if fname.endswith(target_file):
+                    fsum = fobj["summary"]
+                    target_file_coverage = {
+                        "target_file": target_file,
+                        "functions_covered": int(fsum["functions"]["covered"]),
+                        "functions_total": int(fsum["functions"]["count"]),
+                        "functions_pct": round(float(fsum["functions"]["percent"]), 2),
+                        "lines_covered": int(fsum["lines"]["covered"]),
+                        "lines_total": int(fsum["lines"]["count"]),
+                        "lines_pct": round(float(fsum["lines"]["percent"]), 2),
+                        "regions_covered": int(fsum["regions"]["covered"]),
+                        "regions_total": int(fsum["regions"]["count"]),
+                        "regions_pct": round(float(fsum["regions"]["percent"]), 2),
+                    }
+                    break
+        except (KeyError, IndexError, ValueError):
+            source_coverage = {}
+            target_file_coverage = {}
     crashes = sorted(p.name for p in crash_dir.iterdir() if p.is_file())
     if not crashes:
         try:
@@ -441,7 +782,7 @@ UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 \
         except OSError:
             pass
     corpus_files = sorted(p.name for p in corpus_dir.iterdir() if p.is_file())
-    passed = proc.returncode == 0 and execs >= runs and not crashes
+    passed = proc.returncode == 0 and execs >= runs and not crashes and bool(source_coverage) and bool(target_file_coverage)
     return {
         "name": name,
         "pass": passed,
@@ -452,6 +793,8 @@ UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 \
         "max_len": max_len,
         "timeout_s": timeout_per_input,
         "final_cov": cov,
+        "source_coverage": source_coverage,
+        "target_file_coverage": target_file_coverage,
         "corpus_files": len(corpus_files),
         "crashes": crashes,
         "stats_tail": [
@@ -525,7 +868,9 @@ def main() -> int:
         f"[C6] asan={sanitizers['asan_ubsan_lsan']['pass']} "
         f"q2q7c0={sanitizers['q2_to_q7_c0_asan_pytest']['pass']} "
         f"c5_2l={sanitizers['c5_2layer_ggml_asan_ubsan']['pass']} "
-        f"tsan={sanitizers['tsan']['pass']}",
+        f"tsan={sanitizers['tsan']['pass']} "
+        f"ggml_tsan={sanitizers['ggml_uncp_tsan']['pass']} "
+        f"ggml_drm_tsan={sanitizers['ggml_uncp_drm_tsan']['pass']}",
         flush=True,
     )
 
@@ -534,12 +879,30 @@ def main() -> int:
         print(f"[C6] Fuzzing {name} (runs={args.runs})...", flush=True)
         res = run_fuzz_target(args.image, name, srcs, args.runs, args.seed, args.max_len, args.timeout)
         fuzz_results.append(res)
-        print(f"[C6] {name}: pass={res['pass']} execs={res['execs']} cov={res['final_cov']} crashes={len(res['crashes'])}", flush=True)
+        sc = res.get("source_coverage", {})
+        tfc = res.get("target_file_coverage", {})
+        print(
+            f"[C6] {name}: pass={res['pass']} execs={res['execs']} cov={res['final_cov']} "
+            f"lines={sc.get('lines_pct')}% target_lines={tfc.get('lines_pct')}% "
+            f"funcs={sc.get('functions_pct')}% crashes={len(res['crashes'])}",
+            flush=True,
+        )
 
     print("[C6] Running cross-arch aarch64 and riscv64 qemu-user...", flush=True)
     cross_arch = run_cross_arch(args.image)
     print(f"[C6] aarch64={cross_arch['aarch64']['pass']} riscv64={cross_arch['riscv64']['pass']}", flush=True)
 
+    source_git_head = subprocess.run(
+        ["git", "-C", str(REPO_ROOT), "rev-parse", "HEAD"],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+    if str(REPO_ROOT) not in sys.path:
+        sys.path.insert(0, str(REPO_ROOT))
+    from scripts.source_provenance import compute_code_tree_sha256
+
+    code_tree_sha256 = compute_code_tree_sha256(repo_root=REPO_ROOT)
     overall_pass = bool(
         sanitizers["asan_ubsan_lsan"]["pass"]
         and sanitizers["q1_conformance_over_asan_devd"]["pass"]
@@ -547,6 +910,8 @@ def main() -> int:
         and sanitizers["ggml_uncp_asan_ubsan"]["pass"]
         and sanitizers["c5_2layer_ggml_asan_ubsan"]["pass"]
         and sanitizers["tsan"]["pass"]
+        and sanitizers["ggml_uncp_tsan"]["pass"]
+        and sanitizers["ggml_uncp_drm_tsan"]["pass"]
         and all(item["pass"] for item in fuzz_results)
         and cross_arch["aarch64"]["pass"]
         and cross_arch["riscv64"]["pass"]
@@ -555,6 +920,8 @@ def main() -> int:
         "schema_version": "uncp-v0.3-c6-hardening",
         "overall_pass": overall_pass,
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+        "source_git_head": source_git_head,
+        "code_tree_sha256": code_tree_sha256,
         "image": args.image,
         "sanitizers": sanitizers,
         "libfuzzer": fuzz_results,

@@ -480,6 +480,49 @@ def test_q3_4_stride_inplace_and_negative_contracts(tmp_path: Path) -> None:
         cqe_qsup = ctrl.exec_cmd(0, opcode=0x0C, cid=103, cdw10=0x2B, cdw11=0 | (DTYPE_IDS["gguf_q4_k"] << 8))
         assert (cqe_qsup["sct"], cqe_qsup["sc"]) == STATUS_SUCCESS
         assert cqe_qsup["result"] == 0
+
+        cqe_qsup_gemm = ctrl.exec_cmd(0, opcode=0x0C, cid=104, cdw10=0x20, cdw11=0, cdw12=0)
+        assert (cqe_qsup_gemm["sct"], cqe_qsup_gemm["sc"]) == STATUS_SUCCESS
+        assert cqe_qsup_gemm["result"] == 0x0B
+
+        cqe_qsup_sdpa = ctrl.exec_cmd(0, opcode=0x0C, cid=105, cdw10=0x25, cdw11=0, cdw12=0)
+        assert (cqe_qsup_sdpa["sct"], cqe_qsup_sdpa["sc"]) == STATUS_SUCCESS
+        assert cqe_qsup_sdpa["result"] == 0x1B
+
+        cqe_qsup_q8_notb = ctrl.exec_cmd(0, opcode=0x0C, cid=106, cdw10=0x20, cdw11=(DTYPE_IDS["gguf_q8_0"] << 16), cdw12=0)
+        assert (cqe_qsup_q8_notb["sct"], cqe_qsup_q8_notb["sc"]) == STATUS_SUCCESS
+        assert cqe_qsup_q8_notb["result"] == 0
+
+        cqe_qsup_q8_tb = ctrl.exec_cmd(0, opcode=0x0C, cid=107, cdw10=0x20, cdw11=(DTYPE_IDS["gguf_q8_0"] << 16), cdw12=0x02)
+        assert (cqe_qsup_q8_tb["sct"], cqe_qsup_q8_tb["sc"]) == STATUS_SUCCESS
+        assert cqe_qsup_q8_tb["result"] == 0x0B
+
+        cqe_qsup_bad_cdw10 = ctrl.exec_cmd(0, opcode=0x0C, cid=108, cdw10=0x0120, cdw11=0, cdw12=0)
+        assert (cqe_qsup_bad_cdw10["sct"], cqe_qsup_bad_cdw10["sc"]) == STATUS_INVALID_FIELD
+        assert cqe_qsup_bad_cdw10["dnr"] == 1
+
+        cqe_qsup_bad_len = ctrl.exec_cmd(0, opcode=0x0C, cid=109, length=16, cdw10=0x20, cdw11=0, cdw12=0)
+        assert (cqe_qsup_bad_len["sct"], cqe_qsup_bad_len["sc"]) == STATUS_INVALID_FIELD
+        assert cqe_qsup_bad_len["dnr"] == 1
+
+        cqe_qsup_bad_rope = ctrl.exec_cmd(
+            0,
+            opcode=0x0C,
+            cid=110,
+            cdw10=0x24,
+            cdw11=(DTYPE_IDS["int32"] << 16),
+            cdw12=0x06,
+        )
+        assert (cqe_qsup_bad_rope["sct"], cqe_qsup_bad_rope["sc"]) == STATUS_SUCCESS
+        assert cqe_qsup_bad_rope["result"] == 0
+
+        cqe_qsup_bad_act = ctrl.exec_cmd(0, opcode=0x0C, cid=111, cdw10=0x26, cdw11=0, cdw12=6)
+        assert (cqe_qsup_bad_act["sct"], cqe_qsup_bad_act["sc"]) == STATUS_SUCCESS
+        assert cqe_qsup_bad_act["result"] == 0
+
+        cqe_qsup_bad_elem = ctrl.exec_cmd(0, opcode=0x0C, cid=112, cdw10=0x29, cdw11=0, cdw12=7)
+        assert (cqe_qsup_bad_elem["sct"], cqe_qsup_bad_elem["sc"]) == STATUS_SUCCESS
+        assert cqe_qsup_bad_elem["result"] == 0
     finally:
         ctrl.dut.close()
         _stop_devd(devd)
@@ -510,6 +553,12 @@ def test_q3_5_quantization_and_operator_mutation_campaign() -> None:
     _, moe_idx = oracle_moe_route(np.array([[1.0, 1.0, 1.0]], dtype=np.float32), top_k=2)
     assert list(moe_idx[0]) == [0, 1]
     assert list(moe_idx[0]) != [2, 1]
+
+    from conformance.mutation_suite import run_rope_scaling_mutation_campaign
+
+    rope_muts = run_rope_scaling_mutation_campaign()
+    assert len(rope_muts) == 5
+    assert all(rope_muts.values()), f"Escaped RoPE scaling mutants: {rope_muts}"
 
 
 def test_q3_6_fp8_grid_oracle_and_rework_live_branches(tmp_path: Path) -> None:

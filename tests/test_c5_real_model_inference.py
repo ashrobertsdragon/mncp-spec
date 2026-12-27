@@ -34,8 +34,12 @@ def _sha256_file(path: Path) -> str:
 
 
 def _load_or_run_ipc_report() -> dict[str, Any]:
-    """Load persisted C5 IPC parity report or execute the full suite if absent or forced."""
-    if os.environ.get("UNCP_FORCE_LIVE_C5") == "1" or not IPC_REPORT_PATH.is_file():
+    """Load persisted C5 IPC parity report or execute live suite when absent, forced, or release-qualifying."""
+    force_live = (
+        os.environ.get("UNCP_FORCE_LIVE_C5") == "1"
+        or os.environ.get("UNCP_RELEASE_QUALIFY") == "1"
+    )
+    if force_live or not IPC_REPORT_PATH.is_file():
         proc = subprocess.run(
             [
                 sys.executable,
@@ -57,8 +61,12 @@ def _load_or_run_ipc_report() -> dict[str, Any]:
 
 
 def _load_or_run_qemu_report() -> dict[str, Any]:
-    """Load persisted C5 QEMU 2-layer report or execute live QEMU parity if absent or forced."""
-    if os.environ.get("UNCP_FORCE_LIVE_C5") == "1" or not QEMU_REPORT_PATH.is_file():
+    """Load persisted C5 QEMU 2-layer report or execute live QEMU parity when absent, forced, or release-qualifying."""
+    force_live = (
+        os.environ.get("UNCP_FORCE_LIVE_C5") == "1"
+        or os.environ.get("UNCP_RELEASE_QUALIFY") == "1"
+    )
+    if force_live or not QEMU_REPORT_PATH.is_file():
         proc = subprocess.run(
             [
                 sys.executable,
@@ -190,6 +198,29 @@ def test_c5_ipc_full_160_token_parity_and_audits() -> None:
     assert "cpu_q8_vs_uncp_q8" in diag
     assert "cpu_f32_vs_uncp_q8" in diag
 
+    math_out = report["mathematical_fp32_parity"]
+    assert math_out["passes_thresholds"] is True
+    assert math_out["aggregate"]["n_rows"] == 160
+    same_out = report["upstream_same_gguf_comparison"]
+    assert same_out["same_gguf_sha256"] is True
+    assert same_out["reference_sha256"] == report["context"]["model_sha256"]
+    assert same_out["uncp_q8_vs_cpu_q8_aggregate"]["n_rows"] == 160
+    assert same_out["uncp_q8_vs_cpu_q8_aggregate"]["all_finite"] is True
+    assert same_out["cpu_f32_vs_cpu_q8_aggregate"]["n_rows"] == 160
+    assert isinstance(same_out["passes_original_numerical_thresholds"], bool)
+    assert len(same_out["per_prompt"]) == 5
+    if os.environ.get("UNCP_RELEASE_QUALIFY_VERIFY") == "1":
+        if str(REPO_ROOT) not in sys.path:
+            sys.path.insert(0, str(REPO_ROOT))
+        from scripts.source_provenance import assert_qualify_report_fresh
+
+        assert_qualify_report_fresh(
+            report.get("timestamp_utc"),
+            report["context"].get("source_git_head"),
+            report["context"].get("code_tree_sha256"),
+            repo_root=REPO_ROOT,
+        )
+
 
 def test_c5_qemu_drm_2layer_real_weight_parity() -> None:
     """Verify QEMU /dev/accel/accel0 2-layer real-weight SmolLM2-135M parity against isolated CPU_F32."""
@@ -217,6 +248,23 @@ def test_c5_qemu_drm_2layer_real_weight_parity() -> None:
     assert "cpu_f32_vs_cpu_q8" in diag
     assert "cpu_q8_vs_qemu_q8" in diag
     assert "cpu_f32_vs_qemu_q8" in diag
+    assert report["mathematical_fp32_parity"]["passes_thresholds"] is True
+    same_out = report["upstream_same_gguf_comparison"]
+    assert same_out["same_gguf_sha256"] is True
+    assert same_out["cpu_q8_vs_qemu_q8"]["n_rows"] == 4
+    assert same_out["cpu_q8_vs_qemu_q8"]["all_finite"] is True
+    assert isinstance(same_out["passes_original_numerical_thresholds"], bool)
+    if os.environ.get("UNCP_RELEASE_QUALIFY_VERIFY") == "1":
+        if str(REPO_ROOT) not in sys.path:
+            sys.path.insert(0, str(REPO_ROOT))
+        from scripts.source_provenance import assert_qualify_report_fresh
+
+        assert_qualify_report_fresh(
+            report.get("timestamp_utc"),
+            report.get("source_git_head"),
+            report.get("code_tree_sha256"),
+            repo_root=REPO_ROOT,
+        )
 
 
 def test_c5_dequant_q8_0_explicit_little_endian() -> None:

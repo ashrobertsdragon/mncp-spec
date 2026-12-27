@@ -618,3 +618,110 @@ def run_mutation_campaign_with_sites() -> dict[str, tuple[bool, str]]:
 def run_mutation_campaign() -> dict[str, bool]:
     """Verify SpecCompliantTestTarget passes and all 10 representative mutants are detected."""
     return {name: ok for name, (ok, _) in run_mutation_campaign_with_sites().items()}
+
+
+def run_rope_scaling_mutation_campaign() -> dict[str, bool]:
+    """Verify 5 targeted scaled-RoPE defect mutants are killed by HF golden vectors and FP64 oracle."""
+    import math
+
+    from .golden_fixtures import build_hf_rope_golden_vectors
+    from .numerical_oracles import check_conformance_tolerance, oracle_rope_scaled
+
+    vecs = build_hf_rope_golden_vectors()
+
+    def _matches(vec: dict[str, Any], actual: np.ndarray) -> bool:
+        return bool(check_conformance_tolerance(actual, vec["expected"], "elementwise", "fp32")["passed"])
+
+    def _eval_inv_freq(vec: dict[str, Any], inv_freq: np.ndarray, attn_eff: float) -> np.ndarray:
+        x = vec["x"].astype(np.float64)
+        d_r = int(vec["rotary_dim"])
+        half = d_r // 2
+        pos = float(vec["pos_offset"])
+        out = x.copy()
+        angles = pos * inv_freq
+        ca = np.cos(angles) * attn_eff
+        sa = np.sin(angles) * attn_eff
+        if vec["neox"]:
+            xa = x[..., :half]
+            xb = x[..., half:d_r]
+            out[..., :half] = xa * ca - xb * sa
+            out[..., half:d_r] = xa * sa + xb * ca
+        else:
+            xa = x[..., 0:d_r:2]
+            xb = x[..., 1:d_r:2]
+            out[..., 0:d_r:2] = xa * ca - xb * sa
+            out[..., 1:d_r:2] = xa * sa + xb * ca
+        return out.astype(np.float32)
+
+    for v in vecs.values():
+        ref = oracle_rope_scaled(
+            v["x"],
+            theta=v["theta"],
+            rotary_dim=v["rotary_dim"],
+            pos_offset=v["pos_offset"],
+            neox_style=v["neox"],
+            scaling_type=v["scaling_type"],
+            factor=v["factor"],
+            low_freq_factor=v["low_freq_factor"],
+            high_freq_factor=v["high_freq_factor"],
+            orig_ctx_len=v["orig_ctx_len"],
+            attn_factor=v["attn_factor"],
+            out_dtype="fp32",
+        )
+        assert _matches(v, ref)
+
+    l3 = vecs["hf_llama3_smooth_blend"]
+    l3_dr = int(l3["rotary_dim"])
+    l3_half = l3_dr // 2
+    low_w = l3["orig_ctx_len"] / l3["low_freq_factor"]
+    high_w = l3["orig_ctx_len"] / l3["high_freq_factor"]
+    base_l3 = np.array([l3["theta"] ** (-2.0 * j / l3_dr) for j in range(l3_half)], dtype=np.float64)
+
+    m1_inv = np.array(
+        [bf if (2.0 * math.pi / bf) < high_w else bf / l3["factor"] for bf in base_l3],
+        dtype=np.float64,
+    )
+    m2_inv = np.empty_like(base_l3)
+    for j, bf in enumerate(base_l3):
+        wl = 2.0 * math.pi / bf
+        if wl < high_w:
+            m2_inv[j] = bf
+        elif wl > low_w:
+            m2_inv[j] = bf / l3["factor"]
+        else:
+            sm = (l3["orig_ctx_len"] / wl - l3["low_freq_factor"]) / (l3["high_freq_factor"] - l3["low_freq_factor"])
+            m2_inv[j] = sm * (bf / l3["factor"]) + (1.0 - sm) * bf
+
+    yn = vecs["hf_deepseek_v3_yarn"]
+    yn_dr = int(yn["rotary_dim"])
+    yn_half = yn_dr // 2
+    base_yn = np.array([yn["theta"] ** (-2.0 * j / yn_dr) for j in range(yn_half)], dtype=np.float64)
+    m3_inv = base_yn / yn["factor"]
+    m4_actual = oracle_rope_scaled(
+        yn["x"],
+        theta=yn["theta"],
+        rotary_dim=yn_dr,
+        pos_offset=yn["pos_offset"],
+        neox_style=yn["neox"],
+        scaling_type=yn["scaling_type"],
+        factor=yn["factor"],
+        low_freq_factor=yn["low_freq_factor"],
+        high_freq_factor=yn["high_freq_factor"],
+        orig_ctx_len=yn["orig_ctx_len"],
+        attn_factor=1.0,
+        out_dtype="fp32",
+    )
+
+    nk = vecs["hf_ntk_scaled"]
+    nk_dr = int(nk["rotary_dim"])
+    nk_half = nk_dr // 2
+    nk_theta_bad = nk["theta"] * nk["factor"]
+    m5_inv = np.array([nk_theta_bad ** (-2.0 * j / nk_dr) for j in range(nk_half)], dtype=np.float64)
+
+    return {
+        "llama3_missing_smooth_blend": not _matches(l3, _eval_inv_freq(l3, m1_inv, 1.0)),
+        "llama3_inverted_smooth_weight": not _matches(l3, _eval_inv_freq(l3, m2_inv, 1.0)),
+        "yarn_missing_ramp_interpolation": not _matches(yn, _eval_inv_freq(yn, m3_inv, yn["attn_factor"])),
+        "yarn_missing_mscale_attn_factor": not _matches(yn, m4_actual),
+        "ntk_wrong_exponent": not _matches(nk, _eval_inv_freq(nk, m5_inv, 1.0)),
+    }

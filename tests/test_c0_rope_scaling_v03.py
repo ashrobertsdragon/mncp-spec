@@ -58,8 +58,10 @@ from conformance.abi_spec import (
     VSEC_MAGIC,
     verify_c11_abi_with_gcc,
 )
+from conformance.golden_fixtures import build_hf_rope_golden_vectors
 from conformance.harness import _QueueControllerClient
 from conformance.model_audit import MODEL_CONFIGS, audit_model_against_caps, decode_op_cap_desc
+from conformance.mutation_suite import run_rope_scaling_mutation_campaign
 from conformance.numerical_oracles import (
     check_conformance_tolerance,
     oracle_rope_scaled,
@@ -432,7 +434,7 @@ def test_c0_ac2_rope_all_six_modes_five_dtypes_and_high_positions(tmp_path: Path
             for mode_name, stype, kwargs, mtheta, ff_np in modes:
                 sp_bytes = _pack_scale_params(stype, **kwargs)
                 h_sp = _alloc_h2d(ctrl, ctx_id, sp_bytes, min_bytes=64)
-                dtypes_to_check = _DTYPE_SPECS if pos_off in (0, 131072) else (_DTYPE_SPECS[0],)
+                dtypes_to_check = _DTYPE_SPECS
                 for dt_name, dt_id, oracle_dt, b_elem in dtypes_to_check:
                     for neox in (False, True):
                         x_f32 = rng.normal(0.0, 1.0, size=(batch, seq_len, n_heads, head_dim)).astype(np.float32)
@@ -841,6 +843,173 @@ def test_c0_ac4_rope_op_caps_and_flagship_audit(tmp_path: Path) -> None:
         caps_no_yarn = dict(caps)
         caps_no_yarn[OP_ROPE] = {**caps[OP_ROPE], "op_feature_flags": rope_flags & ~ROPE_CAP_SCALE_YARN}
         assert audit_model_against_caps("deepseek_v3_671b", "decode", caps_no_yarn).native_coverage_pct < 100.0
+    finally:
+        dut.close()
+        _stop_devd(devd)
+
+
+def test_c0_ac2_hf_golden_vectors_and_rope_mutations(tmp_path: Path) -> None:
+    """Verify live device matches closed-form HF vectors and kills formula and live C11 RoPE perturbations."""
+    muts = run_rope_scaling_mutation_campaign()
+    assert len(muts) == 5
+    assert all(muts.values()), f"Escaped RoPE scaling mutants: {muts}"
+
+    vecs = build_hf_rope_golden_vectors()
+    devd, dut, ctrl, ctx_id = _setup(tmp_path, "c0_hf_rope")
+    try:
+        for name, vec in vecs.items():
+            x_arr = vec["x"]
+            exp = vec["expected"]
+            hdim = int(x_arr.shape[-1])
+            sp = _pack_scale_params(
+                int(vec["scaling_type"]),
+                factor=float(vec["factor"]),
+                low_freq_factor=float(vec["low_freq_factor"]),
+                high_freq_factor=float(vec["high_freq_factor"]),
+                orig_ctx_len=int(vec["orig_ctx_len"]),
+                attn_factor=float(vec["attn_factor"]),
+            )
+            h_x = _alloc_h2d(ctrl, ctx_id, x_arr.astype("<f4").tobytes(), min_bytes=max(64, x_arr.nbytes))
+            h_y = _alloc_h2d(ctrl, ctx_id, b"", min_bytes=max(64, x_arr.nbytes))
+            h_sp = _alloc_h2d(ctrl, ctx_id, sp, min_bytes=64)
+            rflags = ROPE_FLAG_SCALED | (ROPE_FLAG_NEOX if vec["neox"] else 0)
+            dag = _build_dag(
+                [
+                    _tensor_desc(1, DTYPE_FP32, x_arr.shape, 2, h_x, 0, elem_bytes=4),
+                    _tensor_desc(2, DTYPE_UINT32, (8,), 0, h_sp, 0, elem_bytes=4),
+                    _tensor_desc(3, DTYPE_FP32, x_arr.shape, 3, h_y, 0, elem_bytes=4),
+                ],
+                [
+                    _rope_node(
+                        [1, 2],
+                        3,
+                        int(x_arr.shape[1]),
+                        int(x_arr.shape[2]),
+                        hdim,
+                        float(vec["theta"]),
+                        int(vec["pos_offset"]),
+                        int(vec["rotary_dim"]),
+                        DTYPE_FP32,
+                        rflags,
+                    )
+                ],
+            )
+            cqe_c, cqe_e = _compile_and_exec_graph(ctrl, ctx_id, dag, int(x_arr.shape[0]), int(x_arr.shape[1]))
+            assert (cqe_c["sct"], cqe_c["sc"]) == STATUS_SUCCESS, name
+            assert cqe_e is not None and (cqe_e["sct"], cqe_e["sc"]) == STATUS_SUCCESS, name
+            actual = np.frombuffer(_d2h(ctrl, ctx_id, h_y, x_arr.nbytes), dtype="<f4").reshape(x_arr.shape)
+            chk = check_conformance_tolerance(actual, exp, "elementwise", "fp32")
+            assert chk["passed"], f"HF golden vector {name} failed: {chk}"
+            ctrl.exec_cmd(1, opcode=OP_MEM_FREE, ctx_id=ctx_id, dst_handle=h_x)
+            ctrl.exec_cmd(1, opcode=OP_MEM_FREE, ctx_id=ctx_id, dst_handle=h_y)
+            ctrl.exec_cmd(1, opcode=OP_MEM_FREE, ctx_id=ctx_id, dst_handle=h_sp)
+
+        l3 = vecs["hf_llama3_smooth_blend"]
+        yn = vecs["hf_deepseek_v3_yarn"]
+        nk = vecs["hf_ntk_scaled"]
+        live_perturbations: list[tuple[str, dict[str, Any], int, float, float, float, int, float, float]] = [
+            (
+                "live_llama3_missing_smooth_blend",
+                l3,
+                ROPE_SCALE_LINEAR,
+                float(l3["factor"]),
+                float(l3["low_freq_factor"]),
+                float(l3["high_freq_factor"]),
+                int(l3["orig_ctx_len"]),
+                float(l3["attn_factor"]),
+                float(l3["theta"]),
+            ),
+            (
+                "live_llama3_shifted_freq_band",
+                l3,
+                ROPE_SCALE_LLAMA3,
+                float(l3["factor"]),
+                3.9,
+                4.0,
+                int(l3["orig_ctx_len"]),
+                float(l3["attn_factor"]),
+                float(l3["theta"]),
+            ),
+            (
+                "live_yarn_missing_ramp",
+                yn,
+                ROPE_SCALE_LINEAR,
+                float(yn["factor"]),
+                float(yn["low_freq_factor"]),
+                float(yn["high_freq_factor"]),
+                int(yn["orig_ctx_len"]),
+                float(yn["attn_factor"]),
+                float(yn["theta"]),
+            ),
+            (
+                "live_yarn_missing_mscale",
+                yn,
+                ROPE_SCALE_YARN,
+                float(yn["factor"]),
+                float(yn["low_freq_factor"]),
+                float(yn["high_freq_factor"]),
+                int(yn["orig_ctx_len"]),
+                1.0,
+                float(yn["theta"]),
+            ),
+            (
+                "live_ntk_wrong_exponent",
+                nk,
+                ROPE_SCALE_NONE,
+                1.0,
+                0.0,
+                0.0,
+                0,
+                1.0,
+                float(nk["theta"]) * float(nk["factor"]),
+            ),
+        ]
+        for pname, vec, bad_mode, bad_factor, bad_lf, bad_hf, bad_orig, bad_attn, bad_theta in live_perturbations:
+            x_arr = vec["x"]
+            exp = vec["expected"]
+            hdim = int(x_arr.shape[-1])
+            sp_bad = _pack_scale_params(
+                bad_mode,
+                factor=bad_factor,
+                low_freq_factor=bad_lf,
+                high_freq_factor=bad_hf,
+                orig_ctx_len=bad_orig,
+                attn_factor=bad_attn,
+            )
+            h_x = _alloc_h2d(ctrl, ctx_id, x_arr.astype("<f4").tobytes(), min_bytes=max(64, x_arr.nbytes))
+            h_y = _alloc_h2d(ctrl, ctx_id, b"", min_bytes=max(64, x_arr.nbytes))
+            h_sp = _alloc_h2d(ctrl, ctx_id, sp_bad, min_bytes=64)
+            rflags = ROPE_FLAG_SCALED | (ROPE_FLAG_NEOX if vec["neox"] else 0)
+            dag_bad = _build_dag(
+                [
+                    _tensor_desc(1, DTYPE_FP32, x_arr.shape, 2, h_x, 0, elem_bytes=4),
+                    _tensor_desc(2, DTYPE_UINT32, (8,), 0, h_sp, 0, elem_bytes=4),
+                    _tensor_desc(3, DTYPE_FP32, x_arr.shape, 3, h_y, 0, elem_bytes=4),
+                ],
+                [
+                    _rope_node(
+                        [1, 2],
+                        3,
+                        int(x_arr.shape[1]),
+                        int(x_arr.shape[2]),
+                        hdim,
+                        bad_theta,
+                        int(vec["pos_offset"]),
+                        int(vec["rotary_dim"]),
+                        DTYPE_FP32,
+                        rflags,
+                    )
+                ],
+            )
+            cqe_c, cqe_e = _compile_and_exec_graph(ctrl, ctx_id, dag_bad, int(x_arr.shape[0]), int(x_arr.shape[1]))
+            assert (cqe_c["sct"], cqe_c["sc"]) == STATUS_SUCCESS, pname
+            assert cqe_e is not None and (cqe_e["sct"], cqe_e["sc"]) == STATUS_SUCCESS, pname
+            actual_bad = np.frombuffer(_d2h(ctrl, ctx_id, h_y, x_arr.nbytes), dtype="<f4").reshape(x_arr.shape)
+            chk_bad = check_conformance_tolerance(actual_bad, exp, "elementwise", "fp32")
+            assert not chk_bad["passed"], f"Live C11 RoPE perturbation {pname} escaped: {chk_bad}"
+            ctrl.exec_cmd(1, opcode=OP_MEM_FREE, ctx_id=ctx_id, dst_handle=h_x)
+            ctrl.exec_cmd(1, opcode=OP_MEM_FREE, ctx_id=ctx_id, dst_handle=h_y)
+            ctrl.exec_cmd(1, opcode=OP_MEM_FREE, ctx_id=ctx_id, dst_handle=h_sp)
     finally:
         dut.close()
         _stop_devd(devd)

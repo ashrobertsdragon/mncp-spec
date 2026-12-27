@@ -53,6 +53,8 @@ def _assert_common_parity(data: dict[str, object], is_ipc: bool) -> None:
     """Assert identical functional, oracle, negative, pool-stress, and zero-leak invariants."""
     assert data["spec_version"] == 0x00000300
     assert data["caps_ok"] == 1
+    assert data["op_support_ok"] == 1
+    assert data["null_guard_ok"] == 1
     assert data["fill_copy_ok"] == 1
     assert data["graph_ok"] == 1
     assert data["fence_ok"] == 1
@@ -268,6 +270,8 @@ def test_c3_dual_transport_ipc_vs_drm_exact_parity() -> None:
     assert bare_data["spec_version"] == 0x00000300
     assert bare_data["mem_total_bytes"] == 64 * 1024 * 1024
     assert bare_data["caps_ok"] == 1
+    assert bare_data["op_support_ok"] == 1
+    assert bare_data["null_guard_ok"] == 1
     assert bare_data["fill_copy_ok"] == 1
     assert bare_data["graph_ok"] == 1
     assert bare_data["fence_ok"] == 1

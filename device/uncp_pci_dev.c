@@ -1081,7 +1081,13 @@ static void exec_admin_sqe(
         uint8_t dst_dt = (uint8_t)((sqe->cdw11 >> 8U) & 0xFFU);
         uint8_t wt_dt = (uint8_t)((sqe->cdw11 >> 16U) & 0xFFU);
         uint8_t acc_dt = (uint8_t)((sqe->cdw11 >> 24U) & 0xFFU);
-        *out_res = uncp_query_op_support_mask(qop, src_dt, dst_dt, wt_dt, acc_dt);
+        if ((sqe->cdw10 & 0xFFFFFF00U) != 0U || sqe->length != 0ULL
+            || (sqe->flags & UNCP_SQE_FLAG_RSVD_MASK) != 0U) {
+            *out_sc = UNCP_SC_INVALID_FIELD;
+            *out_dnr = 1U;
+            return;
+        }
+        *out_res = uncp_query_op_support_mask_flags(qop, src_dt, dst_dt, wt_dt, acc_dt, sqe->cdw12);
         return;
     }
     case UNCP_OP_ADMIN_QUERY_OP_CAPS: {

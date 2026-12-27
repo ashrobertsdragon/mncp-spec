@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import struct
 import subprocess
+import sys
 import tarfile
 import tempfile
 
@@ -152,6 +153,24 @@ def test_c7_sdk_deterministic_and_complete() -> None:
 
     assert _sha256_file(DIST_TAR) == dist_sha_before
     assert _sha256_file(MANIFEST_PATH) == manifest_sha_before
+    if os.environ.get("UNCP_RELEASE_QUALIFY_VERIFY") == "1":
+        import json
+
+        if str(REPO_ROOT) not in sys.path:
+            sys.path.insert(0, str(REPO_ROOT))
+        from scripts.source_provenance import assert_qualify_report_fresh
+
+        report_path = REPO_ROOT / "reviews" / "stage2c-c7" / "c7_sdk_report.json"
+        report = json.loads(report_path.read_text(encoding="utf-8"))
+        assert_qualify_report_fresh(
+            report.get("timestamp_utc"),
+            report.get("source_git_head"),
+            report.get("code_tree_sha256"),
+            include_sdk_docs=True,
+            repo_root=REPO_ROOT,
+        )
+        assert report.get("sha256") == dist_sha_before
+        assert report.get("manifest_sha256") == manifest_sha_before
 
 
 def test_c7_sdk_clean_room_verify_in_tmp() -> None:

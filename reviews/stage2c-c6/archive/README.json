@@ -7,6 +7,34 @@
       "file": "c6_hardening_report_v1_c6.json",
       "original_path": "reviews/stage2c-c6/c6_hardening_report.json",
       "status": "SUPERSEDED_BY_C9_REGENERATION"
+    },
+    {
+      "file": "c6_hardening_report_v2_c9.json",
+      "original_path": "reviews/stage2c-c6/c6_hardening_report.json",
+      "status": "superseded",
+      "superseded_by": "C10_REGENERATION",
+      "source_commit": "18bd562"
+    },
+    {
+      "file": "c6_hardening_report_v3_c10_r1.json",
+      "original_path": "reviews/stage2c-c6/c6_hardening_report.json",
+      "status": "superseded",
+      "superseded_by": "C10_MINOR_REMEDIATION_REGENERATION",
+      "source_commit": "c7c3fb9"
+    },
+    {
+      "file": "c6_hardening_report_v4_c10_r2.json",
+      "original_path": "reviews/stage2c-c6/c6_hardening_report.json",
+      "status": "superseded",
+      "superseded_by": "C10_POST_ROUND6_PROVENANCE_REGENERATION",
+      "source_commit": "c7c3fb9"
+    },
+    {
+      "file": "c6_hardening_report_v5_c10_r3.json",
+      "original_path": "reviews/stage2c-c6/c6_hardening_report.json",
+      "status": "superseded",
+      "superseded_by": "C10_MINOR_CLEARANCE_REGENERATION",
+      "source_commit": "c7c3fb9"
     }
   ],
   "intermediate_c9_runs": [

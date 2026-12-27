@@ -1,0 +1,204 @@
+{
+  "schema_version": "uncp-v0.3-c6-hardening",
+  "overall_pass": true,
+  "timestamp_utc": "2026-12-26T14:14:04.037026+00:00",
+  "image": "aipliance-uncp-security:c6",
+  "sanitizers": {
+    "asan_ubsan_lsan": {
+      "pass": true,
+      "returncode": 0,
+      "stdout_tail": [
+        "{\"spec_version\": 768, \"mem_type\": 1, \"mem_channels\": 12, \"op_caps_ok\": 1, \"graph_ok\": 1, \"fence_ok\": 1, \"power_cap_mw\": 250000, \"log_page_ok\": 1, \"abort_ok\": 1, \"libuncp_neg_ok\": 1, \"neg_rsvd_sct\": 0, \"neg_rsvd_sc\": 2, \"neg_handle_sct\": 1, \"neg_handle_sc\": 8, \"neg_ovf_sct\": 1, \"neg_ovf_sc\": 4, \"final_contexts\": 0, \"final_handles\": 0, \"final_bytes\": 0, \"gemm_output\": [0.250000, -0.750000, 12.750000, -4.250000, -7.000000, 1.125000, 17.312500, -13.000000, 11.875000, 10.125000, 1.250000, 0.500000, -1.750000, 7.750000, -2.250000, 0.500000, -2.500000, 12.375000, -4.625000, -1.312500]}",
+        "C3_POOL_CONC_PASS",
+        "ASAN_UBSAN_LSAN_PASS"
+      ],
+      "stderr_tail": []
+    },
+    "q1_conformance_over_asan_devd": {
+      "pass": true,
+      "error": ""
+    },
+    "q2_to_q7_c0_asan_pytest": {
+      "pass": true,
+      "returncode": 0,
+      "stdout_tail": [
+        ".............................                                            [100%]",
+        "29 passed, 1 deselected in 1.34s"
+      ],
+      "stderr_tail": []
+    },
+    "ggml_uncp_asan_ubsan": {
+      "pass": true,
+      "detect_leaks": true,
+      "note": "Compiled with -shared-libasan and executed with detect_leaks=1 against ASan/UBSan/LSan uncp-devd.",
+      "output_tail": [
+        "llama_graph_n_input_tensors: input tensor '                 attn_inp_v_idxs' [i64, ne = { 12288,     1,     1,     1 }] is used by node 'cache_v_l0 (reshaped) (view)' (SET_ROWS)",
+        "llama_graph_n_input_tensors: input tensor '                 attn_inp_v_idxs' [i64, ne = { 12288,     1,     1,     1 }] is used by node 'cache_v_l1 (reshaped) (view)' (SET_ROWS)",
+        "llama_graph_n_input_tensors: input tensor '                 attn_inp_k_idxs' [i64, ne = {    64,     1,     1,     1 }] is used by node 'cache_k_l0 (view)' (SET_ROWS)",
+        "llama_graph_n_input_tensors: input tensor '                 attn_inp_k_idxs' [i64, ne = {    64,     1,     1,     1 }] is used by node 'cache_k_l1 (view)' (SET_ROWS)",
+        "llama_graph_n_input_tensors: input tensor '                         inp_pos' [i32, ne = {    64,     1,     1,     1 }] is used by node 'Qcur-0' (ROPE)",
+        "llama_graph_n_input_tensors: input tensor '                         inp_pos' [i32, ne = {    64,     1,     1,     1 }] is used by node 'Kcur-0' (ROPE)",
+        "llama_graph_n_input_tensors: input tensor '                         inp_pos' [i32, ne = {    64,     1,     1,     1 }] is used by node 'Qcur-1' (ROPE)",
+        "llama_graph_n_input_tensors: input tensor '                         inp_pos' [i32, ne = {    64,     1,     1,     1 }] is used by node 'Kcur-1' (ROPE)",
+        "llama_graph_n_input_tensors: input tensor '                 inp_mixed_slots' [i64, ne = {    64,     1,     1,     1 }] is used by node ' (view)' (SET_ROWS)",
+        "llama_graph_n_input_tensors: input tensor '                  inp_mixed_embd' [f32, ne = {   576,    64,     1,     1 }] is used by node 'node_2' (DUP)",
+        "llama_graph_n_input_tensors: input tensor '                inp_mixed_tokens' [i32, ne = {    64,     1,     1,     1 }] is used by node 'node_1' (GET_ROWS)",
+        "llama_graph_n_input_tensors: input tensor '                         out_ids' [i32, ne = {    64,     1,     1,     1 }] is used by node 'node_68' (GET_ROWS)",
+        "llama_graph_n_input_tensors: input tensor '                         out_ids' [i32, ne = {    64,     1,     1,     1 }] is used by node 'node_69' (GET_ROWS)",
+        "llama_graph_n_input_tensors: input tensor '                      inp_tokens' [i32, ne = {    64,     1,     1,     1 }] is used by node 'embd' (GET_ROWS)",
+        "sched_reserve:      UNCP0 compute buffer size =    28.97 MiB",
+        "sched_reserve:        CPU compute buffer size =     0.72 MiB",
+        "sched_reserve: graph: nodes = 81, splits = 4, input objects = 4, input tensors = 9",
+        "sched_reserve: reserve took 2.74 ms, sched copies = 1",
+        "~llama_context:      UNCP0 compute buffer size is  28.9690 MiB, matches expectation of  28.9690 MiB",
+        "~llama_context:        CPU compute buffer size is   0.7207 MiB, matches expectation of   0.7207 MiB"
+      ]
+    },
+    "c5_2layer_ggml_asan_ubsan": {
+      "pass": true,
+      "detect_leaks": true,
+      "uncp_compute_ops": 192,
+      "cpu_compute_fallback_ops": 0,
+      "host_fallback_cuts": 0,
+      "error": ""
+    },
+    "tsan": {
+      "pass": true,
+      "returncode": 0,
+      "stdout_tail": [
+        "C3_POOL_CONC_PASS",
+        "TSAN_PASS"
+      ],
+      "stderr_tail": []
+    }
+  },
+  "libfuzzer": [
+    {
+      "name": "fuzz_bar0_sqe",
+      "pass": true,
+      "returncode": 0,
+      "execs": 1000000,
+      "target_runs": 1000000,
+      "seed": 2026,
+      "max_len": 8192,
+      "timeout_s": 5,
+      "final_cov": 341,
+      "corpus_files": 583,
+      "crashes": [],
+      "stats_tail": [
+        "stat::number_of_executed_units: 1000000",
+        "stat::average_exec_per_sec:     13513",
+        "stat::new_units_added:          61",
+        "stat::slowest_unit_time_sec:    0",
+        "stat::peak_rss_mb:              429"
+      ]
+    },
+    {
+      "name": "fuzz_sgl_dma",
+      "pass": true,
+      "returncode": 0,
+      "execs": 1000000,
+      "target_runs": 1000000,
+      "seed": 2026,
+      "max_len": 8192,
+      "timeout_s": 5,
+      "final_cov": 292,
+      "corpus_files": 13,
+      "crashes": [],
+      "stats_tail": [
+        "stat::number_of_executed_units: 1000000",
+        "stat::average_exec_per_sec:     43478",
+        "stat::new_units_added:          0",
+        "stat::slowest_unit_time_sec:    0",
+        "stat::peak_rss_mb:              155"
+      ]
+    },
+    {
+      "name": "fuzz_graph_kv",
+      "pass": true,
+      "returncode": 0,
+      "execs": 1000000,
+      "target_runs": 1000000,
+      "seed": 2026,
+      "max_len": 8192,
+      "timeout_s": 5,
+      "final_cov": 1734,
+      "corpus_files": 141,
+      "crashes": [],
+      "stats_tail": [
+        "stat::number_of_executed_units: 1000000",
+        "stat::average_exec_per_sec:     40000",
+        "stat::new_units_added:          368",
+        "stat::slowest_unit_time_sec:    0",
+        "stat::peak_rss_mb:              492"
+      ]
+    },
+    {
+      "name": "fuzz_rope_scale",
+      "pass": true,
+      "returncode": 0,
+      "execs": 1000000,
+      "target_runs": 1000000,
+      "seed": 2026,
+      "max_len": 8192,
+      "timeout_s": 5,
+      "final_cov": 332,
+      "corpus_files": 915,
+      "crashes": [],
+      "stats_tail": [
+        "stat::number_of_executed_units: 1000000",
+        "stat::average_exec_per_sec:     250000",
+        "stat::new_units_added:          58",
+        "stat::slowest_unit_time_sec:    0",
+        "stat::peak_rss_mb:              374"
+      ]
+    },
+    {
+      "name": "fuzz_drm_ioctl_validate",
+      "pass": true,
+      "returncode": 0,
+      "execs": 1000000,
+      "target_runs": 1000000,
+      "seed": 2026,
+      "max_len": 8192,
+      "timeout_s": 5,
+      "final_cov": 94,
+      "corpus_files": 101,
+      "crashes": [],
+      "stats_tail": [
+        "stat::number_of_executed_units: 1000000",
+        "stat::average_exec_per_sec:     1000000",
+        "stat::new_units_added:          4",
+        "stat::slowest_unit_time_sec:    0",
+        "stat::peak_rss_mb:              274"
+      ]
+    }
+  ],
+  "cross_arch": {
+    "aarch64": {
+      "pass": true,
+      "compiler": "aarch64-linux-gnu-gcc",
+      "emulator": "qemu-aarch64",
+      "returncode": 0,
+      "stdout_tail": [
+        "{\"spec_version\": 768, \"mem_type\": 1, \"mem_channels\": 12, \"op_caps_ok\": 1, \"graph_ok\": 1, \"fence_ok\": 1, \"power_cap_mw\": 250000, \"log_page_ok\": 1, \"abort_ok\": 1, \"libuncp_neg_ok\": 1, \"neg_rsvd_sct\": 0, \"neg_rsvd_sc\": 2, \"neg_handle_sct\": 1, \"neg_handle_sc\": 8, \"neg_ovf_sct\": 1, \"neg_ovf_sc\": 4, \"final_contexts\": 0, \"final_handles\": 0, \"final_bytes\": 0, \"gemm_output\": [0.250000, -0.750000, 12.750000, -4.250000, -7.000000, 1.125000, 17.312500, -13.000000, 11.875000, 10.125000, 1.250000, 0.500000, -1.750000, 7.750000, -2.250000, 0.500000, -2.500000, 12.375000, -4.625000, -1.312500]}",
+        "CROSS_AARCH64_PASS"
+      ],
+      "stderr_tail": [],
+      "weak_memory_caveat": "qemu-user does not emulate hardware weak-memory store-buffer reordering; physical silicon runs remain Gates 4-5."
+    },
+    "riscv64": {
+      "pass": true,
+      "compiler": "riscv64-linux-gnu-gcc",
+      "emulator": "qemu-riscv64",
+      "returncode": 0,
+      "stdout_tail": [
+        "{\"spec_version\": 768, \"mem_type\": 1, \"mem_channels\": 12, \"op_caps_ok\": 1, \"graph_ok\": 1, \"fence_ok\": 1, \"power_cap_mw\": 250000, \"log_page_ok\": 1, \"abort_ok\": 1, \"libuncp_neg_ok\": 1, \"neg_rsvd_sct\": 0, \"neg_rsvd_sc\": 2, \"neg_handle_sct\": 1, \"neg_handle_sc\": 8, \"neg_ovf_sct\": 1, \"neg_ovf_sc\": 4, \"final_contexts\": 0, \"final_handles\": 0, \"final_bytes\": 0, \"gemm_output\": [0.250000, -0.750000, 12.750000, -4.250000, -7.000000, 1.125000, 17.312500, -13.000000, 11.875000, 10.125000, 1.250000, 0.500000, -1.750000, 7.750000, -2.250000, 0.500000, -2.500000, 12.375000, -4.625000, -1.312500]}",
+        "CROSS_RISCV64_PASS"
+      ],
+      "stderr_tail": [],
+      "weak_memory_caveat": "qemu-user does not emulate hardware weak-memory store-buffer reordering; physical silicon runs remain Gates 4-5."
+    }
+  },
+  "weak_memory_boundary_note": "qemu-user validates endianness/alignment/ABI/conformance but does not emulate physical ARM64/RISC-V weak-memory store-buffer reordering; physical hardware checks remain Gates 4-5."
+}

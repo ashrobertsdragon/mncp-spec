@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+import math
 import struct
 from dataclasses import dataclass
+from typing import Any
+
+import numpy as np
 
 from .abi_spec import (
     DTYPE_FP32,
@@ -12,7 +16,9 @@ from .abi_spec import (
     OP_CAP_MAGIC,
     OP_DMA_H2D,
     OP_GEMM,
+    ROPE_SCALE_LLAMA3,
     ROPE_SCALE_MAGIC,
+    ROPE_SCALE_NTK,
     ROPE_SCALE_YARN,
     SPEC_VERSION_0_3,
     STRUCT_SPECS,
@@ -351,3 +357,168 @@ def build_all_golden_fixtures() -> dict[str, GoldenFixture]:
     result = {f.struct_name: f for f in fixtures}
     assert set(result.keys()) == set(STRUCT_SPECS.keys())
     return result
+
+
+def build_hf_rope_golden_vectors() -> dict[str, dict[str, Any]]:
+    """Return closed-form HuggingFace Llama-3, DeepSeek-V3 YaRN, and NTK RoPE golden vectors."""
+    d_r = 8
+    half = d_r // 2
+    x = np.array([[[[1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0, 0.0]]]], dtype=np.float64)
+
+    llama3_theta = 500000.0
+    llama3_factor = 8.0
+    llama3_low = 1.0
+    llama3_high = 4.0
+    llama3_orig_ctx = 8192
+    llama3_pos = 1234
+    low_w = llama3_orig_ctx / llama3_low
+    high_w = llama3_orig_ctx / llama3_high
+    llama3_inv = np.empty(half, dtype=np.float64)
+    for j in range(half):
+        bf = llama3_theta ** (-2.0 * j / d_r)
+        wl = (2.0 * math.pi) / bf
+        if wl < high_w:
+            llama3_inv[j] = bf
+        elif wl > low_w:
+            llama3_inv[j] = bf / llama3_factor
+        else:
+            smooth = (llama3_orig_ctx / wl - llama3_low) / (llama3_high - llama3_low)
+            llama3_inv[j] = (1.0 - smooth) * (bf / llama3_factor) + smooth * bf
+    llama3_exp = np.empty_like(x)
+    for j in range(half):
+        ang = llama3_pos * llama3_inv[j]
+        llama3_exp[0, 0, 0, 2 * j] = math.cos(ang)
+        llama3_exp[0, 0, 0, 2 * j + 1] = math.sin(ang)
+
+    llama3_blend_dr = 64
+    llama3_blend_half = llama3_blend_dr // 2
+    llama3_blend_x = np.zeros((1, 1, 1, llama3_blend_dr), dtype=np.float64)
+    for j in range(llama3_blend_half):
+        llama3_blend_x[0, 0, 0, 2 * j] = 1.0
+    llama3_blend_inv = np.empty(llama3_blend_half, dtype=np.float64)
+    blend_hits = 0
+    for j in range(llama3_blend_half):
+        bf = llama3_theta ** (-2.0 * j / llama3_blend_dr)
+        wl = (2.0 * math.pi) / bf
+        if wl < high_w:
+            llama3_blend_inv[j] = bf
+        elif wl > low_w:
+            llama3_blend_inv[j] = bf / llama3_factor
+        else:
+            blend_hits += 1
+            smooth = (llama3_orig_ctx / wl - llama3_low) / (llama3_high - llama3_low)
+            llama3_blend_inv[j] = (1.0 - smooth) * (bf / llama3_factor) + smooth * bf
+    assert blend_hits > 0
+    llama3_blend_exp = np.empty_like(llama3_blend_x)
+    for j in range(llama3_blend_half):
+        ang = 2049.0 * llama3_blend_inv[j]
+        llama3_blend_exp[0, 0, 0, 2 * j] = math.cos(ang)
+        llama3_blend_exp[0, 0, 0, 2 * j + 1] = math.sin(ang)
+
+    yarn_dr = 64
+    yarn_half = yarn_dr // 2
+    yarn_theta = 10000.0
+    yarn_factor = 40.0
+    yarn_beta_slow = 1.0
+    yarn_beta_fast = 32.0
+    yarn_orig_ctx = 4096
+    yarn_pos = 16385
+    yarn_mscale = 0.1 * 1.0 * math.log(yarn_factor) + 1.0
+    y_low = max(
+        math.floor((yarn_dr * math.log(yarn_orig_ctx / (yarn_beta_fast * 2.0 * math.pi))) / (2.0 * math.log(yarn_theta))),
+        0.0,
+    )
+    y_high = min(
+        math.ceil((yarn_dr * math.log(yarn_orig_ctx / (yarn_beta_slow * 2.0 * math.pi))) / (2.0 * math.log(yarn_theta))),
+        float(yarn_dr - 1),
+    )
+    y_denom = 0.001 if y_high == y_low else (y_high - y_low)
+    yarn_x = np.zeros((1, 1, 1, yarn_dr), dtype=np.float64)
+    yarn_x[0, 0, 0, :yarn_half] = 1.0
+    yarn_exp = np.empty_like(yarn_x)
+    yarn_ramp_hits = 0
+    for j in range(yarn_half):
+        bf = yarn_theta ** (-2.0 * j / yarn_dr)
+        ramp = min(max((float(j) - y_low) / y_denom, 0.0), 1.0)
+        if 0.0 < ramp < 1.0:
+            yarn_ramp_hits += 1
+        inv_f = (bf / yarn_factor) * ramp + bf * (1.0 - ramp)
+        ang = yarn_pos * inv_f
+        yarn_exp[0, 0, 0, j] = math.cos(ang) * yarn_mscale
+        yarn_exp[0, 0, 0, j + yarn_half] = math.sin(ang) * yarn_mscale
+    assert yarn_ramp_hits > 0
+
+    ntk_dr = 16
+    ntk_half = ntk_dr // 2
+    ntk_theta = 10000.0
+    ntk_factor = 4.0
+    ntk_pos = 513
+    ntk_theta_eff = ntk_theta * (ntk_factor ** (float(ntk_dr) / float(ntk_dr - 2)))
+    ntk_x = np.zeros((1, 1, 1, ntk_dr), dtype=np.float64)
+    for j in range(ntk_half):
+        ntk_x[0, 0, 0, 2 * j] = 1.0
+    ntk_exp = np.empty_like(ntk_x)
+    for j in range(ntk_half):
+        inv_f = ntk_theta_eff ** (-2.0 * j / ntk_dr)
+        ang = ntk_pos * inv_f
+        ntk_exp[0, 0, 0, 2 * j] = math.cos(ang)
+        ntk_exp[0, 0, 0, 2 * j + 1] = math.sin(ang)
+
+    return {
+        "hf_llama3_compact": {
+            "scaling_type": ROPE_SCALE_LLAMA3,
+            "x": x.astype(np.float32),
+            "theta": llama3_theta,
+            "rotary_dim": d_r,
+            "pos_offset": llama3_pos,
+            "neox": False,
+            "factor": llama3_factor,
+            "low_freq_factor": llama3_low,
+            "high_freq_factor": llama3_high,
+            "orig_ctx_len": llama3_orig_ctx,
+            "attn_factor": 0.0,
+            "expected": llama3_exp.astype(np.float32),
+        },
+        "hf_llama3_smooth_blend": {
+            "scaling_type": ROPE_SCALE_LLAMA3,
+            "x": llama3_blend_x.astype(np.float32),
+            "theta": llama3_theta,
+            "rotary_dim": llama3_blend_dr,
+            "pos_offset": 2049,
+            "neox": False,
+            "factor": llama3_factor,
+            "low_freq_factor": llama3_low,
+            "high_freq_factor": llama3_high,
+            "orig_ctx_len": llama3_orig_ctx,
+            "attn_factor": 0.0,
+            "expected": llama3_blend_exp.astype(np.float32),
+        },
+        "hf_deepseek_v3_yarn": {
+            "scaling_type": ROPE_SCALE_YARN,
+            "x": yarn_x.astype(np.float32),
+            "theta": yarn_theta,
+            "rotary_dim": yarn_dr,
+            "pos_offset": yarn_pos,
+            "neox": True,
+            "factor": yarn_factor,
+            "low_freq_factor": yarn_beta_slow,
+            "high_freq_factor": yarn_beta_fast,
+            "orig_ctx_len": yarn_orig_ctx,
+            "attn_factor": yarn_mscale,
+            "expected": yarn_exp.astype(np.float32),
+        },
+        "hf_ntk_scaled": {
+            "scaling_type": ROPE_SCALE_NTK,
+            "x": ntk_x.astype(np.float32),
+            "theta": ntk_theta,
+            "rotary_dim": ntk_dr,
+            "pos_offset": ntk_pos,
+            "neox": False,
+            "factor": ntk_factor,
+            "low_freq_factor": 0.0,
+            "high_freq_factor": 0.0,
+            "orig_ctx_len": 0,
+            "attn_factor": 0.0,
+            "expected": ntk_exp.astype(np.float32),
+        },
+    }

@@ -36,8 +36,9 @@
 #define UNCP_NUM_QUEUES           2U
 #define UNCP_MAX_CONTEXTS         64U
 #define UNCP_MAX_TRACKED_GRAPHS   128U
-#define UNCP_MAX_INFLIGHT         64U
-#define UNCP_SGL_BUF_BYTES        (UNCP_DRM_MAX_SGL_DESCS * sizeof(struct uncp_sgl_desc))
+#define UNCP_MAX_INFLIGHT             64U
+#define UNCP_SGL_BUF_BYTES            (UNCP_DRM_MAX_SGL_DESCS * sizeof(struct uncp_sgl_desc))
+#define UNCP_QUERY_OP_SUPPORT_RSVD_MASK 0x00000000FFFFFFE0ULL
 
 struct uncp_kdev;
 
@@ -200,9 +201,10 @@ static int uncp_cqe_to_errno(uint8_t sct, uint8_t sc) {
     return -EIO;
 }
 
-/** @brief Complete all in-flight waiters with err during removal/teardown. */
-static void uncp_abort_all_inflight(struct uncp_kdev *uk, int err) {
+/** @brief Complete all in-flight waiters with err during removal/teardown and return aborted count. */
+static uint32_t uncp_abort_all_inflight(struct uncp_kdev *uk, int err) {
     unsigned long flags;
+    uint32_t aborted = 0U;
     uint32_t i;
 
     spin_lock_irqsave(&uk->req_lock, flags);
@@ -219,9 +221,11 @@ static void uncp_abort_all_inflight(struct uncp_kdev *uk, int err) {
         }
         complete(&req->done);
         uk->inflight[i] = NULL;
+        aborted += 1U;
     }
     spin_unlock_irqrestore(&uk->req_lock, flags);
     wake_up_all(&uk->seq_wq);
+    return aborted;
 }
 
 /** @brief Reap completed CQEs from one queue under req_lock. */
@@ -1254,6 +1258,42 @@ static int uncp_ioctl_query_op_caps(struct drm_device *dev, void *data, struct d
     return rc;
 }
 
+/** @brief DRM ioctl handler: DRM_UNCP_QUERY_OP_SUPPORT. */
+static int uncp_ioctl_query_op_support(struct drm_device *dev, void *data, struct drm_file *file_priv) {
+    struct uncp_kdev *uk = container_of(dev, struct uncp_kdev, drm);
+    struct drm_uncp_query_op_support *args = data;
+    struct uncp_sqe sqe;
+    struct uncp_cqe cqe;
+    int idx;
+    int rc;
+
+    (void)file_priv;
+    if (args->pad[0] != 0U || args->pad[1] != 0U || args->pad[2] != 0U || args->reserved != 0U) {
+        return -EINVAL;
+    }
+    if (!drm_dev_enter(dev, &idx)) {
+        return -ENODEV;
+    }
+
+    memset(&sqe, 0, sizeof(sqe));
+    sqe.opcode = UNCP_OP_ADMIN_QUERY_OP_SUPPORT;
+    sqe.cdw10 = (uint32_t)args->opcode;
+    sqe.cdw11 = (uint32_t)args->src_dt
+                | ((uint32_t)args->dst_dt << 8U)
+                | ((uint32_t)args->wt_dt << 16U)
+                | ((uint32_t)args->acc_dt << 24U);
+    sqe.cdw12 = args->op_flags;
+
+    memset(&cqe, 0, sizeof(cqe));
+    rc = uncp_submit_wait(uk, 0U, &sqe, UNCP_DRM_DEFAULT_TIMEOUT, NULL, NULL, &cqe, NULL);
+    if (rc == 0) {
+        args->out_mask = cqe.result & ~UNCP_QUERY_OP_SUPPORT_RSVD_MASK;
+    }
+
+    drm_dev_exit(idx);
+    return rc;
+}
+
 static const struct drm_ioctl_desc uncp_ioctls[] = {
     DRM_IOCTL_DEF_DRV(UNCP_GET_INFO, uncp_ioctl_get_info, 0),
     DRM_IOCTL_DEF_DRV(UNCP_BO_CREATE, uncp_ioctl_bo_create, 0),
@@ -1263,6 +1303,7 @@ static const struct drm_ioctl_desc uncp_ioctls[] = {
     DRM_IOCTL_DEF_DRV(UNCP_SUBMIT, uncp_ioctl_submit, 0),
     DRM_IOCTL_DEF_DRV(UNCP_WAIT, uncp_ioctl_wait, 0),
     DRM_IOCTL_DEF_DRV(UNCP_QUERY_OP_CAPS, uncp_ioctl_query_op_caps, 0),
+    DRM_IOCTL_DEF_DRV(UNCP_QUERY_OP_SUPPORT, uncp_ioctl_query_op_support, 0),
 };
 
 /** @brief Allocate per-FD tracking struct on /dev/accel/accelN open. */
@@ -1610,6 +1651,8 @@ err_free_dma:
 /** @brief Execute deadlock-free Q0.4 ordered surprise removal and DMA quiescence. */
 static void uncp_pci_remove(struct pci_dev *pdev) {
     struct uncp_kdev *uk = pci_get_drvdata(pdev);
+    uint32_t active_reqs_at_dead;
+    int active_dma_at_dead;
     int i;
 
     if (!uk) {
@@ -1617,9 +1660,10 @@ static void uncp_pci_remove(struct pci_dev *pdev) {
     }
     atomic_set(&uk->dead, 1);
     smp_mb();
-    uncp_abort_all_inflight(uk, -ENODEV);
+    active_dma_at_dead = atomic_read(&uk->active_dma_mappings);
+    active_reqs_at_dead = uncp_abort_all_inflight(uk, -ENODEV);
     drm_dev_unplug(&uk->drm);
-    uncp_abort_all_inflight(uk, -ENODEV);
+    active_reqs_at_dead += uncp_abort_all_inflight(uk, -ENODEV);
 
     if (pci_device_is_present(pdev)) {
         writel(0xFFFFFFFFU, uk->bar0 + UNCP_REG_INTMS);
@@ -1642,10 +1686,13 @@ static void uncp_pci_remove(struct pci_dev *pdev) {
     mutex_unlock(&uk->q_lock[1]);
     mutex_unlock(&uk->q_lock[0]);
 
-    dev_info(&pdev->dev, "UNCP_REMOVE_DONE post_quiesce_irqs=%lld drained_irqs=%lld leaked_dma=%d\n",
+    dev_info(&pdev->dev,
+             "UNCP_REMOVE_DONE post_quiesce_irqs=%lld drained_irqs=%lld leaked_dma=%d active_reqs_at_dead=%u active_dma_at_dead=%d\n",
              (long long)atomic64_read(&uk->post_quiesce_irqs),
              (long long)atomic64_read(&uk->drained_irqs),
-             atomic_read(&uk->active_dma_mappings));
+             atomic_read(&uk->active_dma_mappings),
+             active_reqs_at_dead,
+             active_dma_at_dead);
     if (atomic_read(&uk->active_dma_mappings) != 0) {
         dev_err(&pdev->dev, "Leaked DMA mappings on remove: %d\n",
                 atomic_read(&uk->active_dma_mappings));

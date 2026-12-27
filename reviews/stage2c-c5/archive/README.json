@@ -12,6 +12,62 @@
       "file": "c5_qemu_2layer_report_v1_c5.json",
       "original_path": "reviews/stage2c-c5/c5_qemu_2layer_report.json",
       "status": "SUPERSEDED_BY_C9_REGENERATION"
+    },
+    {
+      "file": "c5_parity_report_v2_c9.json",
+      "original_path": "reviews/stage2c-c5/c5_parity_report.json",
+      "status": "superseded",
+      "superseded_by": "C10_REGENERATION",
+      "source_commit": "18bd562"
+    },
+    {
+      "file": "c5_qemu_2layer_report_v2_c9.json",
+      "original_path": "reviews/stage2c-c5/c5_qemu_2layer_report.json",
+      "status": "superseded",
+      "superseded_by": "C10_REGENERATION",
+      "source_commit": "18bd562"
+    },
+    {
+      "file": "c5_parity_report_v3_c10_r1.json",
+      "original_path": "reviews/stage2c-c5/c5_parity_report.json",
+      "status": "superseded",
+      "superseded_by": "C10_POST_PASS2_CODE_REGENERATION",
+      "source_commit": "c7c3fb9"
+    },
+    {
+      "file": "c5_qemu_2layer_report_v3_c10_r1.json",
+      "original_path": "reviews/stage2c-c5/c5_qemu_2layer_report.json",
+      "status": "superseded",
+      "superseded_by": "C10_POST_PASS2_CODE_REGENERATION",
+      "source_commit": "c7c3fb9"
+    },
+    {
+      "file": "c5_parity_report_v4_c10_r2.json",
+      "original_path": "reviews/stage2c-c5/c5_parity_report.json",
+      "status": "superseded",
+      "superseded_by": "C10_POST_ROUND6_PROVENANCE_REGENERATION",
+      "source_commit": "c7c3fb9"
+    },
+    {
+      "file": "c5_qemu_2layer_report_v4_c10_r2.json",
+      "original_path": "reviews/stage2c-c5/c5_qemu_2layer_report.json",
+      "status": "superseded",
+      "superseded_by": "C10_POST_ROUND6_PROVENANCE_REGENERATION",
+      "source_commit": "c7c3fb9"
+    },
+    {
+      "file": "c5_parity_report_v5_c10_r3.json",
+      "original_path": "reviews/stage2c-c5/c5_parity_report.json",
+      "status": "superseded",
+      "superseded_by": "C10_MINOR_CLEARANCE_REGENERATION",
+      "source_commit": "c7c3fb9"
+    },
+    {
+      "file": "c5_qemu_2layer_report_v5_c10_r3.json",
+      "original_path": "reviews/stage2c-c5/c5_qemu_2layer_report.json",
+      "status": "superseded",
+      "superseded_by": "C10_MINOR_CLEARANCE_REGENERATION",
+      "source_commit": "c7c3fb9"
     }
   ]
 }

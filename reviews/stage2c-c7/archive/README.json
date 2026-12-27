@@ -7,6 +7,42 @@
       "file": "c7_sdk_report_v1_c7.json",
       "original_path": "reviews/stage2c-c7/c7_sdk_report.json",
       "status": "SUPERSEDED_BY_C9_REBUILD"
+    },
+    {
+      "file": "c7_sdk_report_v2_c9.json",
+      "original_path": "reviews/stage2c-c7/c7_sdk_report.json",
+      "status": "superseded",
+      "superseded_by": "C10_REBUILD",
+      "source_commit": "18bd562"
+    },
+    {
+      "file": "c7_sdk_report_v3_c10_r1.json",
+      "original_path": "reviews/stage2c-c7/c7_sdk_report.json",
+      "status": "superseded",
+      "superseded_by": "C10_MINOR_REMEDIATION_REBUILD",
+      "source_commit": "c7c3fb9"
+    },
+    {
+      "file": "c7_sdk_report_v4_c10_r2.json",
+      "original_path": "reviews/stage2c-c7/c7_sdk_report.json",
+      "status": "superseded",
+      "superseded_by": "C10_POST_ROUND6_PROVENANCE_REGENERATION",
+      "source_commit": "c7c3fb9"
+    },
+    {
+      "file": "c7_sdk_report_v5_c10_r3.json",
+      "original_path": "reviews/stage2c-c7/c7_sdk_report.json",
+      "status": "superseded",
+      "superseded_by": "C10_MINOR_CLEARANCE_REGENERATION",
+      "source_commit": "c7c3fb9"
     }
-  ]
+  ],
+  "c8_snapshot_only_rebuild": {
+    "commit": "1048045",
+    "tarball_size_bytes": 226768,
+    "tarball_sha256": "0ce167bc2e6da27678ba82a26e9ef83f50c644b7b66b6dee6985f0a6d54446cd",
+    "manifest_sha256": "0891b1166c8b2a3cfd129c0330a879fabbc016aafbefd9fb9808b6992de98d99",
+    "recorded_in": "reviews/stage2c-c8/final_post_snapshot.json",
+    "note": "C8 rebuilt dist/uncp-v0.3-sdk.tar.gz without overwriting c7_sdk_report.json."
+  }
 }

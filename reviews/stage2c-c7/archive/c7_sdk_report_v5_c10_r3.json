@@ -1,0 +1,23 @@
+{
+  "schema_version": "uncp-v0.3-c7-vendor-sdk",
+  "overall_pass": true,
+  "timestamp_utc": "2026-12-27T17:54:30.221673+00:00",
+  "source_git_head": "c7c3fb9971992fa44749bc1946c6f43ec423f773",
+  "code_tree_sha256": "df9ada7ba61add93dffaf75e8ce405dca4987950ab8edc396fed2204ad114281",
+  "tarball": "dist/uncp-v0.3-sdk.tar.gz",
+  "sha256": "3f5c5c92b6a49fb8ae3822bb24c4ee542092f52a6437158a3f04828ab8a7e6b0",
+  "size_bytes": 242965,
+  "member_count": 66,
+  "manifest_entries": 47,
+  "manifest_sha256": "06db460bb1022100a3b20e7456c877fb1206332992c1ed4a5e308a14b9f03cde",
+  "determinism_verified": true,
+  "build1_sha256": "3f5c5c92b6a49fb8ae3822bb24c4ee542092f52a6437158a3f04828ab8a7e6b0",
+  "build2_sha256": "3f5c5c92b6a49fb8ae3822bb24c4ee542092f52a6437158a3f04828ab8a7e6b0",
+  "clean_room_tmp_verified": true,
+  "verify_sdk_stdout": [
+    "UNCP_V03_SDK_VERIFY_PASS"
+  ],
+  "zero_repo_path_refs": true,
+  "all_uid_gid_zero": true,
+  "no_build_artifacts": true
+}

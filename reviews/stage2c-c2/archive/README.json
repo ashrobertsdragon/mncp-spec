@@ -1,0 +1,21 @@
+{
+  "work_package": "C2",
+  "purpose": "Preserved prior C10 surprise-remove multi-run JSON archived before post-Round-6 provenance regeneration.",
+  "source_commit": "c7c3fb9",
+  "archived_files": [
+    {
+      "file": "c10_surprise_remove_runs_v1_c10_r2.json",
+      "original_path": "reviews/stage2c-c2/c10_surprise_remove_runs.json",
+      "status": "superseded",
+      "superseded_by": "C10_POST_ROUND6_PROVENANCE_REGENERATION",
+      "source_commit": "c7c3fb9"
+    },
+    {
+      "file": "c10_surprise_remove_runs_v2_c10_r3.json",
+      "original_path": "reviews/stage2c-c2/c10_surprise_remove_runs.json",
+      "status": "superseded",
+      "superseded_by": "C10_MINOR_CLEARANCE_REGENERATION",
+      "source_commit": "c7c3fb9"
+    }
+  ]
+}

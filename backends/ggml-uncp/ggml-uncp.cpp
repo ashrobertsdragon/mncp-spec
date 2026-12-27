@@ -23,6 +23,8 @@ extern "C" {
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <mutex>
+#include <atomic>
 #include <sys/mman.h>
 #include <vector>
 
@@ -117,6 +119,41 @@ struct rope_plan {
     struct uncp_rope_scale_params scale_params;
 };
 
+/** @brief Atomic device-wide telemetry counters safe across concurrent backend streams. */
+struct ggml_uncp_atomic_stats {
+    std::atomic<uint64_t> total_compute_nodes{0U};
+    std::atomic<uint64_t> total_meta_nodes{0U};
+    std::atomic<uint64_t> h2d_bytes{0U};
+    std::atomic<uint64_t> d2h_bytes{0U};
+    std::atomic<uint64_t> d2d_bytes{0U};
+    std::atomic<uint64_t> graph_compiles{0U};
+    std::atomic<uint64_t> graph_execs{0U};
+    std::atomic<uint64_t> rejected_ops{0U};
+    std::atomic<uint64_t> rejected_rope_mrope{0U};
+    std::atomic<uint64_t> rejected_rope_vision{0U};
+    std::atomic<uint64_t> rejected_rope_partial_ext{0U};
+    std::atomic<uint64_t> rejected_rope_n_offs{0U};
+    std::atomic<uint64_t> op_counts[GGML_OP_COUNT];
+
+    void reset() {
+        total_compute_nodes.store(0U, std::memory_order_relaxed);
+        total_meta_nodes.store(0U, std::memory_order_relaxed);
+        h2d_bytes.store(0U, std::memory_order_relaxed);
+        d2h_bytes.store(0U, std::memory_order_relaxed);
+        d2d_bytes.store(0U, std::memory_order_relaxed);
+        graph_compiles.store(0U, std::memory_order_relaxed);
+        graph_execs.store(0U, std::memory_order_relaxed);
+        rejected_ops.store(0U, std::memory_order_relaxed);
+        rejected_rope_mrope.store(0U, std::memory_order_relaxed);
+        rejected_rope_vision.store(0U, std::memory_order_relaxed);
+        rejected_rope_partial_ext.store(0U, std::memory_order_relaxed);
+        rejected_rope_n_offs.store(0U, std::memory_order_relaxed);
+        for (int i = 0; i < GGML_OP_COUNT; ++i) {
+            op_counts[i].store(0U, std::memory_order_relaxed);
+        }
+    }
+};
+
 /** @brief Shared UNCP device state owned by the GGML device handle. */
 struct ggml_uncp_device_ctx {
     struct uncp_device * dev = nullptr;
@@ -126,7 +163,7 @@ struct ggml_uncp_device_ctx {
     bool caps_valid[64];
     char name[32];
     char description[128];
-    struct ggml_uncp_stats stats;
+    struct ggml_uncp_atomic_stats stats;
 };
 
 /** @brief Device-resident UNCP buffer paired with a PROT_NONE host address reservation. */
@@ -148,7 +185,8 @@ static ggml_backend_reg g_uncp_reg;
 static ggml_backend_device g_uncp_dev;
 static ggml_backend_buffer_type g_uncp_buft;
 static ggml_uncp_device_ctx g_uncp_dev_ctx;
-static bool g_uncp_initialized = false;
+static std::mutex g_uncp_init_mutex;
+static std::atomic<bool> g_uncp_initialized{false};
 
 /** @brief Check whether UNCP device advertises support for opcode and optional dtype tuple. */
 static bool dev_supports_uncp_op(
@@ -2387,12 +2425,12 @@ static const char * uncp_reg_get_name(ggml_backend_reg_t reg) {
 
 static size_t uncp_reg_get_dev_count(ggml_backend_reg_t reg) {
     (void)reg;
-    return g_uncp_initialized ? 1U : 0U;
+    return g_uncp_initialized.load(std::memory_order_acquire) ? 1U : 0U;
 }
 
 static ggml_backend_dev_t uncp_reg_get_dev(ggml_backend_reg_t reg, size_t index) {
     (void)reg;
-    if (!g_uncp_initialized || index != 0U) {
+    if (!g_uncp_initialized.load(std::memory_order_acquire) || index != 0U) {
         return nullptr;
     }
     return &g_uncp_dev;
@@ -2422,9 +2460,16 @@ static const ggml_backend_reg_i g_uncp_reg_i = {
     uncp_reg_get_proc_address,
 };
 
+static ggml_backend_reg g_uncp_empty_reg = {
+    GGML_BACKEND_API_VERSION,
+    g_uncp_reg_i,
+    nullptr,
+};
+
 /** @brief Initialize singleton UNCP device and query 0x0D capability descriptors. */
 static void uncp_ensure_init(void) {
-    if (g_uncp_initialized) {
+    std::lock_guard<std::mutex> lock(g_uncp_init_mutex);
+    if (g_uncp_initialized.load(std::memory_order_relaxed)) {
         return;
     }
     const char * uri = std::getenv("UNCP_DEVICE_URI");
@@ -2441,12 +2486,17 @@ static void uncp_ensure_init(void) {
         uncp_close(dev);
         return;
     }
-    g_uncp_dev_ctx = ggml_uncp_device_ctx{};
     g_uncp_dev_ctx.dev = dev;
     g_uncp_dev_ctx.ctx_id = ctx_id;
+    std::memset(&g_uncp_dev_ctx.identify, 0, sizeof(g_uncp_dev_ctx.identify));
+    std::memset(g_uncp_dev_ctx.caps, 0, sizeof(g_uncp_dev_ctx.caps));
+    std::memset(g_uncp_dev_ctx.caps_valid, 0, sizeof(g_uncp_dev_ctx.caps_valid));
+    g_uncp_dev_ctx.stats.reset();
     if (uncp_identify(dev, &g_uncp_dev_ctx.identify) != 0) {
         (void)uncp_destroy_ctx(dev, ctx_id);
         uncp_close(dev);
+        g_uncp_dev_ctx.dev = nullptr;
+        g_uncp_dev_ctx.ctx_id = 0U;
         return;
     }
     for (uint8_t op = UNCP_OP_GEMM; op <= UNCP_OP_TENSOR_CONCAT; ++op) {
@@ -2483,18 +2533,15 @@ static void uncp_ensure_init(void) {
     g_uncp_reg.iface = g_uncp_reg_i;
     g_uncp_reg.context = &g_uncp_dev_ctx;
 
-    g_uncp_initialized = true;
+    g_uncp_initialized.store(true, std::memory_order_release);
 }
 
 }
 
 ggml_backend_reg_t ggml_backend_uncp_reg(void) {
     uncp_ensure_init();
-    if (!g_uncp_initialized) {
-        std::memset(&g_uncp_reg, 0, sizeof(g_uncp_reg));
-        g_uncp_reg.api_version = GGML_BACKEND_API_VERSION;
-        g_uncp_reg.iface = g_uncp_reg_i;
-        g_uncp_reg.context = nullptr;
+    if (!g_uncp_initialized.load(std::memory_order_acquire)) {
+        return &g_uncp_empty_reg;
     }
     return &g_uncp_reg;
 }
@@ -2505,14 +2552,14 @@ int ggml_backend_uncp_get_stats(ggml_backend_t backend, struct ggml_uncp_stats *
     }
     const auto * bc = static_cast<const ggml_uncp_backend_ctx *>(backend->context);
     *out = bc->stats;
-    out->h2d_bytes = bc->dev_ctx->stats.h2d_bytes;
-    out->d2h_bytes = bc->dev_ctx->stats.d2h_bytes;
-    out->d2d_bytes = bc->dev_ctx->stats.d2d_bytes;
-    out->rejected_ops = bc->dev_ctx->stats.rejected_ops;
-    out->rejected_rope_mrope = bc->dev_ctx->stats.rejected_rope_mrope;
-    out->rejected_rope_vision = bc->dev_ctx->stats.rejected_rope_vision;
-    out->rejected_rope_partial_ext = bc->dev_ctx->stats.rejected_rope_partial_ext;
-    out->rejected_rope_n_offs = bc->dev_ctx->stats.rejected_rope_n_offs;
+    out->h2d_bytes = bc->dev_ctx->stats.h2d_bytes.load(std::memory_order_relaxed);
+    out->d2h_bytes = bc->dev_ctx->stats.d2h_bytes.load(std::memory_order_relaxed);
+    out->d2d_bytes = bc->dev_ctx->stats.d2d_bytes.load(std::memory_order_relaxed);
+    out->rejected_ops = bc->dev_ctx->stats.rejected_ops.load(std::memory_order_relaxed);
+    out->rejected_rope_mrope = bc->dev_ctx->stats.rejected_rope_mrope.load(std::memory_order_relaxed);
+    out->rejected_rope_vision = bc->dev_ctx->stats.rejected_rope_vision.load(std::memory_order_relaxed);
+    out->rejected_rope_partial_ext = bc->dev_ctx->stats.rejected_rope_partial_ext.load(std::memory_order_relaxed);
+    out->rejected_rope_n_offs = bc->dev_ctx->stats.rejected_rope_n_offs.load(std::memory_order_relaxed);
     return 0;
 }
 
@@ -2522,7 +2569,7 @@ int ggml_backend_uncp_reset_stats(ggml_backend_t backend) {
     }
     auto * bc = static_cast<ggml_uncp_backend_ctx *>(backend->context);
     std::memset(&bc->stats, 0, sizeof(bc->stats));
-    std::memset(&bc->dev_ctx->stats, 0, sizeof(bc->dev_ctx->stats));
+    bc->dev_ctx->stats.reset();
     return 0;
 }
 
@@ -2564,14 +2611,15 @@ int ggml_backend_uncp_dump_stats(ggml_backend_t backend, const char * path) {
 /** @brief Release singleton UNCP context and device handle cleanly at library unload/exit. */
 __attribute__((destructor))
 static void uncp_plugin_cleanup(void) {
-    if (g_uncp_initialized && g_uncp_dev_ctx.dev != nullptr) {
+    std::lock_guard<std::mutex> lock(g_uncp_init_mutex);
+    if (g_uncp_initialized.load(std::memory_order_relaxed) && g_uncp_dev_ctx.dev != nullptr) {
         if (g_uncp_dev_ctx.ctx_id != 0U) {
             (void)uncp_destroy_ctx(g_uncp_dev_ctx.dev, g_uncp_dev_ctx.ctx_id);
             g_uncp_dev_ctx.ctx_id = 0U;
         }
         uncp_close(g_uncp_dev_ctx.dev);
         g_uncp_dev_ctx.dev = nullptr;
-        g_uncp_initialized = false;
+        g_uncp_initialized.store(false, std::memory_order_release);
     }
 }
 

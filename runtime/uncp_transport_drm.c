@@ -118,7 +118,7 @@ static int drm_query_op_caps_op(
     return 0;
 }
 
-/** @brief Derive compact operator support mask via DRM_IOCTL_UNCP_QUERY_OP_CAPS. */
+/** @brief Query compact operator support bitmask via DRM_IOCTL_UNCP_QUERY_OP_SUPPORT (0x0C). */
 static int drm_query_op_support_op(
     void *ctx,
     uint8_t opcode,
@@ -129,19 +129,23 @@ static int drm_query_op_support_op(
     uint32_t op_flags,
     uint64_t *out_mask
 ) {
-    struct uncp_op_cap_desc desc;
-    int rc;
+    struct uncp_drm_ctx *dc = (struct uncp_drm_ctx *)ctx;
+    struct drm_uncp_query_op_support qs;
 
-    (void)op_flags;
-    rc = drm_query_op_caps_op(ctx, opcode, true, src_dt, dst_dt, wt_dt, acc_dt, &desc);
-    if (rc != 0) {
-        return rc;
+    if (dc == NULL || out_mask == NULL) {
+        return -EINVAL;
     }
-    if (desc.supported == 0U) {
-        *out_mask = 0ULL;
-    } else {
-        *out_mask = desc.op_feature_flags != 0ULL ? desc.op_feature_flags : 1ULL;
+    memset(&qs, 0, sizeof(qs));
+    qs.opcode = opcode;
+    qs.src_dt = src_dt;
+    qs.dst_dt = dst_dt;
+    qs.wt_dt = wt_dt;
+    qs.acc_dt = acc_dt;
+    qs.op_flags = op_flags;
+    if (ioctl(dc->fd, DRM_IOCTL_UNCP_QUERY_OP_SUPPORT, &qs) != 0) {
+        return -errno;
     }
+    *out_mask = qs.out_mask;
     return 0;
 }
 
@@ -241,7 +245,7 @@ static int drm_submit_io_op(
     struct uncp_cmd_result *out_res
 ) {
     struct uncp_drm_ctx *dc = (struct uncp_drm_ctx *)ctx;
-    struct uncp_sqe sqe = *in_sqe;
+    struct uncp_sqe sqe;
     size_t off = 0U;
     size_t aligned = 0U;
     size_t chunk_cap;
@@ -254,6 +258,7 @@ static int drm_submit_io_op(
         uncp_set_host_err_res(out_res, -EINVAL);
         return -EINVAL;
     }
+    sqe = *in_sqe;
     if (host_len == 0ULL && h2d_src == NULL && d2h_dst == NULL) {
         return drm_submit_ioctl(dc, &sqe, 0U, 0ULL, out_res);
     }

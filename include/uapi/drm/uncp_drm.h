@@ -105,6 +105,19 @@ struct drm_uncp_query_op_caps {
     __u8  desc[256];
 };
 
+/** @brief Query compact operator support bitmask via Admin 0x0C (DRM_UNCP_QUERY_OP_SUPPORT). */
+struct drm_uncp_query_op_support {
+    __u8  opcode;
+    __u8  src_dt;
+    __u8  dst_dt;
+    __u8  wt_dt;
+    __u8  acc_dt;
+    __u8  pad[3];
+    __u32 op_flags;
+    __u32 reserved;
+    __u64 out_mask;
+};
+
 #define DRM_UNCP_GET_INFO         0x00
 #define DRM_UNCP_BO_CREATE        0x01
 #define DRM_UNCP_BO_MMAP_OFFSET   0x02
@@ -113,6 +126,7 @@ struct drm_uncp_query_op_caps {
 #define DRM_UNCP_SUBMIT           0x05
 #define DRM_UNCP_WAIT             0x06
 #define DRM_UNCP_QUERY_OP_CAPS    0x07
+#define DRM_UNCP_QUERY_OP_SUPPORT 0x08
 
 #define DRM_IOCTL_UNCP_GET_INFO \
     DRM_IOWR(DRM_COMMAND_BASE + DRM_UNCP_GET_INFO, struct drm_uncp_get_info)
@@ -130,5 +144,7 @@ struct drm_uncp_query_op_caps {
     DRM_IOWR(DRM_COMMAND_BASE + DRM_UNCP_WAIT, struct drm_uncp_wait)
 #define DRM_IOCTL_UNCP_QUERY_OP_CAPS \
     DRM_IOWR(DRM_COMMAND_BASE + DRM_UNCP_QUERY_OP_CAPS, struct drm_uncp_query_op_caps)
+#define DRM_IOCTL_UNCP_QUERY_OP_SUPPORT \
+    DRM_IOWR(DRM_COMMAND_BASE + DRM_UNCP_QUERY_OP_SUPPORT, struct drm_uncp_query_op_support)
 
 #endif

@@ -1,0 +1,242 @@
+{
+  "recommended_verdict": "PASS",
+  "trigger_audit": [
+    {
+      "trigger_id": 1,
+      "trigger_name": "Pareto / Trivial-Win / Truncated Frontier",
+      "status": "PASS",
+      "evidence": "reviews/stage2c-c5/c5_parity_report.json reports both mathematical_fp32_parity (160/160 top-1, min_cosine=0.9999992678206379, max_kl=4.356378198857929e-06) and upstream_same_gguf_comparison (UNCP_Q8 vs CPU_Q8: 155/160 top-1, min_cosine=0.18787782105758505, max_kl=16.383157556844477, passes_original_numerical_thresholds=false) plus CPU_F32 vs CPU_Q8 control (155/160, max_kl=24.177553854830006); reviews/stage2c-c4/c4_backend_ops_summary.json and docs/stage2c-verification-report.md disclose the exact MUL_MAT param_filter (169/169 inside 1426/1426, 50 upstream CPU-unsupported f16 skips).",
+      "justification": "No unfavorable operating point or metric degradation is hidden; both passing and failing parity comparisons, C4 filter scope, and FUNCTIONAL_COMPATIBILITY tier with measured_tok_s=null are reported side by side.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 2,
+      "trigger_name": "Data & Forecast Leakage / Synthetic Circularity",
+      "status": "PASS",
+      "evidence": "reviews/stage2c-c5/c5_parity_report.json causal_mask_test passes (prompt_len=16, pos_t=8, max_abs_diff=0.0 <= atol=1e-05, fallback_errors=[]); test_c5_pinned_model_and_isolated_binaries verified live via ldd that compare_logits_cpu has zero uncp/build-dl linkage; tests/guest/test_c3_parity.c tests 57 independent expected 0x0C capability masks rather than transport-vs-transport self-agreement; tests/test_c4_rope_and_caps.cpp compares UNCP and ggml-cpu against an independent FP64 oracle.",
+      "justification": "Causal masking blocks future-token leakage, CPU baseline binaries are isolated from UNCP plugins, and expected values for 0x0C and RoPE are independently derived rather than circular.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 3,
+      "trigger_name": "Attribution & Ablation Failure",
+      "status": "PASS",
+      "evidence": "reviews/stage2c-c5/c5_parity_report.json q8_activation_quant_diagnostic isolates dynamic Q8_0 activation quantization on p1_qa (n_gen=4): cpu_f32_vs_cpu_q8 max_kl=0.0050463101205149566, cpu_q8_vs_uncp_q8 max_kl=0.004763713156470423, vs cpu_f32_vs_uncp_q8 max_kl=5.6151226782293356e-08; mutation_kill_test (mutate_rope_scale=0.5) kills parity (min_cosine=0.956125062565856, max_kl=0.11614104739227492, fallback_errors=[]); scaled_rope_backend_test executes 18/18 cases including ntk_equiv and llama3_ff.",
+      "justification": "Dynamic Q8_0 activation quantization is cleanly isolated from backend arithmetic error, and mutation/causal/scaled-RoPE checks confirm parity is not achieved through dormant paths or silent fallback.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 4,
+      "trigger_name": "Math-vs-Code-vs-Prose Contradiction",
+      "status": "PASS",
+      "evidence": "Programmatic cross-check returned 0 mismatches across docs/stage2c-verification-report.md, docs/traceability-matrix.md, docs/vendor-implementation-guide.md, and docs/model-graph-audit.md vs all 6 raw JSON reports (c10_surprise_remove_runs.json, c4_backend_ops_summary.json, c5_parity_report.json, c5_qemu_2layer_report.json, c6_hardening_report.json, c7_sdk_report.json), archived c7 v1/v2 JSONs, locks/stage2c-inputs.json, and all 11 prior final_decision.json files. C4 15 groups sum to 1426/1426; C5 5 prompts sum to 160 rows with exact aggregates; C5 plugin_stats + meta difference equals CONT (960 IPC, 8 QEMU); sizeof(struct drm_uncp_query_op_support)==24 with DRM_UNCP_QUERY_OP_SUPPORT==0x8; UNCP_QUERY_OP_SUPPORT_RSVD_MASK==0x00000000FFFFFFE0ULL preserves [63:32] and [4:0].",
+      "justification": "All reported counts, metrics, digests, and residual reconciliations match raw JSON artifacts and C/C++ implementation code verbatim with zero contradictions.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 5,
+      "trigger_name": "Physical / Domain Plausibility & Conservation Laws",
+      "status": "PASS",
+      "evidence": "reviews/stage2c-c5/c5_parity_report.json and c5_qemu_2layer_report.json both keep measured_tok_s=null, native_performance_retention=null, host_cpu_relative_speedup=null, predicted_tok_s=null, and summary_tier=FUNCTIONAL_COMPATIBILITY; c2 c10_surprise_remove_runs.json shows active_reqs_at_dead=1, active_dma_at_dead=1, post_quiesce_irqs=0, drained_irqs=0, leaked_dma=0 across 4/4 runs; c6 reports final_contexts=0, final_handles=0, final_bytes=0 on ASan/UBSan/LSan, aarch64, and riscv64; docs explicitly bound QEMU TCG/qemu-user against physical silicon/weak-memory qualification (Gates 4-5).",
+      "justification": "Zero fabricated hardware throughput, strict zero-leak conservation counters, and explicit physical validation boundaries are maintained across reports and documentation.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 6,
+      "trigger_name": "Statistical Power, Sample Size & Generalization",
+      "status": "PASS",
+      "evidence": "C5 IPC executes 5 diverse prompts x 32 greedy tokens (160 rows, 0 compute fallback across 101,760 ops); QEMU 2-layer executes 16 prompt + 4 decode tokens (192 compute ops, 0 fallback); C2 executes 4/4 consecutive synchronized surprise_remove runs and 100 seeded (2026) SIGKILL cycles with strict read()==1, kill()==0, WIFSIGNALED/SIGKILL assertions; C6 executes 5 libFuzzer targets at 1,000,000 execs each (seed 2026, max_len=8192, 0 crashes, whole-TU and target-file llvm-cov matching disk corpus counts 2011/41/141/1083/102); C4 executes 1426/1426 test-backend-ops + 18/18 RoPE cases across pos=128, 32768, 131072.",
+      "justification": "Sample sizes, multi-run synchronization, seeded stress cycles, fuzzing budgets, and explicit failure checks match Stage 2C Gate 1 criteria with no silent fallback masks.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 7,
+      "trigger_name": "Hypothesis Protection and Confirmation Bias",
+      "status": "PASS",
+      "evidence": "Amended AC-C5-1 in docs/stage2c-plan.md (Rev 3.2, 2026-12-26) explicitly retains the failing same-GGUF diagnostic (reviews/stage2c-c5/runs/20261222T144514Z_p1_qa/summary.json: min_cosine=0.9989748564182377, max_kl=0.004763713156470423) and reports passes_original_numerical_thresholds=false on both 160-row IPC and 4-row QEMU same-GGUF comparisons; pre-fix failure reviews/stage2c-c2/logs/surprise_remove-20261226T234402Z-d7fa2b30.log is preserved; all superseded v1-v4 JSON reports are archived with status=superseded metadata in reviews/stage2c-{c2,c4,c5,c6,c7}/archive/README.json.",
+      "justification": "Failing, rejected, and superseded evidence is preserved openly in the scientific record, competing explanations (activation quantization, silent fallback, long-context FP32 angle drift, race-free removal) are explicitly tested, and outcomes are not cherry-picked.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "checklist_audit": [
+    {
+      "item": "Every number in every table and paragraph matches raw JSON/CSV artifacts (programmatically verified).",
+      "status": "PASS",
+      "evidence": "Python cross-check verified 0 mismatches across docs/stage2c-verification-report.md, docs/traceability-matrix.md, docs/vendor-implementation-guide.md, and docs/model-graph-audit.md (identical bytes inside dist/uncp-v0.3-sdk.tar.gz) against all 6 live JSON reports, archived C7 v1/v2 reports, locks/stage2c-inputs.json, and all 11 prior final_decision.json snapshot IDs and minor counts.",
+      "justification": "Programmatic substring and sum/aggregate recomputations matched raw JSON sources exactly.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "All Gate 1 acceptance criteria, solver-failure policies, and domain invariant tolerances hold; zero DEFERRED items remain.",
+      "status": "PASS",
+      "evidence": "All 10 prior C0-C9 final_decision.json records report PASS with deferred=0; Gate 1's single deferred obligation (locks/stage2c-inputs.json -> gate2) is satisfied and verified against live Docker image IDs and model SHA-256; AC-C5-1 (amended) and AC-C10-1 hold across raw JSONs, code diffs, and pytest UNCP_RELEASE_QUALIFY_VERIFY=1 checks (9/9 passed on c5/c6/c7).",
+      "justification": "Every acceptance criterion and threshold holds with zero unresolved DEFERRED obligations.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Competing explanations, assumption sensitivity, and unfavorable/failed results are honestly evaluated without confirmation bias.",
+      "status": "PASS",
+      "evidence": "docs/stage2c-verification-report.md Section 3.3 reports UNCP_Q8 vs CPU_Q8 divergence (155/160, max_kl=16.383157556844477) alongside CPU_F32 vs CPU_Q8 control (155/160, max_kl=24.177553854830006); Section 7 logs all rejected rounds, Calder review, C2 failed logs, and C5 failed diagnostic; Section 10 and C6 scope_note document QEMU/qemu-user/IPC-TSan boundaries.",
+      "justification": "Unfavorable results, sensitivity comparisons, and emulation limitations are candidly evaluated.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Every generated figure is visually inspected for overlapping legends, clipped text, truncated axes, or occluded curves.",
+      "status": "NOT_APPLICABLE",
+      "evidence": "grep -En '!\\[|<img' returned no image references in docs/stage2c-verification-report.md, docs/traceability-matrix.md, docs/vendor-implementation-guide.md, or docs/model-graph-audit.md; git ls-files shows only pre-existing Stage 2A sims/outputs/*.png and a skill logo.",
+      "justification": "Stage 2C Work Package C10 produces no figures or plots in its deliverables or documentation.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Title, Abstract, and Conclusions match actual effect sizes without overselling dormant components or single-point wins.",
+      "status": "PASS",
+      "evidence": "docs/stage2c-verification-report.md and docs/model-graph-audit.md classify C5 as FUNCTIONAL_COMPATIBILITY (UNCP_EXEC_COMPAT_DEGRADED), keep measured_tok_s=null, label SmolLM2-135M RoPE vs synthetic C4 18/18 scaled RoPE tests accurately, state C4 MUL_MAT shape filtering and 50 skipped CPU-unsupported f16 cases, and explicitly reserve silicon/IOMMU/weak-memory qualification for Gates 4-5.",
+      "justification": "Executive summaries and conclusions accurately reflect measured software-emulation scope without overselling.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Immutable Provenance Binding: Verdict binds to an exact snapshot_id covering source revision, configs, dependencies, dataset hashes, seeds, and execution commands.",
+      "status": "PASS",
+      "evidence": "gate_enforcer.capture_provenance_snapshot() recomputed final_pre_snapshot.json to exact snapshot_id=bfa38edffc7e1fb31e54658990ba61e78fc86afedaf3549ee719ea11c4036dc2 with 0 diffs across 38 artifacts, 4 GGUF datasets, 3 configs, 2 dependency files, git HEAD c7c3fb9971992fa44749bc1946c6f43ec423f773 (branch main), Python 3.15.2, seed 2026, execution command, and 0 uncovered dirty/untracked files outside reviews/stage2c-c10/.",
+      "justification": "Exact cryptographic binding holds with zero drift across every hashed manifest field.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Archive Superseded & Failed Results: Superseded experimental results and failed runs are archived with status metadata (never deleted) so the scientific record remains complete; only unreferenced scratch files are cleaned up.",
+      "status": "PASS",
+      "evidence": "Verified archive directories with README.json status=superseded metadata: reviews/stage2c-c2/archive/ (1 file), reviews/stage2c-c4/archive/ (2 files), reviews/stage2c-c5/archive/ (8 files), reviews/stage2c-c6/archive/ (4 files + task-1896 entry), reviews/stage2c-c7/archive/ (4 files); reviews/stage2c-c2/logs/ contains 19 logs incl. surprise_remove-20261226T234402Z-d7fa2b30.log; reviews/stage2c-c5/runs/20261222T144514Z_p1_qa/summary.json intact; driver/linux/ contains only Makefile and uncp_accel.c.",
+      "justification": "All superseded reports and failed experimental logs remain preserved with structured metadata while build outputs are clean.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "acceptance_criteria_audit": [
+    {
+      "criterion": "[AC-1] AC-C10-1: Calder review corrective pass & SDK re-freeze",
+      "status": "PASS",
+      "evidence": "Verified diffs in device/uncp_ops.{h,c} (uncp_query_op_support_mask_flags), device/uncp_pci_dev.c (cdw10[31:8]/length/rsvd checks), include/uapi/drm/uncp_drm.h (24-byte struct drm_uncp_query_op_support, DRM_UNCP_QUERY_OP_SUPPORT=0x08), driver/linux/uncp_accel.c (UNCP_QUERY_OP_SUPPORT_RSVD_MASK=0x00000000FFFFFFE0ULL preserving [63:32], active_reqs_at_dead/active_dma_at_dead), runtime/uncp_transport_{drm,ipc}.c (0x08 ioctl routing, *in_sqe copy moved below NULL guard, IPC admin NULL guards), tests/guest/test_c3_parity.c (57 expected-mask cases), tests/guest/test_uncp_driver.c (QUERY_OP_SUPPORT + strict SIGKILL checks + dma_ready/dma_go pipes + zero-sleep DRM_IOCTL_SYNCOBJ_WAIT barrier), reviews/stage2c-c2/c10_surprise_remove_runs.json (4/4 pass: active_reqs_at_dead=1, active_dma_at_dead=1, post_quiesce_irqs=0, drained_irqs=0, leaked_dma=0), tests/test_c0_rope_scaling_v03.py (5 dtypes x 4 offsets, HF golden vectors, 5 RoPE mutants), tests/test_c4_rope_and_caps.cpp (18/18 FP64 cases incl. ntk_equiv & llama3_ff at 128/32K/131K), fuzz/fuzz_{bar0_sqe,sgl_dma}.c (CC IOSQES=6/IOCQES=4, type_sub<<UNCP_SGL_TYPE_SHIFT; cov=2417/1001 + llvm-cov on all 5 targets), backends/ggml-uncp/ggml-uncp.cpp (std::mutex/std::atomic stats, g_uncp_empty_reg) + tests/test_c6_ggml_tsan.cpp (ggml_uncp_tsan=true), Makefile (clean-kernel & release-qualify), scripts/source_provenance.py (all 6 reports fresh, 7 negative cases raise AssertionError), 0 inline/body comments in modified/new Python/C/C++ files, and dist/uncp-v0.3-sdk.tar.gz (exact 47-entry bijection, byte-identical to live, uid=0/gid=0/mtime=1700000000, gz_flags&0x08=0, gz_mtime=0, 0 leaks, 0 build artifacts, 9/9 pytest pass on c5/c6/c7).",
+      "justification": "Every finding raised in reviews/stage2c-calder-review.md against c7c3fb9 is remediated, provenance-bound, and independently verified.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-C5-1 (amended 2026-12-26): Dual 160-row IPC and 4-row QEMU parity outcomes with fresh evidence",
+      "status": "PASS",
+      "evidence": "docs/stage2c-plan.md Rev 3.2 amends AC-C5-1 (2026-12-26) retaining 449b809 rationale and archived diagnostic; reviews/stage2c-c5/c5_parity_report.json (ts=2026-12-27T17:53:55.262361+00:00, code_tree_sha256=713b04ba0dea846467939060602ed2d40978d2f14e1ed105d33eb5e445bb00a7) passes mathematical_fp32_parity (160/160, min_cos=0.9999992678206379, mean_cos=0.9999999504563718, mean_kl=1.7610598637996866e-07, max_kl=4.356378198857929e-06, 0 fallback) and records 160-row upstream_same_gguf_comparison (UNCP_Q8 vs CPU_Q8: 155/160, min_cos=0.18787782105758505, max_kl=16.383157556844477, passes_original_numerical_thresholds=false); reviews/stage2c-c5/c5_qemu_2layer_report.json (ts=2026-12-27T17:44:27.169598+00:00, same code_tree_sha256) passes mathematical_fp32_parity (4/4, min_cos=0.9999999999916125, max_kl=1.8856155225940395e-10, 192 ops, 0 fallback) and records 4-row upstream_same_gguf_comparison (4/4, max_kl=0.0005474187603160541, passes_original_numerical_thresholds=false). Both pass assert_qualify_report_fresh() and pytest UNCP_RELEASE_QUALIFY_VERIFY=1.",
+      "justification": "Both full 160-row IPC and 4-row QEMU dual outcomes are freshly generated against the live code tree, match all mathematical thresholds, and transparently report the same-GGUF upstream divergence.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "Prior deferred obligations due: None (verify zero DEFERRED items remain)",
+      "status": "PASS",
+      "evidence": "Inspected all 11 prior reviews/stage2c-*/final_decision.json files (excluding c10): c0..c9 each have deferred_obligations=[] (0 items); gate1 had 1 item (locks/stage2c-inputs.json -> gate2), fulfilled and verified against live Docker image IDs and model SHA-256.",
+      "justification": "Zero unresolved DEFERRED items remain anywhere in Stage 2C.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "falsification_analysis": {
+    "competing_explanations": [
+      "Same-GGUF divergence stems from broken UNCP Q8_0 matmul kernels rather than ggml-cpu dynamic Q8_0 activation quantization.",
+      "LLM parity passes via silent fallback of compute ops to ggml-cpu.",
+      "Shared mis-specification between C11 uncp_ops.c and Python FP64 oracle masks scaled-RoPE formula errors.",
+      "QEMU surprise_remove passes without genuinely holding an in-flight request and active DMA mapping when device_del fires.",
+      "Compact 0x0C capability masks pass only via IPC-vs-DRM self-agreement on a shared wrong bit layout or reserved-bit leak.",
+      "Release qualification tests silently reuse stale persisted JSON reports edited after source changes."
+    ],
+    "disconfirming_tests": [
+      "CPU_F32 vs CPU_Q8 control run reproduces the exact same 155/160 top-1 divergence (p1_qa min_cosine=0.1878534002262736 vs 0.18787782105758505 for UNCP_Q8 vs CPU_Q8), while CPU_F32 vs UNCP_Q8 achieves 160/160 (max_kl=4.356e-6).",
+      "Strict non-compute allowlist records cpu_compute_fallback_ops=0 across 101,760 IPC ops and 192 QEMU ops; causal_mask_test gives max_abs_diff=0.0; mutate_rope_scale=0.5 triggers min_cosine=0.956125 and max_kl=0.116141.",
+      "C0 closed-form HF golden vectors, 5 formula-level RoPE mutants, 5 live C11 device graph perturbations, and C4 18/18 independent FP64 RoPE comparisons up to pos=131072 (UNCP <= 7.45e-7 vs CPU drift up to 0.017587125).",
+      "4/4 consecutive C2 surprise_remove runs gate DMA via dma_ready/dma_go pipes and zero-sleep DRM_IOCTL_SYNCOBJ_WAIT (-EINVAL -> -ETIME), asserting active_reqs_at_dead>=1 and active_dma_at_dead>=1 in uncp_pci_remove().",
+      "57 independent expected-mask cases in tests/guest/test_c3_parity.c (incl. reserved-bit zeroing) plus kernel-side UNCP_QUERY_OP_SUPPORT_RSVD_MASK and negative pad/reserved ioctl tests in test_uncp_driver.c.",
+      "assert_qualify_report_fresh() rejects None, empty, whitespace, wrong code_tree_sha256, predated timestamp_utc, wrong source_git_head, and missing timestamp_utc (7/7 negative checks raised AssertionError)."
+    ],
+    "assumption_audit": "Software emulation (QEMU TCG, Linux 6.8 guest, qemu-user) cannot establish physical PCIe/CopprLink/USB4 PHY timing, hardware IOMMU/ATS revocation latency, DPC hot-unplug behavior, ARM64/RISC-V weak-memory store-buffer reordering, or physical tok/s/thermal/PDN behavior; these are explicitly left to Gates 4-5 with measured_tok_s=null. Within Stage 2C, ggml_uncp_tsan covers 4 concurrent IPC streams rather than live kernel DRM concurrency (covered by QEMU SMP guest stress), C4 MUL_MAT applies a documented shape filter with 50 CPU-unsupported f16 skips, and AC-C5-1 explicitly documents the shift from same-GGUF CPU_Q8 baseline to dual CPU_F32 + CPU_Q8 reporting.",
+    "excluded_results_check": "No failed, rejected, or superseded runs appear deleted. Verified intact: reviews/stage2c-c5/runs/20261222T144514Z_p1_qa/summary.json, reviews/stage2c-c2/logs/ (19 logs including surprise_remove-20261226T234402Z-d7fa2b30.log), reviews/stage2c-{c2,c4,c5,c6,c7}/archive/ with README.json status=superseded metadata (including task-1896), all 11 prior final_decision.json records, and round1_*..round7_* files present in reviews/stage2c-c10/ (unread per independence rule)."
+  },
+  "provenance_audit": {
+    "manifest_verified": true,
+    "artifact_revision_id": "bfa38edffc7e1fb31e54658990ba61e78fc86afedaf3549ee719ea11c4036dc2",
+    "gaps": []
+  },
+  "critical": [],
+  "major": [],
+  "minor": [
+    {
+      "summary": "Verification report prose references round1_*..round5_* without mentioning round6_*/round7_* filenames",
+      "location": "docs/stage2c-verification-report.md:182",
+      "evidence": "Line 182 states 'Gate 3 rounds 1–5 are preserved in reviews/stage2c-c10/round1_*..round5_*.' while line 184 documents R6 and ls reviews/stage2c-c10/ lists round6_* and round7_* (unread per independence rule)."
+    },
+    {
+      "summary": "C10 ledger row retains pre-sign-off wording",
+      "location": "docs/stage2c-verification-report.md:32",
+      "evidence": "Row C10 displays 'This commit' and 'Pending Gate 3', which is expected prior to final Gate 3 commit/sign-off but will need reconciliation post-sign-off."
+    },
+    {
+      "summary": "Binary MiB transfer values use mb_per_token / MB/tok label",
+      "location": "reviews/stage2c-c5/c5_parity_report.json:33-35; docs/stage2c-verification-report.md:74",
+      "evidence": "sum(h2d_bytes)/160/1048576 = 32.965929 and sum(d2h_bytes)/160/1048576 = 0.416101 (decimal MB would be 34.567282 and 0.436314); JSON and prose agree numerically."
+    },
+    {
+      "summary": "git.dirty_entries in final_pre_snapshot.json is truncated to 50 of 1,725 porcelain entries",
+      "location": "reviews/stage2c-c10/final_pre_snapshot.json",
+      "evidence": "gate_enforcer.py collect_git_provenance() slices dirty_entries[:50]; however, 0 dirty/untracked files outside reviews/stage2c-c10/ are uncovered because fuzz/corpus (3,378 files) and all modified/new files are explicitly hashed in artifacts/configs/datasets/dependency_files."
+    },
+    {
+      "summary": "source_provenance.py excludes Stage 2A sims/*.py and fuzz/corpus/",
+      "location": "scripts/source_provenance.py:12-30",
+      "evidence": "Unwatched tracked code files outside .agents/ are strictly the 8 Stage 2A sims/*.py files (untouched in Stage 2C); fuzz/corpus/ is hashed in final_pre_snapshot.json rather than CODE_WATCH_REL_PATHS to prevent circular invalidation after C6 runs."
+    },
+    {
+      "summary": "Read-only Gate 3 audit did not re-execute the 88 Docker/QEMU/C0-C4/Q1-Q7/Sim1-6 tests",
+      "location": "tests/",
+      "evidence": "Re-ran pytest UNCP_RELEASE_QUALIFY_VERIFY=1 on test_c5/c6/c7 (9/9 passed), --collect-only (97 tests collected), and direct Python freshness verification of c2 and c4 JSON reports; full 97-test execution was not repeated to avoid transient driver/linux/ builds and redundant VM runs."
+    },
+    {
+      "summary": "ggml_uncp_tsan exercises IPC concurrency only (not live kernel DRM)",
+      "location": "reviews/stage2c-c6/c6_hardening_report.json",
+      "evidence": "ggml_uncp_tsan scope_note explicitly discloses coverage of 4 concurrent ggml-uncp IPC streams over TSan-instrumented uncp-devd; kernel DRM concurrency is covered by QEMU SMP guest stress (sigkill_stress + surprise_remove)."
+    },
+    {
+      "summary": "Pre-existing __pycache__ directories remain in watched source directories",
+      "location": "scripts/__pycache__, scripts/vm/__pycache__, scripts/eval/__pycache__, conformance/__pycache__, tests/__pycache__",
+      "evidence": "Ignored by source_provenance.py, gate_enforcer.py, and git status; audit invoked Python with PYTHONDONTWRITEBYTECODE=1 and pytest -p no:cacheprovider."
+    }
+  ],
+  "verification_commands": [
+    {
+      "command": "git status --short --untracked-files=all | grep -v '^?? fuzz/corpus/' && ls -la driver/linux/",
+      "observed_output": "43 modified tracked files, 1625 untracked fuzz/corpus files, untracked C10/archive/provenance/Calder files (1725 total porcelain entries before and after audit); driver/linux/ contains only Makefile and uncp_accel.c."
+    },
+    {
+      "command": "docker image inspect --format '{{.RepoTags}} {{.Id}}' aipliance-uncp-qemu:c1 aipliance-uncp-ggml:c4 aipliance-uncp-security:c6",
+      "observed_output": "qemu:c1 sha256:e8d18b612b84e68a09a33dfc723920aad18fa97af75e5d6aab222a1d7a6fdb4b; ggml:c4 sha256:681aa5670ae5dd757f39c266caf6049fcdc2d096bcc0b33a980eb0508d6d7c57; security:c6 sha256:3b3c75031b2f941063cc5e5972c1ee79b113f5b75ef814ac1d89d07d627a1ffa (exact match to locks/stage2c-inputs.json)."
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 uv run python - (gate_enforcer.capture_provenance_snapshot recomputation & uncovered file check)",
+      "observed_output": "EXACT MATCH: True (bfa38edffc7e1fb31e54658990ba61e78fc86afedaf3549ee719ea11c4036dc2); counts=(38,4,3,2), 0 diffs on artifacts/configs/datasets/dependency_files, git/python_version/seeds/commands match; uncovered outside reviews/stage2c-c10/: 0."
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 uv run python - (source_provenance freshness + 7 negative checks + 11 prior final_decision.json + SDK tarball header/bijection/leak check)",
+      "observed_output": "All 6 reports (c2, c4, c5_ipc, c5_qemu, c6 code_sha=713b04ba...; c7 include_sdk_docs=True code_sha=df9ada7b...) PASS assert_qualify_report_fresh(); 7/7 negative cases raised AssertionError; all 11 prior final_decision.json PASS (only gate1 had 1 deferred item); tarball size=242965 sha256=3f5c5c92b6a49fb8ae3822bb24c4ee542092f52a6437158a3f04828ab8a7e6b0, gz_flags&0x08=0, gz_mtime=0, bad_meta=[], bad_type=[], tar_leaks=[], exact 47-entry bijection + sdk/MANIFEST.sha256 = 48 files all byte-identical to live."
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 uv run python - (programmatic doc-vs-JSON cross-check, corpus counts, archive READMEs)",
+      "observed_output": "C4 groups=15 sum=1426/1426; C5 h2d/d2h MiB/tok exact; corpus disk counts match (2011, 41, 141, 1083, 102); Mismatches / missing exact substrings: 0; C2 logs=19; C5 failed run summary.json intact; C9/C10 archive READMEs record status=superseded."
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 uv run python - (inline/body comment scan across modified/new Python/C/C++ files)",
+      "observed_output": "Python non-shebang comments in modified/new files: 0; C/C++ non-Doxygen comments in modified/new files: 0."
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 uv run python - (gcc check sizeof(struct drm_uncp_query_op_support) & unwatched tracked code check)",
+      "observed_output": "sizeof(drm_uncp_query_op_support)=24, DRM_UNCP_QUERY_OP_SUPPORT=0x8; unwatched tracked code outside .agents/: only 8 sims/*.py files; Gate 1 deferred item confirmed locks/stage2c-inputs.json -> gate2."
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 UNCP_RELEASE_QUALIFY_VERIFY=1 uv run pytest -p no:cacheprovider tests/test_c5_real_model_inference.py tests/test_c6_hardening.py tests/test_c7_vendor_sdk.py -v",
+      "observed_output": "9 passed in 4.34s"
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 uv run pytest -p no:cacheprovider --collect-only -q tests/",
+      "observed_output": "97 tests collected in 0.71s"
+    }
+  ]
+}

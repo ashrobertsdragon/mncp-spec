@@ -6,8 +6,10 @@ import json
 import os
 import re
 import subprocess
+import sys
 import tempfile
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -174,13 +176,22 @@ def test_c4_upstream_test_backend_ops_all_advertised() -> None:
                     "total": int(m.group(2)),
                 })
             assert total_passed >= 1400, f"Unexpectedly low total passed count: {total_passed}"
-            if os.environ.get("UNCP_WRITE_C4_SUMMARY") == "1":
+            if os.environ.get("UNCP_WRITE_C4_SUMMARY") == "1" or os.environ.get("UNCP_RELEASE_QUALIFY") == "1":
+                if str(REPO_ROOT) not in sys.path:
+                    sys.path.insert(0, str(REPO_ROOT))
+                from scripts.source_provenance import compute_code_tree_sha256, live_git_head
+
+                git_head = live_git_head(REPO_ROOT)
+                code_tree_sha256 = compute_code_tree_sha256(repo_root=REPO_ROOT)
                 summary_path = REPO_ROOT / "reviews" / "stage2c-c4" / "c4_backend_ops_summary.json"
                 summary_path.parent.mkdir(parents=True, exist_ok=True)
                 summary_path.write_text(
                     json.dumps(
                         {
                             "schema_version": "uncp-v0.3-c4-backend-ops",
+                            "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+                            "source_git_head": git_head,
+                            "code_tree_sha256": code_tree_sha256,
                             "total_passed": total_passed,
                             "total_tests": total_passed,
                             "groups": per_op,
@@ -190,6 +201,20 @@ def test_c4_upstream_test_backend_ops_all_advertised() -> None:
                     + "\n",
                     encoding="utf-8",
                 )
+            elif os.environ.get("UNCP_RELEASE_QUALIFY_VERIFY") == "1":
+                if str(REPO_ROOT) not in sys.path:
+                    sys.path.insert(0, str(REPO_ROOT))
+                from scripts.source_provenance import assert_qualify_report_fresh
+
+                summary_path = REPO_ROOT / "reviews" / "stage2c-c4" / "c4_backend_ops_summary.json"
+                summary = json.loads(summary_path.read_text(encoding="utf-8"))
+                assert_qualify_report_fresh(
+                    summary.get("timestamp_utc"),
+                    summary.get("source_git_head"),
+                    summary.get("code_tree_sha256"),
+                    repo_root=REPO_ROOT,
+                )
+                assert summary["total_passed"] == total_passed
         finally:
             proc.terminate()
             try:
@@ -237,8 +262,8 @@ def test_c4_scaled_rope_caps_rejection_and_stats() -> None:
             assert res.returncode == 0, f"C4 RoPE/caps failed:\n{res.stdout}\n{res.stderr}"
             assert "C4_ROPE_AND_CAPS_PASS" in res.stdout
             stats = json.loads(stats_file.read_text(encoding="utf-8"))
-            assert stats["total_compute_nodes"] == 8
-            assert stats["graph_execs"] == 8
+            assert stats["total_compute_nodes"] == 18
+            assert stats["graph_execs"] == 18
             assert stats["rejected_rope_mrope"] == 2
             assert stats["rejected_rope_vision"] == 1
             assert stats["rejected_rope_partial_ext"] == 1

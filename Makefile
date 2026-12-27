@@ -4,9 +4,19 @@ BUILD_DIR := build
 KDIR ?= /lib/modules/$(shell uname -r)/build
 QEMU_BUILD_IMAGE ?= aipliance-uncp-qemu:c1
 
-.PHONY: all clean kernel-driver
+.PHONY: all clean clean-kernel kernel-driver release-qualify
 
 all: $(BUILD_DIR)/uncp-devd $(BUILD_DIR)/uncp_vertical_slice
+
+release-qualify: all
+	PYTHONDONTWRITEBYTECODE=1 uv run scripts/vm/run_c10_surprise_remove_runs.py --out-report reviews/stage2c-c2/c10_surprise_remove_runs.json
+	PYTHONDONTWRITEBYTECODE=1 UNCP_RELEASE_QUALIFY=1 uv run pytest -p no:cacheprovider tests/test_c4_ggml_backend.py -q
+	PYTHONDONTWRITEBYTECODE=1 uv run scripts/eval/run_model_parity.py --n-gen 32 --n-ctx 1024 --out-report reviews/stage2c-c5/c5_parity_report.json
+	PYTHONDONTWRITEBYTECODE=1 uv run scripts/vm/run_qemu_c5.py --out-report reviews/stage2c-c5/c5_qemu_2layer_report.json
+	PYTHONDONTWRITEBYTECODE=1 uv run scripts/security/run_c6_hardening.py --out-report reviews/stage2c-c6/c6_hardening_report.json
+	./scripts/build_sdk.sh
+	PYTHONDONTWRITEBYTECODE=1 uv run scripts/write_c7_sdk_report.py
+	PYTHONDONTWRITEBYTECODE=1 UNCP_RELEASE_QUALIFY_VERIFY=1 uv run pytest -p no:cacheprovider tests/ -q
 
 $(BUILD_DIR):
 	mkdir -p $(BUILD_DIR)
@@ -32,9 +42,11 @@ kernel-driver:
 		|| { rm -f "$(CURDIR)/driver/linux/uncp_accel.ko.tmp"; exit 1; }; \
 	fi
 
-clean:
-	rm -rf $(BUILD_DIR)
+clean-kernel:
 	@if [ -d "$(KDIR)" ]; then \
 		$(MAKE) -C "$(KDIR)" M="$(CURDIR)/driver/linux" clean || true; \
 	fi
 	rm -f driver/linux/*.ko driver/linux/*.ko.tmp driver/linux/*.o driver/linux/*.mod* driver/linux/Module.symvers driver/linux/modules.order driver/linux/.*.cmd
+
+clean: clean-kernel
+	rm -rf $(BUILD_DIR)

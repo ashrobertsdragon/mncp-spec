@@ -4,6 +4,7 @@
  */
 
 #include "libuncp.h"
+#include "uncp_transport.h"
 
 #include <errno.h>
 #include <math.h>
@@ -15,6 +16,101 @@
 #define POOL_ITERS       72U
 #define POOL_CHUNK_BYTES (512U * 1024U)
 #define BIG_XFER_BYTES   (6U * 1024U * 1024U)
+
+/** @brief Verify compact 0x0C capability masks and reserved-bit zeroing against independent table. */
+static int verify_query_op_support(struct uncp_device *dev) {
+    struct support_case {
+        const char *label;
+        uint8_t     opcode;
+        uint8_t     src_dt;
+        uint8_t     dst_dt;
+        uint8_t     wt_dt;
+        uint8_t     acc_dt;
+        uint32_t    op_flags;
+        uint64_t    expected;
+    };
+    const struct support_case cases[] = {
+        { "gemm_f32", UNCP_OP_GEMM, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, 0U, 0x0BULL },
+        { "gemm_f32_trans_b", UNCP_OP_GEMM, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_GEMM_FLAG_TRANS_B, 0x0BULL },
+        { "gemm_q8_no_trans_b", UNCP_OP_GEMM, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_GGUF_Q8_0, UNCP_DTYPE_FP32, 0U, 0ULL },
+        { "gemm_q8_trans_b", UNCP_OP_GEMM, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_GGUF_Q8_0, UNCP_DTYPE_FP32, UNCP_GEMM_FLAG_TRANS_B, 0x0BULL },
+        { "gemm_rsvd_flag", UNCP_OP_GEMM, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, 0x10U, 0ULL },
+        { "gemm_bad_acc", UNCP_OP_GEMM, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP16, 0U, 0ULL },
+        { "gemv_q4k_trans_b", UNCP_OP_GEMV, UNCP_DTYPE_FP16, UNCP_DTYPE_FP16, UNCP_DTYPE_GGUF_Q4_K, UNCP_DTYPE_FP32, UNCP_GEMM_FLAG_TRANS_B, 0x0BULL },
+        { "gemv_q4k_no_trans_b", UNCP_OP_GEMV, UNCP_DTYPE_FP16, UNCP_DTYPE_FP16, UNCP_DTYPE_GGUF_Q4_K, UNCP_DTYPE_FP32, 0U, 0ULL },
+        { "rms_norm_f32", UNCP_OP_RMS_NORM, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, 0U, 0x0BULL },
+        { "rms_norm_wt_mismatch", UNCP_OP_RMS_NORM, UNCP_DTYPE_FP16, UNCP_DTYPE_FP16, UNCP_DTYPE_BF16, UNCP_DTYPE_FP32, 0U, 0ULL },
+        { "rms_norm_no_weight", UNCP_OP_RMS_NORM, UNCP_DTYPE_FP16, UNCP_DTYPE_FP16, UNCP_DTYPE_BF16, UNCP_DTYPE_FP32, UNCP_NORM_FLAG_NO_WEIGHT, 0x0BULL },
+        { "rms_norm_rsvd", UNCP_OP_RMS_NORM, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, 0x04U, 0ULL },
+        { "layer_norm_f32", UNCP_OP_LAYER_NORM, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, 0U, 0x0BULL },
+        { "layer_norm_no_wt_bias", UNCP_OP_LAYER_NORM, UNCP_DTYPE_FP16, UNCP_DTYPE_FP16, UNCP_DTYPE_BF16, UNCP_DTYPE_FP32, UNCP_NORM_FLAG_NO_WEIGHT | UNCP_NORM_FLAG_NO_BIAS, 0x0BULL },
+        { "layer_norm_wt_needed", UNCP_OP_LAYER_NORM, UNCP_DTYPE_FP16, UNCP_DTYPE_FP16, UNCP_DTYPE_BF16, UNCP_DTYPE_FP32, UNCP_NORM_FLAG_NO_WEIGHT, 0ULL },
+        { "rope_f32", UNCP_OP_ROPE, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_INT32, UNCP_DTYPE_FP32, 0U, 0x0BULL },
+        { "rope_scaled_pos_neox", UNCP_OP_ROPE, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_INT32, UNCP_DTYPE_FP32, UNCP_ROPE_FLAG_SCALED | UNCP_ROPE_FLAG_POS_IDS | UNCP_ROPE_FLAG_NEOX, 0x0BULL },
+        { "rope_mutex_flags", UNCP_OP_ROPE, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_INT32, UNCP_DTYPE_FP32, UNCP_ROPE_FLAG_POS_IDS | UNCP_ROPE_FLAG_EXEC_SEQ_POS, 0ULL },
+        { "rope_rsvd_flag", UNCP_OP_ROPE, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_INT32, UNCP_DTYPE_FP32, 0x10U, 0ULL },
+        { "rope_bad_wt", UNCP_OP_ROPE, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, 0U, 0ULL },
+        { "sdpa_f32", UNCP_OP_SDPA, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, 0U, 0x1BULL },
+        { "sdpa_paged_causal", UNCP_OP_SDPA, UNCP_DTYPE_FP16, UNCP_DTYPE_FP16, UNCP_DTYPE_FP16, UNCP_DTYPE_FP32, UNCP_SDPA_FLAG_CAUSAL | UNCP_SDPA_FLAG_PAGED_KV, 0x1BULL },
+        { "sdpa_rsvd", UNCP_OP_SDPA, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, 0x08U, 0ULL },
+        { "act_0", UNCP_OP_ACT, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, 0U, 0x0BULL },
+        { "act_1", UNCP_OP_ACT, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, 1U, 0x0BULL },
+        { "act_2", UNCP_OP_ACT, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, 2U, 0x0BULL },
+        { "act_3", UNCP_OP_ACT, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, 3U, 0x0BULL },
+        { "act_4", UNCP_OP_ACT, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, 4U, 0x0BULL },
+        { "act_5", UNCP_OP_ACT, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, 5U, 0x0BULL },
+        { "act_6_bad", UNCP_OP_ACT, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, 6U, 0ULL },
+        { "softmax_f32", UNCP_OP_SOFTMAX, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_SOFTMAX_FLAG_LOG, 0x0BULL },
+        { "softmax_rsvd", UNCP_OP_SOFTMAX, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, 0x02U, 0ULL },
+        { "embed_q8", UNCP_OP_EMBED_LOOKUP, UNCP_DTYPE_GGUF_Q8_0, UNCP_DTYPE_FP32, UNCP_DTYPE_INT32, UNCP_DTYPE_FP32, 0U, 0x0BULL },
+        { "embed_nonzero_flag", UNCP_OP_EMBED_LOOKUP, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_INT32, UNCP_DTYPE_FP32, 1U, 0ULL },
+        { "elem_0", UNCP_OP_ELEMWISE, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, 0U, 0x0BULL },
+        { "elem_1", UNCP_OP_ELEMWISE, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, 1U, 0x0BULL },
+        { "elem_2", UNCP_OP_ELEMWISE, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, 2U, 0x0BULL },
+        { "elem_3", UNCP_OP_ELEMWISE, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, 3U, 0x0BULL },
+        { "elem_4", UNCP_OP_ELEMWISE, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, 4U, 0x0BULL },
+        { "elem_5", UNCP_OP_ELEMWISE, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, 5U, 0x0BULL },
+        { "elem_6", UNCP_OP_ELEMWISE, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, 6U, 0x0BULL },
+        { "elem_7_bad", UNCP_OP_ELEMWISE, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, 7U, 0ULL },
+        { "moe_route_ok", UNCP_OP_MOE_ROUTE, UNCP_DTYPE_FP16, UNCP_DTYPE_FP32, UNCP_DTYPE_BF16, UNCP_DTYPE_FP32, 0U, 0x0BULL },
+        { "moe_route_bias_bad", UNCP_OP_MOE_ROUTE, UNCP_DTYPE_FP16, UNCP_DTYPE_FP32, UNCP_DTYPE_BF16, UNCP_DTYPE_FP32, UNCP_MOE_FLAG_HAS_BIAS, 0ULL },
+        { "moe_route_bias_ok", UNCP_OP_MOE_ROUTE, UNCP_DTYPE_FP16, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_MOE_FLAG_HAS_BIAS | UNCP_MOE_FLAG_SIGMOID, 0x0BULL },
+        { "qcast_ok", UNCP_OP_QUANT_CAST, UNCP_DTYPE_GGUF_Q8_0, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_QCAST_FLAG_SATURATE, 0x0BULL },
+        { "qcast_q4k_bad", UNCP_OP_QUANT_CAST, UNCP_DTYPE_FP32, UNCP_DTYPE_GGUF_Q4_K, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, 0U, 0ULL },
+        { "moe_ggemm_no_tb", UNCP_OP_MOE_GROUPED_GEMM, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_GGUF_Q8_0, UNCP_DTYPE_FP32, 0U, 0ULL },
+        { "moe_ggemm_tb", UNCP_OP_MOE_GROUPED_GEMM, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_GGUF_Q8_0, UNCP_DTYPE_FP32, UNCP_GGEMM_FLAG_TRANS_B, 0x0BULL },
+        { "moe_ggemm_rsvd", UNCP_OP_MOE_GROUPED_GEMM, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, 0x04U, 0ULL },
+        { "moe_combine_ok", UNCP_OP_MOE_COMBINE, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_MOE_COMBINE_FLAG_ADD_SHARED, 0x0BULL },
+        { "moe_combine_rsvd", UNCP_OP_MOE_COMBINE, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, 0x02U, 0ULL },
+        { "concat_ok", UNCP_OP_TENSOR_CONCAT, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, 0U, 0x0BULL },
+        { "concat_bad_flag", UNCP_OP_TENSOR_CONCAT, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, 1U, 0ULL },
+        { "bad_dtype_99", UNCP_OP_GEMM, 99U, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, 0U, 0ULL },
+        { "bad_opcode_low", 0x1FU, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, 0U, 0ULL },
+        { "bad_opcode_high", 0x2FU, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, UNCP_DTYPE_FP32, 0U, 0ULL },
+    };
+    const size_t n = sizeof(cases) / sizeof(cases[0]);
+    size_t i;
+
+    for (i = 0U; i < n; ++i) {
+        uint64_t mask = 0xFFFFFFFFFFFFFFFFULL;
+        int rc = uncp_query_op_support(
+            dev,
+            cases[i].opcode,
+            cases[i].src_dt,
+            cases[i].dst_dt,
+            cases[i].wt_dt,
+            cases[i].acc_dt,
+            cases[i].op_flags,
+            &mask
+        );
+        if (rc != 0 || mask != cases[i].expected || (mask & ~0x1FULL) != 0ULL) {
+            fprintf(stderr, "C3_FAIL: query_op_support(%s) rc=%d got=0x%llx exp=0x%llx\n",
+                    cases[i].label, rc, (unsigned long long)mask, (unsigned long long)cases[i].expected);
+            return 0;
+        }
+    }
+    return 1;
+}
 
 /** @brief Entrypoint executing full vertical slice, graph, fence, negative, and staging-pool checks. */
 int main(int argc, char **argv) {
@@ -71,6 +167,8 @@ int main(int argc, char **argv) {
     uint32_t final_handles = 99U;
     uint64_t final_bytes = 99ULL;
     int caps_ok = 0;
+    int op_support_ok = 0;
+    int null_guard_ok = 0;
     int fill_copy_ok = 0;
     int graph_ok = 0;
     int fence_ok = 0;
@@ -113,6 +211,21 @@ int main(int argc, char **argv) {
         && rope_cap.magic == UNCP_OP_CAP_MAGIC && rope_cap.supported == 2U
         && rope_cap.op_feature_flags == 0xFFULL) {
         caps_ok = 1;
+    }
+    op_support_ok = verify_query_op_support(dev);
+    if (dev->ops != NULL && dev->ops->submit_io != NULL) {
+        struct uncp_cmd_result null_res;
+        int rc_n1;
+        int rc_n2;
+        memset(&null_res, 0, sizeof(null_res));
+        rc_n1 = dev->ops->submit_io(dev->ctx, NULL, NULL, NULL, 0ULL, &null_res);
+        if (rc_n1 == -EINVAL && (null_res.sct != 0U || null_res.sc != 0U)) {
+            memset(&null_res, 0, sizeof(null_res));
+            rc_n2 = dev->ops->submit_io(NULL, NULL, NULL, NULL, 0ULL, &null_res);
+            if (rc_n2 == -EINVAL && (null_res.sct != 0U || null_res.sc != 0U)) {
+                null_guard_ok = 1;
+            }
+        }
     }
 
     if (uncp_create_ctx(dev, &ctx_id) != 0) {
@@ -393,13 +506,13 @@ cleanup:
     }
 
     printf("C3_PARITY_JSON={\"spec_version\": %u, \"mem_total_bytes\": %llu, "
-           "\"caps_ok\": %d, \"fill_copy_ok\": %d, "
+           "\"caps_ok\": %d, \"op_support_ok\": %d, \"null_guard_ok\": %d, \"fill_copy_ok\": %d, "
            "\"graph_ok\": %d, \"fence_ok\": %d, \"neg_ok\": %d, \"drm_sq0_eperm_ok\": %d, "
            "\"pool_stress_ok\": %d, \"big_chunk_ok\": %d, "
            "\"pool_total\": %zu, \"pool_in_use\": %zu, \"pool_allocs\": %llu, \"pool_frees\": %llu, "
            "\"final_contexts\": %u, \"final_handles\": %u, \"final_bytes\": %llu, \"gemm_output\": [",
            id.spec_version, (unsigned long long)id.mem_total_bytes,
-           caps_ok, fill_copy_ok, graph_ok, fence_ok, neg_ok, drm_sq0_eperm_ok,
+           caps_ok, op_support_ok, null_guard_ok, fill_copy_ok, graph_ok, fence_ok, neg_ok, drm_sq0_eperm_ok,
            pool_stress_ok, big_chunk_ok,
            pool_total, pool_in_use, (unsigned long long)pool_allocs, (unsigned long long)pool_frees,
            final_ctxs, final_handles, (unsigned long long)final_bytes);

@@ -1,6 +1,9 @@
 {
   "schema_version": "uncp-v0.3-c5-qemu-2layer",
   "pass": true,
+  "timestamp_utc": "2026-12-27T22:14:52.838427+00:00",
+  "source_git_head": "c7c3fb9971992fa44749bc1946c6f43ec423f773",
+  "code_tree_sha256": "c4ed85b4a8a4245246e5f3fd8e5ed416df12568271549795d5264fc305bbc208",
   "transport": "drm:///dev/accel/accel0",
   "model": "SmolLM2-135M-Instruct-Q8_0-2layer.gguf",
   "model_sha256": "b3ccaf35b4d0685acfcbbbd4cc01bdd7625b5661cfef9eb0e305cb9a92fce984",
@@ -10,8 +13,8 @@
   "n_ctx": 64,
   "n_prompt_tokens": 16,
   "n_gen_tokens": 4,
-  "cpu_f32_elapsed_s": 0.030626,
-  "qemu_uncp_elapsed_s": 1.397209,
+  "cpu_f32_elapsed_s": 0.040412,
+  "qemu_uncp_elapsed_s": 0.845388,
   "metrics": {
     "n_rows": 4,
     "all_finite": true,
@@ -22,6 +25,50 @@
     "mean_kl": 9.371789851287817e-11,
     "max_kl": 1.8856155225940395e-10,
     "max_abs_diff": 0.0002918243408203125
+  },
+  "mathematical_fp32_parity": {
+    "reference_model": "SmolLM2-135M-Instruct-Q8_0-2layer-dequant-f32.gguf",
+    "reference_sha256": "970ceebe3c456ffc4017f2ca706c07a4044d1305baca49f832db3b129a9b9937",
+    "metrics": {
+      "n_rows": 4,
+      "all_finite": true,
+      "top1_matches": 4,
+      "top1_ratio": 1.0,
+      "min_cosine": 0.9999999999916125,
+      "mean_cosine": 0.9999999999974656,
+      "mean_kl": 9.371789851287817e-11,
+      "max_kl": 1.8856155225940395e-10,
+      "max_abs_diff": 0.0002918243408203125
+    },
+    "passes_thresholds": true
+  },
+  "upstream_same_gguf_comparison": {
+    "reference_model": "SmolLM2-135M-Instruct-Q8_0-2layer.gguf",
+    "reference_sha256": "b3ccaf35b4d0685acfcbbbd4cc01bdd7625b5661cfef9eb0e305cb9a92fce984",
+    "same_gguf_sha256": true,
+    "cpu_q8_vs_qemu_q8": {
+      "n_rows": 4,
+      "all_finite": true,
+      "top1_matches": 4,
+      "top1_ratio": 1.0,
+      "min_cosine": 0.9999831989902461,
+      "mean_cosine": 0.99999203928571,
+      "mean_kl": 0.00028502276567855556,
+      "max_kl": 0.0005474187603160541,
+      "max_abs_diff": 0.382260799407959
+    },
+    "cpu_f32_vs_cpu_q8": {
+      "n_rows": 4,
+      "all_finite": true,
+      "top1_matches": 4,
+      "top1_ratio": 1.0,
+      "min_cosine": 0.9999831959846363,
+      "mean_cosine": 0.9999920381412193,
+      "mean_kl": 0.0002795406433189005,
+      "max_kl": 0.0005421926782638373,
+      "max_abs_diff": 0.3823108673095703
+    },
+    "passes_original_numerical_thresholds": false
   },
   "uncp_compute_ops": 192,
   "cpu_compute_fallback_ops": 0,

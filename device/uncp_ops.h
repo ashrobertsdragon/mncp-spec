@@ -45,6 +45,16 @@ uint64_t uncp_query_op_support_mask(
     uint8_t acc_dt
 );
 
+/** @brief Query compact 0x0C support bitmask enforcing op_flags/act_type/subop validation. */
+uint64_t uncp_query_op_support_mask_flags(
+    uint8_t opcode,
+    uint8_t src_dt,
+    uint8_t dst_dt,
+    uint8_t wt_dt,
+    uint8_t acc_dt,
+    uint32_t op_flags
+);
+
 /** @brief Execute OP_GEMM / OP_GEMV core with optional bias pointer. */
 int uncp_exec_gemm_core(
     const uint8_t *a_buf,

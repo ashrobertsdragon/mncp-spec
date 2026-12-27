@@ -670,6 +670,126 @@ uint64_t uncp_query_op_support_mask(
     }
 }
 
+uint64_t uncp_query_op_support_mask_flags(
+    uint8_t opcode,
+    uint8_t src_dt,
+    uint8_t dst_dt,
+    uint8_t wt_dt,
+    uint8_t acc_dt,
+    uint32_t op_flags
+) {
+    if (!uncp_dtype_is_valid(src_dt) || !uncp_dtype_is_valid(dst_dt)
+        || !uncp_dtype_is_valid(wt_dt) || !uncp_dtype_is_valid(acc_dt)) {
+        return 0ULL;
+    }
+    switch (opcode) {
+    case UNCP_OP_GEMM:
+    case UNCP_OP_GEMV:
+        if ((op_flags & UNCP_GEMM_FLAG_RSVD_MASK) != 0U) {
+            return 0ULL;
+        }
+        if (uncp_dtype_is_block_quant(wt_dt) && (op_flags & UNCP_GEMM_FLAG_TRANS_B) == 0U) {
+            return 0ULL;
+        }
+        return uncp_query_op_support_mask(opcode, src_dt, dst_dt, wt_dt, acc_dt);
+    case UNCP_OP_RMS_NORM:
+        if ((op_flags & UNCP_NORM_FLAG_RSVD_MASK) != 0U) {
+            return 0ULL;
+        }
+        if (!is_scalar_float_dtype(src_dt) || !is_scalar_float_dtype(dst_dt)
+            || acc_dt != UNCP_DTYPE_FP32) {
+            return 0ULL;
+        }
+        if ((op_flags & UNCP_NORM_FLAG_NO_WEIGHT) == 0U
+            && wt_dt != UNCP_DTYPE_FP32 && wt_dt != src_dt) {
+            return 0ULL;
+        }
+        return 0x0BULL;
+    case UNCP_OP_LAYER_NORM:
+        if ((op_flags & UNCP_NORM_FLAG_RSVD_MASK) != 0U) {
+            return 0ULL;
+        }
+        if (!is_scalar_float_dtype(src_dt) || !is_scalar_float_dtype(dst_dt)
+            || acc_dt != UNCP_DTYPE_FP32) {
+            return 0ULL;
+        }
+        if ((op_flags & (UNCP_NORM_FLAG_NO_WEIGHT | UNCP_NORM_FLAG_NO_BIAS))
+                != (UNCP_NORM_FLAG_NO_WEIGHT | UNCP_NORM_FLAG_NO_BIAS)
+            && wt_dt != UNCP_DTYPE_FP32 && wt_dt != src_dt) {
+            return 0ULL;
+        }
+        return 0x0BULL;
+    case UNCP_OP_ROPE:
+        if ((op_flags & ~0x0FU) != 0U) {
+            return 0ULL;
+        }
+        if ((op_flags & (UNCP_ROPE_FLAG_POS_IDS | UNCP_ROPE_FLAG_EXEC_SEQ_POS))
+            == (UNCP_ROPE_FLAG_POS_IDS | UNCP_ROPE_FLAG_EXEC_SEQ_POS)) {
+            return 0ULL;
+        }
+        return uncp_query_op_support_mask(opcode, src_dt, dst_dt, wt_dt, acc_dt);
+    case UNCP_OP_SDPA:
+        if ((op_flags & UNCP_SDPA_FLAG_RSVD_MASK) != 0U) {
+            return 0ULL;
+        }
+        return uncp_query_op_support_mask(opcode, src_dt, dst_dt, wt_dt, acc_dt);
+    case UNCP_OP_ACT:
+        if (op_flags > UNCP_ACT_GEGLU_GATED) {
+            return 0ULL;
+        }
+        return uncp_query_op_support_mask(opcode, src_dt, dst_dt, wt_dt, acc_dt);
+    case UNCP_OP_SOFTMAX:
+        if ((op_flags & UNCP_SOFTMAX_FLAG_RSVD_MASK) != 0U) {
+            return 0ULL;
+        }
+        return uncp_query_op_support_mask(opcode, src_dt, dst_dt, wt_dt, acc_dt);
+    case UNCP_OP_EMBED_LOOKUP:
+    case UNCP_OP_TENSOR_CONCAT:
+        if (op_flags != 0U) {
+            return 0ULL;
+        }
+        return uncp_query_op_support_mask(opcode, src_dt, dst_dt, wt_dt, acc_dt);
+    case UNCP_OP_ELEMWISE:
+        if (op_flags > UNCP_ELEM_MIN) {
+            return 0ULL;
+        }
+        return uncp_query_op_support_mask(opcode, src_dt, dst_dt, wt_dt, acc_dt);
+    case UNCP_OP_MOE_ROUTE:
+        if ((op_flags & UNCP_MOE_FLAG_RSVD_MASK) != 0U) {
+            return 0ULL;
+        }
+        if (!is_scalar_float_dtype(src_dt) || dst_dt != UNCP_DTYPE_FP32
+            || acc_dt != UNCP_DTYPE_FP32) {
+            return 0ULL;
+        }
+        if ((op_flags & UNCP_MOE_FLAG_HAS_BIAS) != 0U
+            && wt_dt != UNCP_DTYPE_FP32 && wt_dt != src_dt) {
+            return 0ULL;
+        }
+        return 0x0BULL;
+    case UNCP_OP_QUANT_CAST:
+        if ((op_flags & UNCP_QCAST_FLAG_RSVD_MASK) != 0U) {
+            return 0ULL;
+        }
+        return uncp_query_op_support_mask(opcode, src_dt, dst_dt, wt_dt, acc_dt);
+    case UNCP_OP_MOE_GROUPED_GEMM:
+        if ((op_flags & UNCP_GGEMM_FLAG_RSVD_MASK) != 0U) {
+            return 0ULL;
+        }
+        if (uncp_dtype_is_block_quant(wt_dt) && (op_flags & UNCP_GGEMM_FLAG_TRANS_B) == 0U) {
+            return 0ULL;
+        }
+        return uncp_query_op_support_mask(opcode, src_dt, dst_dt, wt_dt, acc_dt);
+    case UNCP_OP_MOE_COMBINE:
+        if ((op_flags & UNCP_MOE_COMBINE_FLAG_RSVD_MASK) != 0U) {
+            return 0ULL;
+        }
+        return uncp_query_op_support_mask(opcode, src_dt, dst_dt, wt_dt, acc_dt);
+    default:
+        return 0ULL;
+    }
+}
+
 void uncp_fill_op_cap_desc(
     uint8_t opcode,
     bool filter_dtypes,

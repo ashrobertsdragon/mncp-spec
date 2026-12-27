@@ -1,0 +1,18 @@
+{
+  "gate": "gate3",
+  "recommended_verdict": "PASS",
+  "computed_verdict": "PASS",
+  "verdict_override": false,
+  "blocking_reasons": [],
+  "deferred_obligations": [],
+  "snapshot_id": "d99cfc9e481e01feb08386ae7cf40b7874808f6d0954e16aecd5d9ab8ef79501",
+  "counts": {
+    "critical": 0,
+    "major": 0,
+    "minor": 6,
+    "triggers_audited": 7,
+    "checklist_items": 7,
+    "acceptance_criteria_items": 2,
+    "verification_commands": 7
+  }
+}

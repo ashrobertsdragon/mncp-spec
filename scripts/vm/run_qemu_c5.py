@@ -336,6 +336,31 @@ def run_qemu_2layer_vs_cpu(
         cq_arr = rmp.load_logits(cpu_q8_bin, n_rows, vocab_size)
         uq_arr = rmp.load_logits(qemu_bin, n_rows, vocab_size)
 
+        from datetime import datetime, timezone
+
+        model_sha = rmp.sha256_file(resolved_model)
+        ref_sha = rmp.sha256_file(resolved_ref)
+        source_git_head = subprocess.run(
+            ["git", "-C", str(REPO_ROOT), "rev-parse", "HEAD"],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
+        if str(REPO_ROOT) not in sys.path:
+            sys.path.insert(0, str(REPO_ROOT))
+        from scripts.source_provenance import compute_code_tree_sha256
+
+        code_tree_sha256 = compute_code_tree_sha256(repo_root=REPO_ROOT)
+        metrics_f32_vs_q8 = rmp.compute_row_metrics(cf_arr, cq_arr)
+        metrics_q8_vs_qemu = rmp.compute_row_metrics(cq_arr, uq_arr)
+        same_gguf_thresh_pass = bool(
+            metrics_q8_vs_qemu["all_finite"]
+            and metrics_q8_vs_qemu["top1_matches"] == n_rows
+            and metrics_q8_vs_qemu["min_cosine"] >= 0.9999
+            and metrics_q8_vs_qemu["mean_cosine"] >= 0.99995
+            and metrics_q8_vs_qemu["mean_kl"] <= 1e-4
+            and metrics_q8_vs_qemu["max_kl"] <= 5e-4
+        )
         metrics = rmp.compute_row_metrics(cf_arr, uq_arr)
         fb_errors = rmp.validate_no_compute_fallback(qm)
         passed = bool(
@@ -350,11 +375,14 @@ def run_qemu_2layer_vs_cpu(
         report = {
             "schema_version": "uncp-v0.3-c5-qemu-2layer",
             "pass": passed,
+            "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+            "source_git_head": source_git_head,
+            "code_tree_sha256": code_tree_sha256,
             "transport": "drm:///dev/accel/accel0",
             "model": resolved_model.name,
-            "model_sha256": rmp.sha256_file(resolved_model),
+            "model_sha256": model_sha,
             "cpu_ref_model": resolved_ref.name,
-            "cpu_ref_model_sha256": rmp.sha256_file(resolved_ref),
+            "cpu_ref_model_sha256": ref_sha,
             "ram_bytes": ram_bytes,
             "n_ctx": n_ctx,
             "n_prompt_tokens": len([t for t in tokens_csv.split(",") if t.strip()]),
@@ -362,6 +390,20 @@ def run_qemu_2layer_vs_cpu(
             "cpu_f32_elapsed_s": cm["elapsed_s"],
             "qemu_uncp_elapsed_s": qm["elapsed_s"],
             "metrics": metrics,
+            "mathematical_fp32_parity": {
+                "reference_model": resolved_ref.name,
+                "reference_sha256": ref_sha,
+                "metrics": metrics,
+                "passes_thresholds": passed,
+            },
+            "upstream_same_gguf_comparison": {
+                "reference_model": resolved_model.name,
+                "reference_sha256": model_sha,
+                "same_gguf_sha256": True,
+                "cpu_q8_vs_qemu_q8": metrics_q8_vs_qemu,
+                "cpu_f32_vs_cpu_q8": metrics_f32_vs_q8,
+                "passes_original_numerical_thresholds": same_gguf_thresh_pass,
+            },
             "uncp_compute_ops": qm["uncp_compute_ops"],
             "cpu_compute_fallback_ops": qm["cpu_compute_fallback_ops"],
             "host_fallback_cuts": qm["host_fallback_cuts"],
@@ -373,8 +415,8 @@ def run_qemu_2layer_vs_cpu(
             "fallback_errors": fb_errors,
             "plugin_stats": qres["stats"],
             "q8_activation_quant_diagnostic": {
-                "cpu_f32_vs_cpu_q8": rmp.compute_row_metrics(cf_arr, cq_arr),
-                "cpu_q8_vs_qemu_q8": rmp.compute_row_metrics(cq_arr, uq_arr),
+                "cpu_f32_vs_cpu_q8": metrics_f32_vs_q8,
+                "cpu_q8_vs_qemu_q8": metrics_q8_vs_qemu,
                 "cpu_f32_vs_qemu_q8": metrics,
             },
             "measured_tok_s": None,

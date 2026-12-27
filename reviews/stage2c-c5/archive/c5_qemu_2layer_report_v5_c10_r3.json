@@ -1,0 +1,166 @@
+{
+  "schema_version": "uncp-v0.3-c5-qemu-2layer",
+  "pass": true,
+  "timestamp_utc": "2026-12-27T17:44:27.169598+00:00",
+  "source_git_head": "c7c3fb9971992fa44749bc1946c6f43ec423f773",
+  "code_tree_sha256": "713b04ba0dea846467939060602ed2d40978d2f14e1ed105d33eb5e445bb00a7",
+  "transport": "drm:///dev/accel/accel0",
+  "model": "SmolLM2-135M-Instruct-Q8_0-2layer.gguf",
+  "model_sha256": "b3ccaf35b4d0685acfcbbbd4cc01bdd7625b5661cfef9eb0e305cb9a92fce984",
+  "cpu_ref_model": "SmolLM2-135M-Instruct-Q8_0-2layer-dequant-f32.gguf",
+  "cpu_ref_model_sha256": "970ceebe3c456ffc4017f2ca706c07a4044d1305baca49f832db3b129a9b9937",
+  "ram_bytes": 134217728,
+  "n_ctx": 64,
+  "n_prompt_tokens": 16,
+  "n_gen_tokens": 4,
+  "cpu_f32_elapsed_s": 0.031495,
+  "qemu_uncp_elapsed_s": 0.844832,
+  "metrics": {
+    "n_rows": 4,
+    "all_finite": true,
+    "top1_matches": 4,
+    "top1_ratio": 1.0,
+    "min_cosine": 0.9999999999916125,
+    "mean_cosine": 0.9999999999974656,
+    "mean_kl": 9.371789851287817e-11,
+    "max_kl": 1.8856155225940395e-10,
+    "max_abs_diff": 0.0002918243408203125
+  },
+  "mathematical_fp32_parity": {
+    "reference_model": "SmolLM2-135M-Instruct-Q8_0-2layer-dequant-f32.gguf",
+    "reference_sha256": "970ceebe3c456ffc4017f2ca706c07a4044d1305baca49f832db3b129a9b9937",
+    "metrics": {
+      "n_rows": 4,
+      "all_finite": true,
+      "top1_matches": 4,
+      "top1_ratio": 1.0,
+      "min_cosine": 0.9999999999916125,
+      "mean_cosine": 0.9999999999974656,
+      "mean_kl": 9.371789851287817e-11,
+      "max_kl": 1.8856155225940395e-10,
+      "max_abs_diff": 0.0002918243408203125
+    },
+    "passes_thresholds": true
+  },
+  "upstream_same_gguf_comparison": {
+    "reference_model": "SmolLM2-135M-Instruct-Q8_0-2layer.gguf",
+    "reference_sha256": "b3ccaf35b4d0685acfcbbbd4cc01bdd7625b5661cfef9eb0e305cb9a92fce984",
+    "same_gguf_sha256": true,
+    "cpu_q8_vs_qemu_q8": {
+      "n_rows": 4,
+      "all_finite": true,
+      "top1_matches": 4,
+      "top1_ratio": 1.0,
+      "min_cosine": 0.9999831989902461,
+      "mean_cosine": 0.99999203928571,
+      "mean_kl": 0.00028502276567855556,
+      "max_kl": 0.0005474187603160541,
+      "max_abs_diff": 0.382260799407959
+    },
+    "cpu_f32_vs_cpu_q8": {
+      "n_rows": 4,
+      "all_finite": true,
+      "top1_matches": 4,
+      "top1_ratio": 1.0,
+      "min_cosine": 0.9999831959846363,
+      "mean_cosine": 0.9999920381412193,
+      "mean_kl": 0.0002795406433189005,
+      "max_kl": 0.0005421926782638373,
+      "max_abs_diff": 0.3823108673095703
+    },
+    "passes_original_numerical_thresholds": false
+  },
+  "uncp_compute_ops": 192,
+  "cpu_compute_fallback_ops": 0,
+  "host_fallback_cuts": 0,
+  "meta_ops": 120,
+  "unselected_branch_ops": 12,
+  "uncp_op_counts": {
+    "ADD": 16,
+    "GET_ROWS": 12,
+    "GLU": 8,
+    "MUL": 20,
+    "MUL_MAT": 76,
+    "RMS_NORM": 20,
+    "ROPE": 16,
+    "SET_ROWS": 16,
+    "SOFT_MAX": 8
+  },
+  "meta_op_counts": {
+    "CONT": 8,
+    "PERMUTE": 32,
+    "RESHAPE": 48,
+    "VIEW": 32
+  },
+  "unselected_op_counts": {
+    "DUP": 4,
+    "GET_ROWS": 4,
+    "SET_ROWS": 4
+  },
+  "fallback_errors": [],
+  "plugin_stats": {
+    "total_compute_nodes": 200,
+    "total_meta_nodes": 112,
+    "h2d_bytes": 157985856,
+    "d2h_bytes": 845104,
+    "d2d_bytes": 2674176,
+    "graph_compiles": 400,
+    "graph_execs": 400,
+    "rejected_ops": 0,
+    "rejected_rope_mrope": 0,
+    "rejected_rope_vision": 0,
+    "rejected_rope_partial_ext": 0,
+    "rejected_rope_n_offs": 0,
+    "op_counts": {
+      "ADD": 16,
+      "MUL": 20,
+      "RMS_NORM": 20,
+      "MUL_MAT": 76,
+      "CONT": 8,
+      "RESHAPE": 48,
+      "VIEW": 32,
+      "PERMUTE": 32,
+      "GET_ROWS": 12,
+      "SET_ROWS": 16,
+      "SOFT_MAX": 8,
+      "ROPE": 16,
+      "GLU": 8
+    }
+  },
+  "q8_activation_quant_diagnostic": {
+    "cpu_f32_vs_cpu_q8": {
+      "n_rows": 4,
+      "all_finite": true,
+      "top1_matches": 4,
+      "top1_ratio": 1.0,
+      "min_cosine": 0.9999831959846363,
+      "mean_cosine": 0.9999920381412193,
+      "mean_kl": 0.0002795406433189005,
+      "max_kl": 0.0005421926782638373,
+      "max_abs_diff": 0.3823108673095703
+    },
+    "cpu_q8_vs_qemu_q8": {
+      "n_rows": 4,
+      "all_finite": true,
+      "top1_matches": 4,
+      "top1_ratio": 1.0,
+      "min_cosine": 0.9999831989902461,
+      "mean_cosine": 0.99999203928571,
+      "mean_kl": 0.00028502276567855556,
+      "max_kl": 0.0005474187603160541,
+      "max_abs_diff": 0.382260799407959
+    },
+    "cpu_f32_vs_qemu_q8": {
+      "n_rows": 4,
+      "all_finite": true,
+      "top1_matches": 4,
+      "top1_ratio": 1.0,
+      "min_cosine": 0.9999999999916125,
+      "mean_cosine": 0.9999999999974656,
+      "mean_kl": 9.371789851287817e-11,
+      "max_kl": 1.8856155225940395e-10,
+      "max_abs_diff": 0.0002918243408203125
+    }
+  },
+  "measured_tok_s": null
+}

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import os
 import subprocess
 import time
 import uuid
@@ -59,7 +61,7 @@ def test_c2_host_kernel_driver_builds_cleanly() -> None:
         assert (REPO_ROOT / "driver" / "linux" / "uncp_accel.ko").is_file()
     finally:
         subprocess.run(
-            ["make", "clean"],
+            ["make", "clean-kernel"],
             cwd=REPO_ROOT,
             capture_output=True,
             text=True,
@@ -107,18 +109,56 @@ def test_c2_sigkill_100_cycle_zero_leak() -> None:
 
 
 def test_c2_surprise_removal_mid_flight() -> None:
-    """Verify mid-flight QMP device_del returns -ENODEV cleanly with zero oops, leaks, post-quiesce IRQs, or hangs."""
+    """Verify mid-flight QMP device_del hits active req/DMA, returns -ENODEV cleanly, and leaks nothing."""
+    import re
+
     out = _assert_clean_scenario("surprise_remove")
     try:
         assert 'QMP_DEVICE_DEL_RESP={"return": {}}' in out
         assert "SURPRISE_ENODEV_OK" in out
-        assert "UNCP_REMOVE_DONE post_quiesce_irqs=0 " in out
-        assert "leaked_dma=0" in out
+        m_rm = re.search(
+            r"UNCP_REMOVE_DONE post_quiesce_irqs=(\d+) drained_irqs=(\d+) leaked_dma=(\d+) "
+            r"active_reqs_at_dead=(\d+) active_dma_at_dead=(\d+)",
+            out,
+        )
+        assert m_rm is not None, f"Missing UNCP_REMOVE_DONE counters:\n{out[-2000:]}"
+        post_quiesce_irqs = int(m_rm.group(1))
+        drained_irqs = int(m_rm.group(2))
+        leaked_dma = int(m_rm.group(3))
+        active_reqs_at_dead = int(m_rm.group(4))
+        active_dma_at_dead = int(m_rm.group(5))
+        assert post_quiesce_irqs == 0
+        assert drained_irqs >= 0
+        assert leaked_dma == 0
+        assert active_reqs_at_dead >= 1, f"Expected active request at dead=1, got {active_reqs_at_dead}"
+        assert active_dma_at_dead >= 1, f"Expected active DMA mapping at dead=1, got {active_dma_at_dead}"
         assert "ACCEL0_REMOVED" in out
         assert "TEST_MODE_PASS=surprise_remove" in out
     except AssertionError:
         _archive_log("surprise_remove_assert", out)
         raise
+    if os.environ.get("UNCP_RELEASE_QUALIFY_VERIFY") == "1":
+        from scripts.source_provenance import assert_qualify_report_fresh
+
+        report_path = REPO_ROOT / "reviews" / "stage2c-c2" / "c10_surprise_remove_runs.json"
+        rep = json.loads(report_path.read_text(encoding="utf-8"))
+        assert_qualify_report_fresh(
+            rep.get("timestamp_utc"),
+            rep.get("source_git_head"),
+            rep.get("code_tree_sha256"),
+            repo_root=REPO_ROOT,
+        )
+        assert rep["runs_executed"] == 4
+        assert rep["runs_passed"] == 4
+        runs = rep["runs"]
+        assert len(runs) == 4
+        for item in runs:
+            assert item["pass"] is True
+            assert item["ready_active_dma"] >= 1
+            assert item["post_quiesce_irqs"] == 0
+            assert item["leaked_dma"] == 0
+            assert item["active_reqs_at_dead"] >= 1
+            assert item["active_dma_at_dead"] >= 1
 
 
 def test_c2_iommu_passthrough_rejected() -> None:
