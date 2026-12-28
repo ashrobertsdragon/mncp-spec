@@ -1,10 +1,10 @@
 {
   "schema_version": "uncp-v0.3-c5-parity",
   "overall_pass": true,
-  "timestamp_utc": "2026-12-27T23:41:22.814508+00:00",
+  "timestamp_utc": "2026-12-28T03:40:50.791699+00:00",
   "context": {
-    "source_git_head": "2a16abf190248a2d9ee12c0c763e75bfab0d59f6",
-    "code_tree_sha256": "5a66742181df2127eab810a49ba3e496ea6f0a60401c861abaff7485ec313578",
+    "source_git_head": "6bcb8fa48548e670b881dd5033ffbbf0464d0370",
+    "code_tree_sha256": "f3e335ac7f612d68984f8653b8b95bd7d91705c6dd5681608679ea7a40a19ca7",
     "model": "SmolLM2-135M-Instruct-Q8_0.gguf",
     "model_sha256": "5a1395716f7913741cc51d98581b9b1228d80987a9f7d3664106742eb06bba83",
     "cpu_ref_model": "SmolLM2-135M-Instruct-Q8_0-dequant-f32.gguf",
@@ -181,7 +181,7 @@
         "name": "p1_qa",
         "n_prompt_tokens": 16,
         "n_gen_tokens": 32,
-        "cpu_q8_elapsed_s": 0.297821,
+        "cpu_q8_elapsed_s": 0.311937,
         "uncp_q8_vs_cpu_q8": {
           "n_rows": 32,
           "all_finite": true,
@@ -209,7 +209,7 @@
         "name": "p2_arith",
         "n_prompt_tokens": 38,
         "n_gen_tokens": 32,
-        "cpu_q8_elapsed_s": 0.370274,
+        "cpu_q8_elapsed_s": 0.370825,
         "uncp_q8_vs_cpu_q8": {
           "n_rows": 32,
           "all_finite": true,
@@ -237,7 +237,7 @@
         "name": "p3_code",
         "n_prompt_tokens": 46,
         "n_gen_tokens": 32,
-        "cpu_q8_elapsed_s": 0.406096,
+        "cpu_q8_elapsed_s": 0.434292,
         "uncp_q8_vs_cpu_q8": {
           "n_rows": 32,
           "all_finite": true,
@@ -265,7 +265,7 @@
         "name": "p4_chat",
         "n_prompt_tokens": 84,
         "n_gen_tokens": 32,
-        "cpu_q8_elapsed_s": 0.400857,
+        "cpu_q8_elapsed_s": 0.399107,
         "uncp_q8_vs_cpu_q8": {
           "n_rows": 32,
           "all_finite": true,
@@ -293,7 +293,7 @@
         "name": "p5_recall",
         "n_prompt_tokens": 489,
         "n_gen_tokens": 32,
-        "cpu_q8_elapsed_s": 1.161199,
+        "cpu_q8_elapsed_s": 1.196822,
         "uncp_q8_vs_cpu_q8": {
           "n_rows": 32,
           "all_finite": true,
@@ -336,8 +336,8 @@
       "name": "p1_qa",
       "n_prompt_tokens": 16,
       "n_gen_tokens": 32,
-      "cpu_elapsed_s": 0.870018,
-      "uncp_elapsed_s": 70.152948,
+      "cpu_elapsed_s": 0.859773,
+      "uncp_elapsed_s": 70.874638,
       "metrics": {
         "n_rows": 32,
         "all_finite": true,
@@ -421,8 +421,8 @@
       "name": "p2_arith",
       "n_prompt_tokens": 38,
       "n_gen_tokens": 32,
-      "cpu_elapsed_s": 0.995068,
-      "uncp_elapsed_s": 74.582726,
+      "cpu_elapsed_s": 1.015746,
+      "uncp_elapsed_s": 75.715144,
       "metrics": {
         "n_rows": 32,
         "all_finite": true,
@@ -506,8 +506,8 @@
       "name": "p3_code",
       "n_prompt_tokens": 46,
       "n_gen_tokens": 32,
-      "cpu_elapsed_s": 1.084538,
-      "uncp_elapsed_s": 76.162507,
+      "cpu_elapsed_s": 1.226102,
+      "uncp_elapsed_s": 77.074291,
       "metrics": {
         "n_rows": 32,
         "all_finite": true,
@@ -591,8 +591,8 @@
       "name": "p4_chat",
       "n_prompt_tokens": 84,
       "n_gen_tokens": 32,
-      "cpu_elapsed_s": 0.96137,
-      "uncp_elapsed_s": 81.761363,
+      "cpu_elapsed_s": 0.990704,
+      "uncp_elapsed_s": 82.795311,
       "metrics": {
         "n_rows": 32,
         "all_finite": true,
@@ -676,8 +676,8 @@
       "name": "p5_recall",
       "n_prompt_tokens": 489,
       "n_gen_tokens": 32,
-      "cpu_elapsed_s": 1.663711,
-      "uncp_elapsed_s": 235.912842,
+      "cpu_elapsed_s": 1.67744,
+      "uncp_elapsed_s": 238.30632,
       "metrics": {
         "n_rows": 32,
         "all_finite": true,

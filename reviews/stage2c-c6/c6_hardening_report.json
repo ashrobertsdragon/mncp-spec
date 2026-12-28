@@ -1,9 +1,9 @@
 {
   "schema_version": "uncp-v0.3-c6-hardening",
   "overall_pass": true,
-  "timestamp_utc": "2026-12-27T23:35:30.096966+00:00",
-  "source_git_head": "2a16abf190248a2d9ee12c0c763e75bfab0d59f6",
-  "code_tree_sha256": "5a66742181df2127eab810a49ba3e496ea6f0a60401c861abaff7485ec313578",
+  "timestamp_utc": "2026-12-28T03:34:52.120647+00:00",
+  "source_git_head": "6bcb8fa48548e670b881dd5033ffbbf0464d0370",
+  "code_tree_sha256": "f3e335ac7f612d68984f8653b8b95bd7d91705c6dd5681608679ea7a40a19ca7",
   "image": "aipliance-uncp-security:c6",
   "sanitizers": {
     "asan_ubsan_lsan": {
@@ -25,7 +25,7 @@
       "returncode": 0,
       "stdout_tail": [
         "..............................                                           [100%]",
-        "30 passed, 1 deselected in 1.92s"
+        "30 passed, 1 deselected in 1.98s"
       ],
       "stderr_tail": []
     },
@@ -51,7 +51,7 @@
         "sched_reserve:      UNCP0 compute buffer size =    28.97 MiB",
         "sched_reserve:        CPU compute buffer size =     0.72 MiB",
         "sched_reserve: graph: nodes = 81, splits = 4, input objects = 4, input tensors = 9",
-        "sched_reserve: reserve took 2.86 ms, sched copies = 1",
+        "sched_reserve: reserve took 2.62 ms, sched copies = 1",
         "~llama_context:      UNCP0 compute buffer size is  28.9690 MiB, matches expectation of  28.9690 MiB",
         "~llama_context:        CPU compute buffer size is   0.7207 MiB, matches expectation of   0.7207 MiB"
       ]
@@ -82,7 +82,7 @@
       ],
       "stderr_tail": [
         "load_backend: loaded CPU backend from /workspace/external/build-dl/bin/libggml-cpu.so",
-        "load_backend: loaded UNCP backend from /tmp/uncp_ggml_tsan_ekdofv/libggml-uncp.so"
+        "load_backend: loaded UNCP backend from /tmp/uncp_ggml_tsan_7RkIoN/libggml-uncp.so"
       ],
       "scope_note": "Covers 4 concurrent ggml-uncp IPC streams over TSan-instrumented uncp-devd; live kernel DRM /dev/accel/accel0 TSan concurrency is covered by ggml_uncp_drm_tsan."
     },
@@ -118,17 +118,17 @@
       "seed": 2026,
       "max_len": 8192,
       "timeout_s": 5,
-      "final_cov": 2548,
+      "final_cov": 2649,
       "source_coverage": {
         "functions_covered": 77,
         "functions_total": 135,
         "functions_pct": 57.04,
-        "lines_covered": 2328,
+        "lines_covered": 2385,
         "lines_total": 6211,
-        "lines_pct": 37.48,
-        "regions_covered": 2274,
+        "lines_pct": 38.4,
+        "regions_covered": 2345,
         "regions_total": 6351,
-        "regions_pct": 35.81
+        "regions_pct": 36.92
       },
       "target_file_coverage": {
         "target_file": "device/uncp_pci_dev.c",
@@ -142,14 +142,14 @@
         "regions_total": 1544,
         "regions_pct": 76.49
       },
-      "corpus_files": 2848,
+      "corpus_files": 3134,
       "crashes": [],
       "stats_tail": [
         "stat::number_of_executed_units: 1000000",
         "stat::average_exec_per_sec:     11904",
-        "stat::new_units_added:          434",
+        "stat::new_units_added:          328",
         "stat::slowest_unit_time_sec:    0",
-        "stat::peak_rss_mb:              393"
+        "stat::peak_rss_mb:              395"
       ]
     },
     {
@@ -189,7 +189,7 @@
       "crashes": [],
       "stats_tail": [
         "stat::number_of_executed_units: 1000000",
-        "stat::average_exec_per_sec:     20000",
+        "stat::average_exec_per_sec:     19607",
         "stat::new_units_added:          0",
         "stat::slowest_unit_time_sec:    0",
         "stat::peak_rss_mb:              373"
@@ -235,7 +235,7 @@
         "stat::average_exec_per_sec:     38461",
         "stat::new_units_added:          0",
         "stat::slowest_unit_time_sec:    0",
-        "stat::peak_rss_mb:              488"
+        "stat::peak_rss_mb:              486"
       ]
     },
     {
@@ -271,14 +271,14 @@
         "regions_total": 2904,
         "regions_pct": 15.43
       },
-      "corpus_files": 1175,
+      "corpus_files": 1197,
       "crashes": [],
       "stats_tail": [
         "stat::number_of_executed_units: 1000000",
         "stat::average_exec_per_sec:     250000",
-        "stat::new_units_added:          41",
+        "stat::new_units_added:          22",
         "stat::slowest_unit_time_sec:    0",
-        "stat::peak_rss_mb:              378"
+        "stat::peak_rss_mb:              380"
       ]
     },
     {

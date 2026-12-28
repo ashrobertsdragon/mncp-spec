@@ -174,7 +174,7 @@
   ],
   "verification_commands": [
     {
-      "command": "PYTHONDONTWRITEBYTECODE=1 uv run pytest -p no:cacheprovider /home/ashlynn/.agents/skills/hostile-scientific-review/tests/test_gate_enforcer.py -q",
+      "command": "PYTHONDONTWRITEBYTECODE=1 uv run pytest -p no:cacheprovider ~/.agents/skills/hostile-scientific-review/tests/test_gate_enforcer.py -q",
       "observed_output": "Command exited with code 0. 10 passed in 0.36s"
     },
     {

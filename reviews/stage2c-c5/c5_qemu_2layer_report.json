@@ -1,9 +1,9 @@
 {
   "schema_version": "uncp-v0.3-c5-qemu-2layer",
   "pass": true,
-  "timestamp_utc": "2026-12-27T23:31:22.334889+00:00",
-  "source_git_head": "2a16abf190248a2d9ee12c0c763e75bfab0d59f6",
-  "code_tree_sha256": "5a66742181df2127eab810a49ba3e496ea6f0a60401c861abaff7485ec313578",
+  "timestamp_utc": "2026-12-28T03:30:42.830390+00:00",
+  "source_git_head": "6bcb8fa48548e670b881dd5033ffbbf0464d0370",
+  "code_tree_sha256": "f3e335ac7f612d68984f8653b8b95bd7d91705c6dd5681608679ea7a40a19ca7",
   "transport": "drm:///dev/accel/accel0",
   "model": "SmolLM2-135M-Instruct-Q8_0-2layer.gguf",
   "model_sha256": "b3ccaf35b4d0685acfcbbbd4cc01bdd7625b5661cfef9eb0e305cb9a92fce984",
@@ -13,8 +13,8 @@
   "n_ctx": 64,
   "n_prompt_tokens": 16,
   "n_gen_tokens": 4,
-  "cpu_f32_elapsed_s": 0.029758,
-  "qemu_uncp_elapsed_s": 0.843725,
+  "cpu_f32_elapsed_s": 0.031266,
+  "qemu_uncp_elapsed_s": 0.883904,
   "metrics": {
     "n_rows": 4,
     "all_finite": true,

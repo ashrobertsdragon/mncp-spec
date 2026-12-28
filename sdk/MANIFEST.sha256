@@ -30,8 +30,8 @@ e5db1506233858a8c0f13e995d85053dafe77b75c693e626fc719d18c29a2617  ./device/uncp_
 70f6fe71bde1adfe48361a97b0ca437690fb5b9375b894897447d4def6319d2a  ./device/uncp_pci_dev.h
 bec999568410e1b813bc9bdf0aeede37a750af27512cfd9d4503e36813bbe9ab  ./docs/model-graph-audit.md
 8f6975c4602fa945be7a220a7d1bbf6e4f67a74e5464151c8350ba510fbcb9c8  ./docs/stage2c-plan.md
-9b4da591992553794d4726b3cec0ebc8bb005dc31609df2026bde07d335e9546  ./docs/stage2c-verification-report.md
-36270e684befeb3fb3a944403596d302ef6f3f677a19e20901bbb153bfd8ea3f  ./docs/traceability-matrix.md
+66ffe236d93f5fade755ddd83d0725ae314e6f8cd5dcf250d10991f190f98218  ./docs/stage2c-verification-report.md
+691960878901c915a30424225636992414cbf5c690356133c2f1b62109526380  ./docs/traceability-matrix.md
 22561ad99c281b09819586efb246eaab2144979b2edd1fd34ff9e6adef2f3644  ./docs/vendor-implementation-guide.md
 7799e23d3e109f1f1b3c8fccb86f4f44720bbbdddaa5e5c77d99b47a59e6052f  ./driver/linux/Makefile
 f87ba3c60d667de76df5434b721008dc39d95a00226bffc1b28652096026d5a1  ./driver/linux/uncp_accel.c

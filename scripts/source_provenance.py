@@ -40,6 +40,9 @@ CODE_WATCH_REL_PATHS: tuple[str, ...] = (
     "tests",
 )
 SDK_EXTRA_WATCH_REL_PATHS: tuple[str, ...] = (
+    "LICENSE.md",
+    "REUSE.toml",
+    "LICENSES",
     "uncp-v0.3.md",
     "docs/stage2c-plan.md",
     "docs/traceability-matrix.md",

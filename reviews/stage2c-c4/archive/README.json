@@ -30,6 +30,13 @@
       "status": "superseded",
       "superseded_by": "C11_CONTRACT_ACCOUNTING_TOLERANCE_REGENERATION",
       "source_commit": "2a16abf190248a2d9ee12c0c763e75bfab0d59f6"
+    },
+    {
+      "file": "c4_backend_ops_summary_v5_c11.json",
+      "original_path": "reviews/stage2c-c4/c4_backend_ops_summary.json",
+      "status": "superseded",
+      "superseded_by": "PUBLIC_LAUNCH_MERGE_SPDX_REGENERATION",
+      "source_commit": "dd874875236fac07ff8f96f0f37659849a33aa70"
     }
   ]
 }

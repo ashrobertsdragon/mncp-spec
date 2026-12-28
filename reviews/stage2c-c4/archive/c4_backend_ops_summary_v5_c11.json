@@ -1,0 +1,100 @@
+{
+  "schema_version": "uncp-v0.3-c4-backend-ops",
+  "timestamp_utc": "2026-12-27T23:30:47.518848+00:00",
+  "source_git_head": "2a16abf190248a2d9ee12c0c763e75bfab0d59f6",
+  "code_tree_sha256": "5a66742181df2127eab810a49ba3e496ea6f0a60401c861abaff7485ec313578",
+  "total_passed": 1426,
+  "total_tests": 1426,
+  "groups": [
+    {
+      "op": "RMS_NORM",
+      "param_filter": null,
+      "passed": 101,
+      "total": 101
+    },
+    {
+      "op": "ROPE",
+      "param_filter": null,
+      "passed": 276,
+      "total": 276
+    },
+    {
+      "op": "GET_ROWS",
+      "param_filter": null,
+      "passed": 46,
+      "total": 46
+    },
+    {
+      "op": "SET_ROWS",
+      "param_filter": null,
+      "passed": 100,
+      "total": 100
+    },
+    {
+      "op": "SOFT_MAX",
+      "param_filter": null,
+      "passed": 77,
+      "total": 77
+    },
+    {
+      "op": "SILU,GELU,GELU_ERF,RELU,SWIGLU,GEGLU",
+      "param_filter": null,
+      "passed": 100,
+      "total": 100
+    },
+    {
+      "op": "SCALE",
+      "param_filter": null,
+      "passed": 10,
+      "total": 10
+    },
+    {
+      "op": "ADD",
+      "param_filter": null,
+      "passed": 83,
+      "total": 83
+    },
+    {
+      "op": "SUB",
+      "param_filter": null,
+      "passed": 76,
+      "total": 76
+    },
+    {
+      "op": "MUL",
+      "param_filter": null,
+      "passed": 76,
+      "total": 76
+    },
+    {
+      "op": "DIV",
+      "param_filter": null,
+      "passed": 76,
+      "total": 76
+    },
+    {
+      "op": "CPY",
+      "param_filter": null,
+      "passed": 193,
+      "total": 193
+    },
+    {
+      "op": "DUP",
+      "param_filter": null,
+      "passed": 5,
+      "total": 5
+    },
+    {
+      "op": "CONT",
+      "param_filter": null,
+      "passed": 38,
+      "total": 38
+    },
+    {
+      "op": "MUL_MAT",
+      "param_filter": "type_a=(f32|f16|bf16|q8_0|q4_K|q5_K|q6_K),type_b=(f32|f16|bf16),m=(1|16),n=(1|16|32),k=256,",
+      "passed": 169,
+      "total": 169
+    }
+  ]
+}

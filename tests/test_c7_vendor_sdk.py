@@ -20,6 +20,9 @@ DIST_TAR = REPO_ROOT / "dist" / "uncp-v0.3-sdk.tar.gz"
 MANIFEST_PATH = REPO_ROOT / "sdk" / "MANIFEST.sha256"
 REQUIRED_MEMBERS: tuple[str, ...] = (
     "uncp-v0.3-sdk/Makefile",
+    "uncp-v0.3-sdk/LICENSE.md",
+    "uncp-v0.3-sdk/REUSE.toml",
+    "uncp-v0.3-sdk/LICENSES/Community-Spec-1.0.md",
     "uncp-v0.3-sdk/uncp-v0.3.md",
     "uncp-v0.3-sdk/include/uncp_abi.h",
     "uncp-v0.3-sdk/include/uapi/drm/uncp_drm.h",
