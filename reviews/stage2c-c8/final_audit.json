@@ -155,7 +155,7 @@
     {
       "summary": "External skill script path retained inside locked Gate 1 plan bundled in SDK tarball",
       "location": "docs/stage2c-plan.md:246 (inside dist/uncp-v0.3-sdk.tar.gz)",
-      "evidence": "Contains /home/ashlynn/.gemini/skills/hostile-scientific-review/scripts/gate_enforcer.py (outside the source repo; zero source-repo paths exist in the 48 regular files). Already transparently disclosed in docs/traceability-matrix.md:46 and docs/stage2c-verification-report.md:155."
+      "evidence": "Contains ~/.gemini/skills/hostile-scientific-review/scripts/gate_enforcer.py (outside the source repo; zero source-repo paths exist in the 48 regular files). Already transparently disclosed in docs/traceability-matrix.md:46 and docs/stage2c-verification-report.md:155."
     },
     {
       "summary": "Standalone stdout logs for C8's 3/3 sgl_chunk_native remediation passes not separately archived",

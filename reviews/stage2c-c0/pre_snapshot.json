@@ -1,6 +1,6 @@
 {
   "gate": "gate3",
-  "workspace": "/home/ashlynn/projects/research/aipliance",
+  "workspace": "~/projects/research/aipliance",
   "git": {
     "available": true,
     "head": "449b80901a18f411b3c5c6d6c0f3f99c7f7bb50c",
@@ -40,24 +40,24 @@
   },
   "artifacts": [
     {
-      "path": "/home/ashlynn/projects/research/aipliance/uncp-v0.3.md",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/uncp-v0.3.md",
+      "path": "~/projects/research/aipliance/uncp-v0.3.md",
+      "resolved_path": "~/projects/research/aipliance/uncp-v0.3.md",
       "exists": true,
       "kind": "file",
       "sha256": "e32b6b9ea62ca5426a9f325bab111be69953f909541376bd5e4e5618ca9436fa",
       "size_bytes": 103999
     },
     {
-      "path": "/home/ashlynn/projects/research/aipliance/include/uncp_abi.h",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/include/uncp_abi.h",
+      "path": "~/projects/research/aipliance/include/uncp_abi.h",
+      "resolved_path": "~/projects/research/aipliance/include/uncp_abi.h",
       "exists": true,
       "kind": "file",
       "sha256": "bf7a0bc5ed6b01e7442ef5587bd5db95a44729c983e2bc633e4d9c0ca04eb774",
       "size_bytes": 22095
     },
     {
-      "path": "/home/ashlynn/projects/research/aipliance/device",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/device",
+      "path": "~/projects/research/aipliance/device",
+      "resolved_path": "~/projects/research/aipliance/device",
       "exists": true,
       "kind": "directory",
       "sha256": "8eb33880d4045a1981798cef05004727fa4231b773dc74deb24cce94c7a6e889",
@@ -65,8 +65,8 @@
       "file_count": 8
     },
     {
-      "path": "/home/ashlynn/projects/research/aipliance/runtime",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/runtime",
+      "path": "~/projects/research/aipliance/runtime",
+      "resolved_path": "~/projects/research/aipliance/runtime",
       "exists": true,
       "kind": "directory",
       "sha256": "4ea7c40ef3222a24b8390190cc209cab4a116e2c4a3ee766ed9b59d62a8164fa",
@@ -74,24 +74,24 @@
       "file_count": 3
     },
     {
-      "path": "/home/ashlynn/projects/research/aipliance/driver/linux/uncp_accel.c",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/driver/linux/uncp_accel.c",
+      "path": "~/projects/research/aipliance/driver/linux/uncp_accel.c",
+      "resolved_path": "~/projects/research/aipliance/driver/linux/uncp_accel.c",
       "exists": true,
       "kind": "file",
       "sha256": "629f157c66dd06813a4ae70fa0b38251483ea483f51e590c239b9728dddb7813",
       "size_bytes": 7346
     },
     {
-      "path": "/home/ashlynn/projects/research/aipliance/qemu/hw/misc/uncp_pci.c",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/qemu/hw/misc/uncp_pci.c",
+      "path": "~/projects/research/aipliance/qemu/hw/misc/uncp_pci.c",
+      "resolved_path": "~/projects/research/aipliance/qemu/hw/misc/uncp_pci.c",
       "exists": true,
       "kind": "file",
       "sha256": "cdd420b73f1e4f23f5c7627ccb0d78da5c3806d5afb6021874c534d37328c630",
       "size_bytes": 5604
     },
     {
-      "path": "/home/ashlynn/projects/research/aipliance/conformance",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/conformance",
+      "path": "~/projects/research/aipliance/conformance",
+      "resolved_path": "~/projects/research/aipliance/conformance",
       "exists": true,
       "kind": "directory",
       "sha256": "5e0e19d0077f3952d6d9eb8652f098727775354eaf1a691f558ef2d98d02fdfc",
@@ -99,8 +99,8 @@
       "file_count": 9
     },
     {
-      "path": "/home/ashlynn/projects/research/aipliance/tests/test_c0_rope_scaling_v03.py",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/tests/test_c0_rope_scaling_v03.py",
+      "path": "~/projects/research/aipliance/tests/test_c0_rope_scaling_v03.py",
+      "resolved_path": "~/projects/research/aipliance/tests/test_c0_rope_scaling_v03.py",
       "exists": true,
       "kind": "file",
       "sha256": "1cc77b8f0b3e20c48fc425c2d11424c11ac7ea293d298a2977d9cc78103f21ef",
@@ -111,16 +111,16 @@
   "datasets": [],
   "dependency_files": [
     {
-      "path": "/home/ashlynn/projects/research/aipliance/uv.lock",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/uv.lock",
+      "path": "~/projects/research/aipliance/uv.lock",
+      "resolved_path": "~/projects/research/aipliance/uv.lock",
       "exists": true,
       "kind": "file",
       "sha256": "423fb5abafaad5d8d5919c77a3b0d0fa14275e24e024a9039765fa96410e57b9",
       "size_bytes": 59521
     },
     {
-      "path": "/home/ashlynn/projects/research/aipliance/pyproject.toml",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/pyproject.toml",
+      "path": "~/projects/research/aipliance/pyproject.toml",
+      "resolved_path": "~/projects/research/aipliance/pyproject.toml",
       "exists": true,
       "kind": "file",
       "sha256": "b6f5213195c16ad30e022afc5a670603a17ecd0c398e33c8d9a22ed3c599adbe",

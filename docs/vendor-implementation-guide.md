@@ -1,3 +1,5 @@
+<!-- SPDX-License-Identifier: Community-Spec-1.0 -->
+
 # UNCP v0.3 Independent Vendor Implementation & Verification Guide
 
 **Normative Standard:** [uncp-v0.3.md](../uncp-v0.3.md) (`UNCP_SPEC_VERSION_0_3 = 0x00000300U`, `UNCP_VSEC_REV = 0x3U`)  

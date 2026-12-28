@@ -1,5 +1,7 @@
 # Modular Neural Compute Platform (MNCP)
 
+<!-- SPDX-License-Identifier: CC-BY-4.0 -->
+
 *Conceptual Product Specification*
 
 See also: [architecture-v0.1.md](architecture-v0.1.md) for the v0.1 system, hardware, and Universal Neural Compute Protocol (UNCP) architecture.

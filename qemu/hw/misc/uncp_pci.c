@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
 /**
  * @file uncp_pci.c
  * @brief QEMU 8.2 PCIe Class 0x12 UNCP device adapter delegating to uncp_pci_dev.

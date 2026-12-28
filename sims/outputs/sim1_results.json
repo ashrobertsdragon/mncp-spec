@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "config": "/home/ashlynn/projects/research/aipliance/sims/configs/inference_params.toml",
+    "config": "~/projects/research/aipliance/sims/configs/inference_params.toml",
     "mc_samples": 500,
     "prompt_lengths": [
       512,

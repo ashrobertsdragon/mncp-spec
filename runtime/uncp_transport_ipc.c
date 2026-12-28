@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
 /**
  * @file uncp_transport_ipc.c
  * @brief PCIe-IPC transport backend for libuncp with reusable coalescing DMA staging pool.

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
 /**
  * @file libuncp.h
  * @brief Transport-independent C11 host runtime interface for UNCP v0.3 devices.

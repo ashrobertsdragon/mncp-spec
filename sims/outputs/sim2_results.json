@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "config": "/home/ashlynn/projects/research/aipliance/sims/configs/fabric_params.toml",
+    "config": "~/projects/research/aipliance/sims/configs/fabric_params.toml",
     "mc_samples": 300,
     "decode_stream_tokens": 100,
     "graph_compile_ms_nom": 12.0,

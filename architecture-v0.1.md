@@ -1,3 +1,5 @@
+<!-- SPDX-License-Identifier: CC-BY-4.0 -->
+
 # MNCP & Universal Neural Compute Protocol (UNCP) — Architecture v0.1
 
 *Draft Architectural Specification — Companion to [spec.md](spec.md)*

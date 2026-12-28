@@ -6,7 +6,13 @@ See also: [spec.md](spec.md), [architecture-v0.1.md](architecture-v0.1.md), and 
 
 ---
 
-## Immediate Next Step (Gate 1): Lock the Prototype PRD & Core Trade-Offs
+## Gate 1: Complete (PRD locked — see [prd-prototype.md](prd-prototype.md))
+
+> Gate 1 locked `12ch-DDR5-RDIMM`, USB4 in v1, NVMe deferred. The four
+> decisions below are resolved; current work is Gate 2 (UNCP v0.3 +
+> QEMU/emulation evidence) and beyond.
+
+## Historical Gate 1 directive (resolved): Lock the Prototype PRD & Core Trade-Offs
 
 Before specifying a single connector, PCB layer count, or VRM, four concrete hardware decisions must be locked because every downstream electrical, mechanical, and BOM choice depends on them:
 

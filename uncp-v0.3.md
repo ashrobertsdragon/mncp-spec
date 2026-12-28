@@ -1,3 +1,5 @@
+<!-- SPDX-License-Identifier: Community-Spec-1.0 -->
+
 # Universal Neural Compute Protocol (UNCP) — Binary Wire Specification v0.3
 
 **Status:** Stage 2C (`v0.3` — Parameterized RoPE Scaling Extension over Stage 2B `v0.2` Baseline; Software & Independent Conformance Target; Physical Hardware Validation Pending Gates 4–5)

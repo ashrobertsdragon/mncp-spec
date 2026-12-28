@@ -1,6 +1,6 @@
 {
   "gate": "gate3",
-  "workspace": "/home/ashlynn/projects/research/aipliance",
+  "workspace": "~/projects/research/aipliance",
   "git": {
     "available": true,
     "head": "90dd80bc264f3c390cdaa137d1a6c7d5d2bee389",
@@ -29,96 +29,96 @@
   },
   "artifacts": [
     {
-      "path": "/home/ashlynn/projects/research/aipliance/docs/traceability-matrix.md",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/docs/traceability-matrix.md",
+      "path": "~/projects/research/aipliance/docs/traceability-matrix.md",
+      "resolved_path": "~/projects/research/aipliance/docs/traceability-matrix.md",
       "exists": true,
       "kind": "file",
       "sha256": "8fb120a0d737d7d49a13b6b0982485cd27a80cde3ef805b3c6d04bcc3dd46afb",
       "size_bytes": 22899
     },
     {
-      "path": "/home/ashlynn/projects/research/aipliance/docs/vendor-implementation-guide.md",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/docs/vendor-implementation-guide.md",
+      "path": "~/projects/research/aipliance/docs/vendor-implementation-guide.md",
+      "resolved_path": "~/projects/research/aipliance/docs/vendor-implementation-guide.md",
       "exists": true,
       "kind": "file",
       "sha256": "bba7f9c098aabf5011f30708aa8306effaaa953ab7608f31f2a9fec552b8895a",
       "size_bytes": 11559
     },
     {
-      "path": "/home/ashlynn/projects/research/aipliance/docs/model-graph-audit.md",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/docs/model-graph-audit.md",
+      "path": "~/projects/research/aipliance/docs/model-graph-audit.md",
+      "resolved_path": "~/projects/research/aipliance/docs/model-graph-audit.md",
       "exists": true,
       "kind": "file",
       "sha256": "30abc7aebbe428fd896af1880cb8d49de56fff69ef7e9f10181546fc901cd6ea",
       "size_bytes": 6859
     },
     {
-      "path": "/home/ashlynn/projects/research/aipliance/docs/stage2c-verification-report.md",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/docs/stage2c-verification-report.md",
+      "path": "~/projects/research/aipliance/docs/stage2c-verification-report.md",
+      "resolved_path": "~/projects/research/aipliance/docs/stage2c-verification-report.md",
       "exists": true,
       "kind": "file",
       "sha256": "0cc79ae87bf39212769ccf28512f702861dcc1ea5ed95ad7ed909e1476bfd4f8",
       "size_bytes": 27367
     },
     {
-      "path": "/home/ashlynn/projects/research/aipliance/Makefile",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/Makefile",
+      "path": "~/projects/research/aipliance/Makefile",
+      "resolved_path": "~/projects/research/aipliance/Makefile",
       "exists": true,
       "kind": "file",
       "sha256": "08b5ca3a11aa405dfc7960637a613790f5a90b1e6f4fd1a4e9aa7346d5e3aa8c",
       "size_bytes": 2050
     },
     {
-      "path": "/home/ashlynn/projects/research/aipliance/tests/test_c2_linux_driver.py",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/tests/test_c2_linux_driver.py",
+      "path": "~/projects/research/aipliance/tests/test_c2_linux_driver.py",
+      "resolved_path": "~/projects/research/aipliance/tests/test_c2_linux_driver.py",
       "exists": true,
       "kind": "file",
       "sha256": "3bfa588fa9ec99209428d711b916e3893224cd4c6f8557c534149ba81ebcdab4",
       "size_bytes": 5514
     },
     {
-      "path": "/home/ashlynn/projects/research/aipliance/tests/test_q7_full_conformance.py",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/tests/test_q7_full_conformance.py",
+      "path": "~/projects/research/aipliance/tests/test_q7_full_conformance.py",
+      "resolved_path": "~/projects/research/aipliance/tests/test_q7_full_conformance.py",
       "exists": true,
       "kind": "file",
       "sha256": "df85621b2e69e1b5d3d14fcfa31b6e669dbb25e8f7976608dcfb002a13a985f8",
       "size_bytes": 41641
     },
     {
-      "path": "/home/ashlynn/projects/research/aipliance/tests/guest/test_uncp_driver.c",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/tests/guest/test_uncp_driver.c",
+      "path": "~/projects/research/aipliance/tests/guest/test_uncp_driver.c",
+      "resolved_path": "~/projects/research/aipliance/tests/guest/test_uncp_driver.c",
       "exists": true,
       "kind": "file",
       "sha256": "fb5912fd308b45d7f9e6dd6287aff97b0f4ab5e33a53c2bd4921c3dde11ab664",
       "size_bytes": 34315
     },
     {
-      "path": "/home/ashlynn/projects/research/aipliance/sdk/MANIFEST.sha256",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/sdk/MANIFEST.sha256",
+      "path": "~/projects/research/aipliance/sdk/MANIFEST.sha256",
+      "resolved_path": "~/projects/research/aipliance/sdk/MANIFEST.sha256",
       "exists": true,
       "kind": "file",
       "sha256": "0891b1166c8b2a3cfd129c0330a879fabbc016aafbefd9fb9808b6992de98d99",
       "size_bytes": 4354
     },
     {
-      "path": "/home/ashlynn/projects/research/aipliance/dist/uncp-v0.3-sdk.tar.gz",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/dist/uncp-v0.3-sdk.tar.gz",
+      "path": "~/projects/research/aipliance/dist/uncp-v0.3-sdk.tar.gz",
+      "resolved_path": "~/projects/research/aipliance/dist/uncp-v0.3-sdk.tar.gz",
       "exists": true,
       "kind": "file",
       "sha256": "0ce167bc2e6da27678ba82a26e9ef83f50c644b7b66b6dee6985f0a6d54446cd",
       "size_bytes": 226768
     },
     {
-      "path": "/home/ashlynn/projects/research/aipliance/uncp-v0.3.md",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/uncp-v0.3.md",
+      "path": "~/projects/research/aipliance/uncp-v0.3.md",
+      "resolved_path": "~/projects/research/aipliance/uncp-v0.3.md",
       "exists": true,
       "kind": "file",
       "sha256": "acfe720960d8a5133a2d45c16a9e89d66cf0a0e59b1b494a0d625f029720b7c3",
       "size_bytes": 104029
     },
     {
-      "path": "/home/ashlynn/projects/research/aipliance/include/uncp_abi.h",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/include/uncp_abi.h",
+      "path": "~/projects/research/aipliance/include/uncp_abi.h",
+      "resolved_path": "~/projects/research/aipliance/include/uncp_abi.h",
       "exists": true,
       "kind": "file",
       "sha256": "65d0090bc4cdd4487bece4a616839ecf58c789bb4ecf5496eec1f510293010d9",
@@ -127,16 +127,16 @@
   ],
   "configs": [
     {
-      "path": "/home/ashlynn/projects/research/aipliance/locks/stage2c-inputs.json",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/locks/stage2c-inputs.json",
+      "path": "~/projects/research/aipliance/locks/stage2c-inputs.json",
+      "resolved_path": "~/projects/research/aipliance/locks/stage2c-inputs.json",
       "exists": true,
       "kind": "file",
       "sha256": "b4245358d311fd22592f3a4b30287595c72f49e0fc6e9732ff459a2165ca5bb7",
       "size_bytes": 1856
     },
     {
-      "path": "/home/ashlynn/projects/research/aipliance/docs/stage2c-plan.md",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/docs/stage2c-plan.md",
+      "path": "~/projects/research/aipliance/docs/stage2c-plan.md",
+      "resolved_path": "~/projects/research/aipliance/docs/stage2c-plan.md",
       "exists": true,
       "kind": "file",
       "sha256": "d583164d9bb820bc03bf724c4bbac62b391c8218388de53a564b056fe5639a26",
@@ -146,16 +146,16 @@
   "datasets": [],
   "dependency_files": [
     {
-      "path": "/home/ashlynn/projects/research/aipliance/uv.lock",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/uv.lock",
+      "path": "~/projects/research/aipliance/uv.lock",
+      "resolved_path": "~/projects/research/aipliance/uv.lock",
       "exists": true,
       "kind": "file",
       "sha256": "423fb5abafaad5d8d5919c77a3b0d0fa14275e24e024a9039765fa96410e57b9",
       "size_bytes": 59521
     },
     {
-      "path": "/home/ashlynn/projects/research/aipliance/pyproject.toml",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/pyproject.toml",
+      "path": "~/projects/research/aipliance/pyproject.toml",
+      "resolved_path": "~/projects/research/aipliance/pyproject.toml",
       "exists": true,
       "kind": "file",
       "sha256": "b6f5213195c16ad30e022afc5a670603a17ecd0c398e33c8d9a22ed3c599adbe",

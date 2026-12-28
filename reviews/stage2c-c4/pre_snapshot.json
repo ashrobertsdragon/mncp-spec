@@ -1,6 +1,6 @@
 {
   "gate": "gate3",
-  "workspace": "/home/ashlynn/projects/research/aipliance",
+  "workspace": "~/projects/research/aipliance",
   "git": {
     "available": true,
     "head": "436953f72b88492c3de2955167ed7c0e9272d626",
@@ -26,72 +26,72 @@
   },
   "artifacts": [
     {
-      "path": "/home/ashlynn/projects/research/aipliance/backends/ggml-uncp/CMakeLists.txt",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/backends/ggml-uncp/CMakeLists.txt",
+      "path": "~/projects/research/aipliance/backends/ggml-uncp/CMakeLists.txt",
+      "resolved_path": "~/projects/research/aipliance/backends/ggml-uncp/CMakeLists.txt",
       "exists": true,
       "kind": "file",
       "sha256": "80a68b9f5cbe38ce3cd65df38c1e1d953a94026436ecac2427e73a83403fafae",
       "size_bytes": 1470
     },
     {
-      "path": "/home/ashlynn/projects/research/aipliance/backends/ggml-uncp/ggml-uncp.h",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/backends/ggml-uncp/ggml-uncp.h",
+      "path": "~/projects/research/aipliance/backends/ggml-uncp/ggml-uncp.h",
+      "resolved_path": "~/projects/research/aipliance/backends/ggml-uncp/ggml-uncp.h",
       "exists": true,
       "kind": "file",
       "sha256": "c7309eb96e56fa56075db013117ababe056ad8d75e05a2dfa462b6c60d3049d2",
       "size_bytes": 1435
     },
     {
-      "path": "/home/ashlynn/projects/research/aipliance/backends/ggml-uncp/ggml-uncp.cpp",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/backends/ggml-uncp/ggml-uncp.cpp",
+      "path": "~/projects/research/aipliance/backends/ggml-uncp/ggml-uncp.cpp",
+      "resolved_path": "~/projects/research/aipliance/backends/ggml-uncp/ggml-uncp.cpp",
       "exists": true,
       "kind": "file",
       "sha256": "a2e82f4b36c0465a9d7f38e0de6bce2aeff8f94e188914c0610b50c34a30926f",
       "size_bytes": 96382
     },
     {
-      "path": "/home/ashlynn/projects/research/aipliance/scripts/fetch_llama_cpp.sh",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/scripts/fetch_llama_cpp.sh",
+      "path": "~/projects/research/aipliance/scripts/fetch_llama_cpp.sh",
+      "resolved_path": "~/projects/research/aipliance/scripts/fetch_llama_cpp.sh",
       "exists": true,
       "kind": "file",
       "sha256": "ad4d21426f12bfdf3558962c5f8a1a69ce1cef8a27a072546dc43a71f06afa05",
       "size_bytes": 891
     },
     {
-      "path": "/home/ashlynn/projects/research/aipliance/docker/Dockerfile.ggml",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/docker/Dockerfile.ggml",
+      "path": "~/projects/research/aipliance/docker/Dockerfile.ggml",
+      "resolved_path": "~/projects/research/aipliance/docker/Dockerfile.ggml",
       "exists": true,
       "kind": "file",
       "sha256": "5c96af965bc1de8149fd161e0c8a02bab10eb1f3d5cbc31bfa913e53b1a846a3",
       "size_bytes": 326
     },
     {
-      "path": "/home/ashlynn/projects/research/aipliance/tests/test_c4_rope_and_caps.cpp",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/tests/test_c4_rope_and_caps.cpp",
+      "path": "~/projects/research/aipliance/tests/test_c4_rope_and_caps.cpp",
+      "resolved_path": "~/projects/research/aipliance/tests/test_c4_rope_and_caps.cpp",
       "exists": true,
       "kind": "file",
       "sha256": "97833952db78f237f7da365d080d75b894ad8d213f2f8f7ed306602dc3bd4b1f",
       "size_bytes": 9910
     },
     {
-      "path": "/home/ashlynn/projects/research/aipliance/tests/test_c4_ggml_backend.py",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/tests/test_c4_ggml_backend.py",
+      "path": "~/projects/research/aipliance/tests/test_c4_ggml_backend.py",
+      "resolved_path": "~/projects/research/aipliance/tests/test_c4_ggml_backend.py",
       "exists": true,
       "kind": "file",
       "sha256": "20c283d77f4eecf0317d8369bd9900ed8a5f1f7273f8d933e8e98e7b72ba7c61",
       "size_bytes": 9606
     },
     {
-      "path": "/home/ashlynn/projects/research/aipliance/docs/stage2c-plan.md",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/docs/stage2c-plan.md",
+      "path": "~/projects/research/aipliance/docs/stage2c-plan.md",
+      "resolved_path": "~/projects/research/aipliance/docs/stage2c-plan.md",
       "exists": true,
       "kind": "file",
       "sha256": "d583164d9bb820bc03bf724c4bbac62b391c8218388de53a564b056fe5639a26",
       "size_bytes": 34237
     },
     {
-      "path": "/home/ashlynn/projects/research/aipliance/.gitignore",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/.gitignore",
+      "path": "~/projects/research/aipliance/.gitignore",
+      "resolved_path": "~/projects/research/aipliance/.gitignore",
       "exists": true,
       "kind": "file",
       "sha256": "e183f966c2007a25bb3d7b57778863c04355e0b5b2df655ce928e7c3c48b0c0a",
@@ -100,8 +100,8 @@
   ],
   "configs": [
     {
-      "path": "/home/ashlynn/projects/research/aipliance/locks/stage2c-inputs.json",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/locks/stage2c-inputs.json",
+      "path": "~/projects/research/aipliance/locks/stage2c-inputs.json",
+      "resolved_path": "~/projects/research/aipliance/locks/stage2c-inputs.json",
       "exists": true,
       "kind": "file",
       "sha256": "ba125909ed9faf2bd885d932bcd81a2c44779fed9c0dab7a98cc31361473ceee",
@@ -111,16 +111,16 @@
   "datasets": [],
   "dependency_files": [
     {
-      "path": "/home/ashlynn/projects/research/aipliance/uv.lock",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/uv.lock",
+      "path": "~/projects/research/aipliance/uv.lock",
+      "resolved_path": "~/projects/research/aipliance/uv.lock",
       "exists": true,
       "kind": "file",
       "sha256": "423fb5abafaad5d8d5919c77a3b0d0fa14275e24e024a9039765fa96410e57b9",
       "size_bytes": 59521
     },
     {
-      "path": "/home/ashlynn/projects/research/aipliance/pyproject.toml",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/pyproject.toml",
+      "path": "~/projects/research/aipliance/pyproject.toml",
+      "resolved_path": "~/projects/research/aipliance/pyproject.toml",
       "exists": true,
       "kind": "file",
       "sha256": "b6f5213195c16ad30e022afc5a670603a17ecd0c398e33c8d9a22ed3c599adbe",

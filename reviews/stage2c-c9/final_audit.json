@@ -172,7 +172,7 @@
     {
       "summary": "steps/1939/output.txt (94 passed, 2 failed) is stored outside the repository rather than archived under reviews/stage2c-c9/.",
       "location": "docs/stage2c-verification-report.md:177-182",
-      "evidence": "Directly verified against /home/ashlynn/.gemini/antigravity-cli/brain/272023b5-f275-463d-9456-91dc9eaea282/.system_generated/steps/1939/output.txt ('2 failed, 94 passed in 251.05s (0:04:11)', exact errors at test_c5_real_model_inference.py:119 and test_c7_vendor_sdk.py:110)."
+      "evidence": "Directly verified against ~/.gemini/antigravity-cli/brain/272023b5-f275-463d-9456-91dc9eaea282/.system_generated/steps/1939/output.txt ('2 failed, 94 passed in 251.05s (0:04:11)', exact errors at test_c5_real_model_inference.py:119 and test_c7_vendor_sdk.py:110)."
     }
   ],
   "verification_commands": [
@@ -181,7 +181,7 @@
       "observed_output": "snapshot_id match: True (05d94b371010daf4dec29fd7ddcece10613f083651ba912cbdfa937fbf54974b); python_version=3.15.2; git head=104804557915e10de8fe11100d03c9dd1f59ed8e branch=main is_dirty=True; ALL SNAPSHOT ENTRIES OK: True"
     },
     {
-      "command": "git -C /home/ashlynn/projects/research/aipliance diff --stat && added-line comment scan && diff review across device/, driver/linux/uncp_accel.c, qemu/hw/misc/uncp_pci.c, runtime/, backends/ggml-uncp/ggml-uncp.cpp, fuzz/, scripts/, sdk/verify_sdk.sh, tests/, docs/stage2c-plan.md, locks/stage2c-inputs.json",
+      "command": "git -C ~/projects/research/aipliance diff --stat && added-line comment scan && diff review across device/, driver/linux/uncp_accel.c, qemu/hw/misc/uncp_pci.c, runtime/, backends/ggml-uncp/ggml-uncp.cpp, fuzz/, scripts/, sdk/verify_sdk.sh, tests/, docs/stage2c-plan.md, locks/stage2c-inputs.json",
       "observed_output": "45 files changed, 1300 insertions(+), 442 deletions(-); 9 comment-pattern hits on added lines: 7 Doxygen /** @brief / * @brief lines and 2 '*out_syncobj_attached =' pointer dereferences (zero inline comments); real non-cosmetic fixes verified."
     },
     {
@@ -205,7 +205,7 @@
       "observed_output": "dist_before=build_a=build_b=1b3f7ec1f728da052b55b628ce0a86bc9784ada909da1786b6e665d391612785 (231483B); gzip flags=0x00 mtime=0 name=''; members=66 dirs=18 regular=48 links=0 manifest_entries=47; bad_meta=[] bad_artifacts=[] bad_paths=[]; manifest_bijection=True manifest_hash_mismatches=[]; verify_sdk.sh rc=0 'UNCP_V03_SDK_VERIFY_PASS'; extra_file rc=1; tamper rc=1; dist/ & sdk/MANIFEST.sha256 unchanged: True."
     },
     {
-      "command": "tail -n 80 /home/ashlynn/.gemini/antigravity-cli/brain/272023b5-f275-463d-9456-91dc9eaea282/.system_generated/steps/1939/output.txt && PYTHONDONTWRITEBYTECODE=1 uv run --no-sync pytest -p no:cacheprovider tests/test_c5_real_model_inference.py tests/test_c7_vendor_sdk.py -v",
+      "command": "tail -n 80 ~/.gemini/antigravity-cli/brain/272023b5-f275-463d-9456-91dc9eaea282/.system_generated/steps/1939/output.txt && PYTHONDONTWRITEBYTECODE=1 uv run --no-sync pytest -p no:cacheprovider tests/test_c5_real_model_inference.py tests/test_c7_vendor_sdk.py -v",
       "observed_output": "steps/1939/output.txt: '2 failed, 94 passed in 251.05s (0:04:11)' (KeyError 'model_sha256' at test_c5_real_model_inference.py:119, gzip.GzipFile.name at test_c7_vendor_sdk.py:110); targeted re-run: '6 passed in 3.99s'."
     },
     {

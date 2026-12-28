@@ -1,7 +1,7 @@
 {
   "metadata": {
-    "econ_config": "/home/ashlynn/projects/research/aipliance/sims/configs/economics_params.toml",
-    "inf_config": "/home/ashlynn/projects/research/aipliance/sims/configs/inference_params.toml",
+    "econ_config": "~/projects/research/aipliance/sims/configs/economics_params.toml",
+    "inf_config": "~/projects/research/aipliance/sims/configs/inference_params.toml",
     "mc_samples": 500,
     "ref_volume": 1000
   },

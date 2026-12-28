@@ -1,6 +1,6 @@
 {
   "gate": "gate1",
-  "workspace": "/home/ashlynn/projects/research/aipliance",
+  "workspace": "~/projects/research/aipliance",
   "git": {
     "available": true,
     "head": "fb31cdc06fdfd3af34f7c89acc6dc890ae912b72",
@@ -19,8 +19,8 @@
   },
   "artifacts": [
     {
-      "path": "/home/ashlynn/projects/research/aipliance/docs/stage2c-plan.md",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/docs/stage2c-plan.md",
+      "path": "~/projects/research/aipliance/docs/stage2c-plan.md",
+      "resolved_path": "~/projects/research/aipliance/docs/stage2c-plan.md",
       "exists": true,
       "kind": "file",
       "sha256": "63217575dec0826858ccc893d75ff58783e3f9e21bf71be82382e4064e299c44",
@@ -31,16 +31,16 @@
   "datasets": [],
   "dependency_files": [
     {
-      "path": "/home/ashlynn/projects/research/aipliance/uv.lock",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/uv.lock",
+      "path": "~/projects/research/aipliance/uv.lock",
+      "resolved_path": "~/projects/research/aipliance/uv.lock",
       "exists": true,
       "kind": "file",
       "sha256": "423fb5abafaad5d8d5919c77a3b0d0fa14275e24e024a9039765fa96410e57b9",
       "size_bytes": 59521
     },
     {
-      "path": "/home/ashlynn/projects/research/aipliance/pyproject.toml",
-      "resolved_path": "/home/ashlynn/projects/research/aipliance/pyproject.toml",
+      "path": "~/projects/research/aipliance/pyproject.toml",
+      "resolved_path": "~/projects/research/aipliance/pyproject.toml",
       "exists": true,
       "kind": "file",
       "sha256": "b6f5213195c16ad30e022afc5a670603a17ecd0c398e33c8d9a22ed3c599adbe",
@@ -52,7 +52,7 @@
     "2026"
   ],
   "execution_commands": [
-    "uv run /home/ashlynn/.gemini/skills/hostile-scientific-review/scripts/gate_enforcer.py enforce --gate gate1 --audit-json reviews/stage2c-gate1/final_audit.json --pre-snapshot reviews/stage2c-gate1/final_pre_snapshot.json --post-snapshot reviews/stage2c-gate1/final_post_snapshot.json --out reviews/stage2c-gate1/final_decision.json"
+    "uv run ~/.gemini/skills/hostile-scientific-review/scripts/gate_enforcer.py enforce --gate gate1 --audit-json reviews/stage2c-gate1/final_audit.json --pre-snapshot reviews/stage2c-gate1/final_pre_snapshot.json --post-snapshot reviews/stage2c-gate1/final_post_snapshot.json --out reviews/stage2c-gate1/final_decision.json"
   ],
   "snapshot_id": "f155ed94afdd1c49211cecbc6afaddcec4f52c6bdfaebf501fe7a05855c98c76",
   "captured_at_utc": "2026-12-21T05:08:40.614445+00:00"

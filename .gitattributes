@@ -1,0 +1,5 @@
+# Keep agent tooling out of public source distributions (GitHub Releases
+# use `git archive`). The skills are third-party checkouts whose
+# redistribution terms are unverified; they stay in git for development.
+.agents/ export-ignore
+skills-lock.json export-ignore
