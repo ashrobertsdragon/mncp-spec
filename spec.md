@@ -55,7 +55,7 @@ Rather than treating AI accelerators as disposable, monolithic cards or building
 - Integrated processor and memory voltage regulation and power distribution.
 - **Onboard Bridge Controller:**
   - Terminates the external host link (CopprLink / USB4).
-  - Exposes the universal host-to-accelerator command queues and DMA engine.
+  - Exposes the `UNCP-W1` session/slot bootstrap, request-slot execution, and region-registered DMA engine defined by [uncp-v1.0.md](uncp-v1.0.md).
   - Translates universal protocol commands and graphs to the installed NPU using loadable translation profiles.
   - Manages ATX standby wake (`5VSB` / `PS_ON#`), power sequencing, hardware telemetry, and thermal/fault protection.
 - Updateable baseboard and bridge firmware flash.
@@ -122,7 +122,7 @@ The platform operates exclusively as a directly attached neural compute peripher
 
 ## 12. Universal Protocol & Software Ecosystem
 
-- Open, vendor-neutral **Universal Neural Compute Protocol (UNCP)** modeled on NVMe-style circular Submission/Completion Queues, scatter-gather DMA, and portable tensor/graph execution commands.
+- Open, vendor-neutral **Universal Neural Compute Protocol (UNCP)** defined by [uncp-v1.0.md](uncp-v1.0.md) as a session-and-slot shared-memory protocol (no SQ/CQ rings, doorbells, or NVMe-derived descriptors), carrying portable tensor/graph execution commands over region-registered DMA.
 - Single universal, open-source host OS driver (targeting Linux `drivers/accel` under PCIe Class `0x12`, Windows WDF, and a portable user-space `libuncp` library).
 - Stable, generation-independent computational runtime ABI; hardware differences are absorbed by baseboard translation profiles in the Bridge Controller.
 - Integration with established local inference frameworks, including `llama.cpp` / GGML, ONNX Runtime, and portable IRs (TOSA / StableHLO).

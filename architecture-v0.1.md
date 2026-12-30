@@ -4,13 +4,15 @@
 
 *Draft Architectural Specification — Companion to [spec.md](spec.md)*
 
+> **Protocol status:** The §4 wire-protocol section below (v0.1 NVMe-derived register map, SQ/CQ queues, doorbells) is **superseded**. The normative wire protocol is the ground-up rewrite in [uncp-v1.0.md](uncp-v1.0.md) (`UNCP-W1`: session-and-slot shared-memory protocol, BAR0 blocks at `0x0100..0x04FF`, no SQ/CQ rings, no doorbells, no SGL descriptor reuse). This document is retained as the MNCP hardware/platform companion; its protocol tables are historical context only. The NVMe-derived v0.2/v0.3 implementation is preserved for provenance on the `tainted` branch and in `UNCP-NVMe.md`, not in this tree.
+
 ---
 
 ## 1. System Overview
 
 The Modular Neural Compute Platform (MNCP) is a **host-attached, dumb neural compute peripheral** built on standard ATX/E-ATX PC hardware (off-the-shelf PC case, ATX PSU, PC cooling, and commodity replaceable memory).
 
-To decouple host software from NPU silicon and eliminate the need for an embedded OS on the peripheral, all host-to-peripheral communication uses the **Universal Neural Compute Protocol (UNCP)**—an NVMe-inspired PCIe command-queue and DMA protocol terminated by an onboard **Bridge Controller** on the peripheral baseboard.
+To decouple host software from NPU silicon and eliminate the need for an embedded OS on the peripheral, all host-to-peripheral communication uses the **Universal Neural Compute Protocol (UNCP)**—the `UNCP-W1` session-and-slot shared-memory wire protocol defined by [uncp-v1.0.md](uncp-v1.0.md), terminated by an onboard **Bridge Controller** on the peripheral baseboard.
 
 ### 1.1 Architectural Boundary: Control/DMA Path vs. Inference Memory Path
 
@@ -40,7 +42,7 @@ A critical design invariant is that **the Bridge Controller never sits in the NP
 |  +--------------v--------------+  |       +------------------------+
 |  |      BRIDGE CONTROLLER      |  |       |   OFF-THE-SHELF PC     |
 |  | - PCIe EP & DMA Engine      |<-------> |   - ATX / EPS PSU      |
-|  | - UNCP SQ/CQ Queue Engine   |  | 5VSB/ |   - Standard ATX Case  |
+|  | - UNCP-W1 Session/Slot Engine |  | 5VSB/ |   - Standard ATX Case  |
 |  | - Graph Lowering & Dispatch |  | PS_ON#|   - PC Air/Liquid Cool |
 |  | - NPU Translation Profile   |  |       +------------------------+
 |  | - Thermal / Fan / Power Sup |  |
@@ -108,97 +110,54 @@ The Bridge Controller supervises the ATX PSU using standard `5VSB`, `PS_ON#`, an
 - **Inference Performance:** Once model weights and KV-cache are resident in the peripheral's local RAM, token generation requires minimal host-cable traffic, retaining **~90–95%** of native CopprLink decode throughput.
 - **Model Load Performance:** Loading 100 GB takes **~30 seconds** at ~3.2 GB/s (USB4 40G) or **~13 seconds** at ~7.5 GB/s (USB4 80G / TB5).
 - **Hot-Plug & Surprise Removal:** Because USB4 supports surprise unplugging, the host driver must gracefully fail in-flight fences and release pinned host DMA pages without kernel panics.
-- **Transport-Agnostic Framing Note:** UNCP command packets (64-byte SQEs / 16-byte CQEs) are self-contained so a thin framing layer over USB4-networking or RDMA can be added later for host OSes (e.g., Apple Silicon macOS) that restrict raw third-party PCIe DMA.
+- **Transport-Agnostic Framing Note:** UNCP-W1 request slots and event records (64-byte cacheline-sized records) are self-contained so a thin framing layer over USB4-networking or RDMA can be added later for host OSes (e.g., Apple Silicon macOS) that restrict raw third-party PCIe DMA.
 
 ---
 
-## 4. Universal Neural Compute Protocol (UNCP v0.1)
+## 4. Universal Neural Compute Protocol (`UNCP-W1`)
 
-UNCP borrows the proven queue-and-doorbell architecture of **NVMe** and **HSA AQL** and pairs it with portable tensor/graph execution primitives.
+Normative specification: [uncp-v1.0.md](uncp-v1.0.md). C ABI: [include/uncp_abi.h](include/uncp_abi.h). UNCP-W1 is a session-and-slot shared-memory protocol. It has no NVMe-derived register map, no SQ/CQ rings, no doorbell stride formula, no completion phase tag, and no SGL descriptor layout. (The v0.1 NVMe-derived tables are superseded; see the protocol-status note at the top of this document.)
 
 ### 4.1 PCIe Identification & Classification
 
-- **PCIe Base Class:** `0x12` (*Processing Accelerators*)
-- **Subclass / ProgIF:** Defined UNCP identifier (e.g., `0x1200` with a **PCIe Vendor-Specific Extended Capability [VSEC]** advertising `"UNCP"` signature and protocol version `0x0001` until an official PCI-SIG subclass is assigned).
-- **BAR0:** Memory-mapped register space (4 KB minimum, 64-bit prefetchable/non-prefetchable as appropriate) for controller setup, status, and queue doorbells.
+- **PCIe Base Class:** `0x12` (*Processing Accelerators*), advertised as `UNCP_W1_PCIE_CLASS_ACCEL = 0x120000U`.
+- **Discovery:** Standard PCIe Vendor-Specific Extended Capability (`UNCP_W1_VSEC_EXT_CAP_ID = 0x000BU`, `UNCP_W1_VSEC_ID = 0x5557U`, revision `1`, length `24`) carrying the `UPW1` magic (`UNCP_W1_MAGIC = 0x31575055U`), protocol version (`UNCP_W1_PROTO_VERSION = 0x00010000U`), BAR selector, and 4 KiB-aligned control-window offset.
+- **BAR0:** 4 KiB control window (`UNCP_W1_BAR0_SIZE = 0x1000U`) with four 256-byte blocks at `0x0100`, `0x0200`, `0x0300`, `0x0400`; range `0x0000..0x00FF` is reserved zero. No queue doorbells.
 
-### 4.2 BAR0 Register Map (Summary)
+### 4.2 BAR0 Register Map (Summary; normative table in `uncp-v1.0.md` §3.2)
 
-| Offset | Size | Name | Access | Description |
+| Block | Offset | Name | Access | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| `0x00` | 8B | `CAP` | RO | Controller capabilities (max queue entries, doorbell stride, timeout, page sizes) |
-| `0x08` | 4B | `VS` | RO | UNCP specification version (`0x000100` for v0.1) |
-| `0x0C` | 4B | `INTMS` / `INTMC` | RW | Interrupt mask set / clear (fallback when MSI-X is disabled) |
-| `0x14` | 4B | `CC` | RW | Controller configuration (`EN` enable, `CSS` command set, `SHN` shutdown) |
-| `0x1C` | 4B | `CSTS` | RO | Controller status (`RDY` ready, `CFS` fatal status, `SHST` shutdown status, `NPU_RDY`) |
-| `0x24` | 4B | `AQA` | RW | Admin Queue attributes (ASQ/ACQ depth) |
-| `0x28` | 8B | `ASQ` | RW | Admin Submission Queue base physical/IOVA address |
-| `0x30` | 8B | `ACQ` | RW | Admin Completion Queue base physical/IOVA address |
-| `0x40` | 4B | `NPU_STAT` | RO | Socket presence, NPU ID valid, active Translation Profile ID |
-| `0x44` | 4B | `THERM` | RO | Live temperatures (NPU, memory, VRM, Bridge) and throttle flags |
-| `0x48` | 4B | `PWR` | RO | Live board/NPU power draw (mW) and configured TDP limit |
-| `0x1000+` | 4B × N | `DOORBELL[q]` | WO | Submission Queue `q` Tail and Completion Queue `q` Head doorbells |
+| 0 | `0x0100` | `MAGIC` | RO | Protocol magic `0x31575055` (`UPW1`) |
+| 0 | `0x0104` | `PROTO_VERSION` | RO | Protocol version (`0x00010000` for v1.0) |
+| 0 | `0x0108` | `FEATURES` | RO | Atomicity, MSI-X, FLR, tunneled-link, coherent-DMA flags |
+| 0 | `0x010C` | `LIMITS_SLOTS` | RO | Exact max request/event slot counts (no zero-based encoding) |
+| 1 | `0x0200` | `DEV_STATE` | RO | Lifecycle state (`OFFLINE`/`IDLE`/`ACTIVE`/`QUIESCING`/`FAULT`) |
+| 1 | `0x0204` | `FAULT_REASON` | RO | Deterministic fault attribution |
+| 2 | `0x0300..0x0340` | Bootstrap registers | RW | Session ID, slot/event table addresses, counts, strides, MSI-X, control |
+| 3 | `0x0400..0x0410` | Poke / epoch registers | WO/RO/RW | Wakeup hint, response/event epochs and arm registers |
 
-### 4.3 Queue Model & Wire Structures
+### 4.3 Request Slots & Events (Normative: `uncp-v1.0.md` §§3.4–3.6)
 
-- **Admin Queue (Queue 0):** Single SQ/CQ pair for `IDENTIFY`, I/O queue creation/deletion, profile management, and async event requests.
-- **I/O Queues (Queues 1..N):** Multiple independent SQ/CQ pairs residing in host RAM, enabling lockless multi-threaded submission, separate DMA vs. Compute priority queues, and MSI-X vector affinity.
+- **Sessions:** The host driver attaches one nonzero 64-bit session ID per bootstrap; the device DMA-maps only the advertised slot, arena, event, and registered-region ranges while `ACTIVE`.
+- **Request slots:** Fixed 64-byte `struct uncp_w1_slot` records in host-coherent memory (`FREE` → `REQUEST` → `RESPONSE`), each bound to per-slot request/response payload arenas. Slots complete in any order; there are no submission/completion ring pairs and no admin queue.
+- **Events:** Fixed 64-byte `struct uncp_w1_event_slot` records for device-initiated health, thermal, power, and fault notifications, with a saturating dropped-event counter.
 
-#### Submission Queue Entry (SQE — 64 Bytes, Little-Endian)
+### 4.4 Capability Discovery (`UNCP_W1_KIND_QUERY_INFO`)
 
-```c
-struct uncp_sqe {
-    uint8_t  opcode;      // Command opcode (Admin or I/O)
-    uint8_t  flags;       // Bits [1:0] fuse/chain, [7:2] priority/hint
-    uint16_t cid;         // Command ID (echoed in CQE)
-    uint32_t ctx_id;      // Execution context / fence domain ID
-    uint64_t dst_handle;  // Device buffer handle or target address
-    uint64_t src_handle;  // Source handle / host SGL physical address
-    uint64_t param_addr;  // Optional inline-ext or host parameter buffer SGL
-    uint32_t length;      // Transfer byte count or op tensor/graph byte size
-    uint32_t cdw10;       // Opcode-specific (e.g., dtype, dims, flags)
-    uint32_t cdw11;       // Opcode-specific
-    uint32_t cdw12;       // Opcode-specific
-    uint32_t cdw13;       // Opcode-specific
-    uint32_t cdw14;       // Opcode-specific
-    uint32_t cdw15;       // Opcode-specific
-};
-```
+Issued as a request-slot command during driver probe. Returns board/bridge identity, NPU identity and translation-profile version, local-memory topology, supported numerical formats and operator profiles, and thermal/power envelope. See `uncp-v1.0.md` §3.10 for the normative constant and struct list.
 
-#### Completion Queue Entry (CQE — 16 Bytes, Little-Endian)
+### 4.5 Memory Regions & Request Kinds (Normative: `uncp-v1.0.md` §§3.5, 3.10)
 
-```c
-struct uncp_cqe {
-    uint64_t result;      // Return value (e.g., allocated buffer_handle or graph_handle)
-    uint16_t sq_head;     // Updated SQ head pointer
-    uint16_t sq_id;       // SQ identifier
-    uint16_t cid;         // Completed Command ID
-    uint16_t status;      // Bit 0: Phase Tag; Bits [15:1]: UNCP Status Code
-};
-```
-
-### 4.4 `IDENTIFY` Capability Descriptor
-
-Issued on Admin Queue (`OP_ADMIN_IDENTIFY`) during driver probe. Returns a 4 KB page describing:
-
-- **Board & Bridge Identity:** Bridge vendor/device ID, firmware version, hardware link width/speed.
-- **Active NPU Identity:** Detected NPU vendor/device ID, socket/module revision, active Translation Profile ID and version.
-- **Memory Topology:** Total local RAM (bytes), available RAM, ECC status, number of channels, theoretical & measured sustained local bandwidth (GB/s).
-- **Compute Capabilities:**
-  - Supported numerical formats bitmask (`FP32`, `BF16`, `FP16`, `FP8_E4M3`, `FP8_E5M2`, `INT8`, `INT4`, `MXFP4`, `GGUF_Q4_K`, `GGUF_Q8_0`, etc.).
-  - Supported operator profile flags (e.g., `UNCP_LLM_V1`, `TOSA_V1`, `STABLEHLO_SUBSET`).
-  - Maximum compiled graph nodes, scratchpad/SRAM size, and max tensor rank.
-- **Thermal & Power Envelope:** Nominal TDP, max TDP, thermal throttle threshold, and current fan/cooling status.
-
-### 4.5 Memory & DMA Command Set
-
-| Opcode | Name | Description |
-| :--- | :--- | :--- |
-| `0x10` | `OP_MEM_ALLOC` | Allocate contiguous or paged local NPU memory; returns `buffer_handle` in CQE. |
-| `0x11` | `OP_MEM_FREE` | Release `buffer_handle`. |
-| `0x12` | `OP_DMA_H2D` | Scatter-gather DMA from host SGL/PRP list into `buffer_handle + offset`. |
-| `0x13` | `OP_DMA_D2H` | Scatter-gather DMA from `buffer_handle + offset` into host SGL/PRP list. |
-| `0x14` | `OP_MEM_COPY_D2D` | Local device-to-device copy / KV-cache page compaction (no host traffic). |
+| Request kind | Purpose |
+| :--- | :--- |
+| `QUERY_INFO` | Capability discovery (replaces `IDENTIFY`) |
+| `REGION_REGISTER` / `REGION_UNREGISTER` | Register/unregister host bulk-memory regions by token (no raw wire SGL chains) |
+| `CONTEXT_CREATE` / `CONTEXT_DESTROY` | Session-scoped execution contexts (replaces context/fence-domain queue fields) |
+| `EXEC_COMMAND` | Enqueue a compute/graph operation referencing opaque region tokens |
+| `CANCEL_REQUEST` | Cancel an in-flight slot |
+| `POWER_CONTROL` / `TELEMETRY_READ` | Power envelope and sensor readout (replaces `NPU_STAT`/`THERM`/`PWR` MMIO registers) |
+| `PING` | Liveness check |
 
 ### 4.6 Two-Tier Compute Execution Model
 
@@ -213,15 +172,15 @@ Submitting one PCIe command per matrix multiply would bottleneck on submission l
    - `OP_EMBED_LOOKUP` & `OP_ELEMWISE` (add, mul, scale)
    - `OP_MOE_ROUTE` (top-k gating & expert dispatch)
 2. **Graph Compilation & Cached Execution (Primary Decode Path):**
-   - `OP_GRAPH_COMPILE`: Host submits a compact DAG of UNCP/TOSA/GGML operators referencing tensor shapes and dtypes. The Bridge Controller's translation layer lowers the DAG into NPU-native microcode/commands and returns a persistent `graph_handle`.
-   - `OP_GRAPH_EXEC`: Host submits a **single 64-byte SQE** referencing `graph_handle` and a small runtime argument table (e.g., token position, KV-cache page table, input/output buffer handles) to execute an entire transformer block or full forward pass in one doorbell ring.
+   - Graph compile: Host submits a compact DAG of portable operators referencing tensor shapes and dtypes inside an `EXEC_COMMAND` payload. The Bridge Controller's translation layer lowers the DAG into NPU-native microcode/commands and returns a persistent graph handle.
+   - Graph exec: Host submits a **single request slot** referencing the graph handle and a small runtime argument table (e.g., token position, KV-cache page table, input/output buffer handles) to execute an entire transformer block or full forward pass; completion returns in the same slot's response, with no doorbell ring.
    - **Graceful Fallback:** If an NPU/profile does not support a specific operator in a graph, `OP_GRAPH_COMPILE` returns `STATUS_UNSUPPORTED_OP` with the offending node index so the host runtime (`llama.cpp` / ONNX) can partition that op back to the host CPU without failing the entire model.
 
 ### 4.7 Synchronization, Errors & Recovery
 
-- **Fences & Barriers:** `flags` bit in SQE enforces in-order execution within an I/O queue; explicit `OP_FENCE` synchronizes across DMA and Compute queues.
-- **Async Events:** Standard NVMe-style `OP_ASYNC_EVENT_REQ` posted by the driver allows the Bridge Controller to push immediate notifications for thermal throttling, ECC uncorrectable errors, or power-envelope changes.
-- **Recovery:** Supports PCIe Function-Level Reset (**FLR**) and Controller Reset (`CC.EN = 0`) to cleanly abort hung NPU kernels without power-cycling the ATX PSU.
+- **Ordering:** Each slot carries its own session/request identity and length bounds; cancellation is per-slot (`CANCEL_REQUEST`). There are no cross-queue fence bits.
+- **Async Events:** The device writes 64-byte event records into the host-owned event table and advances the event epoch; the host arms `HOST_ARM_EVENT_EPOCH` for lost-wakeup-free MSI-X or polls. No `ASYNC_EVENT_REQ` queueing.
+- **Recovery:** Supports PCIe Function-Level Reset (**FLR**) and `BOOT_CTRL_HARD_RESET` / `QUIESCE_DETACH` to quiesce DMA and cleanly abort hung NPU kernels without power-cycling the ATX PSU.
 
 ---
 
@@ -231,8 +190,8 @@ The Bridge Controller is the **core intellectual property and hardware wedge** o
 
 ### 5.1 Internal Functional Blocks
 
-1. **PCIe Endpoint & Multi-Channel DMA Engine:** Terminates CopprLink (PCIe Gen5/6) or USB4 tunneled PCIe; fetches SQEs, writes CQEs, raises MSI-X, and executes scatter-gather DMA.
-2. **UNCP Queue & Context Processor:** Manages Admin/I/O ring buffers, `buffer_handle` memory tables, and fence dependencies.
+1. **PCIe Endpoint & Multi-Channel DMA Engine:** Terminates CopprLink (PCIe Gen5/6) or USB4 tunneled PCIe; services request slots, publishes responses/events, raises MSI-X, and executes DMA into registered regions only.
+2. **UNCP-W1 Session & Context Processor:** Manages session attach/quiesce, slot ownership states, region-token tables, and per-slot cancellation.
 3. **Graph Lowering & Dispatch Engine:** Parses `OP_GRAPH_COMPILE` DAGs and invokes the active Translation Profile to emit NPU-native command streams.
 4. **NPU Translation Profile & Internal Fabric Master:** Speaks the internal Bridge-to-NPU bus (e.g., PCIe/AXI/chip-to-chip) to dispatch work and DMA weight buffers to/from the NPU.
 5. **Board Supervisor (MCU / Soft Core):** Reads socket ID EEPROM over I2C/SMBus at boot, controls ATX `PS_ON#` and VRM sequencing, monitors thermal/voltage sensors, and drives PWM fans.
@@ -241,7 +200,7 @@ The Bridge Controller is the **core intellectual property and hardware wedge** o
 
 - Every compliant NPU module includes a small **I2C/SMBus ID EEPROM** exposing its NPU Vendor/Device ID, power envelope, and memory channel map.
 - At power-on, the Bridge Controller reads the EEPROM and loads the matching **Translation Profile** from onboard SPI flash.
-- If a newer NPU is installed than the baseboard's flash contains, the host driver can push a signed/verified Translation Profile via `OP_PROFILE_LOAD` on the Admin Queue before initializing I/O queues.
+- If a newer NPU is installed than the baseboard's flash contains, the host driver can push a signed/verified Translation Profile via a session request slot before attaching compute contexts.
 
 ### 5.3 Gen-1 vs. Gen-2 Implementation Path
 
@@ -263,7 +222,7 @@ The universal protocol collapses host software maintenance to **one open-source 
 +-----------------------------v---------------------------------+
 |  libuncp (User-Space C/C++ Library, MIT/Apache-2.0)           |
 |  - Buffer & KV-cache allocator   - Graph builder / partitioner|
-|  - Direct user-mode doorbell/queue mapping (optional)         |
+|  - Direct user-mode slot/event mapping (optional)           |
 +-----------------------------+---------------------------------+
                               |
 +-----------------------------v---------------------------------+
@@ -283,7 +242,7 @@ The universal protocol collapses host software maintenance to **one open-source 
 | Phase | Goal | Hardware Required | Key Deliverable |
 | :--- | :--- | :--- | :--- |
 | **Phase 0: Virtual Bring-Up** | Prove UNCP wire protocol, driver, and `llama.cpp` integration before touching hardware. | None (QEMU on Linux) | Virtual PCIe `0x12` UNCP device in QEMU + Linux `drivers/accel/uncp` + `libuncp` + `ggml-uncp` running a real model on emulated device memory. |
-| **Phase 1: FPGA Link & Protocol Bench** | Validate CopprLink/PCIe DMA, BAR0, SQ/CQ doorbells, and basic matrix kernels. | OTS PCIe Gen5 FPGA dev kit + CopprLink HBA/cable | Bridge RTL on FPGA executing `OP_DMA_H2D` and `OP_GEMM` / `OP_GRAPH_EXEC` from host `libuncp`. |
+| **Phase 1: FPGA Link & Protocol Bench** | Validate CopprLink/PCIe DMA, BAR0 session/slot bootstrap, and basic matrix kernels. | OTS PCIe Gen5 FPGA dev kit + CopprLink HBA/cable | Bridge RTL on FPGA executing region-registered DMA and `EXEC_COMMAND` graph requests from host `libuncp`. |
 | **Phase 2: Initial MNCP ATX Baseboard** | Validate full commodity-PC peripheral experience (ATX PSU, case, cooler, replaceable RAM). | Custom ATX Baseboard + FPGA Bridge + Gen-1 FPGA or partnered NPU module | Working ATX peripheral running `llama.cpp` over CopprLink and USB4 with automatic `PS_ON#` wake. |
 | **Phase 3: Open Standard & Ecosystem** | Enable third-party NPU modules and baseboards. | Compliance test suite + reference kits | Published UNCP v1.0 & Baseboard Mechanical/Electrical Specs; third-party Translation Profiles; optional Gen-2 Bridge ASIC. |
 

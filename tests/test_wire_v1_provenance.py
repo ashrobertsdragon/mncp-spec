@@ -1584,8 +1584,8 @@ def test_attempt4_reordered_spec_tables_and_intro_fail(tmp_path: Path) -> None:
     intro = (
         "Registers are partitioned into four 256-byte-aligned functional blocks at `0x0100`, `0x0200`, `0x0300`, and `0x0400`. "
         "Offset range `0x0000..0x00FF` is reserved zero so **zero** registers share numeric or semantic offsets with NVMe "
-        "(`0x00, 0x08, 0x0C, 0x10, 0x14, 0x1C, 0x20, 0x24, 0x28, 0x30, 0x1000`) or quarantined legacy "
-        "`legacy-nvme-tainted/include/uncp_abi.h` (`0x00..0x58, 0x1000`). All 64-bit quantities are split into paired 32-bit "
+        "(`0x00, 0x08, 0x0C, 0x10, 0x14, 0x1C, 0x20, 0x24, 0x28, 0x30, 0x1000`) or the legacy v0.3 "
+        "`include/uncp_abi.h` on the `tainted` branch (`0x00..0x58, 0x1000`). All 64-bit quantities are split into paired 32-bit "
         "registers for tear-free 32-bit MMIO.\n"
     )
     assert intro in s2
@@ -2464,7 +2464,7 @@ def test_attempt12_missing_brief_in_doxygen_fails(tmp_path: Path) -> None:
     """Gate 2 attempt 12: removing @brief from a macro or file docstring fails."""
     lines_to_drop = [
         " * @brief UNCP-W1 VSEC structure revision number.\n",
-        " * @brief Clean-room UNCP Wire Protocol v1 (UNCP-W1) C11 binary wire ABI definitions.\n",
+        " * @brief Redesigned UNCP Wire Protocol v1 (UNCP-W1) C11 binary wire ABI definitions.\n",
     ]
     for idx, line in enumerate(lines_to_drop):
         d = tmp_path / f"case_{idx}"

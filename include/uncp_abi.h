@@ -1,7 +1,7 @@
 /**
  * @file uncp_abi.h
  * SPDX-License-Identifier: Apache-2.0 OR MIT
- * @brief Clean-room UNCP Wire Protocol v1 (UNCP-W1) C11 binary wire ABI definitions.
+ * @brief Redesigned UNCP Wire Protocol v1 (UNCP-W1) C11 binary wire ABI definitions.
  *
  * Origin: ORIGINAL_UNCP
  * Design note: Ground-up session-and-slot shared-memory wire protocol for UNCP v1.0. Little-endian integers with natural alignment, zero implicit padding, and 64-byte cacheline-sized slot and event records. BAR0 registers occupy 256-byte-aligned blocks at 0x0100, 0x0200, 0x0300, and 0x0400 with zero numeric or semantic overlap with NVMe or legacy UNCP v0.2/v0.3 BAR0 maps. Every register offset, bitfield, constant, struct, and field carries canonical provenance metadata matching docs/uncp-abi-provenance.json. Provenance notes and structural anti-cribbing checks are engineering controls, not legal IP clearance. Compile-time _Static_assert checks are enforced under C11 (-std=c11 or newer); C99 and C++17 consumers must verify layout via the C11 probe.

@@ -313,8 +313,8 @@ EXPECTED_SPEC_3_10_CATEGORY_SYMBOLS: dict[str, frozenset[str]] = {
 EXPECTED_SPEC_3_2_INTRO: str = (
     "Registers are partitioned into four 256-byte-aligned functional blocks at `0x0100`, `0x0200`, `0x0300`, and `0x0400`. "
     "Offset range `0x0000..0x00FF` is reserved zero so **zero** registers share numeric or semantic offsets with NVMe "
-    "(`0x00, 0x08, 0x0C, 0x10, 0x14, 0x1C, 0x20, 0x24, 0x28, 0x30, 0x1000`) or quarantined legacy "
-    "`legacy-nvme-tainted/include/uncp_abi.h` (`0x00..0x58, 0x1000`). All 64-bit quantities are split into paired 32-bit "
+    "(`0x00, 0x08, 0x0C, 0x10, 0x14, 0x1C, 0x20, 0x24, 0x28, 0x30, 0x1000`) or the legacy v0.3 "
+    "`include/uncp_abi.h` on the `tainted` branch (`0x00..0x58, 0x1000`). All 64-bit quantities are split into paired 32-bit "
     "registers for tear-free 32-bit MMIO."
 )
 EXPECTED_SPEC_3_2_HEADER: str = (

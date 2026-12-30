@@ -1,30 +1,14 @@
 version = 1
 
 [[annotations]]
-path = ["legacy-nvme-tainted/uncp-v0.2.md", "legacy-nvme-tainted/uncp-v0.3.md", "legacy-nvme-tainted/docs/vendor-implementation-guide.md"]
-precedence = "override"
-SPDX-FileCopyrightText = "MNCP/UNCP contributors"
-SPDX-License-Identifier = "LicenseRef-Community-Spec-1.0"
-
-[[annotations]]
-path = ["uncp-v1.0.md", "spec.md", "architecture-v0.1.md", "README.md", "INSTALL.md", "LICENSE.md", "UNCP-NVMe.md", "feasibility-research.md", "gate1-modeling-plan.md", "prd-prototype.md", "prototype-roadmap.md", "docs/transport-review.md", "docs/transport-candidate-v1.md", "legacy-nvme-tainted/README.md", "legacy-nvme-tainted/docs/model-graph-audit.md", "legacy-nvme-tainted/docs/partner-brief.md", "legacy-nvme-tainted/docs/stage2c-plan.md", "legacy-nvme-tainted/docs/stage2c-verification-report.md", "legacy-nvme-tainted/docs/traceability-matrix.md", "legacy-nvme-tainted/examples/minimal/README.md"]
+path = ["uncp-v1.0.md", "spec.md", "architecture-v0.1.md", "README.md", "INSTALL.md", "LICENSE.md", "UNCP-NVMe.md", "feasibility-research.md", "gate1-modeling-plan.md", "prd-prototype.md", "prototype-roadmap.md", "docs/transport-review.md", "docs/transport-candidate-v1.md"]
 SPDX-FileCopyrightText = "MNCP/UNCP contributors"
 SPDX-License-Identifier = "CC-BY-4.0"
 
 [[annotations]]
-path = [".gitattributes", ".gitignore", "Makefile", "REUSE.toml", "pyproject.toml", "uv.lock", "skills-lock.json", "docker/**", "locks/**", "sims/**", "include/**", "docs/uncp-abi-provenance.json", "scripts/verify_wire_provenance.py", "tests/**", "legacy-nvme-tainted/Makefile", "legacy-nvme-tainted/examples/minimal/*.c", "legacy-nvme-tainted/examples/minimal/Makefile", "legacy-nvme-tainted/include/**", "legacy-nvme-tainted/runtime/**", "legacy-nvme-tainted/backends/**", "legacy-nvme-tainted/conformance/**", "legacy-nvme-tainted/device/**", "legacy-nvme-tainted/fuzz/**", "legacy-nvme-tainted/scripts/**", "legacy-nvme-tainted/sdk/**", "legacy-nvme-tainted/tests/**"]
+path = [".gitattributes", ".gitignore", "Makefile", "REUSE.toml", "pyproject.toml", "uv.lock", "skills-lock.json", "docker/**", "locks/**", "sims/**", "include/**", "docs/uncp-abi-provenance.json", "scripts/verify_wire_provenance.py", "tests/**"]
 SPDX-FileCopyrightText = "MNCP/UNCP contributors"
 SPDX-License-Identifier = "Apache-2.0 OR MIT"
-
-[[annotations]]
-path = ["legacy-nvme-tainted/driver/linux/**"]
-SPDX-FileCopyrightText = "MNCP/UNCP contributors"
-SPDX-License-Identifier = "GPL-2.0-only"
-
-[[annotations]]
-path = ["legacy-nvme-tainted/qemu/**"]
-SPDX-FileCopyrightText = "MNCP/UNCP contributors"
-SPDX-License-Identifier = "GPL-2.0-or-later"
 
 [[annotations]]
 path = [".agents/skills/castor/**"]

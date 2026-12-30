@@ -1,6 +1,6 @@
-# UNCP elements taken from NVMe
+# UNCP elements taken from NVMe (historical record: v0.2/v0.3 only)
 
-UNCP reuses NVMe’s register map, queue mechanics, completion format and scatter-gather descriptor. It defines its own command set and payloads.
+> Historical inventory only. The legacy UNCP v0.2/v0.3 transport (removed from this tree; preserved on the `tainted` branch) reused NVMe's register map, queue mechanics, completion format and scatter-gather descriptor. It defined its own command set and payloads. The redesigned `UNCP-W1` specification ([uncp-v1.0.md](uncp-v1.0.md)) is a ground-up rewrite with zero register, queue, doorbell, or descriptor reuse — not a clean-room implementation of an existing specification.
 
 ## Basis
 

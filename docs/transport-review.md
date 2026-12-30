@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: CC-BY-4.0 -->
 
 > **Superseded by [uncp-v1.0.md](../uncp-v1.0.md):** Legacy v0.2/v0.3 files cited
-> below have been quarantined under `legacy-nvme-tainted/`. This document is
+> below were removed from this tree and are preserved on the `tainted` branch. This document is
 > preserved as historical architecture review record only.
 
 # UNCP transport review and replacement proposal
