@@ -1,0 +1,75 @@
+{
+  "gate": "gate1",
+  "recommended_verdict": "PASS",
+  "computed_verdict": "PASS",
+  "verdict_override": false,
+  "blocking_reasons": [],
+  "deferred_obligations": [
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 6 (Statistical Power, Sample Size & Generalization)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate3",
+      "justification": "No empirical experiments, tail-risk estimators, or statistical claims are evaluated at Gate 1; verification sample-size runs belong to Gate 3 after Gate 2 implements M1..M5 harnesses."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-1 (Bijective three-way provenance coverage across C header, JSON manifest, and \u00a73.2 table)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Verification of include/uncp_abi.h, docs/uncp-abi-provenance.json, and scripts/verify_wire_provenance.py belongs strictly to Gate 2 Implementation."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-2 (Compiled C11 sizeof/_Alignof/offsetof and macro-value probe)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Compiled C11 ABI probe verification against include/uncp_abi.h and docs/uncp-abi-provenance.json belongs strictly to Gate 2 Implementation."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-4 (Disconfirming mutation suite: 36 negative adversarial defects, 37 total tests)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Mutation test suite implementation and execution (tests/test_wire_v1_provenance.py) belong strictly to Gate 2 Implementation."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-5 (Pure-C validator/codec hardening & ASan/UBSan/libFuzzer >=1M execs/target)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "M1 pure-C validator/codec implementation is deferred to Gate 2, and ASan/UBSan/libFuzzer empirical results (>=1M execs/target) are deferred to Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-6 (Lost-wakeup race stress & TSan/litmus >=100,000 interleaved events/completions)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "M2/M3 implementation is deferred to Gate 2, and empirical stress/TSan/litmus results (>=100,000 iterations) are deferred to Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-7 (Corroborated surprise removal, healthy 0xFFFFFFFFU non-disconnect, transient glitch, FLR at RESET_EPOCH==0)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "M2/M3 fault-injection implementation is deferred to Gate 2, and empirical fault-injection results are deferred to Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-8 (End-to-end UNCP-W1 runtime parity & QEMU-vs-hardware disclaimer)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate3",
+      "justification": "M4/M5 end-to-end parity results, zero-fallback confirmation, QEMU-vs-hardware disclaimer, and \u00a74 abandonment check belong strictly to Gate 3 Results."
+    }
+  ],
+  "snapshot_id": "ef376f1d1aa1becfb3c006209dd197379fe8598adc9b9cb4f40e1b34dfccf101",
+  "counts": {
+    "critical": 0,
+    "major": 0,
+    "minor": 0,
+    "triggers_audited": 7,
+    "checklist_items": 7,
+    "acceptance_criteria_items": 9,
+    "verification_commands": 3
+  }
+}

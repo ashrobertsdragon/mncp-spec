@@ -1,0 +1,197 @@
+{
+  "recommended_verdict": "PASS",
+  "trigger_audit": [
+    {
+      "trigger_id": 1,
+      "trigger_name": "Pareto / Trivial-Win / Truncated Frontier",
+      "status": "DEFERRED",
+      "evidence": "No performance claims or sweep results exist in Phase 1 ABI artifacts; uncp-v1.0.md §4 defines the sweep matrix and abandonment criterion.",
+      "justification": "Performance sweeps and PCIe latency/bandwidth evaluations apply only after Phase 2 (M1..M5) implementation.",
+      "deferred_to_gate": "gate3"
+    },
+    {
+      "trigger_id": 2,
+      "trigger_name": "Data & Forecast Leakage / Synthetic Circularity",
+      "status": "NOT_APPLICABLE",
+      "evidence": "Scoped artifacts are a C11 wire ABI header, JSON provenance manifest, Markdown spec, verifier script, and mutation tests with zero dataset/forecast/ML pipeline.",
+      "justification": "No temporal forecasts, training splits, or synthetic benchmark generators exist.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 3,
+      "trigger_name": "Attribution & Ablation Failure",
+      "status": "DEFERRED",
+      "evidence": "uncp-v1.0.md §4 defines ABL-0..ABL-3 (with ABL-3c); none of M1..M5 are implemented yet.",
+      "justification": "Component ablations require Phase 2 implementation and Phase 3 hardware testbed.",
+      "deferred_to_gate": "gate3"
+    },
+    {
+      "trigger_id": 4,
+      "trigger_name": "Math-vs-Code-vs-Prose Contradiction",
+      "status": "PASS",
+      "evidence": "verify_wire_provenance.py exits 0 verifying exact three-way agreement across uncp_abi.h, uncp-abi-provenance.json, and uncp-v1.0.md §3.2 (38 rows) + §3.10 (80 constants, 9 structs, 43 fields). Standalone gcc -Wpedantic, forced BE #error, and -U__BYTE_ORDER__ #error pass. README.md, LICENSE.md, and REUSE.toml match repo files (0 uncovered legacy files).",
+      "justification": "Every objective mismatch from Rounds 1 and 2 (M1, R2-M1, R2-M2, R2-m1-R2-m4) is resolved and programmatically enforced.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 5,
+      "trigger_name": "Physical / Domain Plausibility & Conservation Laws",
+      "status": "NOT_APPLICABLE",
+      "evidence": "Phase 1 ABI header and provenance verifier model no physical conservation laws; ABI layout invariants are verified deterministically under AC-W1-2.",
+      "justification": "Physical conservation laws do not apply to static wire ABI headers and provenance scripts.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 6,
+      "trigger_name": "Statistical Power, Sample Size & Generalization",
+      "status": "DEFERRED",
+      "evidence": "No stochastic experiments, fuzz campaigns, or multi-seed stress suites exist yet (uncp-v1.0.md §6 AC-W1-5..AC-W1-8).",
+      "justification": "Multi-seed stress runs (2026..2041), libFuzzer (>= 1M execs/target), and n >= 10 CIs belong to Phase 2/3 execution and Gate 3 audit.",
+      "deferred_to_gate": "gate3"
+    },
+    {
+      "trigger_id": 7,
+      "trigger_name": "Hypothesis Protection and Confirmation Bias",
+      "status": "PASS",
+      "evidence": "61/61 pytest tests pass in 5.78s and 36/38 independent red-team probes are blocked (17/17 Round 1, 14/16 Round 2, 5/5 Round 3).",
+      "justification": "Verifier enforces structural invariants (JSON uniqueness, preprocessor stack/guard order, standalone compile + exact #include pairs, distinct 9 sizeof + 43 offsetof asserts, strict §3.2/§3.10 grammars, unique SPDX tags, strict ASCII/hex types) rather than brittle spot checks.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "checklist_audit": [
+    {
+      "item": "CHK-1 Compilation, guards & standalone self-containment (include/uncp_abi.h)",
+      "status": "PASS",
+      "evidence": "make check passes standalone -Wpedantic, forced BE #error, and -U__BYTE_ORDER__ #error; r2_04, r2_09, r3_02, r2_08, r2_10 all blocked.",
+      "justification": "R2-M1 and defense-in-depth r2_08/r2_10 are fully closed.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "CHK-2 Provenance binding & §3.2 / §3.10 strict verification",
+      "status": "PASS",
+      "evidence": "verify_wire_provenance.py exits 0 (38/80/9/43/2/38/80/9, errors=0); r2_05, r2_06, r2_13, r2_16, r3_01, r3_05 all blocked.",
+      "justification": "R2-M2 is fully closed across §3.2 and §3.10 including shadow headings at any Markdown level #{1,6}.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "CHK-3 Verifier soundness & test suite",
+      "status": "PASS",
+      "evidence": "61/61 pytest passed in 5.78s; R2-m2 (r2_01, r2_02), R2-m3 (r2_03, r2_12, r3_04), and R2-m4 (r2_07, r3_03) all blocked.",
+      "justification": "All Round 1 and Round 2 objective defects are closed and covered by targeted regression tests.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "CHK-4 Build (Makefile), REUSE.toml, LICENSE.md, README.md, quarantine integrity",
+      "status": "PASS",
+      "evidence": "make check exits 0; recursive legacy-nvme-tainted/ REUSE.toml scan returned 0 uncovered files; README.md and LICENSE.md aligned.",
+      "justification": "R2-m1 is fully closed.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "CHK-5 Comment hygiene, Python 3.10+ annotations, ruff",
+      "status": "PASS",
+      "evidence": "0 # comments, 0 // or non-Doxygen /*, 0 legacy typing.*, 0 missing docstrings, ruff exit 0.",
+      "justification": "Code hygiene and Python 3.10+/3.15 rules pass cleanly.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "CHK-6 Provenance dry-run verification",
+      "status": "PASS",
+      "evidence": "All 10 artifact digests/sizes, uv.lock, pyproject.toml, Python 3.15.2, branch, HEAD, and dirty_count 4828 match round3_pre_snapshot.json.",
+      "justification": "Snapshot matches workspace identically.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "acceptance_criteria_audit": [
+    {
+      "criterion": "[AC-1] AC-W1-1 (Gate 2, due now)",
+      "status": "PASS",
+      "evidence": "verify_wire_provenance.py exits 0 (38/80/9/43/2/38/80/9, 0 COMPAT_SHIM, 0 copied!=false, 0 bad comments, 0 orphaned docs); C1, C2, M2, M3, R2-M2, R2-m2-R2-m4 all blocked.",
+      "justification": "Three-way provenance binding and verifier enforcement are complete and sound.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "[AC-2] AC-W1-2 (Gate 2, due now)",
+      "status": "PASS",
+      "evidence": "Compiled C11 -Wpedantic probe, standalone header compile, forced BE #error, -U__BYTE_ORDER__ #error, and all 52 distinct _Static_asserts pass; C3, m1, m3, R2-M1, r2_08, r2_10 all blocked.",
+      "justification": "Header compilation, byte-order guards, self-containment, and layout assertions are fully enforced.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "[AC-3] AC-W1-3 (Gate 2 portion, due now)",
+      "status": "PASS",
+      "evidence": "Unchanged include/uncp_abi.h (24806f3c...) preserves zero numeric/semantic overlap with all 11 NVMe and 20 legacy BAR0 offsets (0x0100..0x0410) and accurate legacy uncp_vsec prefix disclosure.",
+      "justification": "Disjointness and disclosure verified.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "[AC-4] AC-W1-4 (Gate 2, due now)",
+      "status": "PASS",
+      "evidence": "61/61 pytest passed in 5.78s (36 original AC-W1-4 negative tests + 1 positive + 24 Round 2/3 regression tests).",
+      "justification": "Full disconfirming suite passes with tightened assertions.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "[DEF-1] AC-W1-5",
+      "status": "DEFERRED",
+      "evidence": "M1 pure-C codec/validator and libFuzzer targets have not started.",
+      "justification": "Phase 2 pending user approval after Gate 2 Phase 1 audit.",
+      "deferred_to_gate": "gate3"
+    },
+    {
+      "criterion": "[DEF-2] AC-W1-6",
+      "status": "DEFERRED",
+      "evidence": "M2/M3 QEMU endpoint, Linux driver, and TSan/litmus harness have not started.",
+      "justification": "Phase 2 pending user approval after Gate 2 Phase 1 audit.",
+      "deferred_to_gate": "gate3"
+    },
+    {
+      "criterion": "[DEF-3] AC-W1-7",
+      "status": "DEFERRED",
+      "evidence": "M2/M3 surprise removal, FLR RESET_EPOCH, and fault-injection tests have not started.",
+      "justification": "Phase 2 pending user approval after Gate 2 Phase 1 audit.",
+      "deferred_to_gate": "gate3"
+    },
+    {
+      "criterion": "[DEF-4] AC-W1-8",
+      "status": "DEFERRED",
+      "evidence": "M4/M5 runtime backend, parity suite, and hardware evaluation have not started.",
+      "justification": "Explicitly deferred to Gate 3 (M4/M5).",
+      "deferred_to_gate": "gate3"
+    }
+  ],
+  "falsification_analysis": {
+    "competing_explanations": [
+      "Round 3 fixes only addressed exact Round 2 test strings rather than structural flaws — falsified by 5/5 new variant probes blocked (r3_01-r3_05).",
+      "Some quarantined file in legacy-nvme-tainted/ remains missed by REUSE.toml — falsified by recursive rglob scan returning 0 uncovered files."
+    ],
+    "disconfirming_tests": [
+      "38 total adversarial probes (17 Round 1 + 16 Round 2 + 5 Round 3): 36 blocked, 2 non-blocking defense-in-depth observations (r2_11, r2_14 paraphrase).",
+      "make check, uv run ruff check, AST/tokenize hygiene, and recursive REUSE.toml coverage scan."
+    ],
+    "assumption_audit": "Within stated engineering-control scope, the verifier enforces all structural invariants deterministically; coherent three-file relabeling (r2_11) and semantic disclaimer paraphrase (r2_14) are outside structural verification and documented transparently.",
+    "excluded_results_check": "All 61 pytest cases, all 38 red-team probes (36 blocked + 2 non-blocking defense-in-depth notes), and all command outputs are reported without exclusion."
+  },
+  "provenance_audit": {
+    "manifest_verified": true,
+    "artifact_revision_id": "8d53d47879c25c5135a9d606252c020f39223d6fcaf0c9a32d600284f3e372d7",
+    "gaps": []
+  },
+  "critical": [],
+  "major": [],
+  "minor": [],
+  "verification_commands": [
+    {
+      "command": "sha256sum (10 artifacts + uv.lock + pyproject.toml) && git status --porcelain=v1 -uall | wc -l",
+      "observed_output": "exit 0; all 12 digests/sizes matched manifest; dirty_count=4828"
+    },
+    {
+      "command": "make check && uv run ruff check scripts/verify_wire_provenance.py tests/test_wire_v1_provenance.py",
+      "observed_output": "exit 0; verify PASS (38/80/9/43/2/38/80/9, errors=0), check-header PASS, 61 passed in 5.78s, ruff PASS"
+    },
+    {
+      "command": "uv run python (38 red-team probes + recursive REUSE.toml scan + AST/tokenize hygiene)",
+      "observed_output": "blocked=36, bypassed=2 (non-blocking r2_11/r2_14); 0 uncovered legacy files; 0 # comments / 0 legacy typing.* / 0 missing docstrings"
+    }
+  ]
+}

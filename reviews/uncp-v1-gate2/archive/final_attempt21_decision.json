@@ -1,0 +1,77 @@
+{
+  "gate": "gate2",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "Trigger 'Trigger 4 (Math-vs-Code-vs-Prose Contradiction)' triggered REJECT: Multiple code-vs-docstring/spec contradictions reproduced directly: (1) _strip_commonmark_links_core (line 2151) and _strip_inline_links_once (line 2245) document O(n) execution, yet unclosed '<!--', '<?', '<![CDATA[' scale ~4x per doubling (3.37x-3.78x) and distinct unclosed backtick run lengths scale ~7.63x-7.80x as input length grows 4x; (2) validate_manifest_entry (line 1630) tests 'elif pci_ref is not None:' instead of key presence, accepting 'pci_sig_reference': null on ORIGINAL_UNCP entries despite uncp-v1.0.md \u00a75 and its own error string; (3) parse_spec_section_3_10 (lines 2553-2740) promises count validation yet returns errs=[] on 8 or 10 structs when called directly; (4) _parse_ref_label_tail (lines 2128-2142) strips blank-line ref labels '[a][b\\n\\nc]' -> 'a' contrary to CommonMark \u00a74.7/\u00a76.5; (5) test_attempt19_reversed_legacy_magics_and_global_legacy_ids_fail (lines 3138-3139) writes nonexistent manifest keys 'value_expr' and 'value_int'.",
+    "Checklist 'CHK-G2-1 Executable math-vs-code and model-vs-assumption fidelity tests pass' triggered REJECT: While make check passed (38/80/9/43/52 verified), adversarial execution found 1 MAJOR complexity-contract defect (O(n^2)/O(L^1.5) in _strip_commonmark_links_core/_match_commonmark_angle_atom vs documented O(n)) and 5 MINOR defects: pci_sig_reference: null accepted on ORIGINAL_UNCP entries (line 1630), parse_spec_section_3_10 missing direct 9-struct/43-field count validation (lines 2553-2740), _parse_ref_label_tail accepting blank lines inside ref labels (lines 2128-2142), FORBIDDEN_PROVENANCE_PATTERNS missing copy/copies/recopy/recopies (lines 752-763), and test_attempt19 writing nonexistent value_expr/value_int keys (tests/test_wire_v1_provenance.py:3138-3139).",
+    "Checklist 'CHK-G2-5 All unit tests, linters, and code-hygiene rules pass cleanly' triggered REJECT: make check (146/146 pytest in 39.00s), uv run ruff check ('All checks passed!'), AST/tokenize checks (0 '#' comments, 0 deprecated typing.* imports in both Python files), Makefile (0 '#' and 0 '//' lines), and include/uncp_abi.h (0 '//' and 0 non-Doxygen '/*' blocks) all passed. However, tests/test_wire_v1_provenance.py:3138-3139 writes bogus nonexistent manifest keys 'value_expr' and 'value_int' instead of 'value', polluting failure output with spurious extra-key and value-mismatch errors.",
+    "AcceptanceCriterion '[AC-2] Three-way provenance binding' triggered REJECT: Live artifacts pass exact bijection (2 files, 38 regs, 80 consts, 9 structs, 43 fields; 0 COMPAT_SHIM; 164 ORIGINAL_UNCP, 8 PCI_SIG_BASELINE; 0 explicit pci_sig_reference: null in real manifest; unique SPDX headers pinned to Apache-2.0 OR MIT and CC-BY-4.0). However, scripts/verify_wire_provenance.py:1630 checks 'elif pci_ref is not None:' instead of 'elif \"pci_sig_reference\" in entry:', returning PASS on all 5 mutation probes injecting 'pci_sig_reference': null into ORIGINAL_UNCP file, register, constant, struct, and field entries.",
+    "AcceptanceCriterion '[AC-3] Adversarial red-team soundness & test suite' triggered REJECT: 146/146 tests pass, all 39 malformed JSON/type/duplicate-key/extra-key/NaN/Infinity probes fail closed, and all 7 CLI error probes exit rc=1 cleanly. However, independent red-teaming reproduced 1 MAJOR and 5 MINOR defects: O(n^2)/O(L^1.5) scaling in _strip_commonmark_links_core/_match_commonmark_angle_atom contradicting O(n) docstrings; pci_sig_reference: null accepted; parse_spec_section_3_10 missing direct 9-struct/43-field count validation; _parse_ref_label_tail stripping blank-line ref labels; FORBIDDEN_PROVENANCE_PATTERNS missing copy/copies/recopy/recopies; and test_attempt19 mutating nonexistent keys value_expr/value_int.",
+    "AcceptanceCriterion '[DEF-1] AC-W1-1' triggered REJECT: Live artifacts pass uv run scripts/verify_wire_provenance.py with exit 0 (2 files, 38 registers, 80 constants, 9 structs, 43 fields, 0 COMPAT_SHIM, 0 copied_from_commercial_standard != false, 0 '//' or non-Doxygen '/*' comments). However, verifier enforcement has blocking defects: line 1630 accepts explicit 'pci_sig_reference': null on ORIGINAL_UNCP entries, and FORBIDDEN_PROVENANCE_PATTERNS (lines 752-763) misses copy/copies/recopy/recopies.",
+    "AcceptanceCriterion '[DEF-4] AC-W1-4' triggered REJECT: All 36 original AC-W1-4 negative tests plus 109 additional negative tests and 1 positive test pass (146/146). However, test_attempt19_reversed_legacy_magics_and_global_legacy_ids_fail (tests/test_wire_v1_provenance.py:3138-3139) injects nonexistent manifest keys 'value_expr' and 'value_int' instead of updating 'value', and independent red-team probes identified 5 defects in scripts/verify_wire_provenance.py.",
+    "1 MAJOR defect(s) reported."
+  ],
+  "deferred_obligations": [
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 1 (Pareto / Trivial-Win / Truncated Frontier)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Latency, throughput, Pareto frontier, and hardware abandonment evaluations belong strictly to Gate 3 after Phase 2 produces empirical measurements."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 3 (Attribution & Ablation Failure)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Component ablation and attribution verification are scheduled strictly for Gate 3."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 6 (Statistical Power, Sample Size & Generalization)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Statistical power, sample size, and generalization checks belong strictly to Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-5] AC-W1-5",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Phase 2 (M1) / Gate 3 empirical fuzzing results."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-6] AC-W1-6",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Phase 2 (M2/M3) / Gate 3 empirical race/ordering results."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-7] AC-W1-7",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Phase 2 (M2/M3) / Gate 3 fault-injection results."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-8] AC-W1-8",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 results."
+    }
+  ],
+  "snapshot_id": "1c8e13e9b6b0a1d048d93518f59ecebd2613bed8fa5773f7ffacbc73ff93bc54",
+  "counts": {
+    "critical": 0,
+    "major": 1,
+    "minor": 5,
+    "triggers_audited": 7,
+    "checklist_items": 5,
+    "acceptance_criteria_items": 12,
+    "verification_commands": 7
+  }
+}

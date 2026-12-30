@@ -1,0 +1,250 @@
+{
+  "recommended_verdict": "REJECT",
+  "trigger_audit": [
+    {
+      "trigger_id": 1,
+      "trigger_name": "Pareto / Trivial-Win / Truncated Frontier",
+      "status": "NOT_APPLICABLE",
+      "evidence": "uncp-v1.0.md:360-368 (§4 Five-Axis Architecture Evaluation Matrix & Hardware abandonment criterion)",
+      "justification": "Gate 1 remains a qualitative wire-protocol specification with no empirical benchmark claims or Pareto sweeps; Option 3 explicitly marks hardware efficiency and WCET Unknown and defines a hardware abandonment criterion.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 2,
+      "trigger_name": "Data & Forecast Leakage / Synthetic Circularity",
+      "status": "NOT_APPLICABLE",
+      "evidence": "uncp-v1.0.md:1-434 (wire protocol architecture specification; no ML/forecasting dataset or synthetic benchmark generator)",
+      "justification": "This Gate 1 artifact specifies a PCIe wire protocol rather than a forecasting/ML pipeline; causal ordering and anti-TOCTOU invariants are evaluated under Trigger 5, and verifier mutation tests belong to Gate 2.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 3,
+      "trigger_name": "Attribution & Ablation Failure",
+      "status": "NOT_APPLICABLE",
+      "evidence": "uncp-v1.0.md:13, 26, 360-368, 432",
+      "justification": "No Phase 2 implementation or benchmark results exist at Gate 1, and no performance component is headlined as empirically proven; protocol options are compared qualitatively with unknowns disclosed.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 4,
+      "trigger_name": "Math-vs-Code-vs-Prose Contradiction",
+      "status": "REJECT",
+      "evidence": "uncp-v1.0.md:197,199,205-206; 207 vs 312; 231,351,356; 263-269,281-285,321",
+      "justification": "All Round 1 §3.2/§3.10 numeric/struct math now checks out (38 regs, 80 constants = 118 macros; 9 structs, 43 fields, 0 implicit padding), and the duplicate bullet, VSEC 20B/24B wording, and wraparound bound are fixed. However, internal prose-vs-wire contradictions remain: (a) REGION_UNREGISTER (line 231) requires checking caller_context_id against region.context_id while freezing struct uncp_w1_region_unreg_req at 8B containing only region_token (line 356) and struct uncp_w1_slot has no context_id field (line 351); (b) consumer_loop() line 282 contains unreachable dead short-circuit code '(state == 0xFFFFFFFFU and corroborated_surprise_removal())' after 'state != UNCP_W1_DEV_STATE_ACTIVE' and lines 264-266/282 abort unconditionally on 0xFFFFFFFFU even if corroboration returns false; (c) line 197/199 labels ERR_BAD_SESSION 'safely reportable' while echoing invalid hdr.session_id, which triggers full session HARD_RESET under lines 205-206; (d) §3.4:207 omits req_arena[i] return-to-CPU sync listed in §3.8:312.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 5,
+      "trigger_name": "Physical / Domain Plausibility & Conservation Laws",
+      "status": "REJECT",
+      "evidence": "uncp-v1.0.md:231, 263-269, 281-285, 321, 351, 356",
+      "justification": "Round 2 cleanly fixed header-first snapshotting (§3.4:194-203), non-coherent paired dma_sync_single_range_for_{device,cpu} and Outer-Shareable mb()/dma_rmb() (§3.8:304-314), error-path DEV_RESP_EPOCH/MSI-X (§3.4:197), DEV_EVENT_EPOCH wraparound proof (§3.7:299), FLR RESET_EPOCH persistence (§3.3:184, §3.9:325), and discovery validation (§3.1:91-97). Two blocking domain-contract defects remain: (a) the endpoint cannot enforce REGION_UNREGISTER context isolation (line 231) because caller_context_id does not exist anywhere on the wire (lines 351, 356); (b) consumer_loop() lines 264-266 and 282 fail to distinguish corroborated -ENODEV surprise removal from uncorroborated 0xFFFFFFFFU or non-ACTIVE state transitions per §3.9.2:321.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 6,
+      "trigger_name": "Statistical Power, Sample Size & Generalization",
+      "status": "DEFERRED",
+      "evidence": "uncp-v1.0.md:403-406 (AC-W1-5 >=1M fuzz execs/target, AC-W1-6 >=100,000 interleaved events/completions, AC-W1-7 fault injection, AC-W1-8 parity)",
+      "justification": "No empirical experiments, tail-risk estimators, or statistical claims are evaluated at Gate 1; verification sample-size runs belong to Gate 3 after Gate 2 implements M1..M5 harnesses.",
+      "deferred_to_gate": "gate3"
+    },
+    {
+      "trigger_id": 7,
+      "trigger_name": "Hypothesis Protection and Confirmation Bias",
+      "status": "PASS",
+      "evidence": "uncp-v1.0.md:368, 392-393, 410-418; reviews/uncp-v1-gate1/ (Round 1 files intact); reviews/wire-v1-gate1/ (21 files intact)",
+      "justification": "Round 2 adds concrete disconfirming failure modes and tests covering OOB pre-validation snapshots, error-completion lost wakeups, non-coherent/SWIOTLB DMA, transient non-disconnect 0xFFFFFFFFU errors, FLR RESET_EPOCH==0, an explicit Option 3 hardware abandonment criterion (<=2x latency, >=70% link bandwidth ceiling on >=1 MiB transfers), legal IP/QEMU disclaimers, and mandatory archival (never deletion) of failed/unfavorable Phase 2/3 run outputs under reviews/uncp-v1-gate{2,3}/archive/.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "checklist_audit": [
+    {
+      "item": "Hypotheses are falsifiable, paired with competing explanations, and accompanied by disconfirming tests and assumption-validity checks.",
+      "status": "PASS",
+      "evidence": "uncp-v1.0.md:368, 410-418",
+      "justification": "§6 Trigger 7 table covers provenance bypasses, OOB pre-validation snapshot, epoch/error-path lost wakeups, non-coherent/SWIOTLB DMA (with ARCH_DMA_MINALIGN guard), healthy/transient 0xFFFFFFFFU and FLR RESET_EPOCH==0, Option 3 hardware abandonment criterion, and legal/QEMU overclaim limits.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Domain-Specific Acceptance Criteria Specification (thresholds and verification methods for materiality, failure treatment, leakage invariance, statistical estimators, domain invariant tolerances).",
+      "status": "PASS",
+      "evidence": "uncp-v1.0.md:330-358, 368, 392, 395-406",
+      "justification": "AC-W1-1..8, §3.10 (all 80 constants + 38 regs = 118 macros; all 9 structs / 43 fields), seed 2026, self-contained AC-W1-4 mutation list, and §4 hardware abandonment thresholds are all explicitly specified.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Baselines are competitive, well-tuned, and swept over non-truncated operating ranges.",
+      "status": "NOT_APPLICABLE",
+      "evidence": "uncp-v1.0.md:360-368; docs/transport-review.md:54-60",
+      "justification": "Gate 1 is a qualitative protocol architecture selection comparing Options 1-3 with hardware efficiency honestly marked Unknown; no quantitative baseline sweeps are claimed.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Ablation matrix isolates every proposed component individually.",
+      "status": "NOT_APPLICABLE",
+      "evidence": "uncp-v1.0.md:360-368, 399-406",
+      "justification": "No empirical multi-component performance claim exists at Gate 1; correctness properties are tested individually via AC-W1-4..7 in Gates 2 and 3.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Data provenance is real/traceable (or synthetic assumptions justified) with a concrete zero-leakage barrier.",
+      "status": "PASS",
+      "evidence": "reviews/uncp-v1-gate1/round2_pre_snapshot.json (all 4 artifacts and 2 dependency files SHA-256 verified); UNCP-NVMe.md:1-81; docs/transport-review.md:3-5; docs/transport-candidate-v1.md:3-5; uncp-v1.0.md:13, 30-34, 370-378",
+      "justification": "All 4 Gate 1 artifacts and 2 dependency files match round2_pre_snapshot.json digests, historical docs now carry superseding pointers to uncp-v1.0.md, UNCP-NVMe.md traces all 38 legacy elements to 73b3f21, and disclaimers separate engineering checks from legal IP clearance. Gate 2 checks actual C header/manifest contents and legacy quarantine integrity.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Physical equations, solver formulations, and domain invariants are mathematically consistent and computationally tractable within the target budget.",
+      "status": "REJECT",
+      "evidence": "uncp-v1.0.md:197-207, 218-223, 231, 263-269, 281-285, 291, 312, 321, 351, 356",
+      "justification": "All BAR0 offsets, reserved ranges, 118 macro counts, 9 struct/43 field layouts, alignments, and stride/extent/epoch wraparound math verify with zero errors. However, two MAJOR wire/control-flow defects (missing caller_context_id on REGION_UNREGISTER's 8B wire contract; dead short-circuit code and corroboration blurring in consumer_loop()) and four MINOR consistency defects remain.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Reproducibility & Archival Plan (pinning source revisions, configs, dependencies, dataset hashes, random seeds, execution commands, and archiving superseded/failed runs).",
+      "status": "PASS",
+      "evidence": "uncp-v1.0.md:390-393, 403, 424; reviews/uncp-v1-gate1/ (Round 1 preserved); reviews/wire-v1-gate1/ (preserved)",
+      "justification": "§6:392-393 explicitly mandates pinning Git SHA (recording dirty status), snapshot_id, configs, uv.lock/pyproject.toml SHA-256s, gcc --version and flags (-std=c11 -O2 -Wall -Wextra -Werror), seed 2026, fixture hashes, execution commands, and archiving (never deleting) all superseded reviews and failed/unfavorable Phase 2/3 runs under reviews/uncp-v1-gate{2,3}/archive/.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "acceptance_criteria_audit": [
+    {
+      "criterion": "Governance policy (all findings blocking; Gate 1=plan, Gate 2=impl, Gate 3=results)",
+      "status": "PASS",
+      "evidence": "uncp-v1.0.md:7, 384-388, 430",
+      "justification": "Explicitly mandates CRITICAL, MAJOR, and MINOR findings are all blocking across Gates 1-3, separates Gate 1 (planning), Gate 2 (implementation), and Gate 3 (results), and gates Phase 2 on zero-finding Gate 1 + Gate 2 passes plus explicit user approval.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-W1-1 (Bijective three-way provenance coverage across C header, JSON manifest, and §3.2 table)",
+      "status": "DEFERRED",
+      "evidence": "uncp-v1.0.md:334-344, 375, 399 (programmatically verified 38 regs + 80 constants = 118 macros in spec)",
+      "justification": "Verification of include/uncp_abi.h, docs/uncp-abi-provenance.json, and scripts/verify_wire_provenance.py belongs strictly to Gate 2 Implementation.",
+      "deferred_to_gate": "gate2"
+    },
+    {
+      "criterion": "AC-W1-2 (Compiled C11 sizeof/_Alignof/offsetof and macro-value probe)",
+      "status": "DEFERRED",
+      "evidence": "uncp-v1.0.md:350-358, 375, 400 (programmatically verified 9 structs, 43 fields, 0 implicit padding, 9+43=52)",
+      "justification": "Compiled C11 ABI probe verification against include/uncp_abi.h and docs/uncp-abi-provenance.json belongs strictly to Gate 2 Implementation.",
+      "deferred_to_gate": "gate2"
+    },
+    {
+      "criterion": "AC-W1-3 (Zero numeric/semantic NVMe overlap & legacy uncp_vsec shape disclosure)",
+      "status": "PASS",
+      "evidence": "uncp-v1.0.md:30, 84, 87, 101-144, 401; UNCP-NVMe.md:15-61",
+      "justification": "Zero numeric or semantic overlap across all 38 BAR0 registers (0x0100..0x0413) vs all 11 NVMe offsets and UNCP-NVMe.md elements 1-38; §3.1:87 now accurately discloses the 20-byte legacy non-NVMe uncp_vsec prefix (offsets 0..19) within the 24-byte total struct (window_offset at 20..23). Header-docstring disclosure and quarantined legacy offset verification belong to Gate 2.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-W1-4 (Disconfirming mutation suite: 36 negative adversarial defects, 37 total tests)",
+      "status": "DEFERRED",
+      "evidence": "uncp-v1.0.md:402 (self-contained list of mutation categories)",
+      "justification": "Mutation test suite implementation and execution (tests/test_wire_v1_provenance.py) belong strictly to Gate 2 Implementation.",
+      "deferred_to_gate": "gate2"
+    },
+    {
+      "criterion": "AC-W1-5 (Pure-C validator/codec hardening & ASan/UBSan/libFuzzer >=1M execs/target)",
+      "status": "DEFERRED",
+      "evidence": "uncp-v1.0.md:403, 424 (-seed=2026, header-only snapshot, context/refcount/cross-token checks)",
+      "justification": "M1 pure-C validator/codec implementation is deferred to Gate 2, and ASan/UBSan/libFuzzer empirical results (>=1M execs/target) are deferred to Gate 3.",
+      "deferred_to_gate": "gate2"
+    },
+    {
+      "criterion": "AC-W1-6 (Lost-wakeup race stress & TSan/litmus >=100,000 interleaved events/completions)",
+      "status": "DEFERRED",
+      "evidence": "uncp-v1.0.md:404, 425-426",
+      "justification": "M2/M3 implementation is deferred to Gate 2, and empirical stress/TSan/litmus results (>=100,000 iterations) are deferred to Gate 3.",
+      "deferred_to_gate": "gate2"
+    },
+    {
+      "criterion": "AC-W1-7 (Corroborated surprise removal, healthy 0xFFFFFFFFU non-disconnect, transient glitch, FLR at RESET_EPOCH==0)",
+      "status": "DEFERRED",
+      "evidence": "uncp-v1.0.md:405, 425-426",
+      "justification": "M2/M3 fault-injection implementation is deferred to Gate 2, and empirical fault-injection results are deferred to Gate 3.",
+      "deferred_to_gate": "gate2"
+    },
+    {
+      "criterion": "AC-W1-8 (End-to-end UNCP-W1 runtime parity & QEMU-vs-hardware disclaimer)",
+      "status": "DEFERRED",
+      "evidence": "uncp-v1.0.md:406, 427-428",
+      "justification": "M4/M5 end-to-end parity results, zero-fallback confirmation, QEMU-vs-hardware disclaimer, and §4 abandonment check belong strictly to Gate 3 Results.",
+      "deferred_to_gate": "gate3"
+    }
+  ],
+  "falsification_analysis": {
+    "competing_explanations": [
+      "An implementer of REGION_UNREGISTER (§3.5:231) cannot enforce context isolation on the endpoint because caller_context_id does not appear anywhere in struct uncp_w1_slot (line 351) or struct uncp_w1_region_unreg_req (line 356), creating either a silent bypass or a speculative out-of-band ABI divergence.",
+      "In consumer_loop() (§3.7:263-269, 281-285), treating DEV_STATE == 0xFFFFFFFFU identically to any other state != ACTIVE unconditionally aborts the session even when corroborated_surprise_removal() returns false, and makes the line 282 corroboration branch dead code.",
+      "If a device echoes an invalid incoming hdr.session_id in UNCP_W1_OUTCOME_ERR_BAD_SESSION (§3.4:197,199), a conformant host validating resp.session_id == active_session (§3.4:205-206) escalates the slot error into a full-session HARD_RESET.",
+      "Omitting req_arena[i] return-to-CPU sync in §3.4:207 (present in §3.8:312) or event-channel polling mode in §3.7:291 could lead a driver implementer reading only the state-machine prose to omit required sync/polling behavior."
+    ],
+    "disconfirming_tests": [
+      "Verify M1 REGION_UNREGISTER wire parsing confirms whether context authorization belongs to the host driver (session-privileged wire command) or requires expanding struct uncp_w1_region_unreg_req to carry context_id.",
+      "Add unit test for consumer_loop() injecting uncorroborated vs corroborated 0xFFFFFFFFU reads on DEV_STATE confirming distinct -ENODEV hot-remove vs fault/retry handling without dead code.",
+      "Add M1/M3 test injecting ERR_BAD_SESSION and verifying intended host behavior (single-slot rejection vs session-wide HARD_RESET).",
+      "Cross-check M3 driver against both §3.4:207 and §3.8:312 for paired req_arena/resp_arena DMA sync calls and symmetric event-channel polling when BOOT_MSIX_EVENT == UNCP_W1_MSIX_DISABLED."
+    ],
+    "assumption_audit": "All Round 1 assumptions around ARCH_DMA_MINALIGN > 128, FLR RESET_EPOCH persistence, transient 0xFFFFFFFFU errors, Option 3 hardware abandonment, legal IP clearance, and QEMU-vs-silicon limits are now explicitly audited in §6:410-418 and §3.1/§3.3/§3.8. The remaining unstated assumption is that the endpoint somehow knows caller_context_id during REGION_UNREGISTER without a wire field (lines 231, 351, 356).",
+    "excluded_results_check": "No empirical results exist yet. All Round 1 artifacts (pre_snapshot.json, round1_audit.json, round1_decision.json, round1_post_snapshot.json) remain archived untouched in reviews/uncp-v1-gate1/, reviews/wire-v1-gate1/ remains intact, and §6:393 now mandates archiving all failed/unfavorable Phase 2/3 run outputs under reviews/uncp-v1-gate{2,3}/archive/."
+  },
+  "provenance_audit": {
+    "manifest_verified": true,
+    "artifact_revision_id": "1719aa57ad3e7dae1abf10eed7bbb58c8e4393b397653b815f296f40e6f7ce43",
+    "gaps": [
+      "round2_pre_snapshot.json records git.is_dirty=true (dirty_count=4739, head=73b3f21cf0d7347b9a9fc88e10854dc95bab7a2f); explicitly permitted by §6:392 when dirty status is recorded, and all 4 artifacts plus 2 dependency files match SHA-256 digests and byte sizes exactly.",
+      "round2_pre_snapshot.json has empty configs, datasets, random_seeds, and execution_commands arrays (expected for Gate 1 planning before Gate 2/3 execution; pinning rules for Gate 2/3 are now defined in §6:392)."
+    ]
+  },
+  "critical": [],
+  "major": [
+    {
+      "summary": "UNCP_W1_KIND_REGION_UNREGISTER mandates checking caller_context_id, which does not exist anywhere on the wire",
+      "location": "uncp-v1.0.md:231, 351, 356",
+      "evidence": "Line 231 requires REGION_UNREGISTER to validate 'request_bytes == 8' carrying struct uncp_w1_region_unreg_req and return UNCP_W1_OUTCOME_ERR_ACCESS_DENIED if 'region.context_id != 0 && caller_context_id != region.context_id'. Yet struct uncp_w1_region_unreg_req (line 356) is 8 bytes containing only '@0 region_token: uint64_t (8)' and struct uncp_w1_slot (line 351) has no context_id field. Specify either that REGION_UNREGISTER is session-privileged (context ownership enforced by the host driver) or add context_id to the wire struct."
+    },
+    {
+      "summary": "consumer_loop() contains unreachable dead short-circuit code and blurs corroborated 0xFFFFFFFFU disconnect vs unconditional abort",
+      "location": "uncp-v1.0.md:263-269, 281-285, 321",
+      "evidence": "Line 282 reads 'if state != UNCP_W1_DEV_STATE_ACTIVE or (state == 0xFFFFFFFFU and corroborated_surprise_removal()):'. Since UNCP_W1_DEV_STATE_ACTIVE == 2U, '0xFFFFFFFFU != 2U' is always true, making the right-hand corroboration clause unreachable. Lines 264-266 also call corroborated_surprise_removal() on 0xFFFFFFFFU and then unconditionally set session_dead=true via 'state != UNCP_W1_DEV_STATE_ACTIVE' even when corroboration returns false, blurring -ENODEV surprise removal vs fault/transient error handling (cf. §3.9.2:321)."
+    }
+  ],
+  "minor": [
+    {
+      "summary": "Tension between 'safely reportable' ERR_BAD_SESSION and host-side HARD_RESET escalation",
+      "location": "uncp-v1.0.md:197, 199, 200, 205-206",
+      "evidence": "Line 197 echoes hdr.session_id and hdr.request_id for ERR_BAD_SESSION (line 199) and request_id==0 (line 200), labeling them 'safely reportable', yet a conformant host validating 'resp.session_id == active_session' (line 205) treats that response as a validation failure and escalates to HARD_RESET (line 206). Clarify explicitly that host resp.session_id mismatch intentionally takes precedence and triggers session reset."
+    },
+    {
+      "summary": "§3.4:207 omits req_arena[i] return-to-CPU sync documented in §3.8:312",
+      "location": "uncp-v1.0.md:207, 312",
+      "evidence": "§3.8:312 mandates both resp_arena[i] for_device sync and req_arena[i] for_cpu sync before mb() and slot->state=FREE, while §3.4:207 mentions only 'non-coherent resp_arena[i] return-to-device sync'."
+    },
+    {
+      "summary": "Remaining bare shorthand symbol names without UNCP_W1_* prefixes",
+      "location": "uncp-v1.0.md:197, 415",
+      "evidence": "Line 197 uses bare 'OUTCOME_ERR_*' instead of 'UNCP_W1_OUTCOME_ERR_*', and line 415 uses bare 'MAX_REQ_BYTES' / 'MAX_RESP_BYTES' instead of 'UNCP_W1_REG_MAX_REQ_BYTES' / 'UNCP_W1_REG_MAX_RESP_BYTES' (cf. line 97)."
+    },
+    {
+      "summary": "Omitted event-channel polling-mode note and incomplete REGION_REGISTER error-code mapping",
+      "location": "uncp-v1.0.md:218-223, 291",
+      "evidence": "Line 291 specifies polling mode only for BOOT_MSIX_RESP == UNCP_W1_MSIX_DISABLED (drain_all_response_slots()), omitting symmetric event-channel polling for UNCP_W1_REG_BOOT_MSIX_EVENT == UNCP_W1_MSIX_DISABLED. Lines 218-223 list REGION_REGISTER checks (reserved, access_flags, extent_count, request_bytes, dma_addr==0, control-plane overlap, total_bytes, MAX_REGIONS, inactive context_id) without mapping each failure to its exact UNCP_W1_OUTCOME_ERR_* code (only overlap -> ERR_BUSY is mapped on line 220)."
+    }
+  ],
+  "verification_commands": [
+    {
+      "command": "uv run python -c '<verify all artifact and dependency_files hashes/sizes in round2_pre_snapshot.json>' && ls -la /home/ashlynn/projects/research/aipliance/reviews/uncp-v1-gate1/",
+      "observed_output": "all_ok: True; snapshot_id=1719aa57ad3e7dae1abf10eed7bbb58c8e4393b397653b815f296f40e6f7ce43; uncp-v1.0.md sha=fe314c04f01fbc9298bb60cbd4aa2b6640a559fc9e562d8ffa1be4b82aaa30a3 (63763B); UNCP-NVMe.md sha=ed4ef890... (4774B); transport-review.md sha=7a6d8c3d... (6940B); transport-candidate-v1.md sha=8d461f0e... (8481B); uv.lock/pyproject.toml matched; Round 1 files (pre_snapshot.json, round1_audit.json, round1_decision.json, round1_post_snapshot.json) intact."
+    },
+    {
+      "command": "uv run python -c '<programmatically verify all 9 §3.10 structs (offsets, types, sizes, alignments, zero padding), count §3.10 constants, duplicate lines, and bare symbols>'",
+      "observed_output": "TOTAL structs=9, fields=43 (all OK: vsec 24B/4/6f, slot 64B/8/11f, resp_hdr 24B/8/4f, region_extent 16B/8/2f, region_reg_req 16B/4/4f, region_reg_resp 16B/8/2f, region_unreg_req 8B/8/1f, region_slice 24B/8/3f, event_slot 64B/8/10f); SUM L334-L344=80 (+38 BAR0 regs=118); no duplicate prose bullets; bare OUTCOME_ERR_ at L197 and MAX_REQ_BYTES/MAX_RESP_BYTES at L415."
+    },
+    {
+      "command": "nl -ba /home/ashlynn/projects/research/aipliance/uncp-v1.0.md | grep -n 'caller_context_id\\|REGION_UNREGISTER\\|region_unreg_req\\|corroborated_surprise_removal\\|DEV_STATE_ACTIVE\\|OUTCOME_ERR_'",
+      "observed_output": "Confirmed line 231 references caller_context_id on REGION_UNREGISTER while line 356 defines 8B uncp_w1_region_unreg_req with only region_token and line 351 defines uncp_w1_slot without context_id; confirmed line 282 dead short-circuit clause after state != UNCP_W1_DEV_STATE_ACTIVE."
+    }
+  ]
+}

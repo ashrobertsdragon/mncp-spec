@@ -1,0 +1,70 @@
+{
+  "gate": "gate2",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "AcceptanceCriterion '[AC-3] Adversarial red-team soundness & test suite' triggered REJECT: Although tests/test_wire_v1_provenance.py passed 97/97 (covering list-item continuation headings, indented ATX/Setext, fenced code blocks, nested containers, HTML heading tags, duplicate JSON keys, missing/wrong bit_range, plain-literal bitfield flags, duplicate/@brief non-ASCII, and SPDX line-1 indentation), independent red-team mutations in tempfile.TemporaryDirectory() proved 6 objective MINOR soundness bypasses in scripts/verify_wire_provenance.py where verify() returned PASS: (1) struct field renamed to nvme_doorbell_sqe, (2) Unicode NBSP/em-space/ideographic-space in SPDX HTML comment, \u00a73.2 rows, and \u00a73.10 items/struct rows, (3) origin-mismatched ALLOWED_NON_COPYING_CONFIRMATIONS strings, (4) lowercase/spaced/contradictory tokens in Doxygen @brief and '*@brief', (5) swapped category placement of UNCP_W1_FEAT_FLR and UNCP_W1_SLOT_FORMAT_V1 in \u00a73.10 bullets, and (6) raw U+0000, U+200B, and mid-file U+FEFF in spec prose."
+  ],
+  "deferred_obligations": [
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 1 (Pareto / Trivial-Win / Truncated Frontier)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 (Results) because Option 1/2/3 latency and unidirectional bandwidth sweep comparisons require Phase 2/3 runtime and hardware benchmark outputs."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 3 (Attribution & Ablation Failure)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 (Results) because empirical ablation isolation requires Phase 2/3 transport implementations and measured run data."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 6 (Statistical Power, Sample Size & Generalization)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 (Results) because statistical power, exact binomial CIs, failed-run accounting, and multi-seed generalization apply to empirical Phase 2/3 runs."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-5] AC-W1-5",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 per Gate 2 scope separation because M1 implementation and >=1M execs/target libFuzzer results (-seed=2026) are not yet due."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-6] AC-W1-6",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 per Gate 2 scope separation because M2/M3 concurrency implementations and stress results are not yet due."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-7] AC-W1-7",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 per Gate 2 scope separation because fault-injection implementations and empirical results are not yet due."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-8] AC-W1-8",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 per Gate 2 scope separation because end-to-end parity and physical/QEMU evaluation results are not yet due."
+    }
+  ],
+  "snapshot_id": "489dd0f596456772b955346fde94ea0ba8e3a2a1d04109ff577bc9309b3afc0d",
+  "counts": {
+    "critical": 0,
+    "major": 0,
+    "minor": 6,
+    "triggers_audited": 7,
+    "checklist_items": 5,
+    "acceptance_criteria_items": 12,
+    "verification_commands": 10
+  }
+}

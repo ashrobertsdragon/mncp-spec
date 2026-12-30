@@ -1,0 +1,72 @@
+{
+  "gate": "gate2",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "Checklist 'CHK-G2-3 Verifier accuracy and failure telemetry without silent fallbacks' triggered REJECT: Independent red-team probes in tempfile.TemporaryDirectory() reproduced: (1) CommonMark blockquote/list-item ATX and Setext shadow headings returning PASS (errors=0); (2) unhandled TypeError crash (rc=1 with 999B stderr traceback, non-JSON stdout) when manifest origin or access is a JSON list or dict; (3) invisible/NBSP/fullwidth Unicode shadow headings returning PASS; (4) reordered Markdown table separators/intro returning PASS; (5) 3-way-consistent register at 0x0180 inside declared reserved gap 0x0128..0x01FF returning PASS.",
+    "AcceptanceCriterion '[AC-3] Adversarial red-team soundness & test suite' triggered REJECT: 79/79 existing tests pass, but independent red-team probes against scripts/verify_wire_provenance.py reproduced 1 MAJOR defect (CommonMark blockquote/list-item ATX and Setext shadow headings bypass _find_section_headings) and 4 MINOR defects (unhandled TypeError crash on unhashable JSON origin/access, Unicode ZWSP/NBSP/fullwidth heading spoofing bypasses, missing ordering checks for \u00a73.2/\u00a73.10 table separators and intro, missing validation against reserved gaps in EXPECTED_SPEC_RESERVED_SENTENCE).",
+    "1 MAJOR defect(s) reported."
+  ],
+  "deferred_obligations": [
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 1 (Pareto / Trivial-Win / Truncated Frontier)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Option 1/2/3 hardware sweep matrix and Pareto frontier evaluation belong strictly to Phase 3 results (Gate 3)."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 3 (Attribution & Ablation Failure)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Component ablation ladder belongs strictly to Phase 3 empirical hardware evaluation (Gate 3)."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 6 (Statistical Power, Sample Size & Generalization)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Statistical power, multi-seed stress, and generalization checks belong strictly to Gate 3 results."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-5] AC-W1-5",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "M1 implementation and fuzzing results are deferred to Phase 2/3 (Gate 3 results tracking per audit scope)."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-6] AC-W1-6",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "M2/M3 stress and concurrency results belong to Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-7] AC-W1-7",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "M2/M3 fault-injection results belong to Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-8] AC-W1-8",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "End-to-end parity and physical hardware evaluation belong strictly to Gate 3."
+    }
+  ],
+  "snapshot_id": "e2fcfbee4bc859cbe800ad5fccfd729254e45d814b4dd1489994d236b98be4bd",
+  "counts": {
+    "critical": 0,
+    "major": 1,
+    "minor": 4,
+    "triggers_audited": 7,
+    "checklist_items": 5,
+    "acceptance_criteria_items": 12,
+    "verification_commands": 7
+  }
+}

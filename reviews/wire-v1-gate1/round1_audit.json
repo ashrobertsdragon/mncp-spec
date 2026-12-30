@@ -1,0 +1,333 @@
+{
+  "recommended_verdict": "REJECT",
+  "trigger_audit": [
+    {
+      "trigger_id": 1,
+      "trigger_name": "Pareto / Trivial-Win / Truncated Frontier",
+      "status": "NOT_APPLICABLE",
+      "evidence": "docs/wire-protocol-v1.md:261-267 marks hardware efficiency, latency, and WCET as 'Unknown' with zero benchmark claims.",
+      "justification": "Phase 1 is a binary wire ABI architecture specification with no empirical performance frontier or quantitative baseline-comparison claims.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 2,
+      "trigger_name": "Data & Forecast Leakage / Synthetic Circularity",
+      "status": "NOT_APPLICABLE",
+      "evidence": "docs/wire-protocol-v1.md:1-327 defines wire structs, registers, state machines, and provenance checks without datasets or forecasts.",
+      "justification": "No ML training, forecasting pipeline, feature normalization, or synthetic benchmark evaluation exists in Phase 1.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 3,
+      "trigger_name": "Attribution & Ablation Failure",
+      "status": "NOT_APPLICABLE",
+      "evidence": "docs/wire-protocol-v1.md:261-267 qualitatively compares three transport designs without claiming measured component speedups.",
+      "justification": "Phase 1 specifies a single replacement transport ABI rather than an empirical multi-component optimization study requiring an ablation ladder.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 4,
+      "trigger_name": "Math-vs-Code-vs-Prose Contradiction",
+      "status": "REJECT",
+      "evidence": "1) docs/wire-protocol-v1.md:271-284 claims a 'three-way binding verified deterministically', but scripts/verify_wire_provenance.py:441-442,452-462 never reads docs/wire-protocol-v1.md (mutating `0x0040`->`0x9999` and `UNCP_W1_REG_DEV_STATE`->`UNCP_W1_REG_CSTS` passed with passed=True errors=[]). 2) docs/wire-protocol-v1.md:30 and AC-W1-3 claim no NVMe register offsets are reused / zero collisions with UNCP-NVMe.md elements 1-38, yet BAR0 Block 0 reuses numeric offsets 0x0000, 0x0004, 0x0008, 0x000C, 0x0010, 0x0014, 0x001C, 0x0020, 0x0024 (with different semantics) and scripts/verify_wire_provenance.py:96 only blocks {0x0028, 0x0030, 0x1000} while exempting UNCP_W1_REG_CAP_FLAGS at line 403. 3) docs/wire-protocol-v1.md:253 mandates disconnect on 'Any BAR0 read returning 0xFFFFFFFFU', contradicting saturating EVENT_DROPPED (UINT32_MAX, lines 110,199), wrapping 32-bit epochs (lines 107,123,125), and CSPRNG 64-bit ACTIVE_SESSION_LO/HI (lines 108-109,145). 4) include/uncp_wire_v1.h:541 labels UNCP_W1_REG_BOOT_CONTROL 'WO/RW' while docs/wire-protocol-v1.md:121 and docs/wire-v1-provenance.json:361 label it 'RW'. 5) Verifier never checks manifest design_note (111/111 macros and 47/48 struct/field entries differ), non_copying_confirmation (uncp_w1_vsec differs), pci_sig_reference, width_bits, access, block, bit_range, or duplicate register offsets. 6) AC-W1-1 cites 111 #defines whereas include/uncp_wire_v1.h contains 112 #defines (including include guard UNCP_WIRE_V1_H).",
+      "justification": "Multiple verifiable contradictions exist between the normative prose specification, C11 header docstrings, provenance JSON manifest, and what verify_wire_provenance.py actually enforces.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 5,
+      "trigger_name": "Physical / Domain Plausibility & Conservation Laws",
+      "status": "REJECT",
+      "evidence": "1) Cacheline/non-coherent DMA corruption: struct uncp_w1_slot is 32B (include/uncp_wire_v1.h:1013-1071), so adjacent slots share one 64B cacheline, contradicting §3.2/§3.6 false-sharing goals; docs/wire-protocol-v1.md:242 makes coherent slot allocation merely 'should' and specifies dma_sync_single_for_device() *before* storing slot->state=REQUEST (leaving non-coherent state write unflushed and clobbering adjacent slot state on invalidate/clean). Also 64B req_stride/resp_stride allows DMA_TO_DEVICE and DMA_FROM_DEVICE buffers to share a 128B cacheline on ARCH_DMA_MINALIGN=128 AArch64 hosts, and §3.8 omits event_slot transitions (device reclaims EMPTY, requiring host dma_sync_single_for_device after EMPTY store and dma_sync_single_for_cpu before reading DELIVERED). 2) Lost-wakeup gaps in §3.7 (docs/wire-protocol-v1.md:203-235): omits host ISR wake-flag latch before writel(observed, HOST_ARM_RESP_EPOCH) (classic lost wakeup before sleep); lacks normative PCIe RO=0/same-TC or readback-flush ordering guaranteeing slot.state=RESPONSE is host-visible before readl(DEV_RESP_EPOCH) CplD returns; omits normative endpoint atomicity serializing (DEV_RESP_EPOCH++; read HOST_ARM_RESP_EPOCH) against (write HOST_ARM_RESP_EPOCH; compare DEV_RESP_EPOCH); does not wake sleepers on FAULT when event table is full. 3) DMA isolation flaws in §3.5 (docs/wire-protocol-v1.md:180-193): fails to reject extent.dma_addr==0, overlapping extents, or extents overlapping control-plane memory (slot_tbl/payload/event_tbl); ambiguous 'context_id == 0 shared staging' wording risks letting caller context_id=0 bypass per-context isolation; lacks atomic lookup+refcount lock against concurrent REGION_UNREGISTER TOCTOU; omits request_bytes==8 and region_token!=0 checks for REGION_UNREGISTER. 4) Bootstrap/endianness gaps: Rule 10 omits polling BOOT_CONTROL==NOP before reading DEV_STATE/FAULT_REASON; no ordering barrier or seqlock protects 64-bit ACTIVE_SESSION_{LO,HI} write/readback; no __le* types or endianness guard despite little-endian wire mandate (docs/wire-protocol-v1.md:72).",
+      "justification": "Fundamental PCIe/DMA memory-ordering, cacheline-isolation, lost-wakeup-freedom, and DMA bounds/TOCTOU invariants are incomplete or unsafe on real weak-memory and non-coherent hardware.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 6,
+      "trigger_name": "Statistical Power, Sample Size & Generalization",
+      "status": "REJECT",
+      "evidence": "Failure/wraparound policies in docs/wire-protocol-v1.md contain deterministic edge-case failures and omissions: §3.9.2 line 253 treats 0xFFFFFFFFU on any BAR0 read as surprise removal (guaranteed false -ENODEV on saturated EVENT_DROPPED, wrapping 32-bit epochs, or CSPRNG session IDs containing 0xFFFFFFFF); §3.3 omits invalid-state BOOT_CONTROL behavior, clearing BOOT_CONTROL on success, clearing FAULT_REASON on valid attach, QUIESCE_DETACH handling of in-flight REQUEST slots, ACTIVE_SESSION clearing on detach, TIMEOUT_MS==0 rejection, and RESET_EPOCH initial value/wrap behavior; §3.4 omits duplicate in-flight request_id rejection, unknown slot.state (>=3) handling, and host action on mismatched resp.session_id/request_id/response_bytes; §3.6 leaves ambiguous whether event_seq increments on dropped events; §3.7 omits DEV_RESP_EPOCH/HOST_ARM_RESP_EPOCH reset vs persist behavior across QUIESCE_DETACH -> re-attach.",
+      "justification": "While statistical tail-power tests are deferred to Gate 2/3, Gate 1 failure, wraparound, and malformed-input state-transition policies are underspecified or self-defeating.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 7,
+      "trigger_name": "Hypothesis Protection and Confirmation Bias",
+      "status": "REJECT",
+      "evidence": "docs/wire-protocol-v1.md:305 claims the failure mode 'Provenance verifier is a rubber stamp that passes broken or copied headers' is 'mitigated by C11 compilation probe and explicit parser checks.' Empirically, run_c11_layout_probe() (scripts/verify_wire_provenance.py:310-375) only probes structs already matched by parse_header()'s fragile regexes, and tests/test_wire_v1_provenance.py only mutates happy-path inputs. Twelve distinct adversarial bypass mutations all returned passed=True errors=[] against verify() (including unprefixed NVMe #define/typedef SQE/SGL, indented #define UNCP_W1_REG_NSSR, parenthesized NVMe magic (0x454D564EU), duplicate/renamed 0x0014U, indented 16B SGL struct with uint8_t rsvd[3], corrupted spec Markdown table, function-like doorbell macro, corrupted manifest width/access/block/bit_range, typedef 16B CQE, static inline CQE status encoder, macro alias to UNCP_W1_BAR0_SIZE, and mismatched fake pci_sig_reference). Additionally, docs/wire-protocol-v1.md:307 defers ACTIVE_SESSION atomic ordering without specifying the barrier in §3.3, and docs/wire-protocol-v1.md:72-84 omits disclosing that struct uncp_w1_vsec mirrors legacy struct uncp_vsec's 24B layout shape at @0..@19 (include/uncp_abi.h:356-364).",
+      "justification": "The falsification plan overstates the verifier's protection, tests only regex-friendly mutations, and fails to probe parser/anti-cribbing blind spots.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "checklist_audit": [
+    {
+      "item": "Hypotheses are falsifiable, paired with competing explanations, and accompanied by disconfirming tests and assumption-validity checks",
+      "status": "REJECT",
+      "evidence": "docs/wire-protocol-v1.md:301-309 includes a falsification table, but row 1 incorrectly asserts regex blind spots are mitigated by the C11 probe (12 bypasses passed), row 2 assumes unstated endpoint epoch atomicity and PCIe ordering, and row 3 defers ACTIVE_SESSION write ordering without defining it.",
+      "justification": "Disconfirming tests in tests/test_wire_v1_provenance.py do not challenge the verifier's parser or cross-document assumptions, and key protocol assumptions are omitted from normative text.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Domain-Specific Acceptance Criteria Specification",
+      "status": "REJECT",
+      "evidence": "docs/wire-protocol-v1.md:290-299 defines AC-W1-1 through AC-W1-8, but AC-W1-3 claims zero collision with UNCP-NVMe.md 38 elements without addressing numeric reuse of 0x0000..0x0024 or unguarded renamed offsets; AC-W1-4 omits parser bypasses, spec drift, duplicate offsets, and manifest metadata corruption; AC-W1-6 omits non-coherent AArch64 cacheline/ARCH_DMA_MINALIGN=128 hazards; AC-W1-7 omits regression testing for 0xFFFFFFFFU false disconnect on saturated EVENT_DROPPED and wrapping epochs.",
+      "justification": "Acceptance criteria contain measurable blind spots that allow defective provenance checks and hardware-unsafe protocols to pass.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Baselines are competitive, well-tuned, and swept over non-truncated operating ranges",
+      "status": "NOT_APPLICABLE",
+      "evidence": "docs/wire-protocol-v1.md:261-267 qualitatively evaluates Option 1 (MMIO mailbox), Option 2 (SQ/CQ rings), and Option 3 (slot transport) with unmeasured metrics marked 'Unknown'.",
+      "justification": "Phase 1 is a binary wire ABI design specification with no empirical performance claims or parameter-sweep benchmarks.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Ablation matrix isolates every proposed component individually",
+      "status": "NOT_APPLICABLE",
+      "evidence": "docs/wire-protocol-v1.md does not propose or benchmark additive empirical algorithmic components.",
+      "justification": "Component ablation matrices do not apply to a deterministic wire protocol framing and provenance specification prior to implementation.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Data provenance is real/traceable with a concrete zero-leakage barrier",
+      "status": "REJECT",
+      "evidence": "scripts/verify_wire_provenance.py ignores docs/wire-protocol-v1.md contents, skips header-vs-manifest text comparison (design_note/non_copying_confirmation/pci_sig_reference), ignores manifest width_bits/access/block/bit_range, misses 12 adversarial bypasses, and pre_snapshot.json omits SHA-256 hashes for untracked/modified reference files UNCP-NVMe.md, docs/transport-review.md, docs/transport-candidate-v1.md, and README.md.",
+      "justification": "Provenance traceability across the three-way binding (header, manifest, spec) and snapshot inputs is incomplete and bypassable.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Physical equations, solver formulations, and domain invariants are mathematically consistent and computationally tractable within the target budget",
+      "status": "REJECT",
+      "evidence": "32B slot cacheline sharing and non-coherent DMA ordering bugs (docs/wire-protocol-v1.md:240-247, include/uncp_wire_v1.h:1013-1071), §3.7 epoch-arming ordering/ISR-latch/atomicity gaps, §3.9.2 0xFFFFFFFFU false disconnect, §3.5 missing control-plane overlap and dma_addr==0 checks plus ambiguous context_id==0 rule, §3.3 missing BOOT_CONTROL==NOP handshake and ACTIVE_SESSION ordering.",
+      "justification": "Core concurrency, DMA safety, memory-ordering, and isolation invariants are mathematically incomplete or contradictory.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Reproducibility & Archival Plan",
+      "status": "MISSING_EVIDENCE",
+      "evidence": "docs/wire-protocol-v1.md:311 defines review archival policy (never deleting superseded rounds). pre_snapshot.json pins 5 Phase 1 artifacts, uv.lock, pyproject.toml, and Python 3.15.2, but has dirty_count=9, configs=[], datasets=[], random_seeds=[], execution_commands=[], no pinned gcc version/flags (observed gcc 16.2.1), and no SHA-256 hashes for UNCP-NVMe.md, docs/transport-review.md, docs/transport-candidate-v1.md, or README.md.",
+      "justification": "Archival policy is stated, but snapshot pinning omits execution commands, toolchain version, and hashes for referenced baseline documents.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "acceptance_criteria_audit": [
+    {
+      "criterion": "AC-W1-1: 100% bijective provenance coverage across all include/uncp_wire_v1.h #defines (111), structs (9), and fields (39); 0 COMPAT_SHIM; 0 copied_from_commercial_standard: true; 0 // comments",
+      "status": "REJECT",
+      "evidence": "Current files contain 36 regs + 75 consts = 111 UNCP_W1_* macros (plus 1 include guard UNCP_WIRE_V1_H = 112 total #defines), 9 structs, 39 fields, 0 COMPAT_SHIM, 0 copied_from_commercial_standard!=false, and 0 // inline comments in C/Python code. However, verify_wire_provenance.py does not enforce 100% coverage over valid C11 headers (skips unprefixed/indented/function-like macros, typedef/indented structs, arrays, bitfields, nested structs, static inline functions), does not validate design_note/non_copying_confirmation/pci_sig_reference consistency between header and manifest, and fails to flag WO/RW vs RW mismatch on UNCP_W1_REG_BOOT_CONTROL.",
+      "justification": "Passing today relies on author compliance rather than sound automated enforcement; header-to-manifest metadata drift and C11 syntax blind spots break the provenance guarantee.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-W1-2: Compiled C11 sizeof/offsetof probe matches docs/wire-v1-provenance.json with 0 mismatches across all 9 structs and 39 fields; zero implicit padding bytes",
+      "status": "PASS",
+      "evidence": "uv run scripts/verify_wire_provenance.py exited 0 reporting structs=9, fields=39, errors=0; independent compilation with gcc -std=c11 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wshadow, gcc -std=c99 -Wall -Wextra -Werror, and g++ -std=c++17 -Wall -Wextra -Werror all exited 0; all 48 _Static_assert checks (9 sizeof + 39 offsetof) pass with zero implicit padding across the 9 structs currently present.",
+      "justification": "Observed C11 probe and strict compiler output verify exact byte layout and alignment for all 9 existing structs and 39 fields (note: parser bypasses for new structs are tracked under AC-W1-1/AC-W1-4).",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-W1-3: Zero structural collisions with the 38 elements in UNCP-NVMe.md",
+      "status": "REJECT",
+      "evidence": "Current UNCP-W1 structs avoid NVMe register names, 0x0028/0x0030/0x1000, SQ/CQ 64B/16B entries, phase bit, 16B SGL descriptors, and bit-packed status words, and PCI_SIG_BASELINE citations (0x120000, 0x000B, ext_cap_hdr, vsec_hdr) are accurate. However: (a) BAR0 Block 0 reuses numeric offsets 0x0000, 0x0004, 0x0008, 0x000C, 0x0010, 0x0014, 0x001C, 0x0020, 0x0024 from UNCP-NVMe.md elements 1-8 (different semantics, contradicting the absolute 'No register offsets... reused' phrasing); (b) verify_wire_provenance.py:96 leaves offsets 0x0008..0x001C and 0x0024 unguarded and fails to catch parenthesized magic values, macro aliases, renamed structs, array fields, or static inline encoders; (c) struct uncp_w1_vsec retains the 24B layout shape @0..@19 of legacy struct uncp_vsec (include/uncp_abi.h:356-364) without noting it.",
+      "justification": "Anti-cribbing enforcement cannot substantiate AC-W1-3, and prose overstates numeric offset separation relative to UNCP-NVMe.md.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-W1-4: Verifier catches injected defects (disconfirming checks)",
+      "status": "REJECT",
+      "evidence": "uv run pytest -p no:cacheprovider tests/test_wire_v1_provenance.py -v passed 7/7 existing tests, but 12 independent adversarial mutations passed verify() with passed=True errors=[]: (1) unprefixed_define_and_typedef_sqe, (2) indented_define_UNCP_W1_REG_NSSR, (3) parenthesized_nvme_magic_0x454D564EU, (4) renamed_CC_0x0014_and_CSTS_0x001C_and_duplicate_reg_offset, (5) indented_struct_uncp_w1_desc_16B_sgl_array, (6) corrupted_spec_markdown_register_table, (7) function_like_macro_doorbell_formula, (8) corrupted_manifest_block_width_access_bitrange, (9) typedef_struct_uncp_w1_fake_cqe_16B, (10) static_inline_cqe_status_encoder, (11) macro_alias_to_0x1000_or_0x0028, (12) fake_pci_sig_ref_mismatch_vs_header.",
+      "justification": "The existing 6 mutation tests give false confidence because trivial C11 syntax and cross-file mutations completely bypass the verifier.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-W1-5: Pure-C UNCP-W1 validator/codec ASan/UBSan/libFuzzer clean (>= 1M execs/target, seed fixed)",
+      "status": "DEFERRED",
+      "evidence": "No M1 pure-C validator/codec library or fuzz target exists yet (docs/wire-protocol-v1.md:317,325).",
+      "justification": "Scheduled for Gate 2 module M1 implementation and fuzzing; no Phase 2 code exists in Phase 1.",
+      "deferred_to_gate": "gate2"
+    },
+    {
+      "criterion": "AC-W1-6: Lost-wakeup race stress test and TSan/concurrent model test (>= 100,000 completions/events, 0 lost wakeups, 0 duplicate completions)",
+      "status": "DEFERRED",
+      "evidence": "No M2/M3 endpoint or driver implementation exists yet (docs/wire-protocol-v1.md:318-319,325).",
+      "justification": "Scheduled for Gate 2 modules M2/M3 concurrent testing; Phase 1 must first resolve §3.7/§3.8 ordering, cacheline, and ISR waitqueue defects.",
+      "deferred_to_gate": "gate2"
+    },
+    {
+      "criterion": "AC-W1-7: Surprise removal (0xFFFFFFFF reads), failed reset, and mid-flight disconnect fault-injection tests",
+      "status": "DEFERRED",
+      "evidence": "No M2/M3 endpoint or driver implementation exists yet (docs/wire-protocol-v1.md:318-319,325).",
+      "justification": "Scheduled for Gate 2 modules M2/M3 fault injection; Phase 1 must first fix the §3.9.2 0xFFFFFFFFU false-positive disconnect rule.",
+      "deferred_to_gate": "gate2"
+    },
+    {
+      "criterion": "AC-W1-8: End-to-end UNCP-W1 runtime parity with zero legacy fallback and QEMU-vs-hardware disclaimer",
+      "status": "DEFERRED",
+      "evidence": "No M4/M5 runtime transport or conformance suite exists yet (docs/wire-protocol-v1.md:320-321,325).",
+      "justification": "Scheduled for Gate 3 modules M4/M5 end-to-end integration parity and final hardware qualification disclaimer audit.",
+      "deferred_to_gate": "gate3"
+    }
+  ],
+  "falsification_analysis": {
+    "competing_explanations": [
+      "The provenance verifier passes because its regex parser only inspects top-level, unindented, UNCP_W1_-prefixed object-like macros and unindented `struct uncp_w1_*` blocks, while ignoring docs/wire-protocol-v1.md, manifest metadata fields, inline functions, typedefs, arrays, bitfields, and parenthesized/aliased expressions.",
+      "Epoch-arming loses a wakeup on physical PCIe or weakly ordered AArch64 hosts because (a) the endpoint updates DEV_RESP_EPOCH before posted DMA slot.state=RESPONSE is visible to host-side MRd CplD, (b) endpoint increment/read and host write/compare lack atomic serialization, or (c) the host thread misses an MSI-X arriving between writel(observed, HOST_ARM_RESP_EPOCH) and sleeping without a wait-flag latch.",
+      "Non-coherent DMA corrupts adjacent 32B request/response slots (and 64B-strided buffers on 128B-cacheline AArch64 SoCs) because cache clean/invalidate operates at cacheline granularity, not 32B struct granularity.",
+      "A healthy device triggers false-positive -ENODEV teardown when EVENT_DROPPED saturates at 0xFFFFFFFFU, DEV_RESP_EPOCH/DEV_EVENT_EPOCH/RESET_EPOCH wrap through 0xFFFFFFFFU, or CSPRNG-seeded ACTIVE_SESSION_LO/HI happens to contain 0xFFFFFFFFU.",
+      "Bulk region DMA overwrites host-device control metadata (slot_tbl, payload, event_tbl) or crosses context boundaries if REGION_REGISTER omits overlap/control-plane exclusion or if context_id==0 is misread as a wildcard caller privilege."
+    ],
+    "disconfirming_tests": [
+      "Executed 12 temporary-directory mutation probes against scripts/verify_wire_provenance.py:verify(): all 12 bypassed checks with passed=True errors=[] (unprefixed_define_and_typedef_sqe, indented_define_UNCP_W1_REG_NSSR, parenthesized_nvme_magic_0x454D564EU, renamed_CC_0x0014_and_CSTS_0x001C_and_duplicate_reg_offset, indented_struct_uncp_w1_desc_16B_sgl_array, corrupted_spec_markdown_register_table, function_like_macro_doorbell_formula, corrupted_manifest_block_width_access_bitrange, typedef_struct_uncp_w1_fake_cqe_16B, static_inline_cqe_status_encoder, macro_alias_to_0x1000_or_0x0028, fake_pci_sig_ref_mismatch_vs_header).",
+      "Cross-checked all 36 §3.2 Markdown table rows, 111 UNCP_W1_* macros (+1 guard UNCP_WIRE_V1_H), 9 structs, 39 fields, header docstrings, JSON manifest fields, and numeric overlaps against UNCP-NVMe.md and include/uncp_abi.h programmatically.",
+      "Verified #undef redefinition of UNCP_W1_REG_MAGIC to 0x0028U was caught only because 0x0028 is hardcoded in FORBIDDEN_LEGACY_REG_OFFSETS; redefining to unguarded offsets (e.g., 0x0014U) is silently overwritten in header_regs dict.",
+      "Recommended Gate 2 disconfirming tests after Phase 1 spec fixes: (1) clang AST / preprocessed C verifier test suite including all 12 bypass cases plus bitfields, nested structs, and #undef; (2) litmus/herd7 or TSan model checking DMA-to-MMIO reordering, non-atomic epoch updates, and ISR-vs-sleep race; (3) non-coherent cacheline-poisoning test with 32B adjacent slots and 128B cacheline size; (4) fault-injection test saturating EVENT_DROPPED and wrapping DEV_RESP_EPOCH to 0xFFFFFFFFU asserting no false -ENODEV; (5) concurrent EXEC_COMMAND vs REGION_UNREGISTER and control-plane-overlap REGION_REGISTER tests."
+    ],
+    "assumption_audit": "Key unverified or unstated assumptions in Phase 1: (1) that regex matching plus struct-only C11 probing equals exhaustive C11 header inspection (false — 12 bypasses proven); (2) that non-coherent DMA can safely share 32B slot headers in a 64B cacheline with pre-store dma_sync_single_for_device (false); (3) that PCIe RC->EP DEV_RESP_EPOCH CplD cannot overtake or return ahead of endpoint-initiated posted slot.state=RESPONSE MWr (must be mandated via RO=0, same TC, no separate CSR bypass, or upstream readback flush); (4) that endpoint CSR writes and completion engine updates serialize atomically (stated only in §6 Trigger 7 table, not normatively in §3.7); (5) that any 0xFFFFFFFFU BAR0 read implies surprise removal (false for saturating/wrapping/CSPRNG registers); (6) that 'Zero cribbing' covers only semantic reuse rather than numeric BAR0 offset reuse at 0x0000..0x0024 and legacy UNCP v0.3 VSEC shape carryover.",
+    "excluded_results_check": "No experimental runs or benchmark failures exist to exclude in Phase 1. However, docs/wire-protocol-v1.md omits documenting legacy UNCP v0.3 struct uncp_vsec similarity at @0..@19, omits the 12 verifier blind spots, and pre_snapshot.json omits hashes for dirty baseline/reference files UNCP-NVMe.md, docs/transport-review.md, docs/transport-candidate-v1.md, and README.md."
+  },
+  "provenance_audit": {
+    "manifest_verified": false,
+    "artifact_revision_id": "38c9b710cf7ccecab001ff3e196546112da204d93bd216e4a7bd1239932471fc",
+    "gaps": [
+      "pre_snapshot.json hashes only 5 Phase 1 files; referenced dirty/untracked files UNCP-NVMe.md, docs/transport-review.md, docs/transport-candidate-v1.md, and README.md are unhashed in artifacts[].",
+      "pre_snapshot.json leaves configs, datasets, random_seeds, and execution_commands empty and does not pin gcc version (16.2.1) or compiler flags.",
+      "scripts/verify_wire_provenance.py never parses or cross-checks docs/wire-protocol-v1.md content (only checks is_file() and basename membership in manifest.files).",
+      "scripts/verify_wire_provenance.py never compares design_note (111/111 macros and 47/48 struct/field entries differ in wording), non_copying_confirmation (struct uncp_w1_vsec differs), or pci_sig_reference between include/uncp_wire_v1.h and docs/wire-v1-provenance.json.",
+      "scripts/verify_wire_provenance.py never validates manifest width_bits, access, block, bit_range, or register offset uniqueness, alignment, and < UNCP_W1_BAR0_SIZE bounds.",
+      "scripts/verify_wire_provenance.py regex parser silently skips valid C11 constructs: unprefixed #define, indented #define, function-like macros, typedef struct, indented struct, array fields, bitfields, nested structs, static inline functions, and #undef-then-redefine overrides (silent dict overwrite).",
+      "include/uncp_wire_v1.h:541 describes UNCP_W1_REG_BOOT_CONTROL as 'WO/RW' while docs/wire-protocol-v1.md:121 and docs/wire-v1-provenance.json:361 state 'RW'.",
+      "AC-W1-1 states '111' #defines without clarifying exclusion of the include guard UNCP_WIRE_V1_H (112 total #define lines in include/uncp_wire_v1.h).",
+      "struct uncp_w1_vsec (include/uncp_wire_v1.h:972-1010) mirrors the 24B layout shape @0..@19 of legacy struct uncp_vsec (include/uncp_abi.h:356-364) without disclosing that non-NVMe legacy carry-over in its provenance notes."
+    ]
+  },
+  "critical": [
+    {
+      "summary": "Provenance and anti-cribbing verifier has 12 empirically confirmed bypasses and never reads docs/wire-protocol-v1.md",
+      "location": "scripts/verify_wire_provenance.py:96,133-147,199-245,380-435,441-462",
+      "evidence": "All 12 temp-dir mutation probes returned passed=True errors=[]: unprefixed NVMe #define + typedef SQE/SGL, indented #define UNCP_W1_REG_NSSR, parenthesized (0x454D564EU), duplicate/renamed 0x0014U, indented 16B SGL struct with uint8_t rsvd[3], corrupted spec Markdown table (0x0040->0x9999 and DEV_STATE->CSTS), function-like doorbell macro, corrupted manifest width_bits/access/block/bit_range, typedef 16B CQE, static inline CQE status encoder, macro alias to UNCP_W1_BAR0_SIZE (0x1000U), and mismatched fake pci_sig_reference. Fix by running a preprocessed/AST C parser (e.g. pycparser/libclang or gcc -E + strict token scan), enforcing register uniqueness/alignment/bounds and all legacy offsets, cross-checking Markdown §3.2 table and all header-vs-manifest metadata fields, and expanding tests/test_wire_v1_provenance.py."
+    },
+    {
+      "summary": "32-byte slot cacheline sharing and broken non-coherent DMA barrier sequence risk silent corruption and lost requests",
+      "location": "include/uncp_wire_v1.h:1013-1071; docs/wire-protocol-v1.md:195-201,236-248",
+      "evidence": "Two 32B struct uncp_w1_slot records pack into a single 64B cacheline. On non-coherent DMA, §3.8 Row 1 uses 'should' rather than mandatory coherent allocation for slot_tbl and calls dma_sync_single_for_device() *before* storing slot->state=REQUEST; cleaning/invalidating a 64B line clobbers the adjacent slot's live state and omits flushing the state store itself. Likewise, 64B req_stride/resp_stride allows DMA_TO_DEVICE and DMA_FROM_DEVICE buffers to share a 128B cacheline on ARCH_DMA_MINALIGN=128 AArch64 hosts (requiring dma_cacheline_size/ARCH_DMA_MINALIGN-aligned strides or separate arenas). §3.8 completely omits event_slot transitions (device reclaims EMPTY, requiring host dma_sync_single_for_device after EMPTY store and dma_sync_single_for_cpu before reading DELIVERED). Make slot headers 64B (or max-cacheline-padded/explicitly mandatory coherent-only with dma_alloc_coherent) and add event_slot ordering rows."
+    },
+    {
+      "summary": "Epoch-arming lost-wakeup-free protocol has ordering, atomicity, and host-side sleep-race holes",
+      "location": "docs/wire-protocol-v1.md:203-235,244,306",
+      "evidence": "1) Host loop omits setting/checking an atomic ISR wake flag before writel(observed, HOST_ARM_RESP_EPOCH), creating a classic host-side lost wakeup if MSI-X fires between writel and sleep_waiting_for_msix_or_timeout(). 2) Device step 1-2 lacks a normative PCIe ordering mandate (RO=0, same TC, single serialized path, or upstream MRd readback flush ensuring slot.state=RESPONSE reaches host-visible RAM before readl(DEV_RESP_EPOCH) CplD returns); otherwise host reads new DEV_RESP_EPOCH, misses stale slot.state, arms observed=E_new, and sleeps until timeout. 3) Endpoint atomicity between (DEV_RESP_EPOCH++; read HOST_ARM_RESP_EPOCH) and (write HOST_ARM_RESP_EPOCH; compare DEV_RESP_EPOCH != HOST_ARM_RESP_EPOCH) is only assumed in §6 line 306, not required normatively in §3.7. 4) Coalesced transition edge wording should explicitly require re-arm on every write when mismatched (already hinted) and specify FAULT wakeup when the event table is full."
+    },
+    {
+      "summary": "Surprise-removal rule causes guaranteed false-positive -ENODEV disconnects on valid 0xFFFFFFFFU register values",
+      "location": "docs/wire-protocol-v1.md:107-110,123,125,145,199,253",
+      "evidence": "§3.9.2 line 253 declares 'Any BAR0 read returning 0xFFFFFFFFU triggers immediate transition of the host handle to disconnected/failed state... fail every pending request at most once with -ENODEV.' Yet EVENT_DROPPED saturates at UINT32_MAX (0xFFFFFFFFU), DEV_RESP_EPOCH/DEV_EVENT_EPOCH/RESET_EPOCH wrap through 0xFFFFFFFFU, and CSPRNG-seeded 64-bit ACTIVE_SESSION_LO/HI can legitimately equal 0xFFFFFFFFU. Must corroborate 0xFFFFFFFFU by reading a known non-0xFFFFFFFFU register (e.g., UNCP_W1_REG_MAGIC != 0x31575055U) or PCI config Vendor ID == 0xFFFF before tearing down the session."
+    }
+  ],
+  "major": [
+    {
+      "summary": "REGION_REGISTER lacks dma_addr==0, intra-region overlap, and control-plane exclusion checks, and context_id==0 rule is ambiguous",
+      "location": "docs/wire-protocol-v1.md:176-194",
+      "evidence": "§3.5 permits extent.dma_addr==0, overlapping extents, and bulk regions aliasing slot_tbl/payload/event_tbl (allowing EXEC_COMMAND DMA writes to corrupt slot.state/resp_hdr/event_slot post-validation). Line 190 'authorized for the calling context_id (or context_id == 0 shared staging)' is ambiguous between a shared *region* (region.context_id==0) vs a privileged *caller* (caller.context_id==0 bypassing isolation). Also missing: atomic lookup+refcount-increment contract preventing EXEC_COMMAND vs REGION_UNREGISTER TOCTOU unmap-during-DMA, request_bytes==8 and region_token!=0 validation for REGION_UNREGISTER, and MAX_REGION_BYTES==0 check."
+    },
+    {
+      "summary": "Session bootstrap handshake lacks BOOT_CONTROL==NOP polling, ACTIVE_SESSION ordering/tearing guard, and invalid-state rules",
+      "location": "docs/wire-protocol-v1.md:130-162",
+      "evidence": "Rule 10 tells host to poll DEV_STATE==ACTIVE without requiring BOOT_CONTROL==NOP first, so host cannot distinguish an in-progress ATTACH_SESSION from a rejected one remaining in IDLE (or stale FAULT_REASON=BOOTSTRAP_INVALID from a prior attempt). Device lacks an ordering requirement to write ACTIVE_SESSION_{LO,HI} before publishing DEV_STATE=ACTIVE (and lacks a seqlock/state guard against torn 64-bit reads during transitions). Unspecified: clearing BOOT_CONTROL on success, clearing FAULT_REASON on valid attach, invalid-state BOOT_CONTROL writes (e.g. ATTACH_SESSION while ACTIVE/FAULT, QUIESCE_DETACH while IDLE, unknown enum values), QUIESCE_DETACH handling of pending REQUEST slots, ACTIVE_SESSION clearing on detach, DEV_RESP_EPOCH/HOST_ARM_RESP_EPOCH reset vs persist on re-attach, TIMEOUT_MS==0 rejection, and RESET_EPOCH initial value/wraparound."
+    },
+    {
+      "summary": "Slot state machine omits duplicate in-flight request_id check, invalid slot.state handling, payload snapshotting, and host mismatch action",
+      "location": "docs/wire-protocol-v1.md:163-175",
+      "evidence": "§3.4 states request_id must be unique among in-flight slots, yet device validation (line 168) does not check uniqueness across active slots, does not reject unknown slot.state values (>=3) as FAULT_SLOT_PROTOCOL, does not mandate single-copy snapshot/validation of request payload against host mutation (TOCTOU), and does not forbid device modification of request header fields other than response_bytes/state. Host RESPONSE path (line 172) omits the action when resp.session_id, resp.request_id, or response_bytes fail validation (fault session vs fail request vs leak slot in RESPONSE)."
+    },
+    {
+      "summary": "Prose contradicts numeric BAR0 offset overlap with UNCP-NVMe.md and omits legacy struct uncp_vsec shape disclosure",
+      "location": "docs/wire-protocol-v1.md:30,89-127,294; include/uncp_wire_v1.h:972-1010; include/uncp_abi.h:356-364",
+      "evidence": "While semantics are completely distinct, BAR0 Block 0 assigns registers to numeric offsets 0x0000, 0x0004, 0x0008, 0x000C, 0x0010, 0x0014, 0x001C, 0x0020, 0x0024 (matching UNCP-NVMe.md elements 1-8 numerically), contradicting the absolute wording 'No register offsets... may be reused'. Additionally, struct uncp_w1_vsec keeps the 24B layout shape @0..@19 of legacy struct uncp_vsec (ext_cap_hdr/vsec_hdr/magic/version/bar). Revise spec wording to distinguish semantic vs numeric offset separation and explicitly document legacy non-NVMe VSEC layout carryover."
+    },
+    {
+      "summary": "pre_snapshot.json omits hashes for referenced baseline documents, execution commands, and toolchain version",
+      "location": "reviews/wire-v1-gate1/pre_snapshot.json:1-89",
+      "evidence": "Snapshot binds 5 Phase 1 files, uv.lock, pyproject.toml, and Python 3.15.2, but dirty_count=9 includes unhashed UNCP-NVMe.md, docs/transport-review.md, docs/transport-candidate-v1.md, and README.md; configs, datasets, random_seeds, and execution_commands are empty; gcc version (16.2.1) and flags are not recorded."
+    },
+    {
+      "summary": "Wire header lacks explicit little-endian annotations, endian-conversion helpers, or compile-time endianness guard",
+      "location": "include/uncp_wire_v1.h:15-25,972-1299; docs/wire-protocol-v1.md:72",
+      "evidence": "Spec mandates little-endian multi-byte wire integers, yet all structs use host-endian uint16_t/uint32_t/uint64_t without __le* types, accessor helpers, or __BYTE_ORDER__ check, risking silent mis-decoding on big-endian hosts."
+    }
+  ],
+  "minor": [
+    {
+      "summary": "UNCP_W1_REG_BOOT_CONTROL access label mismatch ('WO/RW' vs 'RW')",
+      "location": "include/uncp_wire_v1.h:541; docs/wire-protocol-v1.md:121; docs/wire-v1-provenance.json:361",
+      "evidence": "Header docstring says 'WO/RW register', whereas both spec §3.2 and provenance manifest say 'RW'. Reconcile to 'RW' (noting self-clearing to NOP)."
+    },
+    {
+      "summary": "AC-W1-1 count ambiguity (111 UNCP_W1_* macros vs 112 total #defines)",
+      "location": "docs/wire-protocol-v1.md:292; include/uncp_wire_v1.h:16",
+      "evidence": "Header has 112 #define directives including include guard UNCP_WIRE_V1_H; clarify AC-W1-1 refers to 111 UNCP_W1_* protocol macros excluding the header guard."
+    },
+    {
+      "summary": "event_seq semantics on dropped events and starting value unspecified",
+      "location": "docs/wire-protocol-v1.md:195-202",
+      "evidence": "Spec does not state whether event_seq starts at 0 or 1, or whether event_seq increments when an event is dropped into EVENT_DROPPED (determining whether gaps pinpoint dropped positions or only total count)."
+    },
+    {
+      "summary": "Missing VSEC ext_cap_hdr and vsec_hdr field shift/mask constants and payload structs for non-region kinds",
+      "location": "include/uncp_wire_v1.h:42-73,670-740",
+      "evidence": "ext_cap_hdr and vsec_hdr lack shift/mask constants (only VSEC_LEN=24 in bits 31:20 is mentioned in prose/docstring). Request/response payload structs for CANCEL_REQUEST, QUERY_INFO, CONTEXT_CREATE, CONTEXT_DESTROY, POWER_CONTROL, and TELEMETRY_READ are not yet defined (and CANCEL_REQUEST does not clarify that OK does not imply DMA stopped)."
+    },
+    {
+      "summary": "Payload arena mixing DMA_TO_DEVICE and DMA_FROM_DEVICE in one mapping forces DMA_BIDIRECTIONAL",
+      "location": "docs/wire-protocol-v1.md:157-158,180",
+      "evidence": "Splitting request and response arenas into separate 4096B-aligned mappings (or enforcing page-aligned req_arena_bytes) would permit least-privilege directional IOMMU mappings matching §3.5."
+    },
+    {
+      "summary": "Exact UINT64_MAX boundary inequality and boot_session CSPRNG reload uniqueness wording",
+      "location": "docs/wire-protocol-v1.md:145,155,185",
+      "evidence": "Re-seeding a monotonic counter with CSPRNG 'on hardware reset' loses deterministic monotonicity across resets/reloads (probabilistic 2^-64 uniqueness). Also state exact overflow check `len <= UINT64_MAX - addr` (and clarify whether zero-length region slices are no-ops or rejected)."
+    },
+    {
+      "summary": "Redundant compound struct anti-cribbing checks and case sensitivity note",
+      "location": "scripts/verify_wire_provenance.py:422-429",
+      "evidence": "Lines 422-426 check {'opcode','flags','cid'} and {'sq_head','sq_id','status'}, yet 'opcode', 'sq_head', 'sq_id' are already unconditionally rejected by FORBIDDEN_FIELD_NAMES, and FORBIDDEN_MAGIC_VALUES omits big-endian 'NVME' (0x4E564D45) / 'NVMe' (0x4E564D65) / 'UNCP' (0x554E4350)."
+    },
+    {
+      "summary": "Large fragmented REGION_REGISTER extent lists are bounded by per-slot req_stride",
+      "location": "docs/wire-protocol-v1.md:147,181-188",
+      "evidence": "At req_stride=64, max extent_count is 3; registering hundreds of fragmented extents forces large req_stride across all slots because no multi-part registration exists (design trade-off to document)."
+    },
+    {
+      "summary": "Minor header-vs-manifest wording drift on design_note and uncp_w1_vsec non_copying_confirmation",
+      "location": "include/uncp_wire_v1.h; docs/wire-v1-provenance.json",
+      "evidence": "111/111 macro design_notes, 47/48 struct/field design_notes, and struct uncp_w1_vsec non_copying_confirmation are paraphrased differently between header and manifest ('follow' vs 'adopt') with no semantic conflict, showing the verifier does not enforce canonical text binding."
+    }
+  ],
+  "verification_commands": [
+    {
+      "command": "sha256sum docs/wire-protocol-v1.md include/uncp_wire_v1.h docs/wire-v1-provenance.json scripts/verify_wire_provenance.py tests/test_wire_v1_provenance.py uv.lock pyproject.toml",
+      "observed_output": "All 7 hashes matched reviews/wire-v1-gate1/pre_snapshot.json byte-for-byte: da4b0a7a... wire-protocol-v1.md, 84e07dd8... uncp_wire_v1.h, 259ed00e... wire-v1-provenance.json, dabb68bd... verify_wire_provenance.py, dc6461d8... test_wire_v1_provenance.py, 423fb5ab... uv.lock, b6f52131... pyproject.toml."
+    },
+    {
+      "command": "uv run scripts/verify_wire_provenance.py",
+      "observed_output": "exit 0; status=PASS, counts={registers:36, bitfields_and_constants:75, structs:9, fields:39, files:2, errors:0}."
+    },
+    {
+      "command": "uv run pytest -p no:cacheprovider tests/test_wire_v1_provenance.py -v",
+      "observed_output": "exit 0; 7 passed in 0.28s (Python 3.15.2, pytest 9.2.0)."
+    },
+    {
+      "command": "gcc (GCC 16.2.1 20260810) strict compile probe via temp dir: -std=c11 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wshadow; -std=c99 -Wall -Wextra -Werror; g++ -std=c++17 -Wall -Wextra -Werror",
+      "observed_output": "All three compilations exited rc=0 with empty stderr."
+    },
+    {
+      "command": "Read-only Python cross-check script (header vs manifest vs spec §3.2 vs UNCP-NVMe.md vs include/uncp_abi.h + comment hygiene)",
+      "observed_output": "112 total #define lines (111 UNCP_W1_* + UNCP_WIRE_V1_H), 9 structs, 39 fields, 48 _Static_asserts, 0 duplicate reg offsets, 0 reserved overlaps, 0 uncovered bytes in 0x0000..0x0FFF, 36/36 §3.2 rows matched manifest (symbol/offset/width/access/block/origin), 0 COMPAT_SHIM, 0 copied!=false, 0 // comments in uncp_wire_v1.h and test_wire_v1_provenance.py (2 string/doc occurrences in verify_wire_provenance.py itself), 0 # comments in Python files. Detected: design_note diffs=111 macros & 47 struct/field, NCC diff=1 (uncp_w1_vsec), BOOT_CONTROL 'WO/RW' vs 'RW', numeric overlap of 0x0000,0x0004,0x0008,0x000C,0x0010,0x0014,0x001C,0x0020,0x0024 with NVMe offsets and 0x0000,0x0008..0x0024,0x0040..0x0054 with legacy uncp_abi.h offsets."
+    },
+    {
+      "command": "Read-only temporary-directory mutation bypass suite against scripts/verify_wire_provenance.py:verify()",
+      "observed_output": "12 distinct bypasses returned passed=True errors=[]: unprefixed_define_and_typedef_sqe, indented_define_UNCP_W1_REG_NSSR, parenthesized_nvme_magic_0x454D564EU, renamed_CC_0x0014_and_CSTS_0x001C_and_duplicate_reg_offset, indented_struct_uncp_w1_desc_16B_sgl_array, corrupted_spec_markdown_register_table, function_like_macro_doorbell_formula, corrupted_manifest_block_width_access_bitrange, typedef_struct_uncp_w1_fake_cqe_16B, static_inline_cqe_status_encoder, macro_alias_to_0x1000_or_0x0028, fake_pci_sig_ref_mismatch_vs_header. undef_and_redefine_magic_offset_0x0028 failed only on hardcoded 0x28."
+    },
+    {
+      "command": "ls -la && git status --short && ls -la reviews/wire-v1-gate1/ && git diff README.md",
+      "observed_output": "Confirmed dirty_count=9 matching pre_snapshot.json (plus reviews/wire-v1-gate1/pre_snapshot.json); README.md adds transport-under-review notice. No workspace files were modified during this audit."
+    }
+  ]
+}

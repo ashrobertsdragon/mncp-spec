@@ -1,0 +1,78 @@
+{
+  "gate": "gate2",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "Trigger 'Trigger 4 (Math-vs-Code-vs-Prose Contradiction)' triggered REJECT: README.md:78-89,104-116,150-171 contradicts Makefile and current layout (2 broken links, 9 missing active paths, false build/verify commands). scripts/verify_wire_provenance.py fails to enforce multiple documented invariants (17 bypasses with passed=True, errors=0).",
+    "Trigger 'Trigger 7 (Hypothesis Protection and Confirmation Bias)' triggered REJECT: tests/test_wire_v1_provenance.py passes 37/37 tests, yet independent red-teaming found 17 distinct bypasses returning passed=True, errors=0.",
+    "Checklist 'CHK-3 Red-team verifier soundness (verify_wire_provenance.py) & test suite' triggered REJECT: 37/37 pytest passed in 1.84s, yet 17/26 adversarial mutation probes bypassed verify() with passed=True, n_err=0 (C1, C2, C3, M2, M3).",
+    "Checklist 'CHK-4 Build (Makefile), REUSE.toml, README.md, quarantine integrity' triggered REJECT: Makefile clean (m3: add check-header); REUSE.toml omits Makefile, UNCP-NVMe.md, and legacy-nvme-tainted subdirs (m2); legacy-nvme-tainted/README.md valid and zero active code imports legacy; README.md has 2 broken links, 9 missing paths, and false Quickstart commands (M1).",
+    "AcceptanceCriterion '[AC-1] AC-W1-1 (Gate 2, due now)' triggered REJECT: Real artifacts pass, but C1, C2, M2, and M3 prove verify_wire_provenance.py exits 0 on duplicate JSON keys, duplicate structs[].fields[], null/bogus bit_range, bool-as-int, spdx_license/top-level/header_path tampering, duplicate \u00a73.2 section, poisoned prose, and ZWSP notes.",
+    "AcceptanceCriterion '[AC-2] AC-W1-2 (Gate 2, due now)' triggered REJECT: Real header passes, but C3 proves verify_wire_provenance.py exits 0 when BE guard is disabled via #else (forced BE compiles rc=0), when 52 _Static_asserts are duplicated in a dead branch or gated under #ifdef __KERNEL__, or when #endif closes the include guard immediately after #define UNCP_ABI_H. Also m1.",
+    "AcceptanceCriterion '[AC-4] AC-W1-4 (Gate 2, due now)' triggered REJECT: All 36 negative tests exist and pass (37/37 in 1.84s), but miss all 17 live bypasses in C1-C3 and M2-M3; two tests assert overly broad error substrings.",
+    "3 CRITICAL defect(s) reported.",
+    "3 MAJOR defect(s) reported."
+  ],
+  "deferred_obligations": [
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 1 (Pareto / Trivial-Win / Truncated Frontier)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Performance sweeps, baseline tuning parity, and PCIe latency/bandwidth comparisons apply only after Phase 2 (M1..M5) implementation and hardware benchmarking."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 3 (Attribution & Ablation Failure)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Component ablations require the Phase 2 transport implementation and Phase 3 hardware testbed."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 6 (Statistical Power, Sample Size & Generalization)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Multi-seed stress runs (2026..2041), libFuzzer (>= 1M execs/target), and n >= 10 exact binomial CIs belong to Phase 2/3 execution and Gate 3 audit."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-1] AC-W1-5",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Phase 2 implementation is pending user approval after Gate 2 Phase 1 audit."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-2] AC-W1-6",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Phase 2 implementation is pending user approval after Gate 2 Phase 1 audit."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-3] AC-W1-7",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Phase 2 implementation is pending user approval after Gate 2 Phase 1 audit."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-4] AC-W1-8",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Explicitly deferred to Gate 3 (M4/M5)."
+    }
+  ],
+  "snapshot_id": "4570e74f770931786baa4d3ff19a56ec360a630c6b58783e2bd2005130bfb26f",
+  "counts": {
+    "critical": 3,
+    "major": 3,
+    "minor": 4,
+    "triggers_audited": 7,
+    "checklist_items": 6,
+    "acceptance_criteria_items": 8,
+    "verification_commands": 6
+  }
+}

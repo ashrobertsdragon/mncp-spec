@@ -1,0 +1,72 @@
+{
+  "gate": "gate2",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "Checklist 'CHK-G2-5 Unit tests, linters, and code-hygiene rules pass cleanly' triggered REJECT: make check (92/92 pytest passed in 15.24s) and uv run --no-sync ruff check passed (All checks passed!), Python 3.10+ annotations complete (0 missing, 0 deprecated typing imports), and 0 '#' comments in Makefile and both Python files. However, REUSE.toml leaves 50 tracked repository files without REUSE.toml entries or in-file SPDX headers (2 tracked root files: .gitattributes, .gitignore; 48 tracked non-Phase-1 files under docker/, locks/, sims/, and tests/).",
+    "AcceptanceCriterion '[AC-3] Adversarial red-team soundness & test suite' triggered REJECT: tests/test_wire_v1_provenance.py passed 92/92 tests and independent temp-dir red-team suite passed 84/84 targeted probes. However, a fresh probe revealed scripts/verify_wire_provenance.py:555-561 omits 'PCI-SIG reference:' from forbidden_brief_tokens in parse_doc_tags(): mutating UNCP_W1_VSEC_REV's @brief line to '@brief PCI-SIG reference: fake claim.' returned ok=True, status=PASS, errors=[].",
+    "AcceptanceCriterion '[AC-4] Build, reuse, docs, quarantine & code hygiene' triggered REJECT: All 5 SPDX expressions in REUSE.toml resolve to existing LICENSES/<id>.txt files; all 4,703 files in legacy-nvme-tainted/ and all active Phase 1 files (plus pyproject.toml, uv.lock, skills-lock.json) are covered; 0 '#' comments in Makefile/verify_wire_provenance.py/test_wire_v1_provenance.py; 0 missing type annotations; 0 deprecated typing imports; 0 broken Markdown links (39 README.md, 12 LICENSE.md, 2 legacy-nvme-tainted/README.md). However, 50 tracked files outside LICENSES/, REUSE.toml, .agents/, and reviews/ have neither REUSE.toml annotations nor in-file SPDX headers: 2 root files (.gitattributes, .gitignore) and 48 non-Phase-1 files (docker/ 3, locks/ 1, sims/ 35, tests/ simulation tests 9)."
+  ],
+  "deferred_obligations": [
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 1 (Pareto / Trivial-Win / Truncated Frontier)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Comparative sweep, baseline tuning parity, and PCIe bandwidth/latency frontier checks belong to Gate 3 after Phase 2/3 execution."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 3 (Attribution & Ablation Failure)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Component ablation ladder verification requires runnable M2..M5 artifacts and benchmark outputs at Gate 3."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 6 (Statistical Power, Sample Size & Generalization)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Statistical estimators, multi-seed stress tests, and hardware generalization belong to Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-5] AC-W1-5",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Implementation and fuzz results (ASan/UBSan/libFuzzer, >=1M execs/target, seed 2026) are deferred to Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-6] AC-W1-6",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Lost-wakeup stress tests and DMA ownership simulations are deferred to Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-7] AC-W1-7",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Corroborated surprise removal, healthy 0xFFFFFFFFU, transient glitch, and FLR epoch tests are deferred to Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-8] AC-W1-8",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "End-to-end parity, QEMU-vs-silicon disclaimer, and hardware benchmark/ablation evaluation belong to Gate 3."
+    }
+  ],
+  "snapshot_id": "c67ccfa30aa6fdb58dff471c3c4c6413303c08d1f9e15e8a24b019bd2e8ce827",
+  "counts": {
+    "critical": 0,
+    "major": 0,
+    "minor": 2,
+    "triggers_audited": 7,
+    "checklist_items": 5,
+    "acceptance_criteria_items": 12,
+    "verification_commands": 6
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "gate": "gate1",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "Trigger 'Trigger 4 (Math-vs-Code-vs-Prose Contradiction)' triggered REJECT: Two internal prose/specification contradictions exist in uncp-v1.0.md: (1) \u00a73.3 Rule 1 (uncp-v1.0.md:167) states 'All \u00a73.1 Rule 6 discovery checks must hold:' followed by a colon list containing UNCP_W1_REG_FEATURES & UNCP_W1_FEAT_ATOMIC_STATE32 (absent from \u00a73.1 Rule 6 at line 97 and all of \u00a73.1) while omitting four checks present in \u00a73.1 Rule 6 (max_slots, max_events, UNCP_W1_REG_MAX_REQ_BYTES, UNCP_W1_REG_MAX_RESP_BYTES); (2) \u00a73.7 lines 303-306 and 375-378 accept an uncorroborated transient 0xFFFFFFFFU read for observed, contradicting the T1 precondition of the \u00a73.7 proof sketch at line 422. Note: BAR0 38-row 0x0000..0x0FFF partition, 80 scalar constants (118 macros), 9 structs / 43 fields (zero implicit padding), timeout bounds, sweep math, and AC-W1-3/4 counts all passed programmatic checks.",
+    "Trigger 'Trigger 5 (Physical / Domain Plausibility & Conservation Laws)' triggered REJECT: Under \u00a73.7's own transient-0xFFFFFFFFU BAR0 glitch fault model (handled for state at lines 290, 321, 357, 387 and tested in AC-W1-7 at line 539), uncorroborated 0xFFFFFFFFU returned by readl(BAR0 + UNCP_W1_REG_DEV_*_EPOCH) at lines 303-306 and 375-378 is written directly to UNCP_W1_REG_HOST_ARM_*_EPOCH, deterministically suppressing MSI-X wakeup (reproduced via uv run python -c: observed=0xffffffff dev_epoch=0xffffffff host_arm=0xffffffff irq_seen=0 undelivered_events=1 lost_wakeup=True), stalling resp_consumer_loop() up to 600,000 ms and hanging event_consumer_loop() indefinitely. Additionally, \u00a73.7 Invariant 2 (line 261) omits cross-block MWr-to-MRd ordering between HOST_ARM_*_EPOCH (Block 3) and DEV_STATE (Block 1), and \u00a73.7 Invariant 3 (line 262) omits committing FAULT_REASON before DEV_STATE = FAULT.",
+    "Checklist 'Physical equations, solver formulations, and domain invariants are mathematically consistent and computationally tractable within the target budget.' triggered REJECT: BAR0 partition (38 regs + 5 reserved ranges = 4096 B, 0 NVMe overlap), 80 scalar constants (118 macros), 9 structs / 43 fields (0 implicit padding), timeout bounds (600000U < MAX_JIFFY_OFFSET at HZ in 100..1000 on 32/64-bit), wraparound bounds (4097 and 1025 << 2^32), max_inline_bytes, and 4224U all passed checks. However, uncp-v1.0.md contains 1 MAJOR lost-wakeup defect (\u00a73.7:303-306,375-378 transient 0xFFFFFFFFU on observed) and 6 MINOR defects (\u00a73.7:332-335,403-406 missing session_dead check before release_*_slots/link_lost read; \u00a73.1:97 vs \u00a73.3:167 FEAT_ATOMIC_STATE32 mismatch; \u00a73.7:261 cross-block MWr-to-MRd ordering omission; \u00a73.7:262 FAULT_REASON-before-DEV_STATE ordering omission; \u00a73.4:213 missing host handling for resp.outcome >= 13U; \u00a73.6:252 missing event_seq == 0 rejection).",
+    "1 MAJOR defect(s) reported."
+  ],
+  "deferred_obligations": [
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-1 (Gate 2: bijective three-way provenance across header, manifest, and \u00a73.2 table)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "AC-W1-1 audits C header, JSON manifest, and Python verifier code, which belong strictly to Gate 2."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-2 (Gate 2: compiled C11 sizeof/_Alignof/offsetof and macro-value probe, 52 _Static_asserts)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "AC-W1-2 verifies compiled C11 header assertions and probe code, which belong strictly to Gate 2."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-4 (Gate 2: 36 negative adversarial mutations, 37 total tests in tests/test_wire_v1_provenance.py)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "AC-W1-4 audits pytest mutation suite code and execution, which belong strictly to Gate 2."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-5 (Gate 2 Impl / Gate 3 Results: M1 pure-C validator/codec and ASan/UBSan/libFuzzer)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "AC-W1-5 requires M1 implementation (Gate 2) and empirical libFuzzer logs (Gate 3), outside Gate 1."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-6 (Gate 2 Impl / Gate 3 Results: M2/M3 lost-wakeup TSan/litmus & non-coherent DMA stress)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "AC-W1-6 requires M2/M3 implementation (Gate 2) and TSan/stress outputs (Gate 3), outside Gate 1."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-7 (Gate 2 Impl / Gate 3 Results: corroborated surprise removal, healthy/transient 0xFFFFFFFFU, FLR RESET_EPOCH, disconnect fault injection)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "AC-W1-7 requires M2/M3 implementation (Gate 2) and fault-injection results (Gate 3), outside Gate 1."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-8 (Gate 3 Results: end-to-end M4/M5 parity, hardware abandonment, sweep, CIs, ABL-0..ABL-3)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate3",
+      "justification": "AC-W1-8 covers end-to-end parity and empirical/hardware evaluation results strictly deferred to Gate 3."
+    }
+  ],
+  "snapshot_id": "a5fc61190401a5689b51796e6ed443862d51187d21e9411f8317ec69f8d2544e",
+  "counts": {
+    "critical": 0,
+    "major": 1,
+    "minor": 6,
+    "triggers_audited": 7,
+    "checklist_items": 7,
+    "acceptance_criteria_items": 9,
+    "verification_commands": 8
+  }
+}

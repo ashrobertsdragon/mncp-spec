@@ -1,0 +1,74 @@
+{
+  "gate": "gate2",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "Trigger 'Trigger 4 (Math-vs-Code-vs-Prose Contradiction)' triggered REJECT: Two verified docstring/contract contradictions in scripts/verify_wire_provenance.py: (1) _strip_commonmark_links_core (line 2183) and _strip_inline_links_once (line 2300) explicitly document O(n) runtime, but measured timing on '!['*n + '[](x)'*n scales quadratically: n=1000 -> 0.0149s, n=2000 -> 0.0637s (4.28x), n=4000 -> 0.2713s (4.26x), n=8000 -> 1.1051s (4.07x); _strip_markdown_links on '!['*n + '[]'*n: n=1000 -> 0.0080s, n=2000 -> 0.0332s, n=4000 -> 0.1398s, n=8000 -> 0.5583s; parse_spec_register_table on spec + '### ' + '!['*n + '[]'*n + ' 9.9': n=1000 -> 0.0222s, n=2000 -> 0.0519s, n=4000 -> 0.1679s. (2) parse_spec_section_3_10 (line 2611) claims to 'strictly validate[] \u00a73.10 headings, counts, scalar bullets, bit ranges, and struct table', yet direct calls return 0 errors on missing shift bit_range, inverted bit_range ('16:19'), OOB bit_range ('99:16'), spurious bit_range on scalar constant, wrong struct size/padding (16B for 8B field), and wrong field offset (@16 instead of @8). Actual header/manifest/spec \u00a73.2/\u00a73.10 data values themselves agree with 0 mismatches.",
+    "Trigger 'Trigger 7 (Hypothesis Protection and Confirmation Bias)' triggered REJECT: tests/test_wire_v1_provenance.py:3156 (test_attempt20_linear_time_and_no_recursion_error_on_nested_links) only tests '!['*1200 + 'a' + '](x)'*1200 (matching image closers where is_img=True), which never executes the backward non-image deactivation loop at scripts/verify_wire_provenance.py:2262-2266, 2275-2279, and 2284-2288. It missed the disconfirming interleaved pattern '!['*n + '[]'*n / '[](x)'*n that triggers Theta(n^2) scaling. Likewise, contradiction tests missed direct rule variants 'not a clean room', 'not a clean-room', 'not_a_clean_room', and 'co-pied', which pass verify() end-to-end when synchronized between header and manifest.",
+    "Checklist 'CHK-G2-1 Executable math-vs-code and model-vs-assumption fidelity tests pass' triggered REJECT: make check passed (verify_wire_provenance.py PASS, 151/151 pytest passed, gcc C11 syntax check passed), and independent header/manifest/spec cross-checks confirmed 38 regs, 80 consts, 9 structs, 43 fields, and 52 _Static_asserts. However, independent disconfirming execution proved _strip_commonmark_links_core/_strip_inline_links_once are Theta(n^2) despite O(n) docstrings, _find_section_headings misses glued boundaries (e.g., '### [a[3.2](x)](y)'), and direct parse_spec_section_3_10 / parse_spec_register_table omit claimed semantic validations.",
+    "AcceptanceCriterion '[AC-3] Adversarial red-team soundness & test suite' triggered REJECT: Although 151/151 existing pytest tests pass and CLI/JSON/duplicate-key/bool/null/unhashable probes all failed closed without crashes, independent adversarial probing uncovered 1 MAJOR defect (Theta(n^2) scaling in _strip_commonmark_links_core/_strip_inline_links_once/_strip_markdown_links/_find_section_headings on '!['*n + '[]'*n / '[](x)'*n) and 4 MINOR defects (FORBIDDEN_PROVENANCE_PATTERNS misses 'not a clean room'/'not a clean-room'/'not_a_clean_room'/'co-pied'; _find_section_headings boundary gluing on 8 tested forms; direct-caller contract gaps in parse_spec_section_3_10 and parse_spec_register_table plus triple _validate_spec_structure execution; orig_match '} ;' cross-struct span).",
+    "1 MAJOR defect(s) reported."
+  ],
+  "deferred_obligations": [
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 1 (Pareto / Trivial-Win / Truncated Frontier)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Pareto frontier, baseline tuning parity, and sweep-truncation audits belong to Phase 3 empirical evaluation at Gate 3 per uncp-v1.0.md \u00a74 and \u00a76."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 3 (Attribution & Ablation Failure)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Component ablation ladder (ABL-0, ABL-1, ABL-2, ABL-3c, ABL-3) and materiality attribution are scheduled for Phase 3 hardware benchmarking at Gate 3."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 6 (Statistical Power, Sample Size & Generalization)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Statistical power, CIs, multi-seed stress tests, and hardware generalization audits are scheduled for Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-5] AC-W1-5",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Explicitly deferred to Gate 3 (and Phase 2 M1 implementation) per Gate 2 scope separation."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-6] AC-W1-6",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Explicitly deferred to Gate 3 per Gate 2 scope separation."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-7] AC-W1-7",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Explicitly deferred to Gate 3 per Gate 2 scope separation."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-8] AC-W1-8",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Explicitly deferred to Gate 3 per Gate 2 scope separation; QEMU is not physical hardware qualification."
+    }
+  ],
+  "snapshot_id": "df69bc392fc57c4565fa2f9f5ceb42c063ebcadcd60bf46e2a974d470f649432",
+  "counts": {
+    "critical": 0,
+    "major": 1,
+    "minor": 4,
+    "triggers_audited": 7,
+    "checklist_items": 5,
+    "acceptance_criteria_items": 12,
+    "verification_commands": 6
+  }
+}

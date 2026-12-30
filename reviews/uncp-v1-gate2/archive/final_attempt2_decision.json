@@ -1,0 +1,74 @@
+{
+  "gate": "gate2",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "Trigger 'Trigger 4 (Math-vs-Code-vs-Prose Contradiction)' triggered REJECT: Live include/uncp_abi.h, docs/uncp-abi-provenance.json, and uncp-v1.0.md are internally consistent (38 registers, 80 constants, 9 structs, 43 fields, 52 distinct _Static_asserts, 0 padding bytes, 10/10 present \u00a73.10 bit_range tags match, 7 omitted (1U << k) \u00a73.10 tags match locked Gate 1 prose exception). However, scripts/verify_wire_provenance.py permits contradictions in isolated mutation tests: CommonMark shadow \u00a73.2/\u00a73.10 headings bypass _find_section_headings() (M1), unpinned \u00a73.2/\u00a73.10 heading text allows contradicting UNCP_W1_BAR0_SIZE or marking sections deprecated/ignored (m3), and str(entry.get('value', '')) coerces non-string JSON integers on suffixless constants (m2).",
+    "Trigger 'Trigger 7 (Hypothesis Protection and Confirmation Bias)' triggered REJECT: Independent red-team mutation testing in tempfile.TemporaryDirectory() copies disconfirmed verifier soundness on 4 reproducible defects in scripts/verify_wire_provenance.py (M1, m1, m2, m3). All findings are blocking.",
+    "Checklist 'CHK-G2-3 Verifier accuracy and failure telemetry without silent fallbacks' triggered REJECT: scripts/verify_wire_provenance.py has M1 (CommonMark ATX/Setext shadow-heading bypasses), m1 (unhandled UnicodeDecodeError traceback on non-UTF-8 header/spec files instead of FAIL JSON), m2 (str() coercion allows non-string JSON value on suffixless constants), and m3 (unpinned \u00a73.2/\u00a73.10 heading text).",
+    "AcceptanceCriterion '[AC-3] Adversarial red-team soundness & test suite' triggered REJECT: Existing 69-test suite passes, but independent red-team testing in tempfile.TemporaryDirectory() broke scripts/verify_wire_provenance.py with M1 (ATX/Setext shadow \u00a73.2/\u00a73.10 headings), m1 (unhandled UnicodeDecodeError traceback on non-UTF-8 header/spec), m2 (non-string JSON value coercion via str()), and m3 (unpinned \u00a73.2/\u00a73.10 heading lines).",
+    "1 MAJOR defect(s) reported."
+  ],
+  "deferred_obligations": [
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 1 (Pareto / Trivial-Win / Truncated Frontier)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Phase 2/3 runtime, bridge, and hardware benchmark modules (M1..M5) have not started; performance frontier and abandonment evaluations belong to gate3."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 3 (Attribution & Ablation Failure)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Component ablation ladder requires Phase 2/3 modules (M1..M5) and hardware evaluation at gate3."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 6 (Statistical Power, Sample Size & Generalization)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Empirical runtime statistics and multi-seed runs belong to Phase 2/3 results at gate3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-5] AC-W1-5",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Gated behind Gate 1 + Gate 2 + explicit user approval."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-6] AC-W1-6",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Gated behind Gate 1 + Gate 2 + explicit user approval."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-7] AC-W1-7",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Gated behind Gate 1 + Gate 2 + explicit user approval."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-8] AC-W1-8",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "No runtime parity or hardware evaluation outputs exist yet."
+    }
+  ],
+  "snapshot_id": "452d4b647643e87d17f432ac9e5c334eb278409662f3ae67b0054f1b535dec82",
+  "counts": {
+    "critical": 0,
+    "major": 1,
+    "minor": 3,
+    "triggers_audited": 7,
+    "checklist_items": 5,
+    "acceptance_criteria_items": 12,
+    "verification_commands": 4
+  }
+}

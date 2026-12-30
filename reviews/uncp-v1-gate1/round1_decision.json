@@ -1,0 +1,86 @@
+{
+  "gate": "gate1",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "Trigger 'Trigger 4 (Math-vs-Code-vs-Prose Contradiction)' triggered REJECT: uncp-v1.0.md:84 vs 87; 183 vs 184; 185 vs 187; 189 vs 174; 154 vs 279; 287 vs 291,293; 320-321; 322,341-342 (8 named structs vs 9 claimed)",
+    "Trigger 'Trigger 5 (Physical / Domain Plausibility & Conservation Laws)' triggered REJECT: uncp-v1.0.md:89, 109, 147, 182-186, 203-214, 218-223, 287-293, 303 (while \u00a73.2 BAR0 math passes: 38 regs, 0 NVMe overlaps, exact 0x0000..0x0FFF partition)",
+    "Trigger 'Trigger 7 (Hypothesis Protection and Confirmation Bias)' triggered REJECT: uncp-v1.0.md:308-314, 352-361, 367",
+    "Checklist 'Hypotheses are falsifiable, paired with competing explanations, and accompanied by disconfirming tests and assumption-validity checks.' triggered REJECT: uncp-v1.0.md:308-314, 352-359",
+    "Checklist 'Domain-Specific Acceptance Criteria Specification (thresholds and verification methods for materiality, failure treatment, leakage invariance, statistical estimators, domain invariant tolerances).' triggered REJECT: uncp-v1.0.md:107-108, 127-129, 152-154, 322, 341-348",
+    "Checklist 'Physical equations, solver formulations, and domain invariants are mathematically consistent and computationally tractable within the target budget.' triggered REJECT: uncp-v1.0.md:84-89, 152-155, 169-174, 182-189, 203-214, 218-223, 242-279, 287-293, 303, 322",
+    "Checklist 'Reproducibility & Archival Plan (pinning source revisions, configs, dependencies, dataset hashes, random seeds, execution commands, and archiving superseded/failed runs).' triggered REJECT: uncp-v1.0.md:23, 345-347, 361, 367; reviews/uncp-v1-gate1/pre_snapshot.json (git.is_dirty=true, dirty_count=4735); reviews/wire-v1-gate1/ exists",
+    "AcceptanceCriterion 'AC-W1-3 (Zero numeric/semantic NVMe overlap & legacy uncp_vsec shape disclosure)' triggered REJECT: uncp-v1.0.md:30, 84, 87, 93-136, 343; UNCP-NVMe.md:15-61",
+    "9 MAJOR defect(s) reported.",
+    "Provenance gaps reported: pre_snapshot.json records git.is_dirty=true (dirty_count=4735, head=73b3f21cf0d7347b9a9fc88e10854dc95bab7a2f); Gate 1 artifacts are bound via working-tree SHA-256 digests rather than a clean committed Git revision.; pre_snapshot.json has empty configs, datasets, random_seeds, and execution_commands arrays (expected for Gate 1 planning before runs, but uncp-v1.0.md lacks a concrete pinning rule for future Gate 2/3 runs).; External naive sorted-key JSON SHA-256 recomputation (with or without captured_at_utc) did not reproduce snapshot_id because gate_enforcer.py's exact canonicalization scheme is outside Gate 1 read scope; all 4 artifact hashes/sizes and both dependency file hashes/sizes matched pre_snapshot.json identically.; reviews/uncp-v1-gate2/ does not exist yet (expected before Gate 2 executes); reviews/wire-v1-gate1/ exists and preserves prior review rounds."
+  ],
+  "deferred_obligations": [
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 6 (Statistical Power, Sample Size & Generalization)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate3",
+      "justification": "No empirical experiments, tail-risk estimators, or statistical claims are evaluated at Gate 1; verification sample-size runs belong to Gate 3 after Gate 2 implements M1..M5 harnesses."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-1 (Bijective three-way provenance coverage across C header, JSON manifest, and \u00a73.2 table)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Verification of include/uncp_abi.h, docs/uncp-abi-provenance.json, and scripts/verify_wire_provenance.py belongs strictly to Gate 2 Implementation under mandatory gate separation."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-2 (Compiled C11 sizeof/_Alignof/offsetof and macro-value probe)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Compiled C11 ABI probe verification against include/uncp_abi.h and docs/uncp-abi-provenance.json belongs strictly to Gate 2 Implementation."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-4 (Disconfirming mutation suite: 36 negative adversarial defects, 37 total tests)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Mutation test suite implementation and execution (tests/test_wire_v1_provenance.py) belong strictly to Gate 2 Implementation; note MINOR spec clarity defect regarding undefined 'Round 1/2/3/final bypasses' phrasing."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-5 (Pure-C validator/codec hardening & ASan/UBSan/libFuzzer >=1M execs/target)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "M1 pure-C validator/codec implementation is deferred to Gate 2, and ASan/UBSan/libFuzzer empirical results (>=1M execs/target) are deferred to Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-6 (Lost-wakeup race stress & TSan/litmus >=100,000 interleaved events/completions)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "M2/M3 implementation is deferred to Gate 2, and empirical stress/TSan/litmus results (>=100,000 iterations) are deferred to Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-7 (Corroborated surprise removal, healthy 0xFFFFFFFFU non-disconnect, reset & disconnect fault injection)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "M2/M3 fault-injection implementation is deferred to Gate 2, and empirical fault-injection results are deferred to Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-8 (End-to-end UNCP-W1 runtime parity & QEMU-vs-hardware disclaimer)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate3",
+      "justification": "M4/M5 end-to-end parity results, zero-fallback confirmation, and QEMU-vs-physical-hardware qualification disclaimer belong strictly to Gate 3 Results."
+    }
+  ],
+  "snapshot_id": "f98e9e9d549dece5f159f4b21035b5089cc689e8f359a959dca4e19651605e1b",
+  "counts": {
+    "critical": 0,
+    "major": 9,
+    "minor": 12,
+    "triggers_audited": 7,
+    "checklist_items": 7,
+    "acceptance_criteria_items": 9,
+    "verification_commands": 6
+  }
+}

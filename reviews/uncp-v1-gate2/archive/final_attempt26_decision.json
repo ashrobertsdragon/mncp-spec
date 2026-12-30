@@ -1,0 +1,75 @@
+{
+  "gate": "gate2",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "Trigger 'Trigger 4 (Math-vs-Code-vs-Prose Contradiction)' triggered REJECT: Three-way ABI provenance matches with 0 mismatches across 38 registers, 80 constants, 9 structs, 43 fields, and 52 _Static_asserts. However: (1) scripts/verify_wire_provenance.py:2519 uses re.sub(r\"\\s*\\.\\s*\", \".\", normalized) inside _normalize_heading_text(), yielding O(n^2) scaling (0.04962s -> 2.57263s across n=2000..16000 spaces in _find_section_headings) contrary to O(n) scaling claims in verifier docstrings and test_attempt21_linear_scaling_unclosed_angle_atoms_and_distinct_backticks; (2) scripts/verify_wire_provenance.py:2435-2438 passes CommonMark backslash-escaped '<' verbatim to HTMLParser, causing _find_section_headings('### \\<script>3.2</script>\\n', '3.2') and '\\<!-- 3.2 -->' to return [] contrary to CommonMark \u00a72.4; (3) LICENSE.md:25-27 states files without in-file SPDX headers are covered by REUSE.toml, yet tracked REUSE.toml itself has no coverage (no entry in REUSE.toml, no in-file SPDX header, no REUSE.toml.license sidecar).",
+    "Checklist 'CHK-G2-3 Solver accuracy, convergence behavior, and failure telemetry match Gate 1 acceptance criteria without silent fallbacks' triggered REJECT: CLI bad-input probes (malformed JSON, non-UTF-8 header/spec, directory-as-header, missing header, array/null root JSON, NaN JSON, duplicate key JSON) all exited rc=1 with JSON status FAIL. However, adversarial testing revealed exponential ReDoS in parse_spec_register_table() row_pattern (0.470553s at n=30 backslashes; 1.213867s pure regex at n=32), quadratic O(n^2) ReDoS in _normalize_heading_text() line 2519 (2.57263s at n=16000 spaces via _find_section_headings), and a CommonMark \u00a72.4 backslash-escape false negative in _strip_html_outside_code_spans() lines 2435-2438.",
+    "Checklist 'CHK-G2-5 All unit tests, linters, and code-hygiene rules pass cleanly' triggered REJECT: ruff check exited 0; pytest passed 166/166; Python tokenize found 0 '#' comments in both Python files; Makefile has 0 '#' lines; include/uncp_abi.h has 0 '//' lines and 171 Doxygen blocks matching 1+118+9+43; 0 deprecated typing.* imports; 0 unused imports, 0 unused module-level definitions, and 0 unread non-underscore locals in both Python files; relative links in README.md (39), LICENSE.md (15), and legacy-nvme-tainted/README.md (2) all resolve; LICENSES/*.txt exist for all 7 used SPDX IDs. However, tracked REUSE.toml itself is uncovered (sole uncovered file out of 5076 tracked + 11 non-review untracked files).",
+    "AcceptanceCriterion '[AC-3] Adversarial red-team soundness & test suite' triggered REJECT: While 166/166 tests pass and CLI bad-input error handling returns clean FAIL JSON rc=1, red-teaming scripts/verify_wire_provenance.py uncovered: (1) exponential ReDoS in parse_spec_register_table() row_pattern line 2678-2681 (n=32 regex took 1.213867s; n=30 direct call 0.470553s; n=28 verify() 0.31233s); (2) quadratic O(n^2) ReDoS in _normalize_heading_text() line 2519 (n=16000 spaces took 0.46267s directly and 2.57263s via _find_section_headings; distinct_backticks n=16000 took 0.49614s with p0_dot+p1_dot=0.42820s); (3) CommonMark \u00a72.4 backslash-escaped HTML/comment/PI/declaration suppression in _strip_html_outside_code_spans() lines 2435-2438 causing _find_section_headings('### \\<script>3.2</script>\\n', '3.2') and '\\<!-- 3.2 -->' to return [].",
+    "AcceptanceCriterion '[AC-4] Clean-room docs, REUSE, links & code hygiene' triggered REJECT: README.md (39 links), LICENSE.md (15 links), and legacy-nvme-tainted/README.md (2 links) have 0 broken relative links; all 7 used SPDX IDs have matching LICENSES/*.txt files; honest engineering-control and QEMU-not-hardware disclaimers are present; 0 '#' comments in Python files, 0 '#' lines in Makefile, 0 deprecated typing imports, 0 AST dead-code findings; clean-room isolation confirmed. However, REUSE.toml (git-tracked) is uncovered by REUSE.toml annotations, in-file SPDX headers, or REUSE.toml.license (1 uncovered out of 5076 tracked + 11 non-review untracked files).",
+    "2 MAJOR defect(s) reported."
+  ],
+  "deferred_obligations": [
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 1 (Pareto / Trivial-Win / Truncated Frontier)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred per strict gate separation: Option 1/2/3 sweep matrix, hardware abandonment criterion, and frontier measurements belong to Gate 3 (Results)."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 3 (Attribution & Ablation Failure)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred per strict gate separation: empirical attribution and ablation evidence belong to Gate 3 (Results)."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 6 (Statistical Power, Sample Size & Generalization)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred per strict gate separation: statistical power, exact binomial CIs, and generalization measurements belong to Gate 3 (Results)."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-5] AC-W1-5",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 per strict gate separation (Phase 2 runtime/fuzzing not started)."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-6] AC-W1-6",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 per strict gate separation (Phase 2 runtime/TSan/litmus not started)."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-7] AC-W1-7",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 per strict gate separation (Phase 2 fault injection not started)."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-8] AC-W1-8",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 per strict gate separation (Phase 3 results not started)."
+    }
+  ],
+  "snapshot_id": "6161324e148e69286653ae23f53c9fac2f9d38b4c2d7435961ff1be0641fbf53",
+  "counts": {
+    "critical": 0,
+    "major": 2,
+    "minor": 2,
+    "triggers_audited": 7,
+    "checklist_items": 5,
+    "acceptance_criteria_items": 12,
+    "verification_commands": 10
+  }
+}

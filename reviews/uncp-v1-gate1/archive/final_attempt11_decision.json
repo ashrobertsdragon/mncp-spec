@@ -1,0 +1,72 @@
+{
+  "gate": "gate1",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "Trigger 'Trigger 5 (Physical / Domain Plausibility & Conservation Laws)' triggered REJECT: uncp-v1.0.md:522 (bandwidth criterion (b) omits direction and MaxReadReqSize/RCB/CplD overhead); uncp-v1.0.md:193-218 vs docs/transport-candidate-v1.md:3-5,19-20,125-127,138 (missing cross-slot execution/completion ordering and overlapping-write contract).",
+    "Checklist 'Domain-Specific Acceptance Criteria Specification' triggered REJECT: uncp-v1.0.md:522,565-574",
+    "Checklist 'Physical equations, protocol state machine, memory-ordering invariants, concurrency pseudocode, timeout/wraparound math, and domain invariants consistent and tractable' triggered REJECT: uncp-v1.0.md:150-476,193-218; docs/transport-candidate-v1.md:3-5,19-20,125-127,138"
+  ],
+  "deferred_obligations": [
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-1",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Bijective three-way provenance check across include/uncp_abi.h, docs/uncp-abi-provenance.json, and \u00a73.2 via uv run scripts/verify_wire_provenance.py audits implementation artifacts outside Gate 1 scope."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-2",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Compiled C11 sizeof/_Alignof/offsetof and macro-value probe against include/uncp_abi.h (52 _Static_asserts) audits implementation code outside Gate 1 scope (spec-level layout math verified PASS under Trigger 4)."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-4",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Executing tests/test_wire_v1_provenance.py (36 negative / 37 total tests) belongs to Gate 2 implementation verification; numbering (1)..(36) in spec prose verified consistent."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-5",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "M1 pure-C11 validator/codec implementation belongs to Gate 2 and ASan/UBSan/libFuzzer empirical results (-seed=2026, >= 1M execs/target) belong to Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-6",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "M2/M3 concurrency implementation belongs to Gate 2 and TSan/litmus/>= 100,000-op stress results (seeds 2026..2041) belong to Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-7",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "M2/M3 surprise-removal/FLR/reset implementation belongs to Gate 2 and fault-injection results belong to Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-8",
+      "deferred_from": "gate1",
+      "deferred_to": "gate3",
+      "justification": "End-to-end runtime parity, QEMU-vs-physical-silicon disclaimer, and \u00a74 hardware evaluation (ABL-0..ABL-3, sweep, CIs, abandonment criteria) produce results at Gate 3."
+    }
+  ],
+  "snapshot_id": "d29995286f8372bc55bf264f1eac7574fa3e137c18fd98b49b322bb0177bba8b",
+  "counts": {
+    "critical": 0,
+    "major": 0,
+    "minor": 2,
+    "triggers_audited": 7,
+    "checklist_items": 7,
+    "acceptance_criteria_items": 8,
+    "verification_commands": 4
+  }
+}

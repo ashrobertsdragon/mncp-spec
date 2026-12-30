@@ -1,0 +1,73 @@
+{
+  "gate": "gate2",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "Trigger 'Trigger 7 (Hypothesis Protection and Confirmation Bias)' triggered REJECT: Although tests/test_wire_v1_provenance.py passed 84/84 tests, independent disconfirming mutations in tempfile.TemporaryDirectory() bypassed scripts/verify_wire_provenance.py with ok=True and errors=[] on valid CommonMark/HTML5 shadow headings ('### [3](#a).[2](#b) Shadow', '### [3](#a).[10](#b) Shadow', '### [3][a].[2][b] Shadow', '### 3<span title=\">\">.2</span> Shadow', '<h3><!-- </h3> -->3.2 Shadow</h3>'), double-negated non_copying_confirmation ('Confirmed not not copied...', 'Confirmed it is never not copied...'), and Cyrillic homoglyphs ('c\\u043epied' in non_copying_confirmation and Cyrillic letters in design_note).",
+    "Checklist 'CHK-G2-3 Verifier accuracy and failure telemetry without silent fallbacks' triggered REJECT: CLI bad-input tests (missing header/manifest/spec, directory path, invalid UTF-8 header/spec, corrupt JSON, duplicate key JSON, array root JSON) all exited rc=1 with structured JSON status='FAIL' and empty stderr. However, adversarial soundness probes silently returned ok=True (errors=[]) on valid CommonMark/HTML5 shadow headings, double-negated non_copying_confirmation strings, and Cyrillic homoglyphs in non_copying_confirmation/design_note (see MAJOR-1, MAJOR-2, MINOR-1, MINOR-2).",
+    "AcceptanceCriterion '[AC-3] Adversarial red-team soundness & test suite' triggered REJECT: Existing 84 tests pass, and most red-team probes (nested /*, _Generic, bit-shifted/pre-shifted/unaligned/octal NVMe magics, digraph/trigraph, preprocessor nesting/guard bypasses, invalid UTF-8, duplicate/unhashable/non-list/non-string/missing-key JSON, reserved gap 0x0128, leading zeros, SPDX relocation/suffix, @file hijack, Doxygen continuations, container/NFKC/ZWSP/entity shadow headings) were caught. However, 4 real bypass classes passed verify() with ok=True and errors=[]: CommonMark link-split shadow headings (MAJOR-1), raw HTML quoted '>' attribute and comment-embedded closing tag shadow headings (MAJOR-2), double-negated non_copying_confirmation (MINOR-1), and Cyrillic homoglyphs in non_copying_confirmation/design_note (MINOR-2).",
+    "2 MAJOR defect(s) reported."
+  ],
+  "deferred_obligations": [
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 1 (Pareto / Trivial-Win / Truncated Frontier)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Option 1/2/3 latency and bandwidth sweep comparisons and hardware abandonment thresholds require Phase 2/3 implementation and empirical measurements."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 3 (Attribution & Ablation Failure)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Component marginal attribution cannot be executed during Phase 1 ABI/verifier-only Gate 2."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 6 (Statistical Power, Sample Size & Generalization)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Empirical statistical validation belongs to Gate 3 after Phase 2 produces executable transport implementations."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-5] AC-W1-5",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "M1 implementation and >= 1M execs/target ASan/UBSan/libFuzzer results belong to Phase 2/Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-6] AC-W1-6",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Lost-wakeup TSan/litmus stress tests across seeds 2026..2041 require M2/M3 and Gate 3 results."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-7] AC-W1-7",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Surprise-removal, healthy 0xFFFFFFFFU, transient glitch, and FLR fault-injection tests require M2/M3 and Gate 3 results."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-8] AC-W1-8",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "End-to-end parity, \u00a74 hardware abandonment evaluation, and silicon qualification disclaimers belong to Gate 3."
+    }
+  ],
+  "snapshot_id": "704613df9f508a19e01a496cc4c78b040871838fd9f5aaf34cb72563ae0b90ce",
+  "counts": {
+    "critical": 0,
+    "major": 2,
+    "minor": 2,
+    "triggers_audited": 7,
+    "checklist_items": 5,
+    "acceptance_criteria_items": 12,
+    "verification_commands": 5
+  }
+}

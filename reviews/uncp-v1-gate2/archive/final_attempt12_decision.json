@@ -1,0 +1,78 @@
+{
+  "gate": "gate2",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "Trigger 'Trigger 4 (Math-vs-Code-vs-Prose Contradiction)' triggered REJECT: Active ABI artifacts match three-way with 0 mismatches (170 independent C11 probe checks, 52 _Static_asserts, 38 registers, 80 constants, 9 structs, 43 fields). However, scripts/verify_wire_provenance.py contradicts its own enforcement claims: (1) _validate_non_copying_text (line 690) claims role-bound confirmations without contradictory 'copied' claims, yet only registers pin origin=='ORIGINAL_UNCP' (line 2586) while files/constants/structs/fields allow relabeling to PCI_SIG_BASELINE with arbitrary ALLOWED_PCI_SIG_NON_COPYING_CONFIRMATIONS (line 711), and Design note: (_validate_note_text, line 652) accepts 'Copied directly from commercial NVMe standard draft without clean-room review.'; (2) _split_commonmark_lines (line 1825) claims CommonMark \u00a72.2 line endings, yet parse_spec_register_table (line 1949) and parse_spec_section_3_10 (line 2081) use re.MULTILINE '$' and falsely reject CRLF inputs on direct call; (3) verify() checks field ordering only between spec and manifest (line 2910), not between C struct and manifest (line 2749).",
+    "Trigger 'Trigger 7 (Hypothesis Protection and Confirmation Bias)' triggered REJECT: Independent two-wave adversarial mutation testing (159 mutations across tempfile.TemporaryDirectory() + direct parser calls, beyond the repo's 110 passing pytest cases) disconfirmed completeness of scripts/verify_wire_provenance.py, uncovering 1 MAJOR and 5 MINOR bypasses/defects: unpinned ORIGINAL_UNCP->PCI_SIG_BASELINE relabeling (A03, B01, B02, B03, plus manifest-only file:uncp-v1.0.md and struct:uncp_w1_vsec), omitted @brief lines (A01, A02), unblocked legacy UNCP v0.2/v0.3 identifiers 0x554EU/0x00000300U/0x47504355U/0x50564B55U/0x43504355U/0x52504355U (A06, A07, B05..B08), unchecked C-struct-vs-manifest field order (B09), contradictory 'Copied directly from commercial NVMe...' in Design note: and 'not clean-room' in @brief (B11, A65), and direct-call CRLF false failures (B37b, B37c).",
+    "Checklist 'CHK-G2-1 Executable math-vs-code and model-vs-assumption fidelity tests pass' triggered REJECT: Independent C11 layout/macro probe matched 170/170 checks and 52/52 _Static_asserts with 0 mismatches, and make check exited 0. However, scripts/verify_wire_provenance.py failed 6 independent adversarial fidelity checks (see major[0] and minor[0..4]).",
+    "AcceptanceCriterion '[AC-2] Three-way provenance binding' triggered REJECT: The active files themselves are clean and consistent (2 files, 38 registers, 80 constants, 9 structs, 43 fields; 0 COMPAT_SHIM; 0 copied_from_commercial_standard != false; canonical legal_disclaimer; 17 non-null bit_range entries including the 7 single-bit shift flags; explicit 20B legacy uncp_vsec prefix disclosure; 0 overlap with NVMe BAR0 or 20 legacy UNCP_REG_* offsets; 0 'copied' in real design_note strings). However, the binding verifier scripts/verify_wire_provenance.py fails to pin origin on files/constants/structs/fields (major[0]), does not enforce C-struct-vs-manifest field declaration order (minor[2]), does not require @brief (minor[0]), and allows contradictory 'copied' prose in Design note: (minor[3]).",
+    "AcceptanceCriterion '[AC-3] Adversarial red-team soundness & test suite' triggered REJECT: make check ran 110/110 passing tests, and Wave 1/Wave 2 red-team mutations blocked all tested Markdown container/HTML/Setext/Unicode-invisible/SPDX/JSON/NaN/BOM/unhashable/digraph/backslash-splice/CLI-bad-input attacks. However, independent red-team mutations exposed 1 MAJOR bypass (A03, B01..B03 + uncp-v1.0.md/uncp_w1_vsec origin relabeling) and 5 MINOR defects (A01/A02, A06/A07/B05..B08, B09, B11/A65, B37b/B37c).",
+    "AcceptanceCriterion '[DEF-1] AC-W1-1' triggered REJECT: Active header/manifest/spec counts and values match (38 registers, 80 constants, 9 structs, 43 fields, 0 COMPAT_SHIM, 0 copied!=false), but scripts/verify_wire_provenance.py fails to prevent ORIGINAL_UNCP->PCI_SIG_BASELINE relabeling outside registers (major[0]), omits @brief presence enforcement (minor[0]), omits C-struct-vs-manifest field order check (minor[2]), and omits contradictory 'copied' check on Design note: (minor[3]).",
+    "AcceptanceCriterion '[DEF-3] AC-W1-3' triggered REJECT: include/uncp_abi.h itself has 0 overlap with the 11 NVMe BAR0 offsets and 20 legacy UNCP_REG_* offsets (0x0000..0x0058, 0x1000), and struct uncp_w1_vsec explicitly discloses the 20B legacy uncp_vsec prefix (offsets 0..19) in docs/uncp-abi-provenance.json and include/uncp_abi.h. However, scripts/verify_wire_provenance.py's anti-cribbing checks fail to reject legacy UNCP v0.2/v0.3 values 0x554EU, 0x00000200U/0x00000300U, 0x47504355U, 0x50564B55U, 0x43504355U, and 0x52504355U when substituted into UNCP_W1_VSEC_ID, UNCP_W1_PROTO_VERSION, or UNCP_W1_MAGIC (minor[1]).",
+    "AcceptanceCriterion '[DEF-4] AC-W1-4' triggered REJECT: All 110 tests in tests/test_wire_v1_provenance.py pass via make check, yet independent red-team mutations revealed 1 MAJOR and 5 MINOR unguarded defects in scripts/verify_wire_provenance.py (major[0], minor[0..4]).",
+    "1 MAJOR defect(s) reported."
+  ],
+  "deferred_obligations": [
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 1 (Pareto / Trivial-Win / Truncated Frontier)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to gate3 per strict Gate 2 implementation-only boundary; Pareto/baseline sweep checks belong to Phase 2 M4/M5 results evaluation (AC-W1-8)."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 3 (Attribution & Ablation Failure)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to gate3 per strict Gate 2 boundary; component attribution and ablation ladder evaluation belong to Gate 3 results review (AC-W1-8)."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 6 (Statistical Power, Sample Size & Generalization)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to gate3 per strict Gate 2 boundary; statistical power, seed sweeps, and generalization checks belong to Gate 3 results review."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-5] AC-W1-5",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to gate3 per Gate 2 implementation-only boundary for Phase 1 UNCP-W1 artifacts."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-6] AC-W1-6",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to gate3 per Gate 2 implementation-only boundary for Phase 1 UNCP-W1 artifacts."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-7] AC-W1-7",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to gate3 per Gate 2 implementation-only boundary for Phase 1 UNCP-W1 artifacts."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-8] AC-W1-8",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to gate3 per Gate 2 implementation-only boundary for Phase 1 UNCP-W1 artifacts."
+    }
+  ],
+  "snapshot_id": "d7595ec56b9b0d5f53aec4bbe9248e49ac584590c7b47482bcbf016b3f831a77",
+  "counts": {
+    "critical": 0,
+    "major": 1,
+    "minor": 5,
+    "triggers_audited": 7,
+    "checklist_items": 5,
+    "acceptance_criteria_items": 12,
+    "verification_commands": 6
+  }
+}

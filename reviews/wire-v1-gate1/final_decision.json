@@ -1,0 +1,54 @@
+{
+  "gate": "gate1",
+  "recommended_verdict": "PASS",
+  "computed_verdict": "PASS",
+  "verdict_override": false,
+  "blocking_reasons": [],
+  "deferred_obligations": [
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 6 (Statistical Power, Sample Size & Generalization)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Phase 1 is a deterministic pre-implementation specification and static/C11 layout audit with no empirical sampling; empirical fuzzing, race stress, and fault-injection power checks are scheduled for Gate 2."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-5: Pure-C UNCP-W1 validator/codec handles malformed inputs, overflow, overlap, duplicate request_id, state>=3, nonzero reserved, unauthorized/zero-length slices, and unregister races (ASan/UBSan/libFuzzer >=1M execs/target, fixed seed).",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Implementation and fuzz verification belong strictly to Phase 2 module M1 and Gate 2 audit."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-6: Lost-wakeup race stress and TSan/litmus model test across >=100,000 interleaved completions/events (including FAULT with full event table, DMA-to-CSR reordering, 128B non-coherent arena simulation) with 0 lost wakeups, clobbers, or duplicate completions.",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Concurrency, reordering, and cacheline-simulation stress tests belong strictly to Phase 2 modules M2/M3 and Gate 2 audit."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-7: Corroborated surprise removal, healthy 0xFFFFFFFFU non-disconnect regression, failed reset, and mid-flight disconnect fault-injection tests confirming 0 false -ENODEV, exact once-per-request -ENODEV, and 0 unquiesced DMA unmaps.",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Surprise-removal and DMA-quiesce fault-injection tests belong strictly to Phase 2 modules M2/M3 and Gate 2 audit."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-8: End-to-end UNCP-W1 runtime parity matches reference outputs with zero silent fallback to legacy v0.2/v0.3 transport, plus explicit QEMU-vs-physical-hardware disclaimer.",
+      "deferred_from": "gate1",
+      "deferred_to": "gate3",
+      "justification": "End-to-end runtime parity and final claims audit belong strictly to Phase 2/3 modules M4/M5 and Gate 3."
+    }
+  ],
+  "snapshot_id": "64792a60019bf7237cc92b2fb04250a8974f097da171534054298b42587f9367",
+  "counts": {
+    "critical": 0,
+    "major": 0,
+    "minor": 2,
+    "triggers_audited": 7,
+    "checklist_items": 7,
+    "acceptance_criteria_items": 8,
+    "verification_commands": 4
+  }
+}

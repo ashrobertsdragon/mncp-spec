@@ -1,0 +1,74 @@
+{
+  "gate": "gate2",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "Trigger 'Trigger 4 (Math-vs-Code-vs-Prose Contradiction)' triggered REJECT: While include/uncp_abi.h, docs/uncp-abi-provenance.json, and uncp-v1.0.md agree with 0 mismatches, independent red-team probes of scripts/verify_wire_provenance.py revealed 1 MAJOR and 3 MINOR contradictions: (1) _find_section_headings (lines 2678-2693) fails to stop its Setext backward scan at prior Setext underlines, producing O(n^2) runtime (n=50: 0.0286s, n=100: 0.10699s, n=200: 0.41961s, n=400: 1.70564s; ratio 59.64x for 8x input) and violating CommonMark section 4.3 by returning 3 matches instead of 1 for '3.2 Fake\\n---\\nSecond\\n---\\nThird\\n---\\n'; (2) parse_doc_tags (lines 848-869) calls line.strip() before printable-ASCII checks (lines 874, 896-899, 916-919, 938-941) and only checks standalone s == '/**' / s == '*/', accepting trailing/leading control/non-ASCII whitespace and embedded delimiters; (3) find_inline_or_nondoc_comments (lines 1008, 1015, 1022) counts only '\\n' for block comments while line 992 uses splitlines() for '//', misreporting line 1 instead of line 3 after bare '\\r'; (4) _strip_docstrings (line 1066) preserves only \\r\\n|\\r|\\n while _validate_preprocessor_and_parse_macros (lines 1094-1095) uses splitlines(keepends=True), breaking its line-count invariant on \\x0b, \\x0c, and \\u2028.",
+    "Checklist 'CHK-G2-1 Executable math-vs-code and model-vs-assumption fidelity tests pass' triggered REJECT: make check, verify_wire_provenance.py, and pytest (176/176) pass and the C11 layout probe matches docs/uncp-abi-provenance.json with 0 mismatches. However, independent adversarial tests falsified scripts/verify_wire_provenance.py assumptions: _find_section_headings is O(n^2) and merges unrelated Setext headings (ratio 59.64x from n=50 to n=400; 3 matches instead of 1 on '3.2 Fake\\n---\\nSecond\\n---\\nThird\\n---\\n'), parse_doc_tags strips forbidden whitespace before checking and ignores embedded '/**'/'*/', find_inline_or_nondoc_comments misreports bare-CR block-comment line numbers as line 1, and _strip_docstrings disagrees with splitlines(keepends=True) on non-C11 separators.",
+    "Checklist 'CHK-G2-3 Solver accuracy, convergence behavior, and failure telemetry match Gate 1 acceptance criteria without silent fallbacks' triggered REJECT: CLI bad-input handling (missing header, directory, binary UTF-8 header/spec/manifest, unknown flag) and JSON typing/null/duplicate-key/float/bool checks all fail closed cleanly without tracebacks. However, _find_section_headings exhibits O(n^2) scaling on consecutive Setext headings (e2e verify() took 0.987s at n=200 and direct call took 1.70564s at n=400; projects to >10 min at n=8000), parse_doc_tags silently strips leading/trailing \\t, \\x0b, \\x0c, \\u00a0, and \\u2029 before validation and misses embedded '/**'/'*/', find_inline_or_nondoc_comments reports line 1 instead of line 3 after bare '\\r', and _strip_docstrings triggers an internal line-count mismatch error on \\x0b/\\x0c/\\u2028.",
+    "AcceptanceCriterion '[AC-3] Adversarial red-team soundness & test suite' triggered REJECT: All 176 pytest tests passed, JSON typing/null/duplicate-key/float/bool probes failed closed, CLI bad-input probes exited cleanly with JSON error payloads (rc=1; rc=2 for unknown flag), and 41 of 42 scaling benchmarks scaled linearly through n=8000. However, red-team probing uncovered 1 MAJOR defect (_find_section_headings Setext backward-scan O(n^2) scaling, ratio 59.64x for n=50..400, plus merging unrelated Setext headings to return 3 matches instead of 1) and 3 MINOR defects (parse_doc_tags pre-check line.strip() and missed embedded '/**'/'*/'; find_inline_or_nondoc_comments bare-CR line count returning 1 instead of 3; _strip_docstrings line-preservation mismatch with splitlines(keepends=True) on \\x0b/\\x0c/\\u2028).",
+    "1 MAJOR defect(s) reported."
+  ],
+  "deferred_obligations": [
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 1 (Pareto / Trivial-Win / Truncated Frontier)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred per strict gate separation to Gate 3 (Results) when empirical transport evaluations exist."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 3 (Attribution & Ablation Failure)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred per strict gate separation to Gate 3 (Results)."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 6 (Statistical Power, Sample Size & Generalization)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred per strict gate separation to Gate 3 (Results)."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-5] AC-W1-5",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Explicitly deferred to M1/Gate 3 per locked spec and strict gate separation."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-6] AC-W1-6",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Explicitly deferred to M2/M3 and Gate 3 per locked spec and strict gate separation."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-7] AC-W1-7",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Explicitly deferred to M2/M3 and Gate 3 per locked spec and strict gate separation."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-8] AC-W1-8",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Explicitly deferred to Gate 3 per locked spec and strict gate separation."
+    }
+  ],
+  "snapshot_id": "aab834f8c5f60adcf39e5dfb0898b3167e9b49bc09e98a17ded0b33d8349b4e6",
+  "counts": {
+    "critical": 0,
+    "major": 1,
+    "minor": 3,
+    "triggers_audited": 7,
+    "checklist_items": 5,
+    "acceptance_criteria_items": 12,
+    "verification_commands": 9
+  }
+}

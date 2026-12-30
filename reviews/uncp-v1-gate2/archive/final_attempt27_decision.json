@@ -1,0 +1,72 @@
+{
+  "gate": "gate2",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "Trigger 'Trigger 4 (Math-vs-Code-vs-Prose Contradiction)' triggered REJECT: (1) _strip_html_outside_code_spans docstring (scripts/verify_wire_provenance.py:2405) claims 'in O(n) time', yet lines 2422-2424 loop 'while prefix in text: prefix += \"_\"', measuring Theta(n^2) on direct inputs (n=1000: 1.16ms -> n=32000: 454.36ms, ~3.8x per 2x doubling). (2) parse_doc_tags (line 917) collapses U+0009 tabs via normalize_ws before validate_doc_provenance invokes _validate_note_text (lines 1607, 1621, 1629), so verify() returns PASS on tabs in header Origin/Design note/Non-copying confirmation/PCI-SIG reference while rejecting the identical tab in manifest design_note (U+0009) and in header @brief. (3) parse_doc_tags (line 842) uses str.splitlines(), accepting non-C11 separators (U+000B, U+000C, U+001C, U+0085, U+2028, U+2029) as line breaks on direct calls despite banning Cc/non-ASCII prose.",
+    "Checklist 'CHK-G2-3 Solver accuracy, convergence behavior, and failure telemetry match Gate 1 acceptance criteria without silent fallbacks' triggered REJECT: While CLI bad-input tests returned clean rc=1 JSON FAIL reports (missing file, dir, invalid UTF-8, bad JSON, duplicate keys, NaN, array/null root) and most CommonMark scaling tests were linear up to n=8000, three verifier defects were found in scripts/verify_wire_provenance.py: (1) _strip_html_outside_code_spans exhibits Theta(n^2) scaling on '\\x00CS' + '_' * n + '`a`' / '\\\\<' contradicting its O(n) docstring; (2) parse_doc_tags silently normalizes U+0009 tabs in Origin/Design note/Non-copying confirmation/PCI-SIG reference before _validate_note_text runs, bypassing the Cc control-char check that manifest validation and @brief enforce; (3) parse_doc_tags uses str.splitlines(), silently splitting on U+000B/U+000C/U+001C/U+0085/U+2028/U+2029 during direct calls.",
+    "AcceptanceCriterion '[AC-3] Adversarial red-team soundness & test suite' triggered REJECT: All 169 tests in tests/test_wire_v1_provenance.py passed, CLI bad-input tests returned clean rc=1 JSON FAIL, and nested-link/angle-atom/backslash/comment benchmarks scaled linearly up to n=8000. However, independent red-teaming uncovered 3 objective minor defects in scripts/verify_wire_provenance.py: (1) Theta(n^2) prefix-collision loop in _strip_html_outside_code_spans (lines 2422-2424) contradicting its O(n) docstring (line 2405); (2) silent U+0009 tab normalization before _validate_note_text in parse_doc_tags (line 917) causing verify() to accept tabs in 4 header provenance tags while rejecting them in manifest and @brief; (3) str.splitlines() in parse_doc_tags (line 842) accepting non-C11 separators (U+000B/000C/001C/0085/2028/2029) on direct calls."
+  ],
+  "deferred_obligations": [
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 1 (Pareto / Trivial-Win / Truncated Frontier)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Strict gate separation defers sweep matrix, throughput, and latency frontier evaluation to Gate 3."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 3 (Attribution & Ablation Failure)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Strict gate separation defers attribution and ablation checks to Gate 3."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 6 (Statistical Power, Sample Size & Generalization)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Strict gate separation defers sample size, CI, and generalization evaluation to Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-5] AC-W1-5",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 (results) after M1 implementation."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-6] AC-W1-6",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 (results) after M2/M3 implementation."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-7] AC-W1-7",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 (results) after M2/M3 implementation."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-8] AC-W1-8",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 (results)."
+    }
+  ],
+  "snapshot_id": "c1f9d7875a0445236e4bbfae39286123ae38a9bdb24cad195a085f34ead3b2f6",
+  "counts": {
+    "critical": 0,
+    "major": 0,
+    "minor": 3,
+    "triggers_audited": 7,
+    "checklist_items": 5,
+    "acceptance_criteria_items": 12,
+    "verification_commands": 6
+  }
+}

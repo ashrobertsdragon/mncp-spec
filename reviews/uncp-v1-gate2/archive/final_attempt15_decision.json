@@ -1,0 +1,72 @@
+{
+  "gate": "gate2",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "Trigger 'Trigger 4 (Math-vs-Code-vs-Prose Contradiction)' triggered REJECT: The primary ABI artifacts agree completely (independent C11 probe matches 38 registers, 80 constants, 9 structs, 43 fields, 52 _Static_asserts, and \u00a73.2/\u00a73.10). However, scripts/verify_wire_provenance.py contradicts its documented contradiction-rejection and CommonMark link-stripping contracts: (1) _validate_design_note_contradictions() (lines 725-736) and parse_doc_tags() forbidden_brief_patterns (lines 756-766) return status='PASS', errors=[] on copied_from_NVMe, not_clean_room, non-clean-room, and compat_shim_wrapper; (2) _strip_markdown_links() (lines 1775-1784) fails on CommonMark inline links with nested parens, escaped \\), or quoted titles containing ')', causing direct calls to parse_spec_register_table() and parse_spec_section_3_10() to return errors=[].",
+    "Checklist 'CHK-G2-3 Solver accuracy, convergence behavior, and failure telemetry match Gate 1 acceptance criteria without silent fallbacks' triggered REJECT: CLI/JSON/UTF-8 error paths fail closed cleanly without tracebacks (missing files, directories, /dev/null, invalid UTF-8, BOM, NaN/Infinity/-Infinity, duplicate keys, unhashable fields, unknown flags all exited non-zero without Traceback). However, two silent-PASS defects exist in scripts/verify_wire_provenance.py: verify() silently returns PASS on contradictory snake_case/non-clean-room text (copied_from_NVMe, not_clean_room, non-clean-room, compat_shim_wrapper), and direct calls to parse_spec_register_table() and parse_spec_section_3_10() silently return errors=[] on CommonMark link-split shadow headings containing nested parens, escaped \\), or quoted-title ')'.",
+    "AcceptanceCriterion '[AC-3] Adversarial red-team soundness & test suite' triggered REJECT: Existing suite passed 122/122 tests. Independent adversarial red-team mutation suite in tempfile.TemporaryDirectory() blocked CLI bad inputs, JSON BOM/NaN/Infinity/invalid UTF-8/duplicate keys/unhashable values, SPDX pinning/empty/case-insensitive duplicates, origin pinning, role-bound non_copying_confirmation, legacy v0.2/v0.3 magics/IDs, bit_range checks, trigraphs, field order swaps, and end-to-end CommonMark/HTML heading spoofing. However, two objective MINOR bypasses reproduced cleanly: (1) MINOR-1: verify() returned ok=True, errs=[] for copied_from_NVMe, not_clean_room, non-clean-room, and compat_shim_wrapper in provenance prose/@brief/pci_sig_reference; (2) MINOR-2: direct calls to parse_spec_register_table() and parse_spec_section_3_10() returned errs=[] for inline-link shadow headings with nested parens, escaped \\), or quoted-title ')'."
+  ],
+  "deferred_obligations": [
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 1 (Pareto / Trivial-Win / Truncated Frontier)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Non-truncated sweep matrix evaluation, baseline tuning parity, dual-simplex unidirectional ceiling_dir checks, and the \u00a74 hardware abandonment criterion require Phase 2/3 implementations and physical benchmarks audited at Gate 3."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 3 (Attribution & Ablation Failure)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Marginal component attribution across poke hints, MSI-X epoch arming, matched-footprint control, and 128B slot stride belongs to Gate 3 empirical results."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 6 (Statistical Power, Sample Size & Generalization)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Statistical power, tail-estimator coverage, closed-loop run archival, and failure-rate checks apply strictly to Phase 2/3 empirical results at Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-5] AC-W1-5",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Per uncp-v1.0.md \u00a76-\u00a77, M1 is gated behind Phase 1 approval and its fuzzing/sanitizer results belong to Gate 3 (with M1 code audited upon implementation)."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-6] AC-W1-6",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Per uncp-v1.0.md \u00a76-\u00a77, M2/M3 stress and concurrency results belong to Gate 3 after Phase 2 implementation."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-7] AC-W1-7",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Per uncp-v1.0.md \u00a76-\u00a77, M2/M3 fault-injection results belong to Gate 3 after Phase 2 implementation."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-8] AC-W1-8",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Per uncp-v1.0.md \u00a76, AC-W1-8 is explicitly assigned to Gate 3."
+    }
+  ],
+  "snapshot_id": "7c272e01d95d88b685f8f3ab50fcf41b9af91f30d937297189d2f6b53b80fe25",
+  "counts": {
+    "critical": 0,
+    "major": 0,
+    "minor": 2,
+    "triggers_audited": 7,
+    "checklist_items": 5,
+    "acceptance_criteria_items": 12,
+    "verification_commands": 6
+  }
+}

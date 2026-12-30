@@ -1,0 +1,68 @@
+{
+  "gate": "gate2",
+  "recommended_verdict": "PASS",
+  "computed_verdict": "PASS",
+  "verdict_override": false,
+  "blocking_reasons": [],
+  "deferred_obligations": [
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 1 (Pareto / Trivial-Win / Truncated Frontier)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Performance sweeps and PCIe latency/bandwidth evaluations apply only after Phase 2 (M1..M5) implementation."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 3 (Attribution & Ablation Failure)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Component ablations require Phase 2 implementation and Phase 3 hardware testbed."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 6 (Statistical Power, Sample Size & Generalization)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Multi-seed stress runs (2026..2041), libFuzzer (>= 1M execs/target), and n >= 10 CIs belong to Phase 2/3 execution and Gate 3 audit."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-1] AC-W1-5",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Phase 2 pending user approval after Gate 2 Phase 1 audit."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-2] AC-W1-6",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Phase 2 pending user approval after Gate 2 Phase 1 audit."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-3] AC-W1-7",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Phase 2 pending user approval after Gate 2 Phase 1 audit."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-4] AC-W1-8",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Explicitly deferred to Gate 3 (M4/M5)."
+    }
+  ],
+  "snapshot_id": "8d53d47879c25c5135a9d606252c020f39223d6fcaf0c9a32d600284f3e372d7",
+  "counts": {
+    "critical": 0,
+    "major": 0,
+    "minor": 0,
+    "triggers_audited": 7,
+    "checklist_items": 6,
+    "acceptance_criteria_items": 8,
+    "verification_commands": 3
+  }
+}

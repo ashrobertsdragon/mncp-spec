@@ -1,0 +1,82 @@
+{
+  "gate": "gate1",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "Trigger 'Trigger 4 (Math-vs-Code-vs-Prose Contradiction)' triggered REJECT: Three internal prose/math contradictions found in uncp-v1.0.md: (1) uncp-v1.0.md:493 defines max_inline_bytes = min(UNCP_W1_REG_MAX_REQ_BYTES, UNCP_W1_REG_MAX_RESP_BYTES - 24U, 4096U) ignoring stride_align, contradicting \u00a73.3 Rule 4 (uncp-v1.0.md:172) \u2014 verified counterexamples: MAX_REQ=256/MAX_RESP=280/align=128 classifies 256 B inline while max legal resp_stride=256<280; MAX_REQ=1024/MAX_RESP=1048/align=128 classifies 1 KiB inline while max legal resp_stride=1024<1048; MAX_REQ=4096/MAX_RESP=4120/align=128 classifies 4 KiB inline while max legal resp_stride=4096<4120. (2) uncp-v1.0.md:493 leaves {4, 16, 64} unclamped by max_slots, violating \u00a73.3 Rule 3 when max_slots<64 (e.g. max_slots=32 includes 64>32; max_slots=64 duplicates 64). (3) uncp-v1.0.md:216 unconditionally states MSI-X mode defers storing UNCP_W1_SLOT_STATE_FREE until after HOST_ARM_RESP_EPOCH + DEV_STATE flush, whereas \u00a73.7 early exits (uncp-v1.0.md:311-316, 344-349) release drained slots without issuing an arm+flush. (Verified passing: 38 BAR0 regs partition 0x0000..0x0FFF with zero NVMe/legacy overlap; 80 scalars + 38 regs = 118 macros; 9 structs / 43 fields zero padding; 52 = 9+43; AC-W1-3 11 NVMe offsets; AC-W1-4 36 items; timeout_ms<=600000U overflow-free across HZ=100..1000 on 32/64-bit; epoch wraparound 4097/1025 << 2^32; 4 KiB crossover align_up(4096+24,128)=4224.)",
+    "Trigger 'Trigger 5 (Physical / Domain Plausibility & Conservation Laws)' triggered REJECT: uncp-v1.0.md:277-283 (signal_session_dead) writes link_lost=true then session_dead=true with NO smp_wmb() or smp_store_release() between them, and \u00a73.7 consumer exit branches (uncp-v1.0.md:295-296, 301-303, 309-310, 326-327, 334-335, 346-347, 355-356, 362-363, 374-375, 381-382, 392-393, 405-406) read READ_ONCE(session_dead) then READ_ONCE(link_lost) with NO smp_rmb() or smp_load_acquire() between them. Under LKMM on weakly ordered AArch64 (explicit target in \u00a71:23, \u00a73.8, AC-W1-6), signal_session_dead(true) can yield session_dead==true with link_lost==false, returning -EIO instead of -ENODEV and violating AC-W1-7. Additionally, \u00a73.5:230 omits UNCP_W1_KIND_CONTEXT_CREATE from the shared atomic region-table/context lock participant list despite mutating the same active-context table. (All other domain invariants verified sound: DMA ownership, \u00a73.3 Rule 9 pre-map zeroing + syncs, coherent slot/event tables, split directional arenas, header-first snapshot, REGION_REGISTER strict check order, refcount rollback, event_seq UINT64_MAX handling, FLR RESET_EPOCH persistence, corroborated 0xFFFFFFFFU disconnect.)",
+    "Checklist 'Baselines are competitive, well-tuned, and swept over non-truncated operating ranges.' triggered REJECT: uncp-v1.0.md:493 defines max_inline_bytes using raw UNCP_W1_REG_MAX_REQ_BYTES and UNCP_W1_REG_MAX_RESP_BYTES - 24U instead of stride_align-floored strides required by \u00a73.3 Rule 4 (uncp-v1.0.md:172), misclassifying payloads such as 256 B (MAX_REQ=256, MAX_RESP=280, align=128), 1 KiB (1024, 1048, 128), and 4 KiB (4096, 4120, 128) as inline when no legal resp_stride fits payload+24. In addition, queue depths {1, 4, 16, 64, min(256, max_slots)} leave 4, 16, 64 unclamped for max_slots < 64 and produce duplicates when max_slots in {1, 4, 16, 64}.",
+    "Checklist 'Physical equations, solver formulations, and domain invariants are mathematically consistent and computationally tractable within the target budget.' triggered REJECT: Three protocol-level consistency/ordering defects remain: (1) missing smp_wmb/smp_store_release and smp_rmb/smp_load_acquire between link_lost and session_dead on AArch64 in \u00a73.7 (uncp-v1.0.md:277-283, 295-406, 416); (2) omission of UNCP_W1_KIND_CONTEXT_CREATE from the shared atomic region-table/context lock participant list in \u00a73.5:230; (3) \u00a73.4:216 unconditional deferral wording vs \u00a73.7:311-316, 344-349 early-exit releases; plus (4) \u00a74:493 max_inline_bytes vs \u00a73.3 Rule 4 stride alignment.",
+    "AcceptanceCriterion 'Governance: All findings blocking (CRITICAL, MAJOR, and MINOR)' triggered REJECT: uncp-v1.0.md:7, 519 mandate computed_verdict == PASS with 0 critical, 0 major, and 0 minor findings. This audit found 2 MAJOR and 3 MINOR genuine defects.",
+    "2 MAJOR defect(s) reported."
+  ],
+  "deferred_obligations": [
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 2 (Data & Forecast Leakage / Synthetic Circularity)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "No executable pipeline or data exists at Gate 1; anti-circularity verification via AC-W1-4 mutation tests belongs to Gate 2 and independent M5 golden fixtures to Gate 2/3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-1 (Gate 2: 100% bijective three-way provenance coverage)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Automated three-way verification against include/uncp_abi.h, docs/uncp-abi-provenance.json, and scripts/verify_wire_provenance.py belongs strictly to Gate 2."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-2 (Gate 2: Compiled C11 sizeof/_Alignof/offsetof and macro-value probe)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Running the compiled C11 probe against include/uncp_abi.h and docs/uncp-abi-provenance.json belongs strictly to Gate 2."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-4 (Gate 2: 36 negative adversarial mutations / 37 total tests)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Execution and audit of tests/test_wire_v1_provenance.py belong strictly to Gate 2."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-5 (Gate 2/3: M1 pure-C validator/codec and ASan/UBSan/libFuzzer)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "M1 implementation belongs to Gate 2 and libFuzzer/ASan/UBSan execution results (>=1M execs/target, seed 2026) belong to Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-6 (Gate 2/3: M2/M3 lost-wakeup race stress and TSan/litmus tests)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "M2/M3 implementation belongs to Gate 2 and >=100,000-op / 16-seed stress and TSan/litmus results belong to Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-7 (Gate 2/3: M2/M3 corroborated surprise removal, healthy/transient 0xFFFFFFFFU, FLR epoch persistence)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "M2/M3 fault-injection implementation belongs to Gate 2 and empirical removal/reset test results belong to Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-8 (Gate 3: End-to-end M4/M5 runtime parity and physical-HW qualification)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate3",
+      "justification": "End-to-end parity, abandonment criterion, baseline sweep, statistical CIs, and ABL-0..ABL-3 require Phase 2 implementation and Gate 3 empirical/hardware results."
+    }
+  ],
+  "snapshot_id": "923b0d71586c6742ace390f662a80c204a7480bdbf6eb968704f20b71a1c5724",
+  "counts": {
+    "critical": 0,
+    "major": 2,
+    "minor": 3,
+    "triggers_audited": 7,
+    "checklist_items": 7,
+    "acceptance_criteria_items": 11,
+    "verification_commands": 5
+  }
+}

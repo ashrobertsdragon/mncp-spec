@@ -1,0 +1,224 @@
+{
+  "recommended_verdict": "REJECT",
+  "trigger_audit": [
+    {
+      "trigger_id": 1,
+      "trigger_name": "Pareto / Trivial-Win / Truncated Frontier",
+      "status": "PASS",
+      "evidence": "uncp-v1.0.md:526",
+      "justification": "Non-truncated payload sweep {64 B..4 MiB} and deduplicated QD set; Option 1/2/3 receive matched pinning, IRQ affinity, DMA alignment, and baseline tuning parity; max_inline_bytes classifies every payload without gaps.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 2,
+      "trigger_name": "Data & Forecast Leakage / Synthetic Circularity",
+      "status": "PASS",
+      "evidence": "uncp-v1.0.md:30-35,77-145,541-550,572; UNCP-NVMe.md:1-81",
+      "justification": "Zero overlap with all 11 NVMe BAR0 offsets and 6 banned magics; zero COMPAT_SHIM permitted; legacy v0.2/v0.3 quarantined; legacy 20B non-NVMe uncp_vsec prefix disclosed; engineering-control vs legal-IP disclaimer explicit.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 3,
+      "trigger_name": "Attribution & Ablation Failure",
+      "status": "PASS",
+      "evidence": "uncp-v1.0.md:532-539",
+      "justification": "Every tunable runtime performance mechanism is isolated one factor at a time: ABL-1, ABL-2, ABL-3c (matched 2*N scan/footprint control), and ABL-3 (128 B active slot stride, recording abl3_n and TLB/prefetch counters).",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 4,
+      "trigger_name": "Math-vs-Code-vs-Prose Contradiction",
+      "status": "PASS",
+      "evidence": "uncp-v1.0.md:99-145,456,486-515,524-526,563,570-577; docs/transport-candidate-v1.md:49-58",
+      "justification": "All 38 BAR0 regs + 80 scalar constants (= 118), exact 0x0000..0x0FFF partition, 9 structs / 43 fields / zero padding / 52 _Static_asserts, extent_count=7, align_up(4096+24,128)=4224, 4097/1025 wraparound, 600000 ms jiffy bounds, binomial/union-bound CI math, 16 seeds 2026..2041, AC-W1-4 1..36, and §3.x cross-refs verified exact. (H2D CplD MPS vs min(MPS, MRRS) tracked once under Trigger 5 as MINOR-1.)",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 5,
+      "trigger_name": "Physical / Domain Plausibility & Conservation Laws",
+      "status": "REJECT",
+      "evidence": "uncp-v1.0.md:524 (MINOR-1); verified otherwise across uncp-v1.0.md:172-485",
+      "justification": "MINOR-1: ceiling_dir uses MPS unconditionally for H2D CplD (DEV_READ) without bounding payload per TLP by min(MPS, MRRS) or imposing MRRS >= MPS. When MRRS < MPS, ceiling_H2D overstates by +3.40% to +15.06% relative. All other physical/domain checks pass (incl. B_frame = 8 for Gen1-Gen5 and Gen6 236+6+8+6=256).",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 6,
+      "trigger_name": "Statistical Power, Sample Size & Generalization",
+      "status": "PASS",
+      "evidence": "uncp-v1.0.md:524,527-529",
+      "justification": "n >= 10 independent runs, >= 1,000 warmup, >= 10,000 measured (>= 100 blocks), non-conflated within-run bootstrap (seed 2026) and across-run exact binomial order-statistic CIs, inconclusive overlap rule, and failed_runs > 0 fails the operating point.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 7,
+      "trigger_name": "Hypothesis Protection and Confirmation Bias",
+      "status": "PASS",
+      "evidence": "uncp-v1.0.md:524,564,579-589",
+      "justification": "Seven competing explanations paired with concrete disconfirming tests and audited assumptions; pre-registered hardware abandonment criterion; failed/crashed/superseded runs archived under reviews/uncp-v1-gate{1,2,3}/archive/ and never deleted.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "checklist_audit": [
+    {
+      "item": "Hypotheses falsifiable, competing explanations, disconfirming tests, assumption checks",
+      "status": "PASS",
+      "evidence": "uncp-v1.0.md:579-589",
+      "justification": "All 7 competing explanations state specific falsification tests and audited assumptions.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Domain-Specific Acceptance Criteria Specification",
+      "status": "REJECT",
+      "evidence": "uncp-v1.0.md:524,526-529,566-577 (MINOR-1)",
+      "justification": "ceiling_dir in the hardware abandonment criterion (uncp-v1.0.md:524) omits min(MPS, MRRS) for H2D CplD (or an MRRS >= MPS precondition), biasing 0.70 * ceiling_H2D whenever MRRS < MPS.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Baselines competitive, well-tuned, non-truncated operating ranges",
+      "status": "PASS",
+      "evidence": "uncp-v1.0.md:526",
+      "justification": "Option 1 and Option 2 share identical CPU pinning, IRQ affinity, DMA alignment, pre-registered buffers, and competitive tuning over the same sweep grid.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Ablation matrix isolates every proposed component individually",
+      "status": "PASS",
+      "evidence": "uncp-v1.0.md:532-539",
+      "justification": "ABL-0..ABL-3 (with matched-footprint control ABL-3c) isolate poke hint, MSI-X epoch arming vs polling, 2x footprint/scan span, and 64 B vs 128 B active slot stride.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Data/protocol provenance & zero-leakage anti-cribbing barrier",
+      "status": "PASS",
+      "evidence": "uncp-v1.0.md:31,79-145,541-550; UNCP-NVMe.md:1-81; docs/transport-review.md:1-109; docs/transport-candidate-v1.md:1-147",
+      "justification": "Planning-level origin tags exist for PCIe discovery and all 38 BAR0 registers; §5 mandates canonical three-way binding (zero COMPAT_SHIM) and honest legal disclaimer.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Physical equations, protocol state machine, memory-ordering invariants, concurrency pseudocode, timeout/wraparound math, domain invariants",
+      "status": "PASS",
+      "evidence": "uncp-v1.0.md:146-485,524-529",
+      "justification": "All FSM, locking, refcount rollback, event_seq == UINT64_MAX, lost-wakeup proof, wraparound bound, jiffy bound, DMA barrier table, and 0xFFFFFFFFU corroboration checks pass. (H2D ceiling_dir MRRS < MPS omission tracked once as MINOR-1.)",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Reproducibility & Archival Plan",
+      "status": "PASS",
+      "evidence": "uncp-v1.0.md:561-565",
+      "justification": "Explicitly pins Git SHA, immutable snapshot_id, configs, uv.lock/pyproject.toml SHA-256s, compiler version/flags, seeds 2026 and 2026..2041, fixture digests, commands, and never-delete archival.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "acceptance_criteria_audit": [
+    {
+      "criterion": "AC-W1-1",
+      "status": "DEFERRED",
+      "evidence": "uncp-v1.0.md:570",
+      "justification": "Requires auditing include/uncp_abi.h, docs/uncp-abi-provenance.json, and running scripts/verify_wire_provenance.py at Gate 2.",
+      "deferred_to_gate": "gate2"
+    },
+    {
+      "criterion": "AC-W1-2",
+      "status": "DEFERRED",
+      "evidence": "uncp-v1.0.md:571",
+      "justification": "Requires running the compiled C11 sizeof/_Alignof/offsetof and macro-value probe against Gate 2 implementation artifacts.",
+      "deferred_to_gate": "gate2"
+    },
+    {
+      "criterion": "AC-W1-3",
+      "status": "PASS",
+      "evidence": "uncp-v1.0.md:87,99-145,486-515,572; UNCP-NVMe.md:1-81",
+      "justification": "Gate 1 planning check passes: all 38 BAR0 registers in 0x0100..0x0410 with zero NVMe overlap, zero structural collision with UNCP-NVMe.md elements 1-38, and explicit 20B non-NVMe uncp_vsec prefix disclosure.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-W1-4",
+      "status": "DEFERRED",
+      "evidence": "uncp-v1.0.md:573",
+      "justification": "Requires executing the 36-defect adversarial mutation suite (37 tests) in tests/test_wire_v1_provenance.py at Gate 2.",
+      "deferred_to_gate": "gate2"
+    },
+    {
+      "criterion": "AC-W1-5",
+      "status": "DEFERRED",
+      "evidence": "uncp-v1.0.md:574",
+      "justification": "Pure-C11 M1 codec/validator implementation belongs to Gate 2 and fuzz results (-seed=2026) belong to Gate 3.",
+      "deferred_to_gate": "gate2"
+    },
+    {
+      "criterion": "AC-W1-6",
+      "status": "DEFERRED",
+      "evidence": "uncp-v1.0.md:575",
+      "justification": "M2/M3 concurrency implementation belongs to Gate 2 and stress results (seeds 2026..2041) belong to Gate 3.",
+      "deferred_to_gate": "gate2"
+    },
+    {
+      "criterion": "AC-W1-7",
+      "status": "DEFERRED",
+      "evidence": "uncp-v1.0.md:576",
+      "justification": "M2/M3 surprise-removal/FLR/quiesce implementation belongs to Gate 2 and fault-injection results belong to Gate 3.",
+      "deferred_to_gate": "gate2"
+    },
+    {
+      "criterion": "AC-W1-8",
+      "status": "DEFERRED",
+      "evidence": "uncp-v1.0.md:577",
+      "justification": "End-to-end runtime parity, QEMU-vs-hardware disclaimer, and physical silicon evaluation produce empirical results audited strictly at Gate 3.",
+      "deferred_to_gate": "gate3"
+    }
+  ],
+  "falsification_analysis": {
+    "competing_explanations": [
+      "Provenance verifier misses valid C11 constructs or cross-file drift (uncp-v1.0.md:583).",
+      "Device reads past req_arena[i] before rejecting oversized request_bytes, or reads UNCP_W1_KIND_REGION_REGISTER fields on truncated 0..15 B requests (uncp-v1.0.md:584).",
+      "Epoch-arming loses a wakeup under PCIe reordering, error completions, non-atomic endpoint CSRs, host ISR races, or hung UNCP_W1_DEV_STATE_ACTIVE device (uncp-v1.0.md:585).",
+      "Non-coherent DMA or SWIOTLB corrupts adjacent slots or split arenas (uncp-v1.0.md:586).",
+      "Healthy or transient non-disconnect 0xFFFFFFFFU reads trigger false disconnects, or FLR resets UNCP_W1_REG_RESET_EPOCH to 0 (uncp-v1.0.md:587).",
+      "Option 3 underperforms simpler MMIO or ring transports on real silicon (uncp-v1.0.md:588).",
+      "Anti-cribbing pass implies legal IP clearance, or QEMU proves physical DMA safety (uncp-v1.0.md:589)."
+    ],
+    "disconfirming_tests": [
+      "tests/test_wire_v1_provenance.py 36 negative adversarial mutations (37 total; AC-W1-4).",
+      "Header-first snapshot rule (§3.4), request_bytes >= 16U first check (§3.5 Rule 2), and M1 fuzz suite (AC-W1-5).",
+      "Normative invariants (§3.4, §3.7) plus M2/M3 TSan/litmus stress tests across seeds 2026..2041 (AC-W1-6).",
+      "Mandatory dma_alloc_coherent() for slot_tbl/event_tbl, max(128, ARCH_DMA_MINALIGN)-aligned split arenas, pre-map zeroing, paired dma_sync_single_range_for_*, mb()/dma_rmb() (§3.8), and AC-W1-6.",
+      "Corroborated surprise removal (§3.9.2), mandatory RESET_EPOCH persistence across FLR (§3.3), and AC-W1-7 fault tests.",
+      "Physical-hardware evaluation across §4 sweep matrix, exact binomial/union-bound CIs, ABL-0..ABL-3 (with ABL-3c), and pre-registered abandonment criterion (AC-W1-8).",
+      "Explicit legal and QEMU-vs-hardware disclaimers in header, manifest, and spec (AC-W1-8)."
+    ],
+    "assumption_audit": "The spec explicitly separates facts, assumptions, and unknowns (uncp-v1.0.md:17-26) and audits core hardware/platform assumptions in uncp-v1.0.md:583-589. One unstated assumption (MRRS >= MPS) breaks the H2D CplD ceiling_dir formula on valid PCIe links where MRRS < MPS (MINOR-1).",
+    "excluded_results_check": "No empirical results exist yet at Gate 1. For Gate 3, uncp-v1.0.md:524,527,564 forbids silently dropping or replacing crashed/hung/timed-out/FAULT runs, requires reporting failed_runs / total_attempted, mandates failing any operating point with failed_runs > 0, and archives all superseded/failed runs under reviews/uncp-v1-gate{1,2,3}/archive/."
+  },
+  "provenance_audit": {
+    "manifest_verified": true,
+    "artifact_revision_id": "2b343d0cbc6b9423c4c5ffc62fe725a26b6810e191ed981f021d58051a5ca175",
+    "gaps": [
+      "Non-defect: configs, datasets, random_seeds, and execution_commands are [] because Gate 1 audits planning docs prior to execution (seeds 2026 and 2026..2041 pinned in prose).",
+      "Non-defect: worktree is dirty (4806 entries via git status --porcelain -uall); scoped files are hash-pinned in the snapshot.",
+      "Non-defect: per-symbol Origin and Non-copying confirmation entries for §3.10 live in Gate 2 artifacts (include/uncp_abi.h, docs/uncp-abi-provenance.json)."
+    ]
+  },
+  "critical": [],
+  "major": [],
+  "minor": [
+    {
+      "summary": "MINOR-1: ceiling_dir omits MRRS cap (min(MPS, MRRS)) for H2D CplD (DEV_READ) transfers",
+      "location": "uncp-v1.0.md:524 (and summary echo at uncp-v1.0.md:588)",
+      "evidence": "Observed: ceiling_dir uses MPS unconditionally for both D2H MWr and H2D CplD with no MRRS >= MPS precondition. Expected: define P_dir = MPS for D2H MWr and P_dir = min(MPS, MRRS) for H2D CplD (or require MRRS >= MPS). When MRRS < MPS, ceiling_H2D overstates by +3.40% to +15.06% relative (e.g., MPS=4096, MRRS=128: spec 99.51% vs true 86.49%, +15.06% rel)."
+    }
+  ],
+  "verification_commands": [
+    {
+      "command": "sha256sum uncp-v1.0.md UNCP-NVMe.md docs/transport-review.md docs/transport-candidate-v1.md uv.lock pyproject.toml && wc -c ... && wc -l ... && git rev-parse --abbrev-ref HEAD && git rev-parse HEAD && git status --porcelain -uall | wc -l && uv run python --version && gcc --version | head -n 1",
+      "observed_output": "exit 0; all 6 SHA-256 digests and sizes matched manifest verbatim; branch uncp-transport-review; HEAD 73b3f21cf0d7347b9a9fc88e10854dc95bab7a2f; dirty_count 4806; Python 3.15.2; gcc (GCC) 16.2.1 20260810"
+    },
+    {
+      "command": "uv run python (BAR0 tables, reserved ranges, 80 scalar constants, magics, 9 structs/43 fields, binomial CIs, jiffy bounds, AC-W1-4 1..36, NVMe overlap, undefined macros, MRRS < MPS proof)",
+      "observed_output": "exit 0; 38 regs, 0 NVMe overlap, 80 scalars, 118 total, 9 structs/43 fields (0 padding), n=10 k=2 97.85% (union 95.70%), n=12 k=2 99.37%, AC-W1-4 1..36, undefined=[], MPS=4096/MRRS=128 overstates +15.06% rel, MPS=256/MRRS=128 +7.25% rel"
+    },
+    {
+      "command": "search_web PCIe Gen3-Gen5 STP token, PCIe 6.0 256B FLIT, MRRS vs MPS CplD cap, Linux jiffies & DMA API debug",
+      "observed_output": "Confirmed B_frame=8 on Gen3-5 128b/130b, Gen6 256B FLIT=236+6+8+6, CplD capped at min(MPS, MRRS) when MRRS < MPS"
+    }
+  ]
+}

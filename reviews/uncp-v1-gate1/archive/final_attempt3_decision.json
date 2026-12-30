@@ -1,0 +1,102 @@
+{
+  "gate": "gate1",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "Trigger 'Trigger 4 (Math-vs-Code-vs-Prose Contradiction)' triggered REJECT: Two concrete internal/mathematical contradictions found in uncp-v1.0.md: (1) uncp-v1.0.md:97,167,285-287,348,359,387 specify 0U < UNCP_W1_REG_TIMEOUT_MS <= jiffies_to_msecs(MAX_JIFFY_OFFSET) and pass cached_dev_timeout_ms to msecs_to_jiffies(); in Linux kernel/time/time.c, jiffies_to_msecs() overflows 32-bit unsigned int on all 64-bit HZ values (and overflows 64-bit unsigned long in j * HZ_TO_MSEC_NUM at HZ=300 yielding 0xaaaaaaa4) and on 32-bit HZ=100 (yielding 0x7fffffec), while msecs_to_jiffies(m) treats any m > INT_MAX as negative ((int)m < 0) and silently returns MAX_JIFFY_OFFSET (infinite timeout). Also uncp-v1.0.md:97 ('reject or explicitly clamp') contradicts uncp-v1.0.md:167 ('otherwise the host must refuse to attach'). (2) uncp-v1.0.md:324 in resp_consumer_loop() calls release_response_slots(drained) on inner flush-loop timeout before T2 completes, contradicting uncp-v1.0.md:216 and uncp-v1.0.md:415. (BAR0 38-register table, 0x0000..0x0FFF partition, 80 scalar constants, 9 structs / 43 fields, shifts/masks, and AC-W1-3/AC-W1-4 counts all passed programmatic checks; C-code-vs-spec parity belongs to Gate 2.)",
+    "Checklist 'Domain-Specific Acceptance Criteria Specification (materiality, failure treatment, leakage invariance, statistical estimators, domain invariant tolerances).' triggered REJECT: AC-W1-1..AC-W1-8 (uncp-v1.0.md:524-533), governance policy (uncp-v1.0.md:509-515), and \u00a74 statistical estimators (uncp-v1.0.md:486) are defined, but the timeout acceptance bound in \u00a73.1 Rule 6 (uncp-v1.0.md:97) and \u00a73.3 Rule 1 (uncp-v1.0.md:167) relies on jiffies_to_msecs(MAX_JIFFY_OFFSET), which overflows on all 64-bit HZ values and 32-bit HZ=100 and permits msecs_to_jiffies(m > INT_MAX) to silently become infinite MAX_JIFFY_OFFSET; also \u00a73.1 Rule 6 ('reject or explicitly clamp') contradicts \u00a73.3 Rule 1 ('refuse to attach').",
+    "Checklist 'Baselines are competitive, well-tuned, and swept over non-truncated operating ranges.' triggered REJECT: uncp-v1.0.md:477-485 includes Options 1, 2, and 3 across 9 payload sizes and 5 queue depths, but the inline-vs-registered boundary rule at uncp-v1.0.md:485 classifies only payloads <= min(UNCP_W1_REG_MAX_REQ_BYTES, 4 KiB) inline and >= 64 KiB registered, leaving (UNCP_W1_REG_MAX_REQ_BYTES, 64 KiB) unclassified when MAX_REQ_BYTES < 4 KiB (legal down to 128 B under \u00a73.1 Rule 6), blocking the required 4 KiB inline crossover, and omits UNCP_W1_REG_MAX_RESP_BYTES and the 24 B uncp_w1_resp_hdr overhead (4120 B; 4224 B at 128 B alignment) for a 4 KiB inline response.",
+    "Checklist 'Physical equations, solver formulations, and domain invariants are mathematically consistent and computationally tractable within the target budget.' triggered REJECT: Programmatic checks passed for VSEC bitfields, 38 BAR0 registers (exact 0x0000..0x0FFF partition, 0 overlap with 11 NVMe and legacy 0x00..0x58/0x1000 offsets), 80 scalar constants (118 total macros, bit-range masks/shifts verified), 9 structs / 43 fields (zero implicit padding), \u00a73.3 Rule 6 checked 64-bit spans, and \u00a73.7 wraparound proof bounds (4097 << 2^32, 1025 << 2^32). However, three specification defects break mathematical/invariant consistency: (1) jiffies_to_msecs(MAX_JIFFY_OFFSET) overflow and msecs_to_jiffies(m > INT_MAX) silent infinite timeout (uncp-v1.0.md:97,167,285-287,336,348,359,387); (2) resp_consumer_loop() line 324 releasing drained slots before T2 flush completes (contradicting lines 216 and 415); (3) transient 0xFFFFFFFFU retry branches omitting READ_ONCE(session_dead) (lines 290-297,319-327,354-365,382-393) and \u00a73.5 Rule 2 lock placement wording ambiguity (lines 230-233).",
+    "2 MAJOR defect(s) reported."
+  ],
+  "deferred_obligations": [
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 1 (Pareto / Trivial-Win / Truncated Frontier)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate3",
+      "justification": "Physical hardware and comparative benchmark sweeps do not exist at Gate 1; actual Pareto/hypervolume verification requires Gate 3 empirical runs once Phase 2 implements Option 3 and comparable baselines."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 3 (Attribution & Ablation Failure)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate3",
+      "justification": "Each component is isolated cleanly at plan level (including zero-ABI-change ABL-3), but empirical marginal contribution and materiality attribution require Gate 3 benchmark data."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 5 (Physical / Domain Plausibility & Conservation Laws)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate3",
+      "justification": "Physical PCIe DMA-to-CSR ordering, weak-memory coherence on AArch64 hardware, link ceiling (>= 70%), latency, area, and power can only be empirically verified on physical hardware at Gate 3."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 6 (Statistical Power, Sample Size & Generalization)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate3",
+      "justification": "Sampling, power, and stress-schedule parameters are defined in Gate 1, but empirical execution, convergence, and tail-interval estimates are deferred until Gate 3 produces measurements."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-1 (uncp-v1.0.md:526): Bijective three-way provenance coverage (118 macros, 9 structs, 43 fields, 38 BAR0 regs), exact text equality, 0 COMPAT_SHIM, 0 non-Doxygen comments.",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Verifying include/uncp_abi.h, docs/uncp-abi-provenance.json, and scripts/verify_wire_provenance.py belongs strictly to Gate 2 (Implementation)."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-2 (uncp-v1.0.md:527): Compiled C11 sizeof/_Alignof/offsetof and macro-value probe matches manifest with 0 mismatches, 0 implicit padding, intact endian guard and 52 _Static_asserts.",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Executing compiled C11 probes against include/uncp_abi.h and docs/uncp-abi-provenance.json belongs strictly to Gate 2 (Implementation)."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-4 (uncp-v1.0.md:529): Disconfirming mutation suite catches all 36 negative adversarial defects (37 total tests with positive test).",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Running pytest on tests/test_wire_v1_provenance.py belongs strictly to Gate 2 (Implementation)."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-5 (uncp-v1.0.md:530): Pure-C UNCP-W1 validator/codec handles malformed lengths, truncated 0..15B REGION_REGISTER, oversized request_bytes, overflow, overlap, refcount rollback, context lifecycle, UINT64_MAX event_seq, and unregister races (ASan/UBSan/libFuzzer, seed 2026, >= 1M execs/target).",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Module M1 implementation belongs to Gate 2 and empirical ASan/UBSan/libFuzzer outputs belong to Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-6 (uncp-v1.0.md:531): Lost-wakeup race stress and TSan/litmus tests across >= 100,000 interleaved ops, >= 16 schedules (seeds 2026..2041), polling and epoch-arming modes, hung ACTIVE timeout, DMA-to-CSR reordering, paired syncs, and 128B non-coherent arenas.",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Module M2/M3 implementation belongs to Gate 2 and empirical TSan/litmus/stress results belong to Gate 3; spec defects in \u00a73.1/\u00a73.3/\u00a73.7 must be remediated at Gate 1 first."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-7 (uncp-v1.0.md:532): Corroborated surprise removal, healthy 0xFFFFFFFFU regression, transient glitch backoff, FLR RESET_EPOCH == 0 and wrap, failed reset, mid-flight disconnect fault injection.",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Module M2/M3 implementation belongs to Gate 2 and fault-injection results belong to Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-8 (uncp-v1.0.md:533): End-to-end UNCP-W1 runtime parity, zero legacy fallback, QEMU-vs-silicon disclaimer, \u00a74 abandonment criterion, baseline sweep, statistical CIs, and ABL-0..ABL-3 checks.",
+      "deferred_from": "gate1",
+      "deferred_to": "gate3",
+      "justification": "Modules M4/M5 parity outputs and silicon qualification results belong strictly to Gate 3 once Phase 2 completes."
+    }
+  ],
+  "snapshot_id": "c16edc607ddbf3d1fbda158001e60c6fe3e23c57693435882dc8bca4b90670f6",
+  "counts": {
+    "critical": 0,
+    "major": 2,
+    "minor": 4,
+    "triggers_audited": 7,
+    "checklist_items": 7,
+    "acceptance_criteria_items": 9,
+    "verification_commands": 5
+  }
+}

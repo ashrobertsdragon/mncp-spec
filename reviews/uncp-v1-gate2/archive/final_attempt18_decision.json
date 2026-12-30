@@ -1,0 +1,75 @@
+{
+  "gate": "gate2",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "Trigger 'Trigger 4 (Math-vs-Code-vs-Prose Contradiction)' triggered REJECT: While ABI sizes/offsets/alignment/macro values agree 100% across include/uncp_abi.h, docs/uncp-abi-provenance.json, uncp-v1.0.md, and an independent C11 probe, scripts/verify_wire_provenance.py line 1899 documents _strip_inline_links_once as stripping CommonMark \u00a76.3 inline links/images handling escapes and titles, yet fails to skip backslash-escaped '[' / '![' (e.g., _find_section_headings('### \\\\[x](y)3.2', '3.2') == []), strips ']' in _normalize_heading_text:2029 (causing _find_section_headings('### [x\\\\]](y)3.2', '3.2') == []), accepts blank lines inside link titles ('[x](y \"a\\n\\nb\") 3.2' -> 'x 3.2'), and accepts control char 0x01 inside unbracketed destinations ('[x](a\\x01b) 3.2' -> 'x 3.2'). In addition, parse_spec_register_table:2170 and parse_spec_section_3_10:2304 discard accumulated _validate_spec_structure errors when section_match is None.",
+    "Checklist 'CHK-G2-1 Executable math-vs-code and model-vs-assumption fidelity tests pass' triggered REJECT: make check passed (verify_wire_provenance.py: 38 regs, 80 consts, 9 structs, 43 fields, 2 files, 0 errors; gcc C11 syntax + negative endian checks; pytest 132/132). Independent C11 probe passed (INDEP_C11_OK). However, adversarial direct probes found Minor #1 (CommonMark \u00a72.4/\u00a76.3 backslash-escape, ']' stripping, title blank-line, and dest control-char defects in _strip_inline_links_once/_normalize_heading_text/_find_section_headings) and Minor #2 (dropped _validate_spec_structure errors in parse_spec_register_table:2170 and parse_spec_section_3_10:2304).",
+    "Checklist 'CHK-G2-3 Solver accuracy, convergence behavior, and failure telemetry match Gate 1 acceptance criteria without silent fallbacks' triggered REJECT: CLI probes on missing file, directory path, invalid UTF-8 (header/spec/manifest), and malformed JSON all exit rc=1 with valid JSON error output and empty stderr. However, parse_spec_register_table:2170 and parse_spec_section_3_10:2304 return only the single missing-exact-heading string and silently drop prior errors returned by _validate_spec_structure(spec_text) (reproduced with altered \u00a73.2/\u00a73.10 heading + U+0007).",
+    "Checklist 'CHK-G2-5 All unit tests, linters, and code-hygiene rules pass cleanly' triggered REJECT: pytest -p no:cacheprovider tests/test_wire_v1_provenance.py -v: 132 passed in 34.23s (0 skips/xfails/assert True). uv run ruff check scripts/verify_wire_provenance.py tests/test_wire_v1_provenance.py: All checks passed! Tokenize/AST checks: 0 inline '#' comments and 0 deprecated typing.* imports in both Python files; 0 '#' lines in Makefile; 0 '//' and 0 non-Doxygen '/*' comments, 0 backslashes, 0 non-ASCII chars in include/uncp_abi.h. However, REUSE.toml leaves 74 git-tracked files under .agents/skills/ uncovered (Minor #3).",
+    "AcceptanceCriterion '[AC-3] Adversarial red-team soundness & test suite' triggered REJECT: End-to-end verify() caught all tested header/preprocessor/JSON/duplicate-key/NaN/unhashable/float/bool/SPDX/trigraph/digraph/UB-shift/spec-table/magic/reserved-range mutations (valid C11 #include<stddef.h>, CRLF, and CommonMark CR-only/CRLF inputs pass as expected). All 132 tests pass with 0 skips/xfails. However, red-teaming exposed unit-level CommonMark \u00a72.4/\u00a76.3 defects in _strip_inline_links_once/_normalize_heading_text/_find_section_headings (Minor #1) and silent error dropping in parse_spec_register_table:2170 and parse_spec_section_3_10:2304 (Minor #2).",
+    "AcceptanceCriterion '[AC-4] Clean-room docs, REUSE, links & code hygiene' triggered REJECT: All relative links in README.md (39), LICENSE.md (12), and legacy-nvme-tainted/README.md (2) resolve cleanly on disk. All paths in REUSE.toml exist; all declared SPDX IDs have matching LICENSES/*.txt files (CERN-OHL-W-2.0.txt documented as future hardware intent). All 3 quarantined legacy spec headers (Community-Spec-1.0) are explicitly overridden via precedence='override' to LicenseRef-Community-Spec-1.0. Python tokenize/AST, Makefile, header comment, and ruff check hygiene all pass. However, 74 git-tracked files under .agents/skills/ have zero coverage in REUSE.toml (Minor #3)."
+  ],
+  "deferred_obligations": [
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 1 (Pareto / Trivial-Win / Truncated Frontier)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 empirical results review once Phase 2 (M1..M5) runtime/bridge/hardware evaluation produces benchmark outputs."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 3 (Attribution & Ablation Failure)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 empirical evaluation."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 6 (Statistical Power, Sample Size & Generalization)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 empirical results review."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-5] AC-W1-5",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 (empirical fuzz results) after M1 implementation."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-6] AC-W1-6",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 (empirical stress results) after M2/M3 implementation."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-7] AC-W1-7",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 (empirical fault-injection results) after M2/M3 implementation."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-8] AC-W1-8",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 results review."
+    }
+  ],
+  "snapshot_id": "2deaeec0d022a7497b059820b989f4c16d27bc33041b4ed6d0d01157b8313c3a",
+  "counts": {
+    "critical": 0,
+    "major": 0,
+    "minor": 3,
+    "triggers_audited": 7,
+    "checklist_items": 5,
+    "acceptance_criteria_items": 12,
+    "verification_commands": 8
+  }
+}

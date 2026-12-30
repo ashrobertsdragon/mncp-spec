@@ -1,0 +1,76 @@
+{
+  "gate": "gate2",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "Trigger 'Trigger 4 (Math-vs-Code-vs-Prose Contradiction)' triggered REJECT: scripts/verify_wire_provenance.py:1341 claims to find 'all CommonMark ATX and Setext headings referencing a section number' and line 5 docstring claims 'canonical bijective provenance metadata', yet isolated probes return passed=True, errors=[] on CommonMark backslash-escaped/entity/comment->/HTML <h3> shadow headings, untracked Doxygen continuation lines and '* * Origin: COMPAT_SHIM', truncated SPDX values ('* PROPRIETARY'), suffixed/duplicate '@file' tags, and leading-zero bit_range/numeric tokens.",
+    "Checklist 'CHK-G2-3 Verifier accuracy and failure telemetry without silent fallbacks' triggered REJECT: CLI bad-input tests (missing/dir/invalid UTF-8 for --header/--manifest/--spec) all exit rc=1 with valid FAIL JSON and empty stderr, and 74/74 existing pytest cases pass; however, independent red-team probes proved silent PASS bypasses on CommonMark backslash/entity/comment->/raw HTML shadow headings, untracked Doxygen continuation lines and '* * Origin: COMPAT_SHIM', truncated SPDX tags ('* PROPRIETARY'), suffixed/duplicate '@file' tags, leading-zero bit_range/numeric tokens, renamed \u00a73.10 bullet labels, and trivial/negated note strings.",
+    "Checklist 'CHK-G2-5 Unit tests, linters, and code-hygiene rules pass cleanly' triggered REJECT: uv run pytest -p no:cacheprovider tests/test_wire_v1_provenance.py -v: 74 passed in 8.15s; uv run ruff check scripts/verify_wire_provenance.py tests/test_wire_v1_provenance.py: All checks passed!; 0 '#' comments in both Python files and Makefile; 0 deprecated typing names and 0 missing annotations; 0 '//' or non-Doxygen '/*' comments in include/uncp_abi.h; 0 broken Markdown links across README.md (39), LICENSE.md (11), legacy-nvme-tainted/README.md (2); however, REUSE.toml assigns CC0-1.0 to LICENSES/** with no LICENSES/CC0-1.0.txt file present and uses bare non-SPDX identifier Community-Spec-1.0 backed by LICENSES/Community-Spec-1.0.md.",
+    "AcceptanceCriterion '[AC-3] Adversarial red-team soundness & test suite' triggered REJECT: 74/74 existing tests pass, but fresh isolated red-team probes produced verified PASS bypasses in scripts/verify_wire_provenance.py: CommonMark backslash/entity/comment->/raw HTML shadow headings (lines 1334-1372), Doxygen continuation lines and '* * Origin: COMPAT_SHIM' (lines 466-486), SPDX truncation at '*' and suffixed/duplicate '@file' tags (lines 1040-1057), leading-zero bit_range and numeric tokens plus unpinned \u00a73.10 bullet labels (lines 1408-1411, 1515-1522, 1997-2008), and weak note content validation (lines 432-458).",
+    "AcceptanceCriterion '[AC-4] Build, reuse, docs, quarantine & code hygiene' triggered REJECT: Makefile (0 '#' comments, negative endian checks pass), Python hygiene (0 comments, 3.10+ annotations, ruff clean), legacy quarantine (4,703/4,703 files covered, 0 uncovered, 0 multi-covered, 0 SPDX mismatches), and Markdown links (0 broken) pass; however, REUSE.toml:31 references SPDX-License-Identifier='CC0-1.0' with no LICENSES/CC0-1.0.txt file, and REUSE.toml:6 uses bare non-SPDX identifier 'Community-Spec-1.0' backed by LICENSES/Community-Spec-1.0.md rather than LicenseRef-Community-Spec-1.0.txt.",
+    "AcceptanceCriterion '[DEF-4] AC-W1-4' triggered REJECT: Existing 74 pytest cases pass, but fresh red-team mutation probes uncovered 2 MAJOR and 3 MINOR verifier bypasses in scripts/verify_wire_provenance.py not caught by the current test suite (see major and minor defects).",
+    "2 MAJOR defect(s) reported."
+  ],
+  "deferred_obligations": [
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 1 (Pareto / Trivial-Win / Truncated Frontier)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 per gate separation; hardware latency/bandwidth sweeps and frontier comparisons require M1..M5 implementation and evaluation results."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 3 (Attribution & Ablation Failure)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 per gate separation; component ablation ladder executes during Phase 3 evaluation."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 6 (Statistical Power, Sample Size & Generalization)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 per gate separation; Phase 1 verifier and tests are deterministic."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-5] AC-W1-5",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 per prompt gate-separation scope (Phase 2/3 M1..M5 results not started)."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-6] AC-W1-6",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 per prompt gate-separation scope (Phase 2/3 M1..M5 results not started)."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-7] AC-W1-7",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 per prompt gate-separation scope (Phase 2/3 M1..M5 results not started)."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-8] AC-W1-8",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 per prompt gate-separation scope (Phase 2/3 M1..M5 results not started)."
+    }
+  ],
+  "snapshot_id": "4555da31f67e13e3e472e4ba7c625aba1032ef887863c4a0d08c4d3b920966ef",
+  "counts": {
+    "critical": 0,
+    "major": 2,
+    "minor": 4,
+    "triggers_audited": 7,
+    "checklist_items": 5,
+    "acceptance_criteria_items": 12,
+    "verification_commands": 7
+  }
+}

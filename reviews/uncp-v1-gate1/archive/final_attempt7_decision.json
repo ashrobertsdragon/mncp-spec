@@ -1,0 +1,79 @@
+{
+  "gate": "gate1",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "Trigger 'Trigger 4 (Math-vs-Code-vs-Prose Contradiction)' triggered REJECT: Programmatic checks pass for 38 BAR0 registers and 5 reserved ranges (exact 0x0000..0x0FFF partition, zero gaps/overlaps), 80 scalar constants (118 total macros, zero undefined UNCP_W1_* tokens), 9 structs / 43 fields (zero implicit padding), \u00a73.1 Rule 6 vs \u00a73.3 Rule 1 exact alignment (L97 vs L167), UNCP_W1_REG_TIMEOUT_MS reset cell 'Device-specific (`1..600000` ms)' (L112), jiffies bounds (600000 ms -> 60000..600000 jiffies < MAX_JIFFY_OFFSET=1073741822 on 32-bit HZ=100..1000), AC-W1-4 numbered items (1..36 exact), markdown links, and \u00a7X.Y refs. However, three genuine internal defects remain: (1) uncp-v1.0.md:189 omits post-HARD_RESET state of UNCP_W1_REG_EVENT_DROPPED and Block 2 UNCP_W1_REG_BOOT_* registers (vs \u00a73.2 L120-L136 reset values 0 / 0xFFFFFFFF and \u00a73.3 L186); (2) uncp-v1.0.md:458 parenthetically permits '(or separate per-slot dma_map_single() handles)', contradicting \u00a73.3 Rule 7 single-base addressing (uncp-v1.0.md:178) under SWIOTLB/dynamic IOMMU; (3) uncp-v1.0.md:558 specifies singular 'deterministic seed 2026 for all PRNG/libFuzzer/stress harnesses', contradicting AC-W1-6 'seeds 2026..2041' (uncp-v1.0.md:570).",
+    "Checklist 'Physical equations, solver formulations, and domain invariants are mathematically consistent and computationally tractable within the target budget.' triggered REJECT: Two specification defects affect hardware/DMA contract consistency: (1) uncp-v1.0.md:189 (HARD_RESET) omits post-reset state of UNCP_W1_REG_EVENT_DROPPED and Block 2 UNCP_W1_REG_BOOT_* registers (notably BOOT_MSIX_RESP/EVENT reset value 0xFFFFFFFF in \u00a73.2 L135-L136); (2) uncp-v1.0.md:458 parenthetically allows '(or separate per-slot dma_map_single() handles)', contradicting \u00a73.3 Rule 7 single-base linear addressing (uncp-v1.0.md:178) on SWIOTLB/dynamic IOMMU platforms.",
+    "Checklist 'Reproducibility & Archival Plan: Strategy defined for pinning source revisions, configurations, dependencies, dataset hashes, random seeds, execution commands, and archiving (never deleting) superseded/failed runs.' triggered REJECT: Archival preservation verified via ls -la on reviews/uncp-v1-gate1/, reviews/uncp-v1-gate1/archive/, and reviews/wire-v1-gate1/, and uncp-v1.0.md:558-559 defines pinning and archival under reviews/uncp-v1-gate{1,2,3}/archive/. However, uncp-v1.0.md:558 states 'deterministic seed 2026 for all PRNG/libFuzzer/stress harnesses', contradicting AC-W1-6 at uncp-v1.0.md:570 which requires 'seeds 2026..2041' (>= 16 schedules)."
+  ],
+  "deferred_obligations": [
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-1 (Gate 2 Impl): 100% bijective three-way provenance coverage (118 UNCP_W1_* macros, 9 structs, 43 fields, 38 \u00a73.2 regs), zero COMPAT_SHIM, exact docstring equality",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "C header include/uncp_abi.h, docs/uncp-abi-provenance.json, and scripts/verify_wire_provenance.py are strictly Gate 2 implementation artifacts excluded from this Gate 1 audit."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-2 (Gate 2 Impl): Compiled C11 sizeof/_Alignof/offsetof and macro-value probe matches manifest, zero implicit padding, 52 _Static_asserts",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Compiled C11 probe verification against include/uncp_abi.h and docs/uncp-abi-provenance.json belongs strictly to Gate 2."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-3 (Gate 2 Impl): Automated anti-cribbing verification via scripts/verify_wire_provenance.py and header docstring disclosure check",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Running scripts/verify_wire_provenance.py and inspecting include/uncp_abi.h belong strictly to Gate 2."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-4 (Gate 2 Impl): 36 negative adversarial mutations (37 total tests) in tests/test_wire_v1_provenance.py",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Executing tests/test_wire_v1_provenance.py belongs strictly to Gate 2 implementation verification."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-5 (Gate 2 Impl / Gate 3 Results): Pure-C UNCP-W1 validator/codec unit and libFuzzer targets (-seed=2026, >= 1M execs/target)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Phase 2 module M1 has not been implemented yet; implementation is deferred to Gate 2 and fuzz results to Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-6 (Gate 2 Impl / Gate 3 Results): Lost-wakeup race stress and TSan/litmus model (>= 100k interleaved completions/events, >= 16 schedules, seeds 2026..2041)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Phase 2 modules M2/M3 have not been implemented yet; implementation is deferred to Gate 2 and stress results to Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-7 (Gate 2 Impl / Gate 3 Results): Corroborated surprise removal, healthy 0xFFFFFFFFU regression, transient glitch backoff, FLR RESET_EPOCH==0/wrap, failed reset, disconnect fault injection",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Phase 2 modules M2/M3 have not been implemented yet; implementation is deferred to Gate 2 and fault-injection results to Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-8 (Gate 3 Results): End-to-end runtime parity, zero legacy fallback, QEMU-vs-hardware disclaimer, \u00a74 sweep/CI/ABL-0..ABL-3/abandonment evaluation",
+      "deferred_from": "gate1",
+      "deferred_to": "gate3",
+      "justification": "Empirical runtime parity, benchmark sweeps, CIs, ablations, and hardware qualification results do not exist until Phase 2/3 Gate 3."
+    }
+  ],
+  "snapshot_id": "e695b8869775681a6535f8f730c087bff4b1546440e8dab9de932602f407ce0a",
+  "counts": {
+    "critical": 0,
+    "major": 0,
+    "minor": 3,
+    "triggers_audited": 7,
+    "checklist_items": 7,
+    "acceptance_criteria_items": 10,
+    "verification_commands": 5
+  }
+}

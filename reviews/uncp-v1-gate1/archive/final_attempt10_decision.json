@@ -1,0 +1,70 @@
+{
+  "gate": "gate1",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "Checklist 'Domain-Specific Acceptance Criteria Specification' triggered REJECT: uncp-v1.0.md:522,563-574,585 \u2014 Option 3 hardware abandonment criterion leaves quantile/estimator, comparator baseline, PCIe link generation/speed, and queue-depth/payload scope unspecified."
+  ],
+  "deferred_obligations": [
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-1",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Requires executing uv run scripts/verify_wire_provenance.py against include/uncp_abi.h and docs/uncp-abi-provenance.json, which are implementation artifacts excluded from Gate 1 planning audit."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-2",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Requires running the compiled C11 sizeof/_Alignof/offsetof and macro-value probe against include/uncp_abi.h and docs/uncp-abi-provenance.json (spec-side math of 9 structs, 43 fields, 118 macros, and 9+43=52 _Static_asserts already verified at Gate 1)."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-4",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Requires running uv run pytest -p no:cacheprovider tests/test_wire_v1_provenance.py -v over implementation files (36 sequential numbered negative mutation items verified in spec prose)."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-5",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Pure-C M1 codec/validator implementation and ASan/UBSan/libFuzzer (-seed=2026, >= 1M execs/target) are not yet built or executed; implementation belongs to Gate 2 and fuzz results to Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-6",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "M2/M3 lost-wakeup/TSan/litmus stress harness (>= 100,000 events, 16 seeds 2026..2041) and 128B non-coherent arena simulation are not yet built or executed; implementation belongs to Gate 2 and stress results to Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-7",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "M2/M3 corroborated surprise-removal, healthy 0xFFFFFFFFU, transient glitch, FLR epoch-0/wrap, and failed-reset fault-injection tests are not yet built or executed; implementation belongs to Gate 2 and fault results to Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-8",
+      "deferred_from": "gate1",
+      "deferred_to": "gate3",
+      "justification": "End-to-end M4/M5 runtime parity, QEMU-vs-hardware disclaimer enforcement, \u00a74 hardware abandonment criterion (note MINOR defect M-1 to fix at Gate 1 before freezing), baseline sweep, statistical CIs, and ablation ladder (ABL-0..ABL-3) results belong to Gate 3."
+    }
+  ],
+  "snapshot_id": "7efa6eb4bf85c79a5445b61ee8696d4dd059b146ddf77c773f17ee6746091353",
+  "counts": {
+    "critical": 0,
+    "major": 0,
+    "minor": 1,
+    "triggers_audited": 7,
+    "checklist_items": 7,
+    "acceptance_criteria_items": 8,
+    "verification_commands": 5
+  }
+}

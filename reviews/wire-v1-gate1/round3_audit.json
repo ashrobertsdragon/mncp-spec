@@ -1,0 +1,229 @@
+{
+  "recommended_verdict": "PASS",
+  "trigger_audit": [
+    {
+      "trigger_id": 1,
+      "trigger_name": "Pareto / Trivial-Win / Truncated Frontier",
+      "status": "NOT_APPLICABLE",
+      "evidence": "docs/wire-protocol-v1.md:280-286 marks hardware efficiency, latency, and WCET as 'Unknown' with zero empirical benchmark claims.",
+      "justification": "Phase 1 is a binary wire ABI architecture specification with no empirical performance frontier or baseline-sweep claims.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 2,
+      "trigger_name": "Data & Forecast Leakage / Synthetic Circularity",
+      "status": "NOT_APPLICABLE",
+      "evidence": "docs/wire-protocol-v1.md:1-351 defines protocol layouts, state machines, and provenance verification without datasets or forecasts.",
+      "justification": "No ML training, forecasting pipeline, feature normalization, or synthetic benchmark evaluation exists in Phase 1.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 3,
+      "trigger_name": "Attribution & Ablation Failure",
+      "status": "NOT_APPLICABLE",
+      "evidence": "docs/wire-protocol-v1.md:280-286 qualitatively compares three transport options without claiming measured component speedups.",
+      "justification": "Phase 1 specifies a single replacement transport ABI rather than an empirical multi-component optimization study.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 4,
+      "trigger_name": "Math-vs-Code-vs-Prose Contradiction",
+      "status": "PASS",
+      "evidence": "Three-way binding now passes deterministically across include/uncp_wire_v1.h (118 UNCP_W1_* macros + UNCP_WIRE_V1_H = 119 #defines, 9 structs, 43 fields, 52 _Static_asserts), docs/wire-v1-provenance.json (schema 1.1, canonical text equality, unique files[], semantic bit_range checks), and docs/wire-protocol-v1.md §3.2 (38 rows, reset values, exact reserved-range sentence). All Round 2 parser-differential, _Static_assert-sandwich, #if-guard '&& 0', §3.2 table/reset/reserved, semantic bit_range, duplicate files[], and duplicate docstring tag mutations fail verification.",
+      "justification": "No substantive contradiction remains between prose, C11 header, manifest, and verifier enforcement (only cosmetic 'Round 2' label at docs/wire-protocol-v1.md:347 noted under minor).",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 5,
+      "trigger_name": "Physical / Domain Plausibility & Conservation Laws",
+      "status": "PASS",
+      "evidence": "64B cacheline-isolated struct uncp_w1_slot; mandatory dma_alloc_coherent() for slot_tbl and event_tbl; split 128B-aligned DMA_TO_DEVICE/DMA_FROM_DEVICE arenas; complete §3.8 event_slot rows; normative §3.7 PCIe DMA-to-CSR visibility, endpoint atomicity, FAULT wakeup on full event table, host atomic irq_seen + smp_mb() ISR latch, and session_dead wake_up(&channel_wq); §3.3 wmb() note replacing standalone mmiowb(); compile-time little-endian guard; §3.5 dma_addr!=0, intra-region and control-plane exclusion, unambiguous region.context_id==0 isolation, atomic refcount lock, and zero-length slice rejection.",
+      "justification": "Memory-ordering, cacheline-isolation, lost-wakeup-freedom, endianness, and DMA bounds/TOCTOU invariants are sound at Gate 1 specification level.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 6,
+      "trigger_name": "Statistical Power, Sample Size & Generalization",
+      "status": "PASS",
+      "evidence": "§3.9.2 corroborates 0xFFFFFFFFU via UNCP_W1_REG_MAGIC != 0x31575055U or PCI Vendor ID == 0xFFFF; §3.3 requires BOOT_CONTROL == NOP && DEV_STATE == IDLE && new_reset_epoch != pre_reset_epoch for HARD_RESET completion, plus TIMEOUT_MS>0, MAX_REGION_BYTES>0, invalid-state command ignores, and epoch zeroing on attach; §3.4 requires slot-index completion correlation (protecting against ERR_BUSY duplicate request_id collisions), slot.state>=3 fault, reserved0..3==0, single-copy snapshot, and host mismatch teardown; §3.6 defines event_seq starting at 1 and incrementing on drops.",
+      "justification": "All Gate 1 failure, wraparound, and malformed-input policies are completely and consistently specified (runtime fuzz/stress deferred to Gate 2).",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 7,
+      "trigger_name": "Hypothesis Protection and Confirmation Bias",
+      "status": "PASS",
+      "evidence": "docs/wire-protocol-v1.md:326 accurately scopes verifier guarantees to single-header docstring-stripped allowlist + strict _Static_assert fullmatch + C11 probe (explicitly disclaiming full multi-file AST scanning, legal IP clearance, and QEMU-as-hardware claims). Red-team probes confirmed all 12 Round 2 bypasses plus C11 digraph '%:define', trigraph '??=define', multiline doc+directive, post-struct '#define', and false _Static_assert fail verification.",
+      "justification": "Falsification claims now match empirically observed verifier behavior with honest scope disclaimers and zero suppression of prior failed rounds.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "checklist_audit": [
+    {
+      "item": "Hypotheses are falsifiable, paired with competing explanations, and accompanied by disconfirming tests and assumption-validity checks",
+      "status": "PASS",
+      "evidence": "docs/wire-protocol-v1.md:322-331 pairs each failure mode with concrete disconfirming checks and explicit assumptions; tests/test_wire_v1_provenance.py passes 33/33 tests (1 positive + 32 negative/adversarial mutations).",
+      "justification": "Competing explanations, disconfirming tests, and assumptions are aligned with verified tool behavior.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Domain-Specific Acceptance Criteria Specification",
+      "status": "PASS",
+      "evidence": "docs/wire-protocol-v1.md:311-320 defines concrete numeric thresholds and verification methods for AC-W1-1 through AC-W1-8 across Gates 1-3.",
+      "justification": "Acceptance criteria are complete, measurable, and properly gate-scoped.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Baselines are competitive, well-tuned, and swept over non-truncated operating ranges",
+      "status": "NOT_APPLICABLE",
+      "evidence": "docs/wire-protocol-v1.md:280-286 performs qualitative design evaluation with unmeasured hardware metrics marked 'Unknown'.",
+      "justification": "Phase 1 is a binary wire ABI specification with no empirical performance benchmark claims.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Ablation matrix isolates every proposed component individually",
+      "status": "NOT_APPLICABLE",
+      "evidence": "No additive empirical algorithmic claims exist in docs/wire-protocol-v1.md.",
+      "justification": "Component ablation matrices do not apply to a deterministic wire framing specification.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Data provenance is real/traceable with a concrete zero-leakage barrier",
+      "status": "PASS",
+      "evidence": "verify_wire_provenance.py scans a single docstring-stripped representation for both preprocessor and body checks, enforces exact #if guard lines, strict STATIC_ASSERT_RE fullmatch, canonical header-to-manifest equality, manifest files[] uniqueness, semantic bit_range checks, duplicate docstring tag rejection, exhaustive §3.2 row/reset/reserved checks, and C11 struct+macro probing.",
+      "justification": "All Round 1 and Round 2 provenance and parser-differential bypasses are closed and regression-tested.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Physical equations, solver formulations, and domain invariants are mathematically consistent and computationally tractable within the target budget",
+      "status": "PASS",
+      "evidence": "BAR0 blocks occupy 0x0100..0x04FF with zero NVMe/legacy/reserved overlaps and zero uncovered bytes; 64B slot/event records have zero implicit padding; §3.3, §3.4, §3.5, §3.7, §3.8, and §3.9 invariants are internally consistent.",
+      "justification": "All Phase 1 concurrency, DMA, cacheline, ordering, and isolation invariants hold.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Reproducibility & Archival Plan",
+      "status": "PASS",
+      "evidence": "reviews/wire-v1-gate1/ preserves pre_snapshot.json, round1_{audit,decision,post_snapshot}.json, round2_{pre_snapshot,audit,decision,post_snapshot}.json, and round3_pre_snapshot.json untouched. All 11 SHA-256 hashes (9 workspace files + uv.lock + pyproject.toml) match round3_pre_snapshot.json byte-for-byte, with Python 3.15.2 and all 3 execution_commands pinned.",
+      "justification": "Reproducibility snapshot binding and immutable round archival satisfy Gate 1 requirements.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "acceptance_criteria_audit": [
+    {
+      "criterion": "AC-W1-1: 100% bijective three-way provenance coverage across 118 UNCP_W1_* macros, 9 structs, 43 fields, manifest, and §3.2 table (38 regs); exact canonical text equality; 0 COMPAT_SHIM; 0 copied!=false; 0 // or non-Doxygen /* comments",
+      "status": "PASS",
+      "evidence": "uv run scripts/verify_wire_provenance.py exited 0 (registers=38, bitfields_and_constants=80, structs=9, fields=43, files=2, spec_table_rows=38, errors=0); 0 // comments in header/Python, 0 # comments in Python, 0 non-Doxygen /* in header; parser differential eliminated via shared docstring-stripped representation.",
+      "justification": "Both the current artifacts and the automated enforcement mechanism satisfy AC-W1-1.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-W1-2: Compiled C11 sizeof/_Alignof/offsetof and macro-value probe matches manifest with 0 mismatches across 9 structs, 43 fields, 118 macros; zero implicit padding; little-endian compile guard present",
+      "status": "PASS",
+      "evidence": "include/uncp_wire_v1.h (unchanged SHA-256 5b2f1d26... from Round 2) passes C11 struct+macro probe with 0 mismatches, 0 padding, 52 _Static_asserts, and intact little-endian guard at lines 22-26; #if guard '&& 0' mutations now rejected by ALLOWED_SIMPLE_DIRECTIVES exact match.",
+      "justification": "All binary layout, macro evaluation, padding, and compile-time guard checks pass.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-W1-3: Zero numeric or semantic overlap with the 11 NVMe BAR0 offsets and legacy include/uncp_abi.h; zero structural collisions with UNCP-NVMe.md 1-38; non-NVMe legacy uncp_vsec disclosed",
+      "status": "PASS",
+      "evidence": "NVMe/legacy BAR0 overlap is empty (0x0100..0x04FF vs 0x0000..0x0058/0x1000); accurate PCI_SIG_BASELINE citations; non-NVMe legacy struct uncp_vsec shape disclosed in §3.1 and include/uncp_wire_v1.h:1013.",
+      "justification": "Numeric and semantic separation plus honest disclosure are verified.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-W1-4: Disconfirming mutation suite catches all 30+ adversarial defects",
+      "status": "PASS",
+      "evidence": "uv run pytest -p no:cacheprovider tests/test_wire_v1_provenance.py -v exited 0 with 33 passed in 1.61s (1 positive + 32 adversarial mutations covering all Round 1 and Round 2 bypasses plus duplicate docstring tag). Independent Round 3 probes also rejected '%:define', '%:undef', '??=define', multiline doc+directive, post-struct '#define', and false _Static_assert.",
+      "justification": "Every known bypass vector is covered and rejected deterministically.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-W1-5: Pure-C UNCP-W1 validator/codec ASan/UBSan/libFuzzer clean (>= 1M execs/target, seed fixed)",
+      "status": "DEFERRED",
+      "evidence": "No M1 pure-C validator/codec library or fuzz target exists in Phase 1 (docs/wire-protocol-v1.md:341,349).",
+      "justification": "Scheduled for Gate 2 module M1 implementation and fuzzing after Gate 1 pass and user approval.",
+      "deferred_to_gate": "gate2"
+    },
+    {
+      "criterion": "AC-W1-6: Lost-wakeup race stress test and TSan/litmus model test (>= 100,000 completions/events, 128B non-coherent arena, FAULT wakeup)",
+      "status": "DEFERRED",
+      "evidence": "No M2/M3 endpoint or driver implementation exists in Phase 1 (docs/wire-protocol-v1.md:342-343,349).",
+      "justification": "Scheduled for Gate 2 modules M2/M3 concurrent stress and litmus testing once implementation exists.",
+      "deferred_to_gate": "gate2"
+    },
+    {
+      "criterion": "AC-W1-7: Corroborated surprise removal, healthy 0xFFFFFFFFU non-disconnect regression, failed reset, and mid-flight disconnect fault injection",
+      "status": "DEFERRED",
+      "evidence": "No M2/M3 endpoint or driver implementation exists in Phase 1 (docs/wire-protocol-v1.md:342-343,349).",
+      "justification": "Scheduled for Gate 2 modules M2/M3 fault-injection testing once implementation exists.",
+      "deferred_to_gate": "gate2"
+    },
+    {
+      "criterion": "AC-W1-8: End-to-end UNCP-W1 runtime parity with zero legacy fallback and QEMU-vs-hardware disclaimer",
+      "status": "DEFERRED",
+      "evidence": "No M4/M5 runtime transport or conformance suite exists in Phase 1 (docs/wire-protocol-v1.md:344-345,349).",
+      "justification": "Scheduled for Gate 3 modules M4/M5 end-to-end integration parity and final disclaimer audit.",
+      "deferred_to_gate": "gate3"
+    }
+  ],
+  "falsification_analysis": {
+    "competing_explanations": [
+      "Could C11 digraphs (%:define), trigraphs (??=define), multiline doc+directive, post-struct directives, or tampered _Static_assert values bypass the Round 3 verifier? Tested directly — all five were rejected.",
+      "Could deletion of the entire #if __BYTE_ORDER__ guard block go unnoticed by verify_wire_provenance.py? Yes (returned verify_passed=True gcc_rc=0 in mutation probe), though it cannot inject unverified code and the guard is verified present in the current header; noted as a minor hardening improvement.",
+      "Physical PCIe DMA-to-CSR ordering, non-coherent cacheline safety on AArch64, and surprise-removal timing cannot be established by Phase 1 specification checks alone and remain explicitly tracked as Gate 2/3 and real-hardware qualification obligations."
+    ],
+    "disconfirming_tests": [
+      "All 32 negative/adversarial mutations in tests/test_wire_v1_provenance.py passed (exit 0, 33/33 total tests).",
+      "Additional independent Round 3 red-team probes verified rejection of: digraph_define_NVME_REG_NSSR, digraph_undef_redef, trigraph_define_NVME_REG_NSSR, struct_with_crlf_or_backslash, comment_inside_line_after_multiline_doc, struct_fake_with_doc_same_line_define_after_struct, macro_with_nvme_struct_cast, and static_assert_false_value. Only delete_endian_guard returned verify_passed=True (minor hardening item)."
+    ],
+    "assumption_audit": "Phase 1 assumptions are now explicitly stated, bounded, and consistent across header, manifest, spec, and verifier: single-header allowlist scope (not repo-wide AST), engineering controls (not legal IP clearance), QEMU software emulation (not physical PCIe/AArch64/tunneled-link proof), ARCH_DMA_MINALIGN <= 128 for default 128B arena stride alignment, and serialized endpoint epoch-arm hardware contract.",
+    "excluded_results_check": "All Round 1 and Round 2 snapshots, audit reports, and REJECT decisions are archived untouched under reviews/wire-v1-gate1/. No unfavorable finding was deleted or hidden."
+  },
+  "provenance_audit": {
+    "manifest_verified": true,
+    "artifact_revision_id": "6c34e233b57c7065431d8e6c8ec9c7cc78e68382a77a75f191735d6d879fc113",
+    "gaps": []
+  },
+  "critical": [],
+  "major": [],
+  "minor": [
+    {
+      "summary": "Verifier checks syntax of #if endian guard and _Static_assert lines when present, but does not require their presence/count",
+      "location": "scripts/verify_wire_provenance.py:42-55,431-443",
+      "evidence": "Deleting the entire 5-line '#if defined(__BYTE_ORDER__) ... #endif' block passed verify() (verify_passed=True, gcc_rc=0). Current include/uncp_wire_v1.h:22-26 and all 52 _Static_asserts are intact. Optional hardening: assert exact presence of the 3 endian-guard directives and static_assert_count == len(structs) + total_fields."
+    },
+    {
+      "summary": "Stale 'Round 2' review label in Phase 1 Decision line",
+      "location": "docs/wire-protocol-v1.md:347",
+      "evidence": "Line 347 reads 'Proceed to Gate 1 Round 2 hostile scientific review' while Round 3 is active (cosmetic only)."
+    },
+    {
+      "summary": "Structured compiler version field absent from snapshot metadata",
+      "location": "reviews/wire-v1-gate1/round3_pre_snapshot.json:123-129",
+      "evidence": "gcc --version is captured in execution_commands and 'gcc 16.2.1' appears in docs/wire-protocol-v1.md:23, rather than as a structured key in the snapshot JSON."
+    }
+  ],
+  "verification_commands": [
+    {
+      "command": "sha256sum docs/wire-protocol-v1.md include/uncp_wire_v1.h docs/wire-v1-provenance.json scripts/verify_wire_provenance.py tests/test_wire_v1_provenance.py UNCP-NVMe.md docs/transport-review.md docs/transport-candidate-v1.md README.md uv.lock pyproject.toml",
+      "observed_output": "All 11 SHA-256 hashes matched reviews/wire-v1-gate1/round3_pre_snapshot.json byte-for-byte. include/uncp_wire_v1.h (5b2f1d26...) and docs/wire-v1-provenance.json (79d7ab4e...) match Round 2 unchanged."
+    },
+    {
+      "command": "ls -la reviews/wire-v1-gate1/",
+      "observed_output": "Confirmed Round 1 (pre_snapshot, round1_audit, round1_decision, round1_post_snapshot), Round 2 (round2_pre_snapshot, round2_audit, round2_decision, round2_post_snapshot), and round3_pre_snapshot.json all present and intact."
+    },
+    {
+      "command": "uv run scripts/verify_wire_provenance.py",
+      "observed_output": "exit 0; status=PASS, counts={registers:38, bitfields_and_constants:80, structs:9, fields:43, files:2, spec_table_rows:38, errors:0}."
+    },
+    {
+      "command": "uv run pytest -p no:cacheprovider tests/test_wire_v1_provenance.py -v",
+      "observed_output": "exit 0; 33 passed in 1.61s (Python 3.15.2, pytest 9.2.0)."
+    },
+    {
+      "command": "Read-only Round 3 adversarial probes (digraphs, trigraphs, multiline doc+directive, post-struct directive, deleted endian guard, false _Static_assert) + comment hygiene check",
+      "observed_output": "Rejected by verify(): digraph_define_NVME_REG_NSSR, digraph_undef_redef, trigraph_define_NVME_REG_NSSR, struct_with_crlf_or_backslash, comment_inside_line_after_multiline_doc, struct_fake_with_doc_same_line_define_after_struct, macro_with_nvme_struct_cast, static_assert_false_value. delete_endian_guard returned verify_passed=True gcc_rc=0 (logged as minor hardening item). Comment hygiene: 0 // in header/Python, 0 # comments in Python files."
+    }
+  ]
+}

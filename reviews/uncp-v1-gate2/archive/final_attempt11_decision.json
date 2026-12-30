@@ -1,0 +1,70 @@
+{
+  "gate": "gate2",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "AcceptanceCriterion '[AC-3] Adversarial red-team soundness & test suite' triggered REJECT: While the existing 107/107 tests pass and most independent adversarial mutations failed as intended (list-item continuations, indented code blocks in \u00a73.2/\u00a73.10, indented ATX/Setext, fenced blocks, HTML tags/entities, Unicode whitespace/invisible fillers/control chars/DEL, SPDX line-1 placement/case-insensitive uniqueness, header-wide control/non-ASCII, @brief duplication/non-ASCII/case-insensitive/spacing, digraphs, trigraphs, macro literals/shifts/aliases, struct forbidden tokens, 16B SGL anti-cribbing, JSON NaN/Infinity/BOM/invalid-UTF-8/duplicate-keys/missing-keys/unhashable/bool-as-int, bit_range checks including plain-literal flags, CLI bad-input errors), 3 concrete independent mutations unexpectedly returned ok=True, errors=[]: (1) renaming UNCP_W1_REG_MAGIC -> UNCP_W1_REG_CUSTOM_ID 3-way with an empty Reset Value cell or 'BOGUS_RESET_VALUE' passed; (2) trailing backslash-newline inside a Doxygen @brief line right before '* Origin: ORIGINAL_UNCP' passed both gcc -std=c11 -Werror -Wpedantic and verify() despite gcc -E -C splicing Origin: into @brief; (3) assigning the uncp_w1_vsec-specific 'its first two dwords adopt the cited PCI-SIG VSEC header baseline.' string to 1-dword register UNCP_W1_REG_MAGIC passed."
+  ],
+  "deferred_obligations": [
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 1 (Pareto / Trivial-Win / Truncated Frontier)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Option 1/2/3 latency and unidirectional DMA bandwidth sweeps over matched PCIe configurations are Gate 3 empirical results obligations."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 3 (Attribution & Ablation Failure)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Empirical ablation measurements belong to Gate 3 after Phase 2 implementation produces runnable endpoints and drivers."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 6 (Statistical Power, Sample Size & Generalization)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Multi-seed AC-W1-6 stress tests, libFuzzer >= 1M execs/target, and n >= 10 hardware CI evaluations belong to Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-5] AC-W1-5",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred per strict Gate 2 Phase 1 scope until M1 is implemented and Gate 3 fuzz results are generated."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-6] AC-W1-6",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred per strict Gate 2 Phase 1 scope until M2/M3 exist and Gate 3 stress-run results are produced."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-7] AC-W1-7",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred per strict Gate 2 Phase 1 scope until M2/M3 exist and Gate 3 fault-injection results are produced."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-8] AC-W1-8",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "AC-W1-8 is explicitly a Gate 3 results criterion covering end-to-end parity, QEMU-vs-silicon disclaimer, and \u00a74 hardware evaluation."
+    }
+  ],
+  "snapshot_id": "72b57ae4e0e0e9e765caa2868ddfce4d8dfa94f874450ecdfd413911cbd6fbe6",
+  "counts": {
+    "critical": 0,
+    "major": 0,
+    "minor": 3,
+    "triggers_audited": 7,
+    "checklist_items": 5,
+    "acceptance_criteria_items": 12,
+    "verification_commands": 8
+  }
+}

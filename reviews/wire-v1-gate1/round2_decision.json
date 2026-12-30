@@ -1,0 +1,58 @@
+{
+  "gate": "gate1",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "Trigger 'Trigger 4 (Math-vs-Code-vs-Prose Contradiction)' triggered REJECT: The real Round 2 header, manifest, and \u00a73.2 register table are now internally consistent (38 regs, 80 consts, 9 structs, 43 fields, 118 UNCP_W1_* macros + 1 guard = 119 #defines, 0 canonical text diffs, 0 NVMe/legacy offset overlaps). HOWEVER, docs/wire-protocol-v1.md:301 and AC-W1-1/AC-W1-2 claim the verifier deterministically enforces zero #undef, zero unprefixed/function-like macros, zero static/inline, intact little-endian guard, and intact _Static_assert checks. Empirically, 7 distinct strict-C11-compilable mutations (gcc -std=c11 -Wall -Wextra -Wpedantic -Werror rc=0) returned verify_passed=True errors=[]: (1) '/** @brief benign */ #define NVME_REG_NSSR 0x0020U', (2) '/** @brief x */ #undef UNCP_W1_REG_MAGIC' + '/** @brief x */ #define UNCP_W1_REG_MAGIC 0x0100U', (3) '/** @brief benign */ #include <stdlib.h>', (4) '/** @brief x */ #define UNCP_W1_DB(y,s) (0x1000U + 2U*(y)*(s))', (5) '_Static_assert(1, \"a\"); static inline uint16_t enc(uint8_t s){return (uint16_t)(s<<1);} _Static_assert(1, \"b\");', (6) '#if defined(__BYTE_ORDER__) && 0', (7) '#if defined(__STDC_VERSION__) && 0'. Additionally, 5 spec/manifest mutations returned passed=True errors=[]: corrupted \u00a73.2 reset value (0x31575055->0x454D564E), extra unbackticked NSSR row in \u00a73.2, corrupted reserved-range sentence, semantic bit_range mismatch ('15:8' on 1U<<0), and duplicate manifest files[] entry.",
+    "Trigger 'Trigger 7 (Hypothesis Protection and Confirmation Bias)' triggered REJECT: docs/wire-protocol-v1.md:326 claims Round 2 'eliminates reliance on fragile unprefixed-only regexes by rejecting unsupported C syntax outright', yet scripts/verify_wire_provenance.py:322-325 (raw-line '#' check), 395-401 (docstring-stripped '#' skip and single-line _Static_assert(...) skip), and 368,374 (startswith() on #if guards) form a parser differential that passes 7 strict-C11-compilable bypasses (including injected NVME_REG_NSSR, #undef override, #include <stdlib.h>, function-like doorbell macro, static inline CQE encoder, and disabled endian/_Static_assert guards) with verify_passed=True gcc_rc=0.",
+    "Checklist 'Hypotheses are falsifiable, paired with competing explanations, and accompanied by disconfirming tests and assumption-validity checks' triggered REJECT: docs/wire-protocol-v1.md:322-331 correctly discloses hardware, silicon, IP-clearance, and cacheline assumptions, but row 1 overclaims verifier soundness while 7 strict-C11 bypasses pass untested by tests/test_wire_v1_provenance.py.",
+    "Checklist 'Data provenance is real/traceable with a concrete zero-leakage barrier' triggered REJECT: Real artifacts pass canonical equality and snapshot hashing is complete, but scripts/verify_wire_provenance.py still has 7 strict-C11 bypasses (docstring+#define/#undef/#include, _Static_assert-sandwich static inline, startswith() on #if guards) and 5 spec/manifest blind spots (\u00a73.2 reset column, unbackticked extra rows, reserved-range text, semantic bit_range mismatch, duplicate files[]).",
+    "AcceptanceCriterion 'AC-W1-1: 100% bijective three-way provenance coverage across 118 UNCP_W1_* macros, 9 structs, 43 fields, manifest, and \u00a73.2 table (38 regs); exact canonical text equality; 0 COMPAT_SHIM; 0 copied!=false; 0 // or non-Doxygen /* comments' triggered REJECT: Current files themselves pass cleanly (38 regs, 80 consts, 9 structs, 43 fields, 38 spec rows, 0 errors, 0 //, 0 non-Doxygen /*). However, scripts/verify_wire_provenance.py permits /** ... */ #define/#undef/#include on one line and _Static_assert-sandwiched static inline functions to slip past with passed=True gcc_rc=0, and ignores \u00a73.2 reset values, unbackticked extra rows, and duplicate manifest files[].",
+    "AcceptanceCriterion 'AC-W1-4: Disconfirming mutation suite catches all 18+ adversarial defects' triggered REJECT: uv run pytest -p no:cacheprovider tests/test_wire_v1_provenance.py -v passed 20/20 tests (closing all 12 Round 1 bypasses + #undef + design_note drift). However, 7 new strict-C11-compilable bypasses (same-line doc+directive x4, _Static_assert sandwich, #if guard '&& 0' x2) and 5 spec/manifest mutations all returned verify_passed=True errors=[].",
+    "2 CRITICAL defect(s) reported.",
+    "2 MAJOR defect(s) reported.",
+    "Provenance audit failed: manifest_verified is not true.",
+    "Provenance gaps reported: scripts/verify_wire_provenance.py:322-325 vs 395-399 parser differential allows '/** ... */ #define/#undef/#include' on the same line to bypass preprocessor allowlist and macro/body validation (verified gcc -std=c11 -Wall -Wextra -Wpedantic -Werror rc=0).; scripts/verify_wire_provenance.py:400-401 skips any line matching startswith('_Static_assert(') and endswith(');'), allowing arbitrary sandwiched C code such as 'static inline' encoders (verified gcc -std=c11 -Wall -Wextra -Wpedantic -Werror rc=0).; scripts/verify_wire_provenance.py:368,374 uses startswith() on '#if defined(__BYTE_ORDER__)' and '#if defined(__STDC_VERSION__)', allowing '&& 0' to disable the little-endian guard and all 52 _Static_asserts.; scripts/verify_wire_provenance.py:699-715 ignores \u00a73.2 reset values, reserved-range text, and extra unbackticked/malformed rows in \u00a73.2 (row count not compared against all Markdown table data lines).; scripts/verify_wire_provenance.py does not enforce uniqueness of manifest files[] entries or semantic consistency of bit_range against macro shift/mask expressions."
+  ],
+  "deferred_obligations": [
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-5: Pure-C UNCP-W1 validator/codec ASan/UBSan/libFuzzer clean (>= 1M execs/target, seed fixed)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Scheduled for Gate 2 module M1 implementation and fuzzing after Gate 1 passes and user approves."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-6: Lost-wakeup race stress test and TSan/litmus model test (>= 100,000 completions/events, 128B non-coherent arena, FAULT wakeup)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Scheduled for Gate 2 modules M2/M3 concurrent stress and litmus testing once implementation exists."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-7: Corroborated surprise removal, healthy 0xFFFFFFFFU non-disconnect regression, failed reset, and mid-flight disconnect fault injection",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Scheduled for Gate 2 modules M2/M3 fault-injection testing once implementation exists."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-8: End-to-end UNCP-W1 runtime parity with zero legacy fallback and QEMU-vs-hardware disclaimer",
+      "deferred_from": "gate1",
+      "deferred_to": "gate3",
+      "justification": "Scheduled for Gate 3 modules M4/M5 end-to-end integration parity and final disclaimer audit."
+    }
+  ],
+  "snapshot_id": "b243fe1401124a3054ab6a4f21a6918f30831a5d82ce44ca62fb0b96461a6cc9",
+  "counts": {
+    "critical": 2,
+    "major": 2,
+    "minor": 5,
+    "triggers_audited": 7,
+    "checklist_items": 7,
+    "acceptance_criteria_items": 8,
+    "verification_commands": 5
+  }
+}

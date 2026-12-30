@@ -1,0 +1,75 @@
+{
+  "gate": "gate2",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "Trigger 'Trigger 4 (Math-vs-Code-vs-Prose Contradiction)' triggered REJECT: While include/uncp_abi.h, docs/uncp-abi-provenance.json, and uncp-v1.0.md agree bijectively (38 registers, 80 constants, 9 structs, 43 fields, 52 _Static_asserts, 0 verify() errors), scripts/verify_wire_provenance.py contradicts its own docstring/contract claims in three places: (1) _normalize_heading_text (line 2395) violates CommonMark \u00a76.1 precedence by stripping HTML inside code spans, causing _find_section_headings to miss valid 3.2/3.10 headings containing code-spanned '<!--', '<script>', '<style>', '<iframe>', or '<template>'; (2) parse_spec_register_table (lines 2656-2670) claims exhaustive \u00a73.2 validation but accepts duplicate register offsets (0x0104) and reserved-range offsets (0x0128) with errs=[]; (3) parse_spec_section_3_10 (lines 2920-2959) accepts duplicate field names inside a struct (dma_addr duplicated at @0 and @8) with errs=[].",
+    "Checklist 'CHK-G2-1 Executable math-vs-code and model-vs-assumption fidelity tests pass' triggered REJECT: make check, verify_wire_provenance.py, and all 158 pytest tests pass, and compiled C11 probe matches manifest and spec. However, independent direct-caller probes revealed three fidelity gaps in scripts/verify_wire_provenance.py: _find_section_headings returns [] on CommonMark \u00a76.1 code-spanned comment/suppressed-tag headings, parse_spec_register_table returns errs=[] on duplicate offset 0x0104 and reserved offset 0x0128, and parse_spec_section_3_10 returns errs=[] on duplicate field name dma_addr.",
+    "Checklist 'CHK-G2-3 Solver accuracy, convergence behavior, and failure telemetry match Gate 1 acceptance criteria without silent fallbacks' triggered REJECT: CLI bad-input probes (missing files, directory as header, malformed JSON, invalid UTF-8 in header/manifest/spec) all exited rc=1 with JSON error output. However, find_inline_or_nondoc_comments (lines 962-967) silently returns [] on '/**/\\n/** ok */\\nint x;\\n' and mislabels closed '/**/' as unclosed; verify() on '/**/\\n/* hidden */\\n/**\\n * @brief x\\n */\\n' fails for docstring tags (10 errors) with zero 'Non-Doxygen block comment' diagnostic. Direct parse_spec_register_table and parse_spec_section_3_10 also silently return errs=[] on duplicate/reserved offsets and duplicate struct field names.",
+    "Checklist 'CHK-G2-5 All unit tests, linters, and code-hygiene rules pass cleanly' triggered REJECT: make check (verify-provenance, check-header, 158 pytest tests) passed; uv run ruff check scripts/verify_wire_provenance.py tests/test_wire_v1_provenance.py returned 'All checks passed!'; tokenize/AST checks found 0 comments and 0 deprecated typing.* imports in both Python files, 0 '#' lines in Makefile, and 0 '//' lines in include/uncp_abi.h. However, AST dead-code scan found unused module-level constant ALLOWED_SIMPLE_DIRECTIVES (scripts/verify_wire_provenance.py:118-129, count=1) and dead local variable static_assert_count (lines 1034, 1253, assigned and incremented but never read).",
+    "AcceptanceCriterion '[AC-3] Adversarial red-team soundness & test suite' triggered REJECT: All 158 pytest tests pass and scaling benchmarks for _strip_markdown_links / _find_section_headings showed linear scaling up to n=4000-8000 (e.g., decl 0.23->1.78ms, dq 3.34->26.17ms). Independent red-team probes exposed 4 verifier soundness defects (all MINOR, blocking): (1) find_inline_or_nondoc_comments/_strip_docstrings misparse empty non-Doxygen '/**/' comments; (2) _find_section_headings/_normalize_heading_text drop visible CommonMark \u00a76.1 code spans containing HTML comment/suppressed-tag delimiters; (3) parse_spec_register_table direct caller accepts duplicate (0x0104) and reserved (0x0128) offsets with errs=[]; (4) parse_spec_section_3_10 direct caller accepts duplicate struct field name dma_addr with errs=[].",
+    "AcceptanceCriterion '[AC-4] Clean-room docs, REUSE, links & code hygiene' triggered REJECT: REUSE.toml covers all 5076 git-tracked files and all 11 non-review untracked files (0 uncovered, 0 non-override multi-matches); all 7 used license IDs have LICENSES/*.txt files (8 files total including CERN-OHL-W-2.0.txt); 0 broken relative links in README.md, LICENSE.md, and legacy-nvme-tainted/README.md; README.md counts (1.18-draft, 38 registers, 80 constants, 9 structs, 43 fields, 52 _Static_asserts, 0x0100..0x0413, 0x0000..0x00FF) and disclaimers match. ruff check passes, 0 comments, 0 deprecated typing.* imports. Rejected solely due to dead code ALLOWED_SIMPLE_DIRECTIVES and static_assert_count in scripts/verify_wire_provenance.py."
+  ],
+  "deferred_obligations": [
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 1 (Pareto / Trivial-Win / Truncated Frontier)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred per Gate 1/2/3 separation; sweep matrix, baseline parity, and hardware abandonment thresholds belong to Gate 3 results."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 3 (Attribution & Ablation Failure)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred per Gate 1/2/3 separation; ablation execution and attribution belong to Gate 3 results."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 6 (Statistical Power, Sample Size & Generalization)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred per Gate 1/2/3 separation; statistical power and generalization evaluation belong to Gate 3 results."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-5] AC-W1-5",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 per Gate 1/2/3 separation."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-6] AC-W1-6",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 per Gate 1/2/3 separation."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-7] AC-W1-7",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 per Gate 1/2/3 separation."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-8] AC-W1-8",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 per Gate 1/2/3 separation."
+    }
+  ],
+  "snapshot_id": "f1638d910b049a162c803b82a9a31b024e477d9e7f82eb9748a75f0ba817d1c1",
+  "counts": {
+    "critical": 0,
+    "major": 0,
+    "minor": 5,
+    "triggers_audited": 7,
+    "checklist_items": 5,
+    "acceptance_criteria_items": 12,
+    "verification_commands": 7
+  }
+}

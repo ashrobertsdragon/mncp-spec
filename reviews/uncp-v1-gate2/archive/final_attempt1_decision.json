@@ -1,0 +1,75 @@
+{
+  "gate": "gate2",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "Trigger 'Trigger 4 (Math-vs-Code-vs-Prose Contradiction)' triggered REJECT: scripts/verify_wire_provenance.py:1023-1030,1084,1300,1316-1317,1394,1421-1424,1465-1468,1646-1656.",
+    "Trigger 'Trigger 7 (Hypothesis Protection and Confirmation Bias)' triggered REJECT: 72 independent red-team probes reproduced 7 unblocked bypasses (D1, D2, D4, D5, D6, D7, D8) plus 3 unhandled TypeError crashes (D3).",
+    "Checklist 'CHK-G2-1 Executable math-vs-code and model-vs-assumption fidelity tests pass' triggered REJECT: make check passed on real repo (0 errors, 61/61 pytest), but red-team probes D1, D2, D4-D8 returned passed=True, errors=0 and D3 crashed with TypeError.",
+    "Checklist 'CHK-G2-3 Verifier accuracy and failure telemetry without silent fallbacks' triggered REJECT: D3: setting registers, bitfields_and_constants, or structs to 42 raises unhandled TypeError instead of returning (False, report) JSON.",
+    "AcceptanceCriterion '[AC-3] Adversarial red-team soundness & test suite' triggered REJECT: 61/61 pytest passed in 5.66s, but independent red-team probes found 2 MAJOR (D1, D2) and 6 MINOR (D3-D8) defects in verify_wire_provenance.py.",
+    "2 MAJOR defect(s) reported."
+  ],
+  "deferred_obligations": [
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 1 (Pareto / Trivial-Win / Truncated Frontier)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Transport comparison sweeps and hardware abandonment criteria execute only after Phase 2 produces runnable implementations and physical-hardware access."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 3 (Attribution & Ablation Failure)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Component ablation benchmarks require Phase 2 (M1..M5) and Phase 3 hardware evaluation, which have not started yet."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 6 (Statistical Power, Sample Size & Generalization)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Multi-seed stress runs (2026..2041), libFuzzer (>= 1M execs/target), and n >= 10 exact binomial CIs belong to Phase 2/3 execution results."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-5] AC-W1-5",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Gated behind Gate 1 + Gate 2 + explicit user approval."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-6] AC-W1-6",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Gated behind Gate 1 + Gate 2 + explicit user approval."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-7] AC-W1-7",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Gated behind Gate 1 + Gate 2 + explicit user approval."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-8] AC-W1-8",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "No runtime parity or hardware evaluation outputs exist yet."
+    }
+  ],
+  "snapshot_id": "848ca4898cb344784e1f26c7bcd2e5004dd1bd502bc898a047bc5f1abdc60ec1",
+  "counts": {
+    "critical": 0,
+    "major": 2,
+    "minor": 6,
+    "triggers_audited": 7,
+    "checklist_items": 5,
+    "acceptance_criteria_items": 12,
+    "verification_commands": 4
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "gate": "gate2",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "Trigger 'Trigger 4 (Math-vs-Code-vs-Prose Contradiction)' triggered REJECT: While include/uncp_abi.h, docs/uncp-abi-provenance.json, and uncp-v1.0.md \u00a73.2/\u00a73.10 agree exactly (38 registers, 80 constants, 9 structs, 43 fields, 52 _Static_asserts, 0 padding), scripts/verify_wire_provenance.py contradicts its documented CommonMark/HTML/canonical-literal guarantees by accepting (a) CommonMark \u00a76.3 balanced-paren/angle-bracket/escaped/titled link-split shadow \u00a73.2/\u00a73.10 headings, (b) <script>/<style>/<template>/<iframe> non-rendered text inside shadow headings, (c) non-CommonMark line terminators (\\x0b, \\x0c, \\x1c, \\u0085, \\u2028, \\u2029) splitting headings via str.splitlines(), (d) octal and leading-zero integer literals (0400U, (0400U), 0200U, 01U, 00U), (e) blank lines terminating \u00a73.2/\u00a73.10 GFM tables, and (f) relocated header SPDX/@file docstrings. Separately, LICENSE.md:25 states 'Per-file SPDX-License-Identifier headers follow the same table' even though Makefile, LICENSE.md, UNCP-NVMe.md, and docs/uncp-abi-provenance.json lack in-file SPDX headers and rely on REUSE.toml.",
+    "Trigger 'Trigger 7 (Hypothesis Protection and Confirmation Bias)' triggered REJECT: Fresh unanchored red-team mutation probes falsified verifier soundness despite 88/88 passing tests in tests/test_wire_v1_provenance.py: 3 MAJOR CommonMark/HTML heading-parser bypasses and 3 MINOR verifier defects (octal/leading-zero literals, blank lines inside tables, header SPDX/@file relocation) returned PASS with errors=[].",
+    "Checklist 'CHK-G2-3 Verifier accuracy and failure telemetry without silent fallbacks' triggered REJECT: CLI bad-input probes (missing header, directory header, invalid UTF-8 header/manifest/spec) cleanly returned rc=1 with FAIL JSON and empty stderr. However, adversarial probes in tempfile.TemporaryDirectory() exposed 3 MAJOR and 3 MINOR silent-PASS bypasses (errors=[]) in scripts/verify_wire_provenance.py: CommonMark link destination parsing, non-rendered HTML elements (<script>/<style>/<template>/<iframe>), non-CommonMark splitlines() terminators, octal/leading-zero integer literals, blank lines inside \u00a73.2/\u00a73.10 tables, and relocated header SPDX/@file docstrings.",
+    "Checklist 'CHK-G2-5 Unit tests, linters, and code-hygiene rules pass cleanly' triggered REJECT: make check (88 passed in 13.27s) and uv run ruff check scripts/verify_wire_provenance.py tests/test_wire_v1_provenance.py ('All checks passed!') succeeded; 0 # comments in Makefile and both Python files (tokenize COMMENT count=0); 0 legacy typing imports (List/Dict/Set/Tuple/Optional/Union/FrozenSet); 0 broken Markdown links across README.md (39), LICENSE.md (11), and legacy-nvme-tainted/README.md (2); 0 uncovered or multi-matched files in legacy-nvme-tainted/; all 5 REUSE.toml license expressions resolve to LICENSES/*.txt. However, REUSE.toml leaves pyproject.toml and uv.lock uncovered with no in-file SPDX headers, and LICENSE.md:25 misstates that per-file SPDX headers follow the table for files relying solely on REUSE.toml.",
+    "AcceptanceCriterion '[AC-3] Adversarial red-team soundness & test suite' triggered REJECT: Existing 88 tests pass, but fresh red-team probes in tempfile.TemporaryDirectory() produced 6 distinct silent-PASS bypasses in scripts/verify_wire_provenance.py: (MAJOR-1) CommonMark link destination parsing (_strip_markdown_links), (MAJOR-2) non-rendered HTML elements <script>/<style>/<template>/<iframe> (_HTMLTextExtractor/_HTMLHeadingExtractor), (MAJOR-3) non-CommonMark line terminators in spec_text.splitlines(), (MINOR-1) octal/leading-zero literals (0400U, (0400U), 0200U, 01U, 00U), (MINOR-2) blank lines inside \u00a73.2/\u00a73.10 Markdown tables, and (MINOR-3) header SPDX/@file docstring relocation inside #ifndef UNCP_ABI_H.",
+    "AcceptanceCriterion '[AC-4] Build, reuse, docs, quarantine & code hygiene' triggered REJECT: Makefile, ruff, Python 3.10+ typing, zero # comments, all 52 Markdown links, LICENSES/ resolution, and legacy-nvme-tainted/ quarantine coverage (0 uncovered, 0 multi-match) pass. However, REUSE.toml leaves pyproject.toml and uv.lock uncovered with no in-file SPDX headers (not auto-ignored under REUSE v3.3), and LICENSE.md:25 inaccurately states 'Per-file SPDX-License-Identifier headers follow the same table' for files lacking in-file headers (Makefile, LICENSE.md, UNCP-NVMe.md, docs/uncp-abi-provenance.json).",
+    "3 MAJOR defect(s) reported."
+  ],
+  "deferred_obligations": [
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 1 (Pareto / Trivial-Win / Truncated Frontier)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Frontier and sweep-matrix evaluation apply only after Phase 2/3 implementations produce empirical results at Gate 3."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 3 (Attribution & Ablation Failure)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Component ablation measurements are deferred until empirical Phase 3 execution audited at Gate 3."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 6 (Statistical Power, Sample Size & Generalization)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Statistical power, exact binomial CIs, and n>=10 run requirements apply to Phase 3 results at Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-5] AC-W1-5",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Fuzzing/validation results are outside Phase 1 Gate 2 scope and deferred to Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-6] AC-W1-6",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Concurrency and DMA stress results are deferred to Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-7] AC-W1-7",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Fault-injection results are deferred to Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-8] AC-W1-8",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "End-to-end parity and hardware evaluation are deferred to Gate 3."
+    }
+  ],
+  "snapshot_id": "a5c04865a8ca71dbc580d30b6bbd2afee7e58d4b4403288fe2947e26a5863bb3",
+  "counts": {
+    "critical": 0,
+    "major": 3,
+    "minor": 4,
+    "triggers_audited": 7,
+    "checklist_items": 5,
+    "acceptance_criteria_items": 12,
+    "verification_commands": 7
+  }
+}

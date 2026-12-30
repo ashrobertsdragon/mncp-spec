@@ -1,0 +1,74 @@
+{
+  "gate": "gate1",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "Trigger 'Trigger 4 (Math-vs-Code-vs-Prose Contradiction)' triggered REJECT: uncp-v1.0.md:524 (defect M-1)",
+    "Trigger 'Trigger 5 (Physical / Domain Plausibility & Conservation Laws)' triggered REJECT: uncp-v1.0.md:524 (defect M-1); uncp-v1.0.md:167-485",
+    "Checklist 'Domain-Specific Acceptance Criteria Specification' triggered REJECT: uncp-v1.0.md:524,527-529,568-577",
+    "Checklist 'Physical equations, protocol state machine, memory-ordering invariants, concurrency pseudocode, timeout/wraparound math, and domain invariants mathematically consistent and computationally tractable' triggered REJECT: uncp-v1.0.md:146-515,524",
+    "1 MAJOR defect(s) reported."
+  ],
+  "deferred_obligations": [
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-1",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Bijective three-way binding across include/uncp_abi.h, docs/uncp-abi-provenance.json, and \u00a73.2 verified by scripts/verify_wire_provenance.py belongs to Gate 2."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-2",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Compiled C11 sizeof/_Alignof/offsetof probe, macro-value probe, little-endian guard, and 52 _Static_asserts inspect implementation artifacts strictly at Gate 2."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-4",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Disconfirming mutation suite in tests/test_wire_v1_provenance.py (36 negative + 1 positive = 37 tests) belongs strictly to Gate 2."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-5",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Pure-C M1 codec/validator implementation belongs to Gate 2 and ASan/UBSan/libFuzzer results (-seed=2026) belong to Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-6",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "M2/M3 lost-wakeup/TSan/litmus/DMA-API-debug implementation belongs to Gate 2 and stress results (seeds 2026..2041) belong to Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-7",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "M2/M3 corroborated surprise-removal, healthy/transient 0xFFFFFFFFU, FLR RESET_EPOCH, and fault-injection implementation belongs to Gate 2 and fault logs to Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-8",
+      "deferred_from": "gate1",
+      "deferred_to": "gate3",
+      "justification": "End-to-end M4/M5 runtime parity, QEMU-vs-silicon disclaimer, and physical-hardware abandonment/sweep/CI/ablation execution belong to Gate 3 (after fixing M-1 at Gate 1)."
+    }
+  ],
+  "snapshot_id": "0326a6150602ac1cb06f987f8f35e32a74e339f220782bb12aa8d13b4232cd51",
+  "counts": {
+    "critical": 0,
+    "major": 1,
+    "minor": 0,
+    "triggers_audited": 7,
+    "checklist_items": 7,
+    "acceptance_criteria_items": 8,
+    "verification_commands": 4
+  }
+}

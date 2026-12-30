@@ -1,0 +1,72 @@
+{
+  "gate": "gate2",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "Trigger 'Trigger 4 (Math-vs-Code-vs-Prose Contradiction)' triggered REJECT: While header/manifest/spec counts (38 registers, 80 constants, 9 structs, 43 fields, 52 _Static_asserts, 0x0000..0x00FF reserved zero, 0x0100..0x0413 active byte span) and README.md agree 100%, scripts/verify_wire_provenance.py contradicts its documented CommonMark \u00a76.3 inline-link parsing contract on 3 cases (lines 1901-1913, 1938-1955, 1888-1895 & 1964-1974), producing false negatives in _find_section_headings() and mangled links in _strip_markdown_links(), and omits the == 1 guard cardinality check on STDC_C11_GUARD_LINE (lines 1135-1140) that it enforces for kernel and endian guards (lines 1219-1226).",
+    "Checklist 'CHK-G2-1 Executable math-vs-code and model-vs-assumption fidelity tests pass' triggered REJECT: Independent C11 probe and make check confirm header/manifest/spec ABI fidelity (38 regs, 80 consts, 9 structs, 43 fields, 52 _Static_asserts, 17 bit_ranges). However, independent direct-parser tests falsified CommonMark \u00a76.3 link/heading fidelity in scripts/verify_wire_provenance.py (_strip_inline_links_once, _strip_markdown_links, _find_section_headings) and found STDC_C11_GUARD_LINE lacks a cardinality == 1 check.",
+    "AcceptanceCriterion '[AC-3] Adversarial red-team soundness & test suite' triggered REJECT: While the repo suite passes 128/128 and our 544-case mutation matrix plus 13 CLI bad-input tests caught all tested SPDX/origin/role-binding/legacy-magic/field-order/JSON/bit_range/unified-FORBIDDEN_PROVENANCE_PATTERNS/unhashable-fuzz mutations with 0 crashes, 4 objective MINOR defects were reproduced in scripts/verify_wire_provenance.py: (1) unescaped '(' in CommonMark \u00a76.3 parenthesized link titles (lines 1938-1955) causes false negatives in _find_section_headings(), (2) backslash before line ending in '<...>' angle-bracket destinations (lines 1901-1913) causes false negatives in _find_section_headings(), (3) missing balanced '['/']' label tracking + greedy shortcut_re (lines 1888-1895, 1964-1974) mangles valid nested-bracket links in _strip_markdown_links() leaving URLs unstripped (and leaks at depth 7 in _find_section_headings()), and (4) missing == 1 cardinality check on STDC_C11_GUARD_LINE (lines 1135-1140) permits empty duplicate C11 guard blocks in verify()."
+  ],
+  "deferred_obligations": [
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 1 (Pareto / Trivial-Win / Truncated Frontier)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 when Phase 2/3 benchmark sweeps over payload sizes and queue depths for Options 1, 2, and 3 produce empirical latency/bandwidth frontiers."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 3 (Attribution & Ablation Failure)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 once Phase 2 runtime/driver/bridge implementations exist and ablation benchmarks are run."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 6 (Statistical Power, Sample Size & Generalization)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 when empirical results from AC-W1-5..AC-W1-8 are generated and audited."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-5] AC-W1-5",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 per strict Gate 2 Phase 1 scope and gate separation rules (M1 implementation and >= 1M execs/target fuzz results not yet due)."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-6] AC-W1-6",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 per strict Gate 2 Phase 1 scope and gate separation rules (M2/M3 implementation and stress results not yet due)."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-7] AC-W1-7",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 per strict Gate 2 Phase 1 scope and gate separation rules (M2/M3 fault-injection results not yet due)."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-8] AC-W1-8",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 per uncp-v1.0.md \u00a76 and Gate 2 Phase 1 scope."
+    }
+  ],
+  "snapshot_id": "6f2a07b91db1c13626a6850622f80299c64d98f072ca7de8668c7446ad7e48d1",
+  "counts": {
+    "critical": 0,
+    "major": 0,
+    "minor": 4,
+    "triggers_audited": 7,
+    "checklist_items": 5,
+    "acceptance_criteria_items": 12,
+    "verification_commands": 7
+  }
+}

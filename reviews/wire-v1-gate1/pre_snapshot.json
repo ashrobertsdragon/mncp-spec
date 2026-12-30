@@ -1,0 +1,89 @@
+{
+  "gate": "gate1",
+  "workspace": "/home/ashlynn/projects/research/aipliance",
+  "git": {
+    "available": true,
+    "head": "73b3f21cf0d7347b9a9fc88e10854dc95bab7a2f",
+    "branch": "uncp-transport-review",
+    "is_dirty": true,
+    "dirty_count": 9,
+    "dirty_entries": [
+      " M README.md",
+      "?? UNCP-NVMe.md",
+      "?? docs/transport-candidate-v1.md",
+      "?? docs/transport-review.md",
+      "?? docs/wire-protocol-v1.md",
+      "?? docs/wire-v1-provenance.json",
+      "?? include/uncp_wire_v1.h",
+      "?? scripts/verify_wire_provenance.py",
+      "?? tests/test_wire_v1_provenance.py"
+    ]
+  },
+  "artifacts": [
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/docs/wire-protocol-v1.md",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/docs/wire-protocol-v1.md",
+      "exists": true,
+      "kind": "file",
+      "sha256": "da4b0a7ae6312b3072a7c4e996e1b02a71acc525f0caba5598a7fd1e09016775",
+      "size_bytes": 35389
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/include/uncp_wire_v1.h",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/include/uncp_wire_v1.h",
+      "exists": true,
+      "kind": "file",
+      "sha256": "84e07dd8dbca83a20ee76e4d982609e7c7a19988a60c619efb53f7e5fc63a555",
+      "size_bytes": 63899
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/docs/wire-v1-provenance.json",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/docs/wire-v1-provenance.json",
+      "exists": true,
+      "kind": "file",
+      "sha256": "259ed00e84055e8e00cad675d790e683799f3dc3b0c3e8289b65e39f3063c605",
+      "size_bytes": 66370
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/scripts/verify_wire_provenance.py",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/scripts/verify_wire_provenance.py",
+      "exists": true,
+      "kind": "file",
+      "sha256": "dabb68bdadd0d0864117bff41dbf7215cac92ab6ce6e8800c133c3b2381ae2bc",
+      "size_bytes": 26255
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/tests/test_wire_v1_provenance.py",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/tests/test_wire_v1_provenance.py",
+      "exists": true,
+      "kind": "file",
+      "sha256": "dc6461d8b991a6a0355cc0448a503777676cea9f83b442e558017b2e7924d8cf",
+      "size_bytes": 5892
+    }
+  ],
+  "configs": [],
+  "datasets": [],
+  "dependency_files": [
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/uv.lock",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/uv.lock",
+      "exists": true,
+      "kind": "file",
+      "sha256": "423fb5abafaad5d8d5919c77a3b0d0fa14275e24e024a9039765fa96410e57b9",
+      "size_bytes": 59521
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/pyproject.toml",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/pyproject.toml",
+      "exists": true,
+      "kind": "file",
+      "sha256": "b6f5213195c16ad30e022afc5a670603a17ecd0c398e33c8d9a22ed3c599adbe",
+      "size_bytes": 258
+    }
+  ],
+  "python_version": "3.15.2",
+  "random_seeds": [],
+  "execution_commands": [],
+  "snapshot_id": "38c9b710cf7ccecab001ff3e196546112da204d93bd216e4a7bd1239932471fc",
+  "captured_at_utc": "2026-12-29T21:41:54.310444+00:00"
+}

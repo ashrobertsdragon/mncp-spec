@@ -1,0 +1,72 @@
+{
+  "gate": "gate2",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "Checklist 'CHK-G2-3 Verifier accuracy and failure telemetry without silent fallbacks' triggered REJECT: While CLI bad-input checks (missing header, directory as header, malformed manifest JSON, missing spec) returned rc=1 with valid FAIL JSON and empty stderr, adversarial red-team probes in tempfile.TemporaryDirectory() produced false-PASS silent acceptances (passed=True, errors=[]) across 4 distinct defect classes: (1) CommonMark \u00a75.2 list-item continuation ATX/Setext shadow headings (e.g. '10. intro\\n\\n    ### 3.2 Evil Shadow', '10. 3.2 Evil Shadow\\n    ---', '100. intro\\n\\n     ### 3.10 Evil Shadow', '> 10. intro\\n>\\n>     ### 3.2 Evil', '10. note\\n\\n    ### 3.10 Normative Override\\n\\n    - Evil (1): `UNCP_W1_REG_NSSR = 0x0020U`.'), (2) @brief ZWSP-split/Cyrillic-spoofed metadata tokens and duplicate @brief lines, (3) 4-space/tab-indented spec line-1 SPDX comment (CommonMark indented code block), and (4) rewriting UNCP_W1_FEAT_MSIX from (1U << 1) to 2U with bit_range=null.",
+    "AcceptanceCriterion '[AC-3] Adversarial red-team soundness & test suite' triggered REJECT: Although all 93 existing tests in tests/test_wire_v1_provenance.py pass, independent red-team testing inside tempfile.TemporaryDirectory() reproduced 1 MAJOR and 3 MINOR verifier bypasses where verify() returned (True, {'status': 'PASS', ..., 'errors': []}): (MAJOR) 9 valid CommonMark \u00a75.2 list-item continuation shadow headings including '### 3.2', '### 3.10 Normative Override' with injected UNCP_W1_REG_NSSR, and Setext '---'/'==='; (MINOR) @brief ZWSP-split/Cyrillic-spoofed metadata tokens and duplicate @brief lines; (MINOR) 4-space/tab-indented line-1 spec SPDX comment; (MINOR) rewriting UNCP_W1_FEAT_MSIX from (1U << 1) to 2U with bit_range=null.",
+    "1 MAJOR defect(s) reported."
+  ],
+  "deferred_obligations": [
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 1 (Pareto / Trivial-Win / Truncated Frontier)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 per locked Gate 1 separation of gates."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 3 (Attribution & Ablation Failure)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 per locked Gate 1 plan."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 6 (Statistical Power, Sample Size & Generalization)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 per locked Gate 1 plan."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-5] AC-W1-5",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 per prompt gate separation and uncp-v1.0.md."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-6] AC-W1-6",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 per prompt gate separation and uncp-v1.0.md."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-7] AC-W1-7",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 per prompt gate separation and uncp-v1.0.md."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-8] AC-W1-8",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 per prompt gate separation and uncp-v1.0.md."
+    }
+  ],
+  "snapshot_id": "a6b954ad75013c86007a6e2493b8a0f192733db190e800ffc3384f55423ebaa8",
+  "counts": {
+    "critical": 0,
+    "major": 1,
+    "minor": 3,
+    "triggers_audited": 7,
+    "checklist_items": 5,
+    "acceptance_criteria_items": 12,
+    "verification_commands": 6
+  }
+}

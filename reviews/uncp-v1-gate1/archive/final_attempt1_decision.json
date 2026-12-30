@@ -1,0 +1,105 @@
+{
+  "gate": "gate1",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "Trigger 'Trigger 4 (Math-vs-Code-vs-Prose Contradiction)' triggered REJECT: Internal contradictions verified directly in uncp-v1.0.md: (1) consumer_loop() (lines 260-306) computes deadline from register offset UNCP_W1_REG_TIMEOUT_MS (0x011C) rather than readl(BAR0 + UNCP_W1_REG_TIMEOUT_MS), ignores wait_event_timeout return value, resets full timeout_jiffies per wake, and omits deadline checks outside the 0xFFFFFFFFU branches (infinite loop contradicting bounded-wait / timeout semantics); (2) Section 3.3 Rule 9 (line 174) orders dma_wmb() before non-coherent arena sync, contradicting Section 3.8 (line 326) which requires dma_sync_single_range_for_device() before dma_wmb(); (3) Section 3.3 (line 184) says RESET_EPOCH is zero only at cold power-on, contradicting Section 3.2 (line 117) wraps mod 2^32; (4) AC-W1-4 (line 420) claims 36 negative mutations while listing 27 comma-separated items (34 slash-expanded sub-items); (5) AC-W1-7 (line 423) writes ACTIVE_SESSION = 0xFFFFFFFF for a 64-bit split _LO/_HI register. (C-code vs JSON checks belong strictly to Gate 2.)",
+    "Trigger 'Trigger 5 (Physical / Domain Plausibility & Conservation Laws)' triggered REJECT: Real systems/DMA/bounds invariants fail inside uncp-v1.0.md: (1) Section 3.5 Rule 2 (lines 216-218) validates reserved, access_flags, and extent_count from struct uncp_w1_region_reg_req (16B) without first enforcing request_bytes >= 16 (ERR_BAD_LENGTH), permitting reads beyond request_bytes on truncated requests; (2) Section 3.3 Rule 9 (line 174) specifies zeroing and syncing non-coherent streaming resp_arena (DMA_FROM_DEVICE) and req_arena (DMA_TO_DEVICE) with reversed barrier order and no pre-map zeroing / for_cpu-before-write ownership transfer, risking stale RAM contents or CONFIG_DMA_API_DEBUG failures on AArch64; (3) consumer_loop() (lines 273, 299) busy-spins PCIe MMIO reads without backoff on transient 0xFFFFFFFFU glitches and loops indefinitely on a hung ACTIVE device (lines 262, 304-306).",
+    "Checklist 'Domain-Specific Acceptance Criteria Specification: concrete thresholds and verification methods for materiality, solver-failure treatment, leakage invariance, statistical estimators, and physical/domain invariant tolerances.' triggered REJECT: AC-W1-1..AC-W1-8 (uncp-v1.0.md:415-424) define strong deterministic tolerances (0 mismatches, 0 lost wakeups, 0 false -ENODEV, 0 unquiesced unmaps, >= 1M fuzz execs, >= 100k interleavings), but AC-W1-4 lists 27 comma-separated / 34 slash-expanded items vs claimed 36 negative mutations (line 420), AC-W1-7 writes ACTIVE_SESSION = 0xFFFFFFFF for a 64-bit _LO/_HI pair (line 423), AC-W1-6 lacks schedule-diversity/seed count (line 422), and Section 4 (line 386) omits sample count, warmup, percentile, and CI criteria for hardware latency/bandwidth.",
+    "Checklist 'Baselines are competitive, well-tuned, and swept over non-truncated operating ranges.' triggered REJECT: uncp-v1.0.md:378-386 compares Option 1 (MMIO mailbox only), Option 2 (paired SQ/CQ rings + doorbell stride), and Option 3 (64B coherent slots + split arenas), but Section 4 line 386 only specifies single-command latency and >= 1 MiB registered-region bandwidth with no intermediate payload-size (64B..512 KiB) or queue-depth (1..max_slots) sweep range.",
+    "Checklist 'Ablation matrix isolates every proposed component individually.' triggered REJECT: Keyword scan of uncp-v1.0.md found zero occurrences of ablation. No component-level ablation ladder is specified to isolate HOST_POKE_SEQ hint on/off, MSI-X epoch arming vs polling, or 64B vs 128B slot stride (128B coherent cacheline false sharing flagged at lines 189 and 384).",
+    "Checklist 'Physical equations, solver formulations, and domain invariants are mathematically consistent and computationally tractable within target budget.' triggered REJECT: Verified exact: 38 BAR0 registers (10+6+17+5, 152B), 5 reserved ranges (3944B, exact partition 152+3944=4096=0x1000), zero NVMe/legacy overlap, 80 scalar constants (38+80=118), zero bit collisions, exact shifts/masks, LE magic UPW1 (0x31575055) and VSEC ID (0x5557), 9 structs / 43 fields with zero implicit padding and natural alignment, and epoch wraparound bound (4096/1024 << 2^31). However, verified domain/logic defects exist: consumer_loop() infinite hang / offset-vs-value bug / transient busy-spin / missing event-channel symmetry, REGION_REGISTER missing request_bytes >= 16 check before reading header fields, Section 3.3 Rule 9 reversed dma_wmb() and non-coherent arena zeroing/ownership hazard, RESET_EPOCH wording contradiction, and region/context/detail_code/event_seq ambiguities.",
+    "AcceptanceCriterion 'Spec-level internal consistency of uncp-v1.0.md (Sections 3.1-3.10, 4, 6)' triggered REJECT: BAR0 table, reserved partition, 80 scalar constants, 9 structs/43 fields, VSEC 20B/24B disclosure, and BOOT_CONTROL/FLR/epoch-atomicity rules largely check out, but 3 major and 11 minor internal defects were verified across consumer_loop(), REGION_REGISTER, Section 3.3 Rule 9, RESET_EPOCH wording, region/context/detail_code/event_seq edge cases, FSM diagram, shorthand names, AC-W1-4 count, AC-W1-7 ACTIVE_SESSION wording, and Phase 3 sweep/ablation/statistics.",
+    "3 MAJOR defect(s) reported."
+  ],
+  "deferred_obligations": [
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 1 (Pareto / Trivial-Win / Truncated Frontier)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate3",
+      "justification": "No empirical Pareto benchmark exists at Gate 1; full operating-range comparison against MMIO/ring baselines belongs to Gate 3 hardware/empirical evaluation. Missing intermediate payload-size and queue-depth sweep bounds are flagged in minor."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 3 (Attribution & Ablation Failure)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate3",
+      "justification": "No empirical attribution claims exist yet at Gate 1; empirical ablation belongs to Gate 3, while the missing Gate 1 ablation plan is recorded as a minor defect and checklist REJECT."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 6 (Statistical Power, Sample Size & Generalization)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate3",
+      "justification": "Statistical power and empirical generalization cannot be evaluated until Gate 3 runs exist; missing sample/percentile/schedule-diversity specifications are logged in minor."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-1 (Three-way bijective provenance coverage across include/uncp_abi.h, docs/uncp-abi-provenance.json, and Section 3.2 table)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Verifies C header, JSON manifest, and Python verifier script, which belong strictly to Gate 2 (Implementation)."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-2 (Compiled C11 sizeof/_Alignof/offsetof and macro-value probe vs JSON manifest, 52 _Static_asserts)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Verifies compiled C11 header probe against JSON manifest, belonging strictly to Gate 2 (Implementation)."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-3 [Gate 2 Impl] (Header docstring disclosure and scripts/verify_wire_provenance.py anti-cribbing execution)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Header docstring inspection and provenance verifier execution belong strictly to Gate 2 (Implementation)."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-4 (Disconfirming mutation suite in tests/test_wire_v1_provenance.py: 36 negative / 37 total tests)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Executing pytest mutation suite belongs strictly to Gate 2 (Implementation)."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-5 (Pure-C validator/codec M1 + ASan/UBSan/libFuzzer -seed=2026, >= 1M execs/target)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "M1 implementation belongs to Gate 2 and empirical fuzzing/ASan/UBSan results belong to Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-6 (Lost-wakeup race stress test, TSan/litmus, >= 100,000 interleaved completions/events, non-coherent 128B arena simulation)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "M2/M3 implementation belongs to Gate 2 and empirical TSan/litmus/stress results belong to Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-7 (Corroborated surprise removal, healthy 0xFFFFFFFFU regression, transient glitch, FLR at RESET_EPOCH==0, failed reset, mid-flight disconnect)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "M2/M3 implementation belongs to Gate 2 and empirical fault-injection results belong to Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-8 (End-to-end runtime parity, zero fallback, QEMU-vs-silicon disclaimer, Section 4 hardware abandonment check)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate3",
+      "justification": "Requires Phase 2 M4/M5 runtime parity runs and hardware evaluation results due at Gate 3."
+    }
+  ],
+  "snapshot_id": "2646f83b372dae2e29c50a18ea251b9585b501de3d76b0be8a8569f4deac7828",
+  "counts": {
+    "critical": 0,
+    "major": 3,
+    "minor": 11,
+    "triggers_audited": 7,
+    "checklist_items": 7,
+    "acceptance_criteria_items": 12,
+    "verification_commands": 6
+  }
+}

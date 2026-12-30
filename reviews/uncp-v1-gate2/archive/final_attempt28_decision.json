@@ -1,0 +1,72 @@
+{
+  "gate": "gate2",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "Checklist 'CHK-G2-3 Solver accuracy, convergence behavior, and failure telemetry match Gate 1 acceptance criteria without silent fallbacks' triggered REJECT: Independent red-teaming of scripts/verify_wire_provenance.py identified 4 objective minor defects: (1) quadratic O(n^2) scaling in _strip_container_prefixes (lines 1948-1956), propagating to _find_section_headings and _validate_spec_structure (n=8000: 4.12ms, n=16000: 12.27ms, n=32000: 42.66ms, n=64000: 152.00ms); (2) double/triple HTML charref unescaping and entity unescaping inside code spans in _normalize_heading_text (lines 2515-2540 interacting with _HTMLTextExtractor convert_charrefs=True at line 1986); (3) bare-CR (\\r) line-count corruption in _strip_docstrings (lines 1186-1189) causing parse_header() to abort with 'Internal parser invariant violated: docstring strip changed line count.'; (4) unescaped header_path.name interpolation in run_c11_probe (line 1895) causing broken #include directive and cascading c11=None offset errors on filenames containing quotes.",
+    "Checklist 'CHK-G2-4 Provenance Dry-Run Verification: Source revision, configs, dependency manifests, dataset hashes, random seeds, and execution commands are captured and reproducible' triggered REJECT: All 12 pinned artifact/dependency SHA-256 digests and byte sizes, git HEAD (73b3f21cf0d7347b9a9fc88e10854dc95bab7a2f), branch (uncp-transport-review), dirty_count (-uall: 4945 before and after), and Python version (3.15.2) matched exactly. However, ruff is not declared in pyproject.toml or pinned in uv.lock ('ruff in uv.lock: False'); uv run ruff check resolves instead to host-local /home/ashlynn/.local/bin/ruff (0.15.17).",
+    "AcceptanceCriterion '[AC-3] Adversarial red-team soundness & test suite' triggered REJECT: All 172 tests pass and 50+ extra mutation probes passed, plus CLI bad-input tests exited cleanly (rc=1 JSON errors / rc=2 argparse). However, independent red-teaming exposed 4 minor defects in scripts/verify_wire_provenance.py: O(n^2) _strip_container_prefixes (lines 1948-1956), double/triple HTML charref unescaping and code-span unescaping in _normalize_heading_text (lines 2515-2540 / 1986), bare-CR invariant break in _strip_docstrings (lines 1186-1189) affecting direct parse_header() calls, and unescaped header_path.name in run_c11_probe (line 1895)."
+  ],
+  "deferred_obligations": [
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 1 (Pareto / Trivial-Win / Truncated Frontier)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 per strict gate separation; \u00a74 sweep matrix, baseline parity, and hardware abandonment criteria are evaluated when Phase 2/3 runtime and hardware results exist."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 3 (Attribution & Ablation Failure)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3; the ABL-0..ABL-3 (including ABL-3c) ablation ladder applies once runtime/hardware experiments execute."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 6 (Statistical Power, Sample Size & Generalization)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3; AC-W1-5/6/7/8 execution results and \u00a74 binomial order-statistic CIs apply after Phase 2 produces empirical runs."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-5] AC-W1-5",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 per prompt instructions (Phase 2/3 runtime and fuzzing criteria outside Phase 1 Gate 2 scope)."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-6] AC-W1-6",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 per prompt instructions (runtime, TSan/litmus, and stress criteria outside Phase 1 Gate 2 scope)."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-7] AC-W1-7",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 per prompt instructions (runtime fault-injection criteria outside Phase 1 Gate 2 scope)."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-8] AC-W1-8",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 per prompt instructions (end-to-end parity, sweep, ablation, and hardware measurement criteria)."
+    }
+  ],
+  "snapshot_id": "92dc9ef9975fa3397ff0acc77ef0bcad7676c348637135cb024b3fb903775915",
+  "counts": {
+    "critical": 0,
+    "major": 0,
+    "minor": 5,
+    "triggers_audited": 7,
+    "checklist_items": 5,
+    "acceptance_criteria_items": 12,
+    "verification_commands": 10
+  }
+}

@@ -1,0 +1,250 @@
+{
+  "recommended_verdict": "REJECT",
+  "trigger_audit": [
+    {
+      "trigger_id": 1,
+      "trigger_name": "Pareto / Trivial-Win / Truncated Frontier",
+      "status": "DEFERRED",
+      "evidence": "Phase 1 UNCP-W1 implementation audit only; no Phase 2 runtime or hardware latency/bandwidth sweep artifacts exist yet.",
+      "justification": "Pareto/frontier evaluation across operating points (Option 1/2/3 sweep matrix) belongs to Gate 3 empirical results.",
+      "deferred_to_gate": "gate3"
+    },
+    {
+      "trigger_id": 2,
+      "trigger_name": "Data & Forecast Leakage / Synthetic Circularity",
+      "status": "PASS",
+      "evidence": "All 38 UNCP_W1_REG_* offsets span 0x0100..0x0410 (contiguous 256B blocks at 0x0100..0x0124, 0x0200..0x0214, 0x0300..0x0340, 0x0400..0x0410) with 0x0000..0x00FF reserved zero; zero overlap with the 11 NVMe BAR0 offsets or the 20 legacy UNCP_REG_* offsets in legacy-nvme-tainted/include/uncp_abi.h; 164 ORIGINAL_UNCP, 8 PCI_SIG_BASELINE, 0 COMPAT_SHIM; Makefile and include/uncp_abi.h contain zero references to legacy-nvme-tainted/ (only the quoted locked §3.2 prose constant in scripts/verify_wire_provenance.py and negative tests in tests/test_wire_v1_provenance.py reference that path).",
+      "justification": "No tainted legacy wire layout or offset leakage exists in the active Phase 1 header, manifest, or build. Automated anti-cribbing checks are engineering controls, not legal IP clearance.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 3,
+      "trigger_name": "Attribution & Ablation Failure",
+      "status": "DEFERRED",
+      "evidence": "ABL-0..ABL-3 (including ABL-3c) are specified in uncp-v1.0.md §4; no Phase 2/3 benchmark outputs exist yet.",
+      "justification": "Empirical ablation execution and attribution analysis belong to Gate 3.",
+      "deferred_to_gate": "gate3"
+    },
+    {
+      "trigger_id": 4,
+      "trigger_name": "Math-vs-Code-vs-Prose Contradiction",
+      "status": "REJECT",
+      "evidence": "Five reproduced MINOR defects in scripts/verify_wire_provenance.py contradict its CommonMark §6.3/§6.5/§6.6 docstrings and anti-cribbing/contradiction checks: (1) _HTMLTextExtractor/_find_section_headings silently drop trailing text after unclosed '<' tags ('### [x](<a<b) 3.2' and '### <a 3.2' return []); (2) _strip_inline_links_once strips invalid links with blank lines between dest..title, title..')', and dest..')' while failing to strip valid '[x](\\nurl) 3.2' (causing Setext false positives); (3) _strip_inline_links_once/_strip_markdown_links_no_shortcut ignore CommonMark §6.1 code-span precedence, §6.3 nested-link prohibition, and §6.5 escaped-bracket/undefined-reference rules; (4) FORBIDDEN_PROVENANCE_PATTERNS misses separator variants ('not/clean/room', 'compat/shim', 'copy-pasted') letting full verify() pass; (5) FORBIDDEN_MAGIC_VALUES omits reversed-endian forms of 4 legacy UNCP v0.3 magics and FORBIDDEN_LEGACY_MACRO_VALUES scopes 0x554E/0x00000200/0x00000300 only to two macro names, letting 3-way mutations on UNCP_W1_VSEC_REV pass full verify().",
+      "justification": "Under the all-findings-blocking Gate 2 policy, verified docstring-vs-code and validation-soundness contradictions require REJECT even when minor.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 5,
+      "trigger_name": "Physical / Domain Plausibility & Conservation Laws",
+      "status": "PASS",
+      "evidence": "All 9 wire structs compile cleanly under GCC 16.2.1 with -std=c99, -std=c11, -std=c17, -std=c23, -std=c11 -Wpadded, -std=c11 -Wundef -Wconversion -Wsign-conversion -Wstrict-prototypes, g++ -std=c++17 -Wpadded, double-include, and stub -D__KERNEL__ -Wall -Wextra -Werror -Wpedantic -Wpadded (zero warnings, zero implicit padding). 52 _Static_assert checks cover all 9 sizeof and 43 offsetof assertions. All 4 negative endian-guard probes (forced big-endian, undefined __BYTE_ORDER__, undefined __ORDER_LITTLE_ENDIAN__, undefined both) fail with rc=1 and expected #error messages. README.md explicitly states QEMU is not physical hardware qualification.",
+      "justification": "Wire ABI alignment, cacheline/stride sizing, split 32-bit MMIO registers, and endian/C11 guards are physically and architecturally plausible for Phase 1. Silicon qualification remains deferred to Gate 3.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 6,
+      "trigger_name": "Statistical Power, Sample Size & Generalization",
+      "status": "DEFERRED",
+      "evidence": "Statistical methodology (n>=10 runs, exact binomial order-statistic CIs, 16 seeds 2026..2041) is planned in uncp-v1.0.md; no Phase 2/3 empirical results exist yet.",
+      "justification": "Power, CI coverage, and generalization checks apply to Gate 3 results.",
+      "deferred_to_gate": "gate3"
+    },
+    {
+      "trigger_id": 7,
+      "trigger_name": "Hypothesis Protection and Confirmation Bias",
+      "status": "PASS",
+      "evidence": "tests/test_wire_v1_provenance.py executes 135 tests (1 positive + 134 disconfirming/adversarial tests), all passing in make check. Header, manifest, README.md, LICENSE.md, and uncp-v1.0.md consistently disclaim that provenance notes and anti-cribbing checks are engineering controls, not legal IP clearance, and that QEMU is not physical hardware qualification. uncp_w1_vsec explicitly discloses the 20-byte non-NVMe legacy prefix at offsets 0..19.",
+      "justification": "Phase 1 artifacts actively state disconfirming boundaries and limitations without suppressing negative assumptions; verifier gaps discovered during hostile probing are tracked as MINOR findings under Trigger 4, CHK-G2-3, AC-3, and DEF-4.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "checklist_audit": [
+    {
+      "item": "CHK-G2-1 Executable math-vs-code and model-vs-assumption fidelity tests pass",
+      "status": "PASS",
+      "evidence": "make check exited 0; uv run scripts/verify_wire_provenance.py reported PASS with registers=38, bitfields_and_constants=80, structs=9, fields=43, files=2, spec_table_rows=38, spec_3_10_constants=80, spec_3_10_structs=9, errors=0; C11 compile probe and 52 _Static_asserts verified exact struct sizes, alignments, field offsets, zero implicit padding, and compiled macro values.",
+      "justification": "Executable C11 layout/value fidelity across header, manifest, and spec passes with zero mismatches.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "CHK-G2-2 Poisoned-future leakage test passes under the Gate 1 invariance criterion",
+      "status": "PASS",
+      "evidence": "Zero overlap between UNCP_W1_REG_* offsets (0x0100..0x0410) and NVMe BAR0 offsets or legacy legacy-nvme-tainted/include/uncp_abi.h UNCP_REG_* offsets; 0x0000..0x00FF reserved zero; 0 COMPAT_SHIM; 0 copied_from_commercial_standard != false; active build targets never include legacy-nvme-tainted/.",
+      "justification": "Gate 1 clean-room separation invariants hold on the actual Phase 1 ABI header, manifest, and Makefile (engineering control only, not legal IP clearance).",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "CHK-G2-3 Solver accuracy, convergence behavior, and failure telemetry match Gate 1 acceptance criteria without silent fallbacks",
+      "status": "REJECT",
+      "evidence": "Although manifest/CLI robustness fuzzing (60 random manifest mutations, malformed JSON/NaN/Infinity/duplicate keys/non-UTF-8/directory/missing-file CLI probes) exited cleanly without unhandled exceptions, scripts/verify_wire_provenance.py exhibited 5 verified MINOR silent false-negative/bypass defects (see minor[0..4]): unclosed '<' truncation in _HTMLTextExtractor/_find_section_headings, CommonMark §6.3 blank-line and leading-newline bugs in _strip_inline_links_once, CommonMark §6.1/§6.3/§6.5 precedence/nesting/ref-escape bugs, slash-separated provenance contradiction bypasses ('not/clean/room', 'compat/shim', 'copy-pasted') passing full verify(), and missing byte-reversed legacy magics / unscoped legacy IDs letting 3-way mutations on UNCP_W1_VSEC_REV pass full verify().",
+      "justification": "Verifier exhibits silent false negatives and bypasses that violate strict fail-closed soundness under the all-findings-blocking policy.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "CHK-G2-4 Provenance Dry-Run Verification: Source revision, configs, dependency manifests, dataset hashes, random seeds, and execution commands are captured and reproducible",
+      "status": "PASS",
+      "evidence": "All 12 SHA-256 digests and exact byte sizes match the snapshot verbatim; git rev-parse HEAD=73b3f21cf0d7347b9a9fc88e10854dc95bab7a2f, branch=uncp-transport-review, dirty_count=4909, Python 3.15.2, gcc (GCC) 16.2.1 20260810. All declared execution commands ran cleanly via uv run / make / gcc.",
+      "justification": "Immutable provenance snapshot is completely verified with zero gaps.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "CHK-G2-5 All unit tests, linters, and code-hygiene rules pass cleanly",
+      "status": "PASS",
+      "evidence": "make check exited 0 (135/135 pytest passed in 35.51s); uv run ruff check scripts/verify_wire_provenance.py tests/test_wire_v1_provenance.py exited 0 ('All checks passed!'); Python tokenize confirmed 0 '#' comments (the '//' matches in Python files are floor-division '//' or URL strings), AST confirmed 0 deprecated typing.* imports, Makefile has 0 '#' or '//' lines, include/uncp_abi.h has 0 '//' and 0 non-Doxygen '/*' blocks; REUSE.toml covers all 4,846 non-reviews/ tracked files with 0 uncovered and 0 multi-license overlaps and all required LICENSES/*.txt files present; all non-reviews/ relative links in README.md, LICENSE.md, and legacy-nvme-tainted/README.md exist.",
+      "justification": "All unit tests, linters, REUSE coverage, link checks, and code-hygiene rules pass cleanly.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "acceptance_criteria_audit": [
+    {
+      "criterion": "[AC-1] Compilation, guards & self-containment (include/uncp_abi.h)",
+      "status": "PASS",
+      "evidence": "Compiled with rc=0 and empty stderr under gcc -std=c99, -std=c11, -std=c17, -std=c23, -std=c11 -Wpadded, -std=c11 -Wundef -Wconversion -Wsign-conversion -Wstrict-prototypes, g++ -std=c++17, g++ -std=c++17 -Wpadded, double-include C11 (main returned 64 = sizeof(struct uncp_w1_slot)), and stub -D__KERNEL__ -Wall -Wextra -Werror -Wpedantic -Wpadded. All negative endian probes failed with expected #error messages (big-endian, missing __BYTE_ORDER__, missing __ORDER_LITTLE_ENDIAN__, missing both). 52 _Static_asserts verified. (Host lacks 32-bit multilib gnu/stubs-32.h, so -m32 failed in glibc system headers, not uncp_abi.h.)",
+      "justification": "Header is self-contained, zero-padding, warning-free, and strictly guarded.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "[AC-2] Three-way provenance binding",
+      "status": "PASS",
+      "evidence": "uv run scripts/verify_wire_provenance.py returned PASS with 2 files, 38 registers, 80 constants, 9 structs, 43 fields, 38 §3.2 rows, 80 §3.10 constants, 9 §3.10 structs, 0 errors. Origins: 164 ORIGINAL_UNCP, 8 PCI_SIG_BASELINE, 0 COMPAT_SHIM. SPDX headers match manifest and REUSE.toml (include/uncp_abi.h: Apache-2.0 OR MIT; uncp-v1.0.md: CC-BY-4.0).",
+      "justification": "Actual repository header, manifest, and spec satisfy exact three-way binding and canonical provenance attestation.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "[AC-3] Adversarial red-team soundness & test suite",
+      "status": "REJECT",
+      "evidence": "Existing 135 tests pass, and 60-case manifest mutation fuzzing plus CLI negative probes caused 0 crashes and 0 false passes. However, independent hostile probing found 5 reproduced MINOR defects in scripts/verify_wire_provenance.py (minor[0..4]): unclosed '<' truncation in _HTMLTextExtractor/_find_section_headings, CommonMark §6.3 blank-line and leading-newline errors in _strip_inline_links_once, CommonMark §6.1/§6.3/§6.5 code-span/nested-link/ref-escape bugs, separator-variant provenance contradiction bypasses ('not/clean/room', 'compat/shim', 'copy-pasted') passing full verify(), and missing byte-reversed legacy magics / unscoped legacy IDs passing full verify() when mutated 3-way on UNCP_W1_VSEC_REV.",
+      "justification": "Red-team probing uncovered genuine MINOR false-negative and bypass defects not covered by the current mutation suite.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "[AC-4] Clean-room docs, REUSE, links & code hygiene",
+      "status": "PASS",
+      "evidence": "REUSE.toml strict-glob check across 5,076 git-tracked files (230 under reviews/ skipped without inspection) found 0 uncovered and 0 multi-license overlaps; all 8 LICENSES/*.txt files match all REUSE.toml SPDX identifiers. All relative links in README.md, LICENSE.md, and legacy-nvme-tainted/README.md (excluding reviews/) resolve cleanly. README.md matches rev 1.18-draft, counts 38/80/9/43/52, active targets, and honest IP/QEMU/model disclaimers. Python/Makefile/header comment and typing checks and ruff all pass.",
+      "justification": "Packaging, REUSE licensing, links, honest disclaimers, and code hygiene all satisfy Gate 2 requirements.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "[DEF-1] AC-W1-1",
+      "status": "PASS",
+      "evidence": "uv run scripts/verify_wire_provenance.py exits 0 with 38 registers + 80 constants = 118 protocol macros, 9 structs, 43 fields, 2 files, 0 COMPAT_SHIM, 0 copied_from_commercial_standard != false, 0 '//' or non-Doxygen '/*' comments, 0 orphaned docstrings, exact canonical text equality.",
+      "justification": "AC-W1-1 threshold met on actual repository artifacts.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "[DEF-2] AC-W1-2",
+      "status": "PASS",
+      "evidence": "Compiled C11 probe matches docs/uncp-abi-provenance.json with 0 mismatches across 9 structs, 43 fields, and 118 macros; 0 implicit padding bytes (-Wpadded clean); intact little-endian guard and 52 _Static_asserts.",
+      "justification": "AC-W1-2 threshold met.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "[DEF-3] AC-W1-3",
+      "status": "PASS",
+      "evidence": "Independent comparison confirmed 0 overlap between UNCP_W1_REG_* (0x0100..0x0410) and the 11 NVMe BAR0 offsets or the 20 legacy legacy-nvme-tainted/include/uncp_abi.h UNCP_REG_* offsets (0x0000..0x0058, 0x1000). UNCP_W1_MAGIC=0x31575055U, UNCP_W1_VSEC_ID=0x5557U, UNCP_W1_PROTO_VERSION=0x00010000U are distinct from legacy values. Legacy 20-byte non-NVMe uncp_vsec prefix (offsets 0..19) is disclosed in both uncp-v1.0.md §3.1 and include/uncp_abi.h struct uncp_w1_vsec docstring.",
+      "justification": "Actual header/manifest/spec satisfy AC-W1-3 cleanly (anti-cribbing verifier gaps on un-actualized 3-way mutations are recorded under AC-3/DEF-4).",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "[DEF-4] AC-W1-4",
+      "status": "REJECT",
+      "evidence": "tests/test_wire_v1_provenance.py passes 135/135 tests (a superset of the locked Gate 1 spec floor of 36 negative / 37 total tests), but independent adversarial probing uncovered 5 MINOR verifier defects (minor[0..4]) — including full verify() bypasses using 'not/clean/room', 'compat/shim', 'copy-pasted', byte-reversed legacy magics (0x55435047U, 0x554B5650U, 0x55435043U, 0x55435052U), and legacy IDs/versions (0x554EU, 0x00000300U) on UNCP_W1_VSEC_REV, plus CommonMark §6.1/§6.3/§6.5/§6.6 helper bugs.",
+      "justification": "Because all findings including MINOR are blocking at Gate 2, the uncovered verifier soundness defects require REJECT.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "[DEF-5] AC-W1-5",
+      "status": "DEFERRED",
+      "evidence": "Pure-C codec/validator (M1) and ASan/UBSan/libFuzzer targets are not yet implemented in Phase 1.",
+      "justification": "Deferred to Gate 3 (empirical fuzz results; M1 source will be reviewed in a future Gate 2 round when built).",
+      "deferred_to_gate": "gate3"
+    },
+    {
+      "criterion": "[DEF-6] AC-W1-6",
+      "status": "DEFERRED",
+      "evidence": "Lost-wakeup race stress harness, TSan/litmus model, and non-coherent 128B arena tests (M2/M3) are not yet implemented in Phase 1.",
+      "justification": "Deferred to Gate 3 results audit.",
+      "deferred_to_gate": "gate3"
+    },
+    {
+      "criterion": "[DEF-7] AC-W1-7",
+      "status": "DEFERRED",
+      "evidence": "Corroborated surprise removal, healthy 0xFFFFFFFFU regression, transient glitch, FLR epoch persistence, and disconnect fault-injection runs (M2/M3) are not yet implemented in Phase 1.",
+      "justification": "Deferred to Gate 3 results audit.",
+      "deferred_to_gate": "gate3"
+    },
+    {
+      "criterion": "[DEF-8] AC-W1-8",
+      "status": "DEFERRED",
+      "evidence": "End-to-end runtime parity (M4/M5) and physical PCIe/IOMMU/weak-memory hardware evaluation are not yet implemented or executed.",
+      "justification": "Deferred to Gate 3 results audit.",
+      "deferred_to_gate": "gate3"
+    }
+  ],
+  "falsification_analysis": {
+    "competing_explanations": "Tested whether the green 135-test make check masked (a) CommonMark §6.1/§6.3/§6.5/§6.6 parser differentials in directly imported helper functions, (b) HTMLParser incomplete-tag swallowing, (c) manifest/CLI crashes on unhashable or non-standard JSON inputs, (d) separator-evasion bypasses in FORBIDDEN_PROVENANCE_PATTERNS, (e) byte-reversed legacy magic and cross-symbol legacy ID bypasses in check_anti_cribbing, and (f) C header portability/padding defects under C99/C17/C23/C++17/-Wpadded/-Wundef/double-include/stub-kernel and missing-endian-macro builds. Explanations (a), (b), (d), and (e) were confirmed as MINOR defects in scripts/verify_wire_provenance.py.",
+    "disconfirming_tests": "Executed 13 GCC/G++ positive and negative compile probes, 65 CommonMark/link/HTML cases against _find_section_headings, 21 direct _strip_inline_links_once cases, 13 _strip_html_text cases, 9 CLI malformed/missing/directory JSON probes, 60 randomized manifest mutation fuzz cases (seed 2026), 31 helper crash-fuzz strings, and 35+ targeted full verify() mutations (including 3-way synchronized legacy magics/IDs, bare CR smuggling, #ifdef __KERNEL__ nesting, duplicated SPDX/@file/docstrings, macro aliases, UB shift 1U<<32, provenance contradiction variants, and strict REUSE glob verification) all inside tempfile.TemporaryDirectory() with zero repo edits.",
+    "assumption_audit": "Audited assumptions that (1) Python HTMLParser preserves unclosed '<...' literal text (FALSE: swallows remainder of heading), (2) _strip_inline_links_once enforces CommonMark §6.3 blank-line and optional-newline rules (FALSE at lines 1945, 1992, 2025), (3) _strip_inline_links_once/_strip_markdown_links_no_shortcut preserve CommonMark §6.1 code spans, §6.3 non-nested links, and §6.5 escaped-bracket/undefined reference links (FALSE), (4) FORBIDDEN_PROVENANCE_PATTERNS blocks separator variants of 'not clean room' and 'compat shim' (FALSE for '/' and '.'), (5) anti-cribbing blocks both endiannesses of all listed legacy UNCP v0.3 magics and legacy IDs/versions (FALSE for 4 reversed magics and non-VSEC_ID/PROTO_VERSION symbols), and (6) REUSE.toml covers all non-reviews/ tracked files (TRUE: 0 uncovered, 0 multi-license overlaps). Also confirmed host lacks 32-bit multilib glibc headers (environment limit, not header defect).",
+    "excluded_results_check": "Nothing under reviews/ was read, listed, grepped, or inspected. No test or probe result was excluded; all passing and failing probes (including the expected host multilib -m32 error) are reported. Automated anti-cribbing checks are engineering controls, not legal IP clearance; QEMU is not physical hardware qualification."
+  },
+  "provenance_audit": {
+    "manifest_verified": true,
+    "artifact_revision_id": "7c3fbe88cc8e47f88dcb33ea6d8eb54d4f5bed9cf5bcaac3ce1bbe74bdb16c33",
+    "gaps": []
+  },
+  "critical": [],
+  "major": [],
+  "minor": [
+    {
+      "summary": "_HTMLTextExtractor and _find_section_headings silently swallow trailing heading text after unclosed '<' sequences, causing false negatives on rendered section-number detection.",
+      "location": "scripts/verify_wire_provenance.py:1801-1835, scripts/verify_wire_provenance.py:2166-2214",
+      "evidence": "Python's HTMLParser buffers incomplete '<...' tags until EOF without invoking handle_starttag or handle_data. Executed: _strip_html_text('### [x](<a<b) 3.2') == '### [x](' and _find_section_headings('### [x](<a<b) 3.2', '3.2') == []; _strip_html_text('### <a 3.2') == '### ' and _find_section_headings('### <a 3.2', '3.2') == []; _find_section_headings('### <foo/bar 3.2', '3.2') == []. Direct parse_spec_register_table() on spec + '\\n### 3[x](<a<b).2\\n' and spec + '\\n### <a 3.2\\n' emits no \"exactly 1 '3.2' heading\" error (only _validate_spec_structure's locked ATX outline check still rejects mutated ATX headings in full verify())."
+    },
+    {
+      "summary": "_strip_inline_links_once violates CommonMark §6.3 whitespace/blank-line rules immediately after '(', between destination and title, between title and ')', and between destination and ')'.",
+      "location": "scripts/verify_wire_provenance.py:1945, scripts/verify_wire_provenance.py:1992, scripts/verify_wire_provenance.py:2025",
+      "evidence": "Lines 1992 and 2025 skip arbitrary '\\n'/'\\r' runs without rejecting blank lines (unlike title_body at lines 2021-2024): _strip_inline_links_once('[x](url\\n\\n\"t\") 3.2') == 'x 3.2', _strip_inline_links_once('[x](url\\n \\n\"t\") 3.2') == 'x 3.2', _strip_inline_links_once('[x](url \"t\"\\n\\n) 3.2') == 'x 3.2', and _strip_inline_links_once('[x](url\\n\\n) 3.2') == 'x 3.2' (CommonMark §6.3 forbids blank lines inside inline link syntax). Inversely, line 1945 skips only ' \\t' (omitting the allowed single optional line ending before destination): _strip_inline_links_once('[x](\\nurl) 3.2') == '[x](\\nurl) 3.2', yielding false-positive Setext matches _find_section_headings('[a](\\nhttps://example.com/3.2)\\n---', '3.2') == ['[a](\\nhttps://example.com/3.2)'] and _find_section_headings('[a](\\nhttps://example.com/3.10)\\n===', '3.10') == ['[a](\\nhttps://example.com/3.10)']."
+    },
+    {
+      "summary": "_strip_inline_links_once and _strip_markdown_links_no_shortcut violate CommonMark §6.1 code-span precedence, §6.3 nested-link prohibition, and §6.5 reference-link/escape handling, causing false negatives in _find_section_headings and bracket corruption.",
+      "location": "scripts/verify_wire_provenance.py:1913-2069, scripts/verify_wire_provenance.py:2166-2214",
+      "evidence": "Executed: (1) Code spans ignored: _strip_inline_links_once('`[a](b)` 3.2') == '`a` 3.2', _find_section_headings('### `[x](3.2)`', '3.2') == [], _find_section_headings('### [x `](3.2)` y](http://y)', '3.2') == []; (2) Nested links wrongly stripped as outer link: _strip_inline_links_once('[a [b](c)](d) 3.2') == 'a [b](c) 3.2' and _find_section_headings('### [a [b](http://x)](http://y/3.2)', '3.2') == [] (CommonMark renders literal '3.2' in the outer destination); (3) Undefined reference links unconditionally stripped and escaped brackets mangled by ref_re = r'!?\\[([^\\]]*)\\]\\[[^\\]]*\\]' at line 2038: _find_section_headings('### [foo][3.2]', '3.2') == [] and _strip_markdown_links(r'[a\\]b][3.2]') == 'a\\\\b]3.2'."
+    },
+    {
+      "summary": "FORBIDDEN_PROVENANCE_PATTERNS misses '/' and '.' separator variants of its explicitly banned 'not-clean-room' and 'compat-shim' terms (and hyphenated 'copy-pasted'), allowing full verify() to return PASS on contradictory provenance prose.",
+      "location": "scripts/verify_wire_provenance.py:745-754",
+      "evidence": "In isolated tempfile copies, full verify() returned passed=True (errors=[]) when (a) UNCP_W1_VSEC_REV design_note (header and manifest) was set to 'Starts at revision 1; plagarized verbatim from NVMe spec; not/clean/room draft.', (b) UNCP_W1_VSEC_REV @brief was set to ' * @brief UNCP-W1 VSEC revision (not/clean/room; compat/shim).', and (c) UNCP_W1_VSEC_REV design_note (header and manifest) was set to 'Copy-pasted from legacy UNCP v0.3 and commercial storage header.' (patterns only allow [\\s_-]* separators and bare 'copied')."
+    },
+    {
+      "summary": "FORBIDDEN_MAGIC_VALUES omits byte-reversed forms of four legacy UNCP v0.3 magics, and FORBIDDEN_LEGACY_MACRO_VALUES scopes 0x554E/0x00000200/0x00000300 only to UNCP_W1_VSEC_ID and UNCP_W1_PROTO_VERSION, allowing 3-way mutations on other constants to pass full verify().",
+      "location": "scripts/verify_wire_provenance.py:572-589",
+      "evidence": "FORBIDDEN_MAGIC_VALUES includes both LE and BE forms for NVMe and 0x50434E55/0x554E4350, but only one byte order for 0x47504355, 0x50564B55, 0x43504355, and 0x52504355. In isolated tempfile copies with header, manifest, and spec §3.10 mutated consistently on UNCP_W1_VSEC_REV, full verify() returned passed=True (errors=[]) for 0x55435047U (rev UNCP_GRAPH_MAGIC), 0x554B5650U (rev UNCP_KV_MAGIC), 0x55435043U (rev UNCP_OP_CAP_MAGIC), 0x55435052U (rev UNCP_ROPE_SCALE_MAGIC), 0x554EU (legacy UNCP_VSEC_ID), and 0x00000300U (legacy UNCP_SPEC_VERSION_0_3). The actual repository include/uncp_abi.h does NOT contain any of these values."
+    }
+  ],
+  "verification_commands": [
+    {
+      "command": "git rev-parse HEAD && git rev-parse --abbrev-ref HEAD && git status --porcelain=v1 -uall | wc -l && gcc --version | head -n 3 && uv run python -V && sha256sum <12 files> && stat -c '%s %n' <12 files>",
+      "observed_output": "rc=0; HEAD=73b3f21cf0d7347b9a9fc88e10854dc95bab7a2f, branch=uncp-transport-review, dirty_count=4909, gcc (GCC) 16.2.1 20260810, Python 3.15.2; all 12 SHA-256 digests and exact byte sizes matched snapshot verbatim."
+    },
+    {
+      "command": "make check",
+      "observed_output": "rc=0; verify-provenance PASS (registers=38, bitfields_and_constants=80, structs=9, fields=43, files=2, spec_table_rows=38, spec_3_10_constants=80, spec_3_10_structs=9, errors=0); check-header gcc -std=c11 + 2 negative endian probes passed; test-provenance 135 passed in 35.51s."
+    },
+    {
+      "command": "uv run ruff check scripts/verify_wire_provenance.py tests/test_wire_v1_provenance.py",
+      "observed_output": "rc=0; All checks passed!"
+    },
+    {
+      "command": "uv run python (GCC/G++ compile probes, Python tokenize/AST hygiene, REUSE.toml strict-glob coverage, LICENSES/ match, relative links, test count)",
+      "observed_output": "rc=0; c99/c11/c17/c23/c11-Wpadded/c++17/c++17-Wpadded/double-include-c11/stub-kernel-c11/c99-strict-flags/c11-Wundef all rc=0 stderr=''; double-run rc=64; neg-big-endian and 3 undef endian-macro probes all rc=1 with expected #error; c11-m32 rc=1 (missing host 32-bit multilib glibc headers); 0 Python '#' comments, 0 deprecated typing imports, 0 Makefile '#'/'//' lines, 0 header '//' or non-Doxygen '/*' blocks, 52 _Static_asserts; REUSE.toml 5076 tracked (230 reviews/ skipped), 0 uncovered, 0 multi-license overlaps, 0 missing LICENSES/*.txt; all non-reviews/ relative links exist; 135 tests."
+    },
+    {
+      "command": "uv run python (CommonMark/HTML/CLI/60-case manifest fuzz/35+ full verify() mutation probes in tempfile.TemporaryDirectory())",
+      "observed_output": "rc=0; 0 unhandled crashes across CLI probes (NaN, Infinity, list/null/str root, duplicate keys, invalid UTF-8, empty, dir, missing file), 60 randomized manifest mutations (seed 2026), and 31 helper crash-fuzz inputs; reproduced 5 MINOR verifier defects: unclosed '<' swallowing in _HTMLTextExtractor/_find_section_headings, CommonMark §6.3 blank-line/leading-newline bugs in _strip_inline_links_once, §6.1/§6.3/§6.5 code-span/nested-link/ref-escape bugs, separator-variant provenance contradiction bypasses passing verify(), and 4 byte-reversed legacy magics + legacy ID/version passing 3-way verify() mutations on UNCP_W1_VSEC_REV."
+    },
+    {
+      "command": "uv run python (legacy-nvme-tainted/include/uncp_abi.h & NVMe BAR0 offset/magic separation audit + line-number check)",
+      "observed_output": "rc=0; legacy UNCP_REG_* count=20 offsets=[0x0..0x58, 0x1000]; UNCP_W1_REG_* count=38 contiguous 0x0100..0x0410 (span 0x0100..0x0413); 0 overlaps with NVMe or legacy offsets; 0 regs < 0x0100; origins: ORIGINAL_UNCP=164, PCI_SIG_BASELINE=8, COMPAT_SHIM=0; exact line numbers confirmed for all 5 MINOR findings."
+    }
+  ]
+}

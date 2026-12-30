@@ -1,0 +1,78 @@
+{
+  "gate": "gate1",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "Trigger 'Trigger 3 (Attribution & Ablation Failure)' triggered REJECT: uncp-v1.0.md:538 defines ABL-3 (128B slot stride) as allocating 2 * N slots (2 * N <= min(max_slots, UNCP_W1_MAX_SLOTS_BOUND)) and submitting only on even indices 0, 2, 4, ... on the frozen ABI, claiming it isolates false-sharing cost between adjacent 64 B slots.",
+    "Trigger 'Trigger 4 (Math-vs-Code-vs-Prose Contradiction)' triggered REJECT: uncp-v1.0.md:211,213 requires a 32-bit acquire load of slot->state plus dma_rmb() (covering slot->response_bytes and resp_arena[i]), whereas uncp-v1.0.md:467 (\u00a73.8 Row 4) omits both the acquire qualifier and ordering before slot->response_bytes. Additionally, uncp-v1.0.md:237 omits region_token == UINT64_MAX exhaustion behavior unlike context_id (L245) and event_seq (L251).",
+    "Trigger 'Trigger 5 (Physical / Domain Plausibility & Conservation Laws)' triggered REJECT: uncp-v1.0.md:524 deducts MRd request-issue overhead at the negotiated MaxReadReqSize alongside CplD header/split overhead at RCB and MaxPayloadSize from the unidirectional DEV_READ (H2D) payload ceiling.",
+    "Trigger 'Trigger 7 (Hypothesis Protection and Confirmation Bias)' triggered REJECT: uncp-v1.0.md:524 depresses the pre-registered DEV_READ (H2D) 70% hardware abandonment threshold by 4.47%-14.77% (at MPS=128..256, MRRS=128..512) by deducting upstream MRd bytes from the downstream H2D lane ceiling, while omitting a closed-form ceiling specification.",
+    "Checklist 'Hypotheses falsifiable, paired with competing explanations, disconfirming tests, and assumption-validity checks' triggered REJECT: uncp-v1.0.md:524,578-587",
+    "Checklist 'Domain-Specific Acceptance Criteria Specification' triggered REJECT: uncp-v1.0.md:237,524-529,567-576",
+    "Checklist 'Ablation matrix isolates every proposed component individually' triggered REJECT: uncp-v1.0.md:533-538",
+    "Checklist 'Physical equations, protocol state machine, memory-ordering invariants, concurrency pseudocode, timeout/wraparound math, and domain invariants consistent and tractable' triggered REJECT: uncp-v1.0.md:237,467,524",
+    "1 MAJOR defect(s) reported."
+  ],
+  "deferred_obligations": [
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-1",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Gate 1 audits planning/specification artifacts only; bijective three-way code/manifest/spec verification belongs to Gate 2 implementation audit."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-2",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Compiled C11 header and probe verification belongs strictly to Gate 2 implementation audit; \u00a73.10 specification math (9 structs, 43 fields, 0 padding) passed independently."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-4",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Running and auditing tests/test_wire_v1_provenance.py belongs strictly to Gate 2 implementation audit."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-5",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "M1 implementation does not exist yet at Gate 1; implementation verification is deferred to Gate 2 and empirical fuzz results to Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-6",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "M2/M3 code does not exist yet at Gate 1; implementation verification is deferred to Gate 2 and stress-run outputs to Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-7",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "M2/M3 code does not exist yet at Gate 1; implementation verification is deferred to Gate 2 and fault-injection results to Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-8",
+      "deferred_from": "gate1",
+      "deferred_to": "gate3",
+      "justification": "End-to-end parity results and physical-hardware evaluation belong strictly to Gate 3 results audit."
+    }
+  ],
+  "snapshot_id": "6435da42485f0b29aa331e5e910f2c0b5f3feeb33f953ac7ba26a88cc3f333c2",
+  "counts": {
+    "critical": 0,
+    "major": 1,
+    "minor": 3,
+    "triggers_audited": 7,
+    "checklist_items": 7,
+    "acceptance_criteria_items": 8,
+    "verification_commands": 4
+  }
+}

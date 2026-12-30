@@ -1,0 +1,73 @@
+{
+  "gate": "gate2",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "Trigger 'Trigger 4 (Math-vs-Code-vs-Prose Contradiction)' triggered REJECT: Five reproduced MINOR defects in scripts/verify_wire_provenance.py contradict its CommonMark \u00a76.3/\u00a76.5/\u00a76.6 docstrings and anti-cribbing/contradiction checks: (1) _HTMLTextExtractor/_find_section_headings silently drop trailing text after unclosed '<' tags ('### [x](<a<b) 3.2' and '### <a 3.2' return []); (2) _strip_inline_links_once strips invalid links with blank lines between dest..title, title..')', and dest..')' while failing to strip valid '[x](\\nurl) 3.2' (causing Setext false positives); (3) _strip_inline_links_once/_strip_markdown_links_no_shortcut ignore CommonMark \u00a76.1 code-span precedence, \u00a76.3 nested-link prohibition, and \u00a76.5 escaped-bracket/undefined-reference rules; (4) FORBIDDEN_PROVENANCE_PATTERNS misses separator variants ('not/clean/room', 'compat/shim', 'copy-pasted') letting full verify() pass; (5) FORBIDDEN_MAGIC_VALUES omits reversed-endian forms of 4 legacy UNCP v0.3 magics and FORBIDDEN_LEGACY_MACRO_VALUES scopes 0x554E/0x00000200/0x00000300 only to two macro names, letting 3-way mutations on UNCP_W1_VSEC_REV pass full verify().",
+    "Checklist 'CHK-G2-3 Solver accuracy, convergence behavior, and failure telemetry match Gate 1 acceptance criteria without silent fallbacks' triggered REJECT: Although manifest/CLI robustness fuzzing (60 random manifest mutations, malformed JSON/NaN/Infinity/duplicate keys/non-UTF-8/directory/missing-file CLI probes) exited cleanly without unhandled exceptions, scripts/verify_wire_provenance.py exhibited 5 verified MINOR silent false-negative/bypass defects (see minor[0..4]): unclosed '<' truncation in _HTMLTextExtractor/_find_section_headings, CommonMark \u00a76.3 blank-line and leading-newline bugs in _strip_inline_links_once, CommonMark \u00a76.1/\u00a76.3/\u00a76.5 precedence/nesting/ref-escape bugs, slash-separated provenance contradiction bypasses ('not/clean/room', 'compat/shim', 'copy-pasted') passing full verify(), and missing byte-reversed legacy magics / unscoped legacy IDs letting 3-way mutations on UNCP_W1_VSEC_REV pass full verify().",
+    "AcceptanceCriterion '[AC-3] Adversarial red-team soundness & test suite' triggered REJECT: Existing 135 tests pass, and 60-case manifest mutation fuzzing plus CLI negative probes caused 0 crashes and 0 false passes. However, independent hostile probing found 5 reproduced MINOR defects in scripts/verify_wire_provenance.py (minor[0..4]): unclosed '<' truncation in _HTMLTextExtractor/_find_section_headings, CommonMark \u00a76.3 blank-line and leading-newline errors in _strip_inline_links_once, CommonMark \u00a76.1/\u00a76.3/\u00a76.5 code-span/nested-link/ref-escape bugs, separator-variant provenance contradiction bypasses ('not/clean/room', 'compat/shim', 'copy-pasted') passing full verify(), and missing byte-reversed legacy magics / unscoped legacy IDs passing full verify() when mutated 3-way on UNCP_W1_VSEC_REV.",
+    "AcceptanceCriterion '[DEF-4] AC-W1-4' triggered REJECT: tests/test_wire_v1_provenance.py passes 135/135 tests (a superset of the locked Gate 1 spec floor of 36 negative / 37 total tests), but independent adversarial probing uncovered 5 MINOR verifier defects (minor[0..4]) \u2014 including full verify() bypasses using 'not/clean/room', 'compat/shim', 'copy-pasted', byte-reversed legacy magics (0x55435047U, 0x554B5650U, 0x55435043U, 0x55435052U), and legacy IDs/versions (0x554EU, 0x00000300U) on UNCP_W1_VSEC_REV, plus CommonMark \u00a76.1/\u00a76.3/\u00a76.5/\u00a76.6 helper bugs."
+  ],
+  "deferred_obligations": [
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 1 (Pareto / Trivial-Win / Truncated Frontier)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Pareto/frontier evaluation across operating points (Option 1/2/3 sweep matrix) belongs to Gate 3 empirical results."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 3 (Attribution & Ablation Failure)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Empirical ablation execution and attribution analysis belong to Gate 3."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 6 (Statistical Power, Sample Size & Generalization)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Power, CI coverage, and generalization checks apply to Gate 3 results."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-5] AC-W1-5",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 (empirical fuzz results; M1 source will be reviewed in a future Gate 2 round when built)."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-6] AC-W1-6",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 results audit."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-7] AC-W1-7",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 results audit."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-8] AC-W1-8",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 results audit."
+    }
+  ],
+  "snapshot_id": "7c3fbe88cc8e47f88dcb33ea6d8eb54d4f5bed9cf5bcaac3ce1bbe74bdb16c33",
+  "counts": {
+    "critical": 0,
+    "major": 0,
+    "minor": 5,
+    "triggers_audited": 7,
+    "checklist_items": 5,
+    "acceptance_criteria_items": 12,
+    "verification_commands": 6
+  }
+}

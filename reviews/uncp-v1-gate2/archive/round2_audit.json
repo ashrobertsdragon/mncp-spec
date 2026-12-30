@@ -1,0 +1,231 @@
+{
+  "recommended_verdict": "REJECT",
+  "trigger_audit": [
+    {
+      "trigger_id": 1,
+      "trigger_name": "Pareto / Trivial-Win / Truncated Frontier",
+      "status": "DEFERRED",
+      "evidence": "No performance claims or sweep results exist in Phase 1 ABI artifacts; uncp-v1.0.md §4 defines the sweep matrix and abandonment criterion.",
+      "justification": "Performance sweeps and PCIe latency/bandwidth evaluations apply only after Phase 2 (M1..M5) implementation.",
+      "deferred_to_gate": "gate3"
+    },
+    {
+      "trigger_id": 2,
+      "trigger_name": "Data & Forecast Leakage / Synthetic Circularity",
+      "status": "NOT_APPLICABLE",
+      "evidence": "Scoped artifacts are a C11 wire ABI header, JSON provenance manifest, Markdown spec, verifier script, and mutation tests with zero dataset/forecast/ML pipeline.",
+      "justification": "No temporal forecasts, training splits, or synthetic benchmark generators exist.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 3,
+      "trigger_name": "Attribution & Ablation Failure",
+      "status": "DEFERRED",
+      "evidence": "uncp-v1.0.md §4 defines ABL-0..ABL-3 (with ABL-3c); none of M1..M5 are implemented yet.",
+      "justification": "Component ablations require Phase 2 implementation and Phase 3 hardware testbed.",
+      "deferred_to_gate": "gate3"
+    },
+    {
+      "trigger_id": 4,
+      "trigger_name": "Math-vs-Code-vs-Prose Contradiction",
+      "status": "REJECT",
+      "evidence": "scripts/verify_wire_provenance.py masks missing #include <stddef.h> in run_c11_probe (R2-M1), leaves §3.10 prose/bullet-paren/counts and #### 3.2 shadow headings unchecked (R2-M2), misses dual SPDX lines (R2-m2), and REUSE.toml leaves 4 legacy-nvme-tainted/docs/*.md files uncovered (R2-m1).",
+      "justification": "Objective mismatches remain between claimed enforcement/coverage and actual verifier/REUSE.toml behavior.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 5,
+      "trigger_name": "Physical / Domain Plausibility & Conservation Laws",
+      "status": "NOT_APPLICABLE",
+      "evidence": "Phase 1 ABI header and provenance verifier model no physical conservation laws; ABI layout invariants are verified under AC-W1-2.",
+      "justification": "Physical conservation laws do not apply to static wire ABI headers and provenance scripts.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 6,
+      "trigger_name": "Statistical Power, Sample Size & Generalization",
+      "status": "DEFERRED",
+      "evidence": "No stochastic experiments, fuzz campaigns, or multi-seed stress suites exist yet (uncp-v1.0.md §6 AC-W1-5..AC-W1-8).",
+      "justification": "Multi-seed stress runs (2026..2041), libFuzzer (>= 1M execs/target), and n >= 10 CIs belong to Phase 2/3 execution and Gate 3 audit.",
+      "deferred_to_gate": "gate3"
+    },
+    {
+      "trigger_id": 7,
+      "trigger_name": "Hypothesis Protection and Confirmation Bias",
+      "status": "REJECT",
+      "evidence": "All 17/17 Round 1 bypass probes are blocked and 54/54 tests pass, yet 11 new Round 2 adversarial probes bypassed verify_wire_provenance.py (passed=True, n_err=0).",
+      "justification": "Newly introduced Round 2 checks (run_c11_probe, parse_spec_section_3_10, SPDX extraction) still harbor concrete bypasses not yet challenged by negative tests.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "checklist_audit": [
+    {
+      "item": "CHK-1 Compilation & guards (include/uncp_abi.h)",
+      "status": "PASS",
+      "evidence": "make check passes -Wpedantic, forced BE #error, and -U__BYTE_ORDER__ #error; @file docstring synced with manifest.",
+      "justification": "Header itself is sound, fail-closed on missing byte-order macros, and unchanged in wire ABI.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "CHK-2 Provenance binding & Round 1 C1-C3, M2, M3 remediation",
+      "status": "PASS",
+      "evidence": "verify_wire_provenance.py exit 0 (38/80/9/43/2/38/80/9, errors=0); 17/17 Round 1 bypass probes blocked.",
+      "justification": "Round 1 defects C1-C3, M2, and Round 1 M3 probes are verified closed.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "CHK-3 Round 2 adversarial red-team soundness & test suite",
+      "status": "REJECT",
+      "evidence": "54/54 pytest passed in 4.02s, but R2-M1 (r2_04, r2_09), R2-M2 (r2_05, r2_06, r2_13, r2_16), R2-m2 (r2_01, r2_02), R2-m3 (r2_03, r2_12), and R2-m4 (r2_07) bypassed verify().",
+      "justification": "Newly added verifier logic has objective bypasses not covered by the 54 tests.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "CHK-4 Build (Makefile), REUSE.toml, LICENSE.md, README.md, quarantine integrity",
+      "status": "REJECT",
+      "evidence": "Makefile, README.md, LICENSE.md, and legacy-nvme-tainted/README.md all pass; REUSE.toml leaves 4 files under legacy-nvme-tainted/docs/ uncovered (R2-m1).",
+      "justification": "Four quarantined doc files lack REUSE.toml coverage.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "CHK-5 Comment hygiene, Python 3.10+ annotations, ruff",
+      "status": "PASS",
+      "evidence": "0 # comments, 0 // or non-Doxygen /*, 0 legacy typing.*, 0 missing docstrings, ruff exit 0.",
+      "justification": "Code hygiene and Python 3.10+/3.15 checks pass cleanly.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "CHK-6 Provenance dry-run verification",
+      "status": "PASS",
+      "evidence": "All 10 artifact hashes/sizes, uv.lock, pyproject.toml, Python 3.15.2, branch, HEAD, and dirty_count 4820 match round2_pre_snapshot.json.",
+      "justification": "Snapshot matches workspace identically.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "acceptance_criteria_audit": [
+    {
+      "criterion": "[AC-1] AC-W1-1 (Gate 2, due now)",
+      "status": "REJECT",
+      "evidence": "R2-M2, R2-m2, R2-m3, and R2-m4 remain live bypasses against AC-W1-1's deterministic verifier.",
+      "justification": "Verifier still allows bypassing provenance/spec-consistency/SPDX/note invariants.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "[AC-2] AC-W1-2 (Gate 2, due now)",
+      "status": "REJECT",
+      "evidence": "R2-M1 proves verify_wire_provenance.py exits 0 when #include <stddef.h> is deleted or replaced with duplicate #include <stdint.h>, failing standalone gcc.",
+      "justification": "run_c11_probe pre-includes <stddef.h> and <stdint.h>, masking broken standalone header compilation.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "[AC-3] AC-W1-3 (Gate 2 portion, due now)",
+      "status": "PASS",
+      "evidence": "Header registers remain unchanged (0x0100..0x0410, zero overlap with NVMe/legacy, legacy uncp_vsec prefix disclosed).",
+      "justification": "Unchanged wire ABI preserves complete disjointness and accurate disclosure.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "[AC-4] AC-W1-4 (Gate 2, due now)",
+      "status": "REJECT",
+      "evidence": "54/54 tests pass, but lack negative tests for R2-M1, R2-M2, R2-m2, R2-m3, and R2-m4.",
+      "justification": "New Round 2 bypasses are untested and currently pass with exit 0.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "[DEF-1] AC-W1-5",
+      "status": "DEFERRED",
+      "evidence": "M1 pure-C codec/validator and libFuzzer targets have not started.",
+      "justification": "Phase 2 pending user approval after Gate 2 Phase 1 audit.",
+      "deferred_to_gate": "gate3"
+    },
+    {
+      "criterion": "[DEF-2] AC-W1-6",
+      "status": "DEFERRED",
+      "evidence": "M2/M3 QEMU endpoint, Linux driver, and TSan/litmus harness have not started.",
+      "justification": "Phase 2 pending user approval after Gate 2 Phase 1 audit.",
+      "deferred_to_gate": "gate3"
+    },
+    {
+      "criterion": "[DEF-3] AC-W1-7",
+      "status": "DEFERRED",
+      "evidence": "M2/M3 surprise removal, FLR RESET_EPOCH, and fault-injection tests have not started.",
+      "justification": "Phase 2 pending user approval after Gate 2 Phase 1 audit.",
+      "deferred_to_gate": "gate3"
+    },
+    {
+      "criterion": "[DEF-4] AC-W1-8",
+      "status": "DEFERRED",
+      "evidence": "M4/M5 runtime backend, parity suite, and hardware evaluation have not started.",
+      "justification": "Explicitly deferred to Gate 3 (M4/M5).",
+      "deferred_to_gate": "gate3"
+    }
+  ],
+  "falsification_analysis": {
+    "competing_explanations": [
+      "Closing 17 Round 1 bypasses implies verify_wire_provenance.py has zero remaining bypasses — falsified by 11 new Round 2 bypass probes.",
+      "run_c11_probe compiling probe.c implies uncp_abi.h compiles standalone — falsified because probe.c pre-includes <stddef.h> and <stdint.h>.",
+      "REUSE.toml listing legacy code subdirs implies all legacy-nvme-tainted/ files are covered — falsified by 4 uncovered docs."
+    ],
+    "disconfirming_tests": [
+      "17/17 Round 1 bypass re-runs (all blocked) + 16 new Round 2 probes (11 bypassed, 1 blocked, 4 defense-in-depth notes).",
+      "Standalone gcc compile check without <stddef.h>/<stdint.h> (failed rc=1).",
+      "Recursive REUSE.toml glob coverage scan of legacy-nvme-tainted/ (4 uncovered files)."
+    ],
+    "assumption_audit": "Round 2 still assumed probe.c implies standalone self-containment, bullet/table parsing covers §3.10 prose and #### 3.2 headings, first-match re.search captures the sole SPDX line, and Unicode category filtering removes blank Braille code points (U+2800).",
+    "excluded_results_check": "All 54 pytest cases, 17/17 Round 1 re-runs, all 16 Round 2 probes, and 4 defense-in-depth notes are reported transparently without exclusion."
+  },
+  "provenance_audit": {
+    "manifest_verified": true,
+    "artifact_revision_id": "a64aab93c33d98e0888471205b97f67c615718c81e1e118c073038819e048ff4",
+    "gaps": []
+  },
+  "critical": [],
+  "major": [
+    {
+      "summary": "R2-M1: run_c11_probe masks missing #include <stddef.h> / #include <stdint.h>",
+      "location": "scripts/verify_wire_provenance.py:1156-1168,702-708",
+      "evidence": "Deleting <stddef.h> or duplicating <stdint.h> passes verify() while standalone gcc fails rc=1 (implicit declaration of offsetof)."
+    },
+    {
+      "summary": "R2-M2: Unchecked prose, parenthesized bullet constants, and declared counts in §3.10, plus #### 3.2 shadow heading bypass",
+      "location": "scripts/verify_wire_provenance.py:1245,1334-1370",
+      "evidence": "r2_05, r2_06, r2_13, and r2_16 all returned passed=True, n_err=0."
+    }
+  ],
+  "minor": [
+    {
+      "summary": "R2-m1: REUSE.toml leaves 4 files under legacy-nvme-tainted/docs/ uncovered",
+      "location": "REUSE.toml:4-11",
+      "evidence": "Uncovered: model-graph-audit.md, stage2c-plan.md, stage2c-verification-report.md, traceability-matrix.md."
+    },
+    {
+      "summary": "R2-m2: Dual SPDX-License-Identifier lines bypass first-match re.search",
+      "location": "scripts/verify_wire_provenance.py:997-1007",
+      "evidence": "r2_01_dual_spdx_in_header and r2_02_dual_spdx_in_spec returned passed=True, n_err=0."
+    },
+    {
+      "summary": "R2-m3: registers[].offset accepts JSON int; bit_range regex accepts Unicode digits",
+      "location": "scripts/verify_wire_provenance.py:1703,1759",
+      "evidence": "r2_03 (offset=256 int) and r2_12 ('\\u0660:\\u0660') returned passed=True, n_err=0."
+    },
+    {
+      "summary": "R2-m4: _validate_note_text accepts 20 U+2800 Braille blank chars (category So)",
+      "location": "scripts/verify_wire_provenance.py:422-436",
+      "evidence": "r2_07_braille_blank_note returned passed=True, n_err=0."
+    }
+  ],
+  "verification_commands": [
+    {
+      "command": "sha256sum (10 artifacts + uv.lock + pyproject.toml) && git status --porcelain=v1 -uall | wc -l",
+      "observed_output": "exit 0; all 12 digests/sizes matched manifest; dirty_count=4820"
+    },
+    {
+      "command": "make check && uv run ruff check scripts/verify_wire_provenance.py tests/test_wire_v1_provenance.py",
+      "observed_output": "exit 0; verify PASS (38/80/9/43/2/38/80/9, errors=0), check-header PASS, 54 passed in 4.02s, ruff PASS"
+    },
+    {
+      "command": "uv run python (17 Round 1 re-runs + 16 Round 2 probes + standalone gcc + REUSE scan + hygiene/links)",
+      "observed_output": "17/17 Round 1 blocked; 11 Round 2 bypasses + 4 defense-in-depth notes + 1 blocked; 4 uncovered legacy-nvme-tainted/docs/*.md files; hygiene/links PASS"
+    }
+  ]
+}

@@ -1,0 +1,254 @@
+{
+  "recommended_verdict": "REJECT",
+  "trigger_audit": [
+    {
+      "trigger_id": 1,
+      "trigger_name": "Pareto / Trivial-Win / Truncated Frontier",
+      "status": "PASS",
+      "evidence": "uncp-v1.0.md:494-504 compares Options 1, 2, and 3 across 5 axes, mandates sweep payloads {64 B, 256 B, 1 KiB, 4 KiB, 64 KiB, 256 KiB, 512 KiB, 1 MiB, 4 MiB} and deduplicated sorted queue-depth set {q in {1, 4, 16, 64, 256} : q <= max_slots} U {min(256, max_slots)}, explicitly discloses Option 1 queue-depth=1 and mailbox limits, defines align_down-based max_inline_bytes = min(align_down(MAX_REQ, stride_align), align_down(MAX_RESP, stride_align) - 24U, 4096U) (>= 104U, no underflow) and 4224U crossover at 128B alignment (verified programmatically), and sets hardware abandonment criterion (>2x latency or <70% link BW ceiling on >=1 MiB).",
+      "justification": "",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 2,
+      "trigger_name": "Data & Forecast Leakage / Synthetic Circularity",
+      "status": "NOT_APPLICABLE",
+      "evidence": "uncp-v1.0.md:1-580 specifies a PCIe wire protocol architecture with no ML training set, forecast model, labels, or synthetic benchmark dataset; empirical test fixtures are deferred to Phase 2 (M1/M5) and AC-W1-4/AC-W1-5 require independently authored fixtures.",
+      "justification": "Gate 1 audits a wire protocol architecture specification without datasets, forecasting pipelines, or model training; zero-leakage fixture independence applies only to Phase 2/3 verification.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 3,
+      "trigger_name": "Attribution & Ablation Failure",
+      "status": "PASS",
+      "evidence": "uncp-v1.0.md:507-514 defines Component Ablation Ladder ABL-0..ABL-3 isolating UNCP_W1_REG_HOST_POKE_SEQ (ABL-1), MSI-X epoch arming vs polling mode (ABL-2), and effective 128B slot stride via even slot indices 0, 2, 4, ... on 2*N <= min(max_slots, 4096) allocated slots with zero ABI changes (ABL-3). Physical execution is deferred to Gate 3 (AC-W1-8).",
+      "justification": "",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 4,
+      "trigger_name": "Math-vs-Code-vs-Prose Contradiction",
+      "status": "REJECT",
+      "evidence": "Structural/numeric cross-checks pass (38 BAR0 regs + 3944 reserved bytes = exact 0x0000..0x0FFF partition, 80 scalars, 118 total macros, 9 structs, 43 fields, 0 implicit padding, 52 _Static_asserts, 11 NVMe offsets matching UNCP-NVMe.md, 36 negative AC-W1-4 items, 600000U < MAX_JIFFY_OFFSET at HZ=100..1000, 4224U, 104U, 4097, 1025, 7 extents, all §X.Y refs and markdown links valid). However, 4 internal specification contradictions/omissions were found (see minor[]): (1) uncp-v1.0.md:277-280/300-302/338-340/415-417 signal_session_dead multi-writer release-sequence break on link_lost vs session_dead; (2) uncp-v1.0.md:333-334 vs 423 vs 454 contradictory retry vs reset/quarantine action on inner-T2 -ETIMEDOUT; (3) uncp-v1.0.md:425 event polling mode omits !smp_load_acquire(&session_dead) guard before release_event_slots(drained), contradicting §3.6:252; (4) uncp-v1.0.md:112 omits <= 600000 ms upper bound enforced in §3.1:97 and §3.3:167.",
+      "justification": "Four genuine internal prose/pseudocode contradictions and omissions remain in uncp-v1.0.md; under the all-findings-blocking policy every minor defect blocks Gate 1.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 5,
+      "trigger_name": "Physical / Domain Plausibility & Conservation Laws",
+      "status": "PASS",
+      "evidence": "uncp-v1.0.md specifies coherent host-owned 64B slot_tbl/event_tbl, split directional arenas aligned to max(128, ARCH_DMA_MINALIGN), pre-map zeroing + ownership-safe attach ordering (§3.3 Rule 9, line 181), checked 64-bit arithmetic preventing wrap past UINT64_MAX (§3.3 Rule 6, §3.5 Rule 2), header-first snapshot and request_bytes >= 16U before reading region_reg_req (§3.4, §3.5), shared atomic region-table/context lock with rollback/overflow guards (§3.5 Rules 2/4/5/6), DMA-to-CSR and cross-block MWr-to-MRd CSR ordering plus FAULT_REASON-before-DEV_STATE_FAULT (§3.7 Invariants 1-3), preemption-safe wraparound bound (4097 << 2^32, 1025 << 2^32), platform barriers (§3.8), and corroborated surprise removal & DMA quiesce invariants (§3.9). No physical hardware measurements are claimed.",
+      "justification": "",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 6,
+      "trigger_name": "Statistical Power, Sample Size & Generalization",
+      "status": "PASS",
+      "evidence": "uncp-v1.0.md:505 mandates >=1,000 warmup and >=10,000 measured iterations across >=5 independent runs (>=50,000 measured iterations; 500 p99 tail samples), reporting p50, p99, and 95% bootstrap CIs (1,000 resamples, PRNG seed 2026) via run-level and non-overlapping 100-iteration block-level resampling reported separately (no naive i.i.d. resampling). AC-W1-5 specifies >=1M libFuzzer execs/target (-seed=2026); AC-W1-6 specifies >=100,000 interleaved ops across >=16 seeds (2026..2041). Note: at the minimum n=5 run floor, run-level percentile bootstrap CIs are coarsely discretized (caveated in falsification_analysis).",
+      "justification": "",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 7,
+      "trigger_name": "Hypothesis Protection and Confirmation Bias",
+      "status": "PASS",
+      "evidence": "uncp-v1.0.md:554-564 documents 7 competing explanations/failure modes paired with disconfirming tests and audited assumptions, line 13 disclaims legal IP clearance and QEMU-only evidence, line 500 defines a concrete hardware abandonment criterion, and line 539 mandates archiving (never deleting) failed/superseded runs under reviews/uncp-v1-gate{1,2,3}/archive/. Preserved prior rounds/attempts confirmed via ls -la on reviews/uncp-v1-gate1/, reviews/uncp-v1-gate1/archive/, and reviews/wire-v1-gate1/.",
+      "justification": "",
+      "deferred_to_gate": ""
+    }
+  ],
+  "checklist_audit": [
+    {
+      "item": "Hypotheses are falsifiable, paired with competing explanations, and accompanied by disconfirming tests and assumption-validity checks.",
+      "status": "PASS",
+      "evidence": "uncp-v1.0.md:500 defines falsifiable hardware abandonment thresholds (>2x latency, <70% link BW ceiling) and uncp-v1.0.md:554-564 pairs 7 competing explanations with disconfirming tests and audited assumptions.",
+      "justification": "",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Domain-Specific Acceptance Criteria Specification: Concrete thresholds and verification methods are explicitly defined for materiality, solver-failure treatment, leakage invariance, statistical estimators, and physical/domain invariant tolerances.",
+      "status": "PASS",
+      "evidence": "uncp-v1.0.md:528-552 defines all-findings-blocking governance, strict Gate 1/2/3 separation, and AC-W1-1..AC-W1-8 with concrete thresholds (0 mismatches, 36 negative tests, >=1M fuzz execs/target, >=100,000 interleaved ops across seeds 2026..2041, 0 lost wakeups/hangs/clobbers/duplicate completions, 0 false -ENODEV, 0 unquiesced unmaps) plus §4 statistical estimators (separate run-level and 100-iter block-level bootstrap CIs, seed 2026).",
+      "justification": "",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Baselines are competitive, well-tuned, and swept over non-truncated operating ranges.",
+      "status": "PASS",
+      "evidence": "uncp-v1.0.md:494-504 evaluates Option 1 (MMIO mailbox), Option 2 (paired SQ/CQ rings), and Option 3 across {64 B..4 MiB} and deduplicated clamped queue depths {q in {1, 4, 16, 64, 256} : q <= max_slots} U {min(256, max_slots)}, with explicit Option 1 limits and gapless align_down-based inline-vs-registered classification.",
+      "justification": "",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Ablation matrix isolates every proposed component individually.",
+      "status": "PASS",
+      "evidence": "uncp-v1.0.md:507-514 defines ABL-0 (baseline Option 3), ABL-1 (no HOST_POKE_SEQ hint), ABL-2 (polling mode), and ABL-3 (128B effective slot stride via even indices on frozen ABI).",
+      "justification": "",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Data provenance is real/traceable (or synthetic assumptions are explicitly justified and stress-tested) with a concrete zero-leakage barrier.",
+      "status": "NOT_APPLICABLE",
+      "evidence": "Phase 1 planning artifacts define a wire protocol spec, not a data-driven model or empirical dataset; symbol provenance contract is specified in uncp-v1.0.md:516-525 and verified at Gate 2 (AC-W1-1/AC-W1-2).",
+      "justification": "Gate 1 specification contains no empirical training/evaluation datasets or forecast inputs; protocol artifact provenance belongs to AC-W1-1 at Gate 2.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Physical equations, solver formulations, and domain invariants are mathematically consistent and computationally tractable within the target budget.",
+      "status": "REJECT",
+      "evidence": "Four genuine internal consistency/ordering/omission defects found in uncp-v1.0.md: (1) §3.7:277-280/300-302/338-340/415-417 signal_session_dead release-sequence break on link_lost vs session_dead; (2) §3.7:333-334 vs 423 vs §3.9.1:454 contradictory retry vs reset/quarantine contract after incomplete T2 flush; (3) §3.7:425 event polling omits !smp_load_acquire(&session_dead) guard before release_event_slots(drained) and omits expiry action; (4) §3.2:112 UNCP_W1_REG_TIMEOUT_MS omits <= 600000 ms upper bound.",
+      "justification": "Protocol state-machine and ordering pseudocode contain 4 minor defects that must be resolved before advancing Gate 1.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Reproducibility & Archival Plan: Strategy defined for pinning source revisions, configurations, dependencies, dataset hashes, random seeds, execution commands, and archiving (never deleting) superseded/failed runs.",
+      "status": "PASS",
+      "evidence": "uncp-v1.0.md:536-539 pins Git SHA, snapshot_id, configs, uv.lock/pyproject.toml SHA-256s, gcc --version and flags (-std=c11 -O2 -Wall -Wextra -Werror), seed 2026, fixture digests, and commands for Gate 2/3, plus archive-never-delete policy under reviews/uncp-v1-gate{1,2,3}/archive/. Verified ls -la preserves reviews/uncp-v1-gate1/, reviews/uncp-v1-gate1/archive/, and reviews/wire-v1-gate1/; verified final_pre_snapshot.json digests and canonical snapshot_id.",
+      "justification": "",
+      "deferred_to_gate": ""
+    }
+  ],
+  "acceptance_criteria_audit": [
+    {
+      "criterion": "Governance: All findings blocking (CRITICAL, MAJOR, and MINOR)",
+      "status": "REJECT",
+      "evidence": "uncp-v1.0.md:530 and 577 mandate 0 CRITICAL, 0 MAJOR, and 0 MINOR findings to pass Gate 1; 4 MINOR defects were identified (see minor[]).",
+      "justification": "Gate 1 cannot pass while any MINOR finding remains open under the declared governance policy.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "Governance: Strict Gate 1/2/3 separation and superseding notices",
+      "status": "PASS",
+      "evidence": "Audit strictly inspected only the 4 planning/spec artifacts in final_pre_snapshot.json without reading Gate 2 implementation files or prior round/archive JSONs. docs/transport-review.md:3-6 and docs/transport-candidate-v1.md:3-6 carry explicit superseding notices linking to ../uncp-v1.0.md.",
+      "justification": "",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-W1-1: 100% bijective three-way provenance coverage (118 macros, 9 structs, 43 fields, 38 regs)",
+      "status": "DEFERRED",
+      "evidence": "Planning spec counts match internally (38 regs in §3.2, 80 scalars + 38 regs = 118 macros, 9 structs, 43 fields in §3.10). Execution of scripts/verify_wire_provenance.py against include/uncp_abi.h and docs/uncp-abi-provenance.json belongs strictly to Gate 2.",
+      "justification": "Implementation verification of include/uncp_abi.h, manifest, and verifier script belongs to Gate 2 per strict gate separation.",
+      "deferred_to_gate": "gate2"
+    },
+    {
+      "criterion": "AC-W1-2: Compiled C11 sizeof/_Alignof/offsetof and macro-value probe (52 _Static_asserts, 0 padding)",
+      "status": "DEFERRED",
+      "evidence": "Spec struct layouts in §3.10 verified programmatically to have 0 implicit padding, natural alignment, and 9 + 43 = 52 assertions. Compiled C11 probe belongs strictly to Gate 2.",
+      "justification": "Compiled C11 header probe executes against include/uncp_abi.h at Gate 2, outside Gate 1 planning scope.",
+      "deferred_to_gate": "gate2"
+    },
+    {
+      "criterion": "AC-W1-3: Zero numeric or semantic register-offset overlap with 11 NVMe BAR0 offsets and UNCP-NVMe.md elements 1-38; legacy 20B uncp_vsec prefix disclosed",
+      "status": "PASS",
+      "evidence": "Programmatically verified §3.2 offsets lie strictly in 0x0100..0x0410 with 0 overlap against all 11 UNCP-NVMe.md offsets {0x00, 0x08, 0x0C, 0x10, 0x14, 0x1C, 0x20, 0x24, 0x28, 0x30, 0x1000} and stated legacy offsets (0x00..0x58, 0x1000). Elements 1-38 of UNCP-NVMe.md checked against §3.1-§3.10 with zero structural collisions (flat 64B slots, 24B resp_hdr, flat 0..12 outcomes, extent/slice structs, no SQ/CQ rings/phase bit/doorbell stride/SGL). Legacy 20B non-NVMe uncp_vsec prefix explicitly disclosed at uncp-v1.0.md:87. (Automated header anti-cribbing check runs at Gate 2.)",
+      "justification": "",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-W1-4: Disconfirming mutation suite catches all 36 negative adversarial defects (37 total tests)",
+      "status": "DEFERRED",
+      "evidence": "uncp-v1.0.md:548 enumerates exactly items (1)..(36) consecutively (verified programmatically). Execution of tests/test_wire_v1_provenance.py belongs strictly to Gate 2.",
+      "justification": "Mutation test suite execution belongs strictly to Gate 2 implementation audit, outside Gate 1 scope.",
+      "deferred_to_gate": "gate2"
+    },
+    {
+      "criterion": "AC-W1-5: Pure-C UNCP-W1 validator/codec fuzz & edge-case checks (ASan/UBSan/libFuzzer, seed 2026, >=1M execs/target)",
+      "status": "DEFERRED",
+      "evidence": "Spec rules verified at planning level (header-first snapshot, request_bytes >= 16U first, shared atomic lock, refcount/context overflow rollback, session-privileged 8B unregister, event_seq == UINT64_MAX). M1 code is not yet implemented.",
+      "justification": "M1 validator/codec implementation is due at Gate 2 and empirical libFuzzer results are due at Gate 3.",
+      "deferred_to_gate": "gate2"
+    },
+    {
+      "criterion": "AC-W1-6: Lost-wakeup race stress & TSan/litmus tests (>=100,000 ops, seeds 2026..2041, CONFIG_DMA_API_DEBUG-equivalent checks)",
+      "status": "DEFERRED",
+      "evidence": "M2/M3 implementations and stress harnesses do not exist yet. Planning pseudocode defects (minor[] #1, #2, #3) must be corrected at Gate 1 before M2/M3 implementation.",
+      "justification": "M2/M3 implementation is due at Gate 2 and TSan/litmus stress results are due at Gate 3.",
+      "deferred_to_gate": "gate2"
+    },
+    {
+      "criterion": "AC-W1-7: Corroborated surprise removal, healthy/transient 0xFFFFFFFFU, FLR RESET_EPOCH persistence/wrap, and quiesce fault injection",
+      "status": "DEFERRED",
+      "evidence": "Spec covers corroboration, healthy 0xFFFFFFFFU values, MAGIC-bracketed epoch recheck, FLR RESET_EPOCH persistence/wrap, and 4 quiesce guarantees. Note minor[] #1 regarding C11/LKMM -ENODEV vs -EIO classification under concurrent signal_session_dead calls.",
+      "justification": "M2/M3 fault-injection implementation is due at Gate 2 and empirical results are due at Gate 3.",
+      "deferred_to_gate": "gate2"
+    },
+    {
+      "criterion": "AC-W1-8: End-to-end runtime parity, zero legacy fallback, QEMU vs silicon disclaimer, and §4 sweep/CI/ablation/abandonment checks",
+      "status": "DEFERRED",
+      "evidence": "Phase 2 M4/M5 and physical hardware evaluation do not exist yet; uncp-v1.0.md:13 and 575 explicitly disclaim absence of results and silicon.",
+      "justification": "End-to-end parity, hardware sweep/CI/ablation results, and abandonment evaluation belong strictly to Gate 3.",
+      "deferred_to_gate": "gate3"
+    }
+  ],
+  "falsification_analysis": {
+    "competing_explanations": [
+      "Concurrent signal_session_dead(true) and signal_session_dead(false) (including redundant calls on already-dead branches) can break the C11/LKMM release sequence so readers return -EIO instead of -ENODEV on real surprise removal.",
+      "Option 3 64B coherent slots may suffer cacheline ping-pong on 128B-cacheline coherent hosts or higher DMA overhead than MMIO/ring baselines on physical PCIe/tunneled links.",
+      "A caller retrying resp_consumer_loop() after an incomplete-T2 -ETIMEDOUT (per §3.7:423) could leak or double-complete already-completed RESPONSE slots left unreleased at §3.7:334.",
+      "Endpoint PCIe fabric or CSR logic may fail to enforce DMA-to-CSR visibility or cross-block MWr-to-MRd ordering, breaking the lost-wakeup proof on physical silicon despite passing QEMU.",
+      "Anti-cribbing checks and structural dissimilarity are engineering controls that could still be misread as legal IP clearance or miss non-structural prior art.",
+      "At the minimum n=5 independent runs specified in §4:505, run-level percentile bootstrap 95% CIs have coarse discretization (C(9,5)=126 distinct multisets) and downward variance bias."
+    ],
+    "disconfirming_tests": [
+      "C11/LKMM herd7 litmus test of W1: link_lost=1; W2: st_rel(session_dead,1) || W3: st_rel(session_dead,1) || R1: ld_acq(session_dead); R2: ld_rlx(link_lost) checking whether (R1==1 && R2==0) is reachable (AC-W1-6).",
+      "Fault-injection test injecting transient 0xFFFFFFFFU on the T2 DEV_STATE flush read until deadline expiry, verifying caller enforces reset/quarantine rather than retrying with discarded drained slots (AC-W1-6/AC-W1-7).",
+      "Polling-mode event test injecting an invalid event (reserved!=0 or event_seq==0) verifying release_event_slots() is NOT called when session_dead becomes true (AC-W1-6).",
+      "Physical-hardware §4 sweep matrix, ABL-0..ABL-3 ablation ladder, and abandonment test (>2x latency or <70% link BW ceiling on >=1 MiB transfers) (AC-W1-8).",
+      "Gate 2 execution of the 36 negative adversarial mutations in tests/test_wire_v1_provenance.py (AC-W1-4) and Gate 2/3 libFuzzer -seed=2026 >=1M execs/target (AC-W1-5)."
+    ],
+    "assumption_audit": "All major assumptions are explicitly separated from facts/unknowns in §1 (lines 17-26) and audited in §6 Trigger 7 (lines 554-564): atomic 32-bit PCIe writes (UNCP_W1_FEAT_ATOMIC_STATE32), endpoint serialized epoch-arm logic, DMA-to-CSR and cross-block MWr-to-MRd ordering, non-0xFFFFFFFFU live MAGIC register, and FLR RESET_EPOCH persistence. Two unstated assumptions surfaced as defects: (a) two-variable release-acquire suffices across multiple concurrent signal_session_dead callers under C11/LKMM, and (b) §3.2 register-table readers infer the <=600000 ms upper bound from §3.1/§3.3 without it appearing in the Reset Value cell.",
+    "excluded_results_check": "No Phase 2/3 empirical results exist yet at Gate 1. Archive preservation was verified via ls -la on reviews/uncp-v1-gate1/, reviews/uncp-v1-gate1/archive/ (final_attempt1..5 preserved), and reviews/wire-v1-gate1/ (round1..3 and final artifacts preserved); none of those prior JSONs were read, maintaining an unanchored review."
+  },
+  "provenance_audit": {
+    "manifest_verified": true,
+    "artifact_revision_id": "0c54bcb8fb71413284c1ad82979d8b474de3524d94a4b98ef967fd9463f9372a",
+    "gaps": []
+  },
+  "critical": [],
+  "major": [],
+  "minor": [
+    {
+      "summary": "signal_session_dead(is_link_lost) uses two separate variables with plain smp_store_release(&session_dead, true) across concurrent callers (and redundant signal_session_dead(false) calls on already-dead branches), breaking the C11/LKMM release sequence so readers can observe session_dead==true with link_lost==false (-EIO instead of -ENODEV) after surprise removal.",
+      "location": "uncp-v1.0.md:277-280, 300-302, 338-340, 415-417 (also readers at 294-295, 314-315, 331-332, 347-348, 360-361, 367-368, 378-380, 392-393, 403-404)",
+      "evidence": "Observed: lines 277-280 execute `if is_link_lost: WRITE_ONCE(link_lost, true)` then `smp_store_release(&session_dead, true)` with comment `orders link_lost before session_dead on AArch64 and before wake_up`. When Thread 1 runs `signal_session_dead(true)` (W1: link_lost=true; W2: session_dead=true) and Thread 2 runs `signal_session_dead(false)` (W3: session_dead=true — invoked unconditionally at lines 300-301, 338-339, and 415-416 even when entered via `smp_load_acquire(&session_dead)` being true, and at 373/379/409), W3 is a non-RMW store on a different thread and does not continue W2's C11 release sequence. A Thread 3 whose `smp_load_acquire(&session_dead)` (R1) reads-from W3 does not synchronize-with W2, so `READ_ONCE(link_lost)` (R2) may legally return false (-EIO instead of -ENODEV) even after W2 finished (affecting AC-W1-6 C11/LKMM litmus testing and AC-W1-7 -ENODEV error classification). Expected: encode both flags in one monotonic atomic state word (e.g., 0=ALIVE, 1=DEAD_IO, 2=DEAD_LINK_LOST updated via atomic_fetch_or and read with a single smp_load_acquire), and do not call signal_session_dead(false) when already dead."
+    },
+    {
+      "summary": "Contradictory caller guidance on resp_consumer_loop() inner-T2 -ETIMEDOUT: line 334 specifies reset/quarantine with drained slots discarded unreleased, whereas line 423 permits caller retry on sustained uncorroborated 0xFFFFFFFFU without defining how already-completed RESPONSE slots avoid double-completion or leak.",
+      "location": "uncp-v1.0.md:333-334, 423, 454",
+      "evidence": "Observed: line 333-334 returns `-ETIMEDOUT` from the inner T2 flush loop with comment `T2 flush incomplete; leave drained slots unreleased (caller resets/quarantines per §3.9.1)`, discarding local variable `drained` (containing slots already consumed/completed by `collect_response_slots()` that remain `UNCP_W1_SLOT_STATE_RESPONSE`). Line 423 generalizes sustained uncorroborated `0xFFFFFFFFU` past `cached_dev_timeout_ms` as `so the submitting caller applies §3.9.1 (timeout is not quiesce; caller chooses retry/reset/quarantine)`, while §3.9.1 (line 454) specifies only quiesce/reset/FLR/IOMMU quarantine (no retry). Expected: explicitly forbid plain retry after an incomplete-T2 `-ETIMEDOUT` (line 334) and mandate reset/quarantine per §3.9.1, or specify persistent tracking so a retry re-drains already-completed RESPONSE slots after a completed T2 without violating §3.4's complete-once invariant."
+    },
+    {
+      "summary": "Polling-mode event_consumer_loop() summary omits the `!smp_load_acquire(&session_dead)` guard before `release_event_slots(drained)` (contradicting §3.6 line 252) and omits the sustained-0xFFFFFFFFU expiry signaling action.",
+      "location": "uncp-v1.0.md:425 (cf. uncp-v1.0.md:252, 372-374, 391-393, 408-410)",
+      "evidence": "Observed: for response polling line 425 writes `collect_response_slots() + immediate release_response_slots(drained) (when !smp_load_acquire(&session_dead))`, whereas for event polling line 425 writes unconditionally `poll UNCP_W1_REG_DEV_STATE + collect_event_slots() + immediate release_event_slots(drained) with bounded backoff until smp_load_acquire(&session_dead) or teardown (no idle timeout error; transient 0xFFFFFFFFU retries remain bounded by cached_dev_timeout_ms)`. On an invalid event, §3.6 line 252 mandates the host `must not release the slot to UNCP_W1_EVENT_STATE_EMPTY` and calls `signal_session_dead(false)`. Expected: add `(when !smp_load_acquire(&session_dead))` after `immediate release_event_slots(drained)` and specify that sustained uncorroborated `0xFFFFFFFFU` expiry past `cached_dev_timeout_ms` calls `signal_session_dead(false)` and returns `-ETIMEDOUT` (matching MSI-X lines 372-374 and 408-410)."
+    },
+    {
+      "summary": "§3.2 register table Reset Value cell for UNCP_W1_REG_TIMEOUT_MS omits the mandatory <= 600000 ms upper bound enforced by §3.1 Rule 6 and §3.3 Rule 1.",
+      "location": "uncp-v1.0.md:112 (cf. uncp-v1.0.md:97, 167)",
+      "evidence": "Observed: line 112 lists Reset Value as `Device-specific (> 0 ms)`, while §3.1 Rule 6 (line 97) and §3.3 Rule 1 (line 167) enforce `0U < UNCP_W1_REG_TIMEOUT_MS <= 600000U` (`hosts must refuse to attach if out of range`). Expected: state `Device-specific (1..600000 ms)` in §3.2 line 112 (and synchronize manifest/header metadata at Gate 2)."
+    }
+  ],
+  "verification_commands": [
+    {
+      "command": "ls -la reviews/uncp-v1-gate1/ reviews/uncp-v1-gate1/archive/ reviews/wire-v1-gate1/",
+      "observed_output": "Exit 0. Confirmed preserved final_pre_snapshot.json, pre_snapshot.json, round1..3 artifacts in reviews/uncp-v1-gate1/, final_attempt1..5 archived in reviews/uncp-v1-gate1/archive/, and round1..3 plus final artifacts in reviews/wire-v1-gate1/. No prior audit/decision JSON files were read."
+    },
+    {
+      "command": "uv run python -c '<verify final_pre_snapshot.json canonical snapshot_id per gate_enforcer.compute_snapshot_id, git HEAD/branch/dirty_count (-uall), SHA-256 and size_bytes of all 4 artifacts and 2 dependency files>'",
+      "observed_output": "Exit 0. canonical snapshot_id match: True (0c54bcb8fb71413284c1ad82979d8b474de3524d94a4b98ef967fd9463f9372a); git head match: True (73b3f21cf0d7347b9a9fc88e10854dc95bab7a2f); git branch match: True (uncp-transport-review); git status --porcelain -uall count: 4767 (exact match); all 4 artifacts (uncp-v1.0.md 90924B, UNCP-NVMe.md 4774B, docs/transport-review.md 6940B, docs/transport-candidate-v1.md 8481B) and both dependency files (uv.lock 59521B, pyproject.toml 258B) SHA-256 and size_bytes matched."
+    },
+    {
+      "command": "uv run python -c '<parse §3.2 BAR0 register table, reserved ranges, §3.10 80 scalars + 9 structs/43 fields + bit ranges, undefined UNCP_W1_* tokens>'",
+      "observed_output": "Exit 0. §3.2 register count: 38; exact 0x0000..0x0FFF partition verified (38 regs * 4B = 152B + reserved 3944B = 4096B, 0 overlap with 11 NVMe offsets); §3.10 sum declared=80, sum parsed=80; total unique macros=118; undefined UNCP_W1_* tokens=[]; 9 structs, 43 fields verified with 0 implicit padding and natural alignment; all 10 mask/shift bit ranges ok=True."
+    },
+    {
+      "command": "uv run python -c '<verify §X.Y refs, markdown links, magic/VSEC LE bytes, 600000ms vs MAX_JIFFY_OFFSET, sweep matrix math, AC-W1-3 vs UNCP-NVMe.md, AC-W1-4 items 1..36>'",
+      "observed_output": "Exit 0. All §X.Y refs valid (2 SUBREFs under §3.9: §3.9.1, §3.9.2); all local markdown links exist (docs/transport-review.md -> ../uncp-v1.0.md, transport-candidate-v1.md; docs/transport-candidate-v1.md -> ../uncp-v1.0.md); magic 0x31575055 LE=b'UPW1'; VSEC 0x5557 LE=['0x57','0x55']; HZ=100..1000 max 600000 jiffies < MAX_JIFFY_OFFSET_32 (1073741822); align=128 align_up(4120)=4224, min_inline=104; (128-16)/16=7.0; 9+43=52; 4096+1=4097; 1024+1=1025; AC-W1-3 11 offsets match UNCP-NVMe.md and §1 Fact; AC-W1-4 items exact 1..36: True."
+    },
+    {
+      "command": "uv run python --version && gcc --version | head -n 1 && ls -d include/uncp_abi.h docs/uncp-abi-provenance.json scripts/verify_wire_provenance.py tests/test_wire_v1_provenance.py legacy-nvme-tainted/ legacy-nvme-tainted/include/uncp_abi.h legacy-nvme-tainted/uncp-v0.3.md legacy-nvme-tainted/runtime/uncp_transport.h legacy-nvme-tainted/driver/linux/uncp_accel.c",
+      "observed_output": "Exit 0. Python 3.15.2; gcc (GCC) 16.2.1 20260810; all referenced paths exist (existence check only; zero Gate 2 implementation files were read)."
+    }
+  ]
+}

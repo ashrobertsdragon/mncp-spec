@@ -1,0 +1,71 @@
+{
+  "gate": "gate2",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "Checklist 'CHK-G2-3 Solver accuracy, convergence behavior, and failure telemetry match Gate 1 acceptance criteria without silent fallbacks' triggered REJECT: Independent red-team mutation probes showed scripts/verify_wire_provenance.py silently returns ok=True, errors=[] on 3 classes of invalid inputs: (1) contradictory claims ('Copied from NVMe...', 'Not clean-room...') inside PCI-SIG reference:/pci_sig_reference (L1486-L1498, L1568-L1578), (2) 'not-clean-room' and 'not clean room' variants in @brief and Design note:/design_note (L741-L747, L770-L779), and (3) synchronized relabeling of spdx_license to PROPRIETARY (L2577, L2585).",
+    "AcceptanceCriterion '[AC-3] Adversarial red-team soundness & test suite' triggered REJECT: Existing 119 tests pass, and most independent red-team attacks (CRLF/CR, control/Unicode/invisible chars, CommonMark containers/Setext/HTML/links, SPDX placement/empty/case-dup, digraphs, guards, macro literals/shifts/aliases, legacy magics/IDs, field tokens/order, origin pinning, role-bound non_copying_confirmation, JSON NaN/Inf/BOM/dup/non-list/unhashable/bool, bit_range, plain-literal flags, CLI bad-input) were caught. However, 3 objective bypasses returned ok=True, errors=[]: (1) contradictory claims in PCI-SIG reference:/pci_sig_reference, (2) 'not-clean-room' and 'not clean room' in @brief and Design note:/design_note, (3) synchronized SPDX relabeling to PROPRIETARY."
+  ],
+  "deferred_obligations": [
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 1 (Pareto / Trivial-Win / Truncated Frontier)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 per strict gate separation; baseline sweep matrix, MPS/MRRS/RCB parity, and Option 3 abandonment criteria apply once Phase 2/3 benchmarks execute."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 3 (Attribution & Ablation Failure)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 per strict gate separation; component ablation ladder applies to Phase 2/3 empirical evaluation results."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 6 (Statistical Power, Sample Size & Generalization)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 per strict gate separation; statistical CI, sample size (n>=10), and seed-range obligations apply to Gate 3 results."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-5] AC-W1-5",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 per prompt and uncp-v1.0.md \u00a76 (M1 not started yet)."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-6] AC-W1-6",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 per prompt and uncp-v1.0.md \u00a76 (M2/M3 not started yet)."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-7] AC-W1-7",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 per prompt and uncp-v1.0.md \u00a76 (M2/M3 not started yet)."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-8] AC-W1-8",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 per prompt and uncp-v1.0.md \u00a76 (M4/M5 not started yet)."
+    }
+  ],
+  "snapshot_id": "06ddd34bef8a4af2acba6100bee537794ae8f96d4a964aff115d1d7eb5fc8c7c",
+  "counts": {
+    "critical": 0,
+    "major": 0,
+    "minor": 3,
+    "triggers_audited": 7,
+    "checklist_items": 5,
+    "acceptance_criteria_items": 12,
+    "verification_commands": 7
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "gate": "gate1",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "Trigger 'Trigger 4 (Math-vs-Code-vs-Prose Contradiction)' triggered REJECT: Structural/numeric cross-checks pass (38 BAR0 regs + 3944 reserved bytes = exact 0x0000..0x0FFF partition, 80 scalars, 118 total macros, 9 structs, 43 fields, 0 implicit padding, 52 _Static_asserts, 11 NVMe offsets matching UNCP-NVMe.md, 36 negative AC-W1-4 items, 600000U < MAX_JIFFY_OFFSET at HZ=100..1000, 4224U, 104U, 4097, 1025, 7 extents, all \u00a7X.Y refs and markdown links valid). However, 4 internal specification contradictions/omissions were found (see minor[]): (1) uncp-v1.0.md:277-280/300-302/338-340/415-417 signal_session_dead multi-writer release-sequence break on link_lost vs session_dead; (2) uncp-v1.0.md:333-334 vs 423 vs 454 contradictory retry vs reset/quarantine action on inner-T2 -ETIMEDOUT; (3) uncp-v1.0.md:425 event polling mode omits !smp_load_acquire(&session_dead) guard before release_event_slots(drained), contradicting \u00a73.6:252; (4) uncp-v1.0.md:112 omits <= 600000 ms upper bound enforced in \u00a73.1:97 and \u00a73.3:167.",
+    "Checklist 'Physical equations, solver formulations, and domain invariants are mathematically consistent and computationally tractable within the target budget.' triggered REJECT: Four genuine internal consistency/ordering/omission defects found in uncp-v1.0.md: (1) \u00a73.7:277-280/300-302/338-340/415-417 signal_session_dead release-sequence break on link_lost vs session_dead; (2) \u00a73.7:333-334 vs 423 vs \u00a73.9.1:454 contradictory retry vs reset/quarantine contract after incomplete T2 flush; (3) \u00a73.7:425 event polling omits !smp_load_acquire(&session_dead) guard before release_event_slots(drained) and omits expiry action; (4) \u00a73.2:112 UNCP_W1_REG_TIMEOUT_MS omits <= 600000 ms upper bound.",
+    "AcceptanceCriterion 'Governance: All findings blocking (CRITICAL, MAJOR, and MINOR)' triggered REJECT: uncp-v1.0.md:530 and 577 mandate 0 CRITICAL, 0 MAJOR, and 0 MINOR findings to pass Gate 1; 4 MINOR defects were identified (see minor[])."
+  ],
+  "deferred_obligations": [
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-1: 100% bijective three-way provenance coverage (118 macros, 9 structs, 43 fields, 38 regs)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Implementation verification of include/uncp_abi.h, manifest, and verifier script belongs to Gate 2 per strict gate separation."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-2: Compiled C11 sizeof/_Alignof/offsetof and macro-value probe (52 _Static_asserts, 0 padding)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Compiled C11 header probe executes against include/uncp_abi.h at Gate 2, outside Gate 1 planning scope."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-4: Disconfirming mutation suite catches all 36 negative adversarial defects (37 total tests)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Mutation test suite execution belongs strictly to Gate 2 implementation audit, outside Gate 1 scope."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-5: Pure-C UNCP-W1 validator/codec fuzz & edge-case checks (ASan/UBSan/libFuzzer, seed 2026, >=1M execs/target)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "M1 validator/codec implementation is due at Gate 2 and empirical libFuzzer results are due at Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-6: Lost-wakeup race stress & TSan/litmus tests (>=100,000 ops, seeds 2026..2041, CONFIG_DMA_API_DEBUG-equivalent checks)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "M2/M3 implementation is due at Gate 2 and TSan/litmus stress results are due at Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-7: Corroborated surprise removal, healthy/transient 0xFFFFFFFFU, FLR RESET_EPOCH persistence/wrap, and quiesce fault injection",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "M2/M3 fault-injection implementation is due at Gate 2 and empirical results are due at Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-8: End-to-end runtime parity, zero legacy fallback, QEMU vs silicon disclaimer, and \u00a74 sweep/CI/ablation/abandonment checks",
+      "deferred_from": "gate1",
+      "deferred_to": "gate3",
+      "justification": "End-to-end parity, hardware sweep/CI/ablation results, and abandonment evaluation belong strictly to Gate 3."
+    }
+  ],
+  "snapshot_id": "0c54bcb8fb71413284c1ad82979d8b474de3524d94a4b98ef967fd9463f9372a",
+  "counts": {
+    "critical": 0,
+    "major": 0,
+    "minor": 4,
+    "triggers_audited": 7,
+    "checklist_items": 7,
+    "acceptance_criteria_items": 10,
+    "verification_commands": 5
+  }
+}

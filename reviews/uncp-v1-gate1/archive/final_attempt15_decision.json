@@ -1,0 +1,72 @@
+{
+  "gate": "gate1",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "Trigger 'Trigger 5 (Physical / Domain Plausibility & Conservation Laws)' triggered REJECT: uncp-v1.0.md:524 (MINOR-1); verified otherwise across uncp-v1.0.md:172-485",
+    "Checklist 'Domain-Specific Acceptance Criteria Specification' triggered REJECT: uncp-v1.0.md:524,526-529,566-577 (MINOR-1)",
+    "Provenance gaps reported: Non-defect: configs, datasets, random_seeds, and execution_commands are [] because Gate 1 audits planning docs prior to execution (seeds 2026 and 2026..2041 pinned in prose).; Non-defect: worktree is dirty (4806 entries via git status --porcelain -uall); scoped files are hash-pinned in the snapshot.; Non-defect: per-symbol Origin and Non-copying confirmation entries for \u00a73.10 live in Gate 2 artifacts (include/uncp_abi.h, docs/uncp-abi-provenance.json)."
+  ],
+  "deferred_obligations": [
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-1",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Requires auditing include/uncp_abi.h, docs/uncp-abi-provenance.json, and running scripts/verify_wire_provenance.py at Gate 2."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-2",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Requires running the compiled C11 sizeof/_Alignof/offsetof and macro-value probe against Gate 2 implementation artifacts."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-4",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Requires executing the 36-defect adversarial mutation suite (37 tests) in tests/test_wire_v1_provenance.py at Gate 2."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-5",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Pure-C11 M1 codec/validator implementation belongs to Gate 2 and fuzz results (-seed=2026) belong to Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-6",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "M2/M3 concurrency implementation belongs to Gate 2 and stress results (seeds 2026..2041) belong to Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-7",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "M2/M3 surprise-removal/FLR/quiesce implementation belongs to Gate 2 and fault-injection results belong to Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-8",
+      "deferred_from": "gate1",
+      "deferred_to": "gate3",
+      "justification": "End-to-end runtime parity, QEMU-vs-hardware disclaimer, and physical silicon evaluation produce empirical results audited strictly at Gate 3."
+    }
+  ],
+  "snapshot_id": "2b343d0cbc6b9423c4c5ffc62fe725a26b6810e191ed981f021d58051a5ca175",
+  "counts": {
+    "critical": 0,
+    "major": 0,
+    "minor": 1,
+    "triggers_audited": 7,
+    "checklist_items": 7,
+    "acceptance_criteria_items": 8,
+    "verification_commands": 3
+  }
+}

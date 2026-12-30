@@ -1,0 +1,73 @@
+{
+  "gate": "gate2",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "Trigger 'Trigger 4 (Math-vs-Code-vs-Prose Contradiction)' triggered REJECT: Active repository artifacts agree verbatim (38 registers, 80 constants, 9 structs, 43 fields, 52 _Static_asserts, 0 mismatches in independent C11 probe, matching declaration order). However, scripts/verify_wire_provenance.py:1434-1453 and 2560-2567 contradict the verifier's own SPDX-binding invariant (and _extract_header_spdx() at lines 1428-1430): _extract_spec_spdx() returns ('', []) for '<!-- SPDX-License-Identifier:  -->' (and 1/3 spaces or tab+space), and verify() skips mismatch checking when actual_spec_spdx is empty, returning status='PASS' with errors=[].",
+    "Checklist 'CHK-G2-3 Solver accuracy, convergence behavior, and failure telemetry match Gate 1 acceptance criteria without silent fallbacks' triggered REJECT: In scripts/verify_wire_provenance.py:1434-1453 and 2560-2567, empty spec SPDX HTML comments ('<!-- SPDX-License-Identifier: -->', '<!-- SPDX-License-Identifier:  -->', '<!-- SPDX-License-Identifier:   -->', '<!-- SPDX-License-Identifier:\\t -->') cause _extract_spec_spdx() to return ('', []) and verify() to skip the mismatch check, silently returning status='PASS', errors=[]. Additionally, scripts/verify_wire_provenance.py:797-814 accepts degenerate @brief lines (' * @brief .', ' * @brief -', ' * @brief x', ' * @brief \"\"'), and direct calls to parse_spec_register_table() (lines 2036-2039, 2093) and parse_spec_section_3_10() (lines 2186-2189) silently strip \\x0b, \\x0c, and \\u00a0.",
+    "AcceptanceCriterion '[AC-3] Adversarial red-team soundness & test suite' triggered REJECT: While pytest tests/test_wire_v1_provenance.py passed 116/116 (0 test functions lacking assertions), independent adversarial mutation testing in tempfile.TemporaryDirectory() proved 3 objective verifier defects in scripts/verify_wire_provenance.py: (MAJOR) empty spec SPDX HTML comments ('<!-- SPDX-License-Identifier:  -->', 1/3 spaces, tab+space) pass verify() silently with errors=[]; (MINOR) degenerate @brief stubs (' * @brief .', ' * @brief -', ' * @brief x', ' * @brief \"\"') pass parse_doc_tags() and verify(); (MINOR) direct calls to parse_spec_register_table() and parse_spec_section_3_10() silently strip \\x0b, \\x0c, and \\u00a0 via .strip() instead of rejecting them.",
+    "1 MAJOR defect(s) reported."
+  ],
+  "deferred_obligations": [
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 1 (Pareto / Trivial-Win / Truncated Frontier)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Option 1/2/3 latency and directional bandwidth sweeps across payload sizes and queue depths belong to Phase 3 hardware benchmarking and Gate 3 results review."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 3 (Attribution & Ablation Failure)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Component ablation ladder evaluation isolating poke hints, MSI-X epoch arming, and 64B vs 128B slot stride belongs strictly to Gate 3 results review."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 6 (Statistical Power, Sample Size & Generalization)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Statistical power, exact binomial CIs, seed-range stress coverage (2026..2041), and physical-hardware generalization belong strictly to Gate 3 results review."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-5] AC-W1-5",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to gate3 per Gate 2 scope separation instructions (M1 implementation and >=1M execs/target fuzz results not due yet)."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-6] AC-W1-6",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to gate3 per Gate 2 scope separation instructions (M2/M3 implementation and >=100,000 interleaved completion runs across seeds 2026..2041 not due yet)."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-7] AC-W1-7",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to gate3 per Gate 2 scope separation instructions (M2/M3 fault-injection implementation and results not due yet)."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-8] AC-W1-8",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to gate3 per Gate 2 scope separation instructions (results-only criterion)."
+    }
+  ],
+  "snapshot_id": "be3cfbb12db2febf8a1fa8f4b71798f2d5353de48c11bef9889071704bd52b74",
+  "counts": {
+    "critical": 0,
+    "major": 1,
+    "minor": 2,
+    "triggers_audited": 7,
+    "checklist_items": 5,
+    "acceptance_criteria_items": 12,
+    "verification_commands": 8
+  }
+}

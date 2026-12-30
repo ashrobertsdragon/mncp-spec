@@ -1,0 +1,47 @@
+{
+  "gate": "gate1",
+  "recommended_verdict": "PASS",
+  "computed_verdict": "PASS",
+  "verdict_override": false,
+  "blocking_reasons": [],
+  "deferred_obligations": [
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-5: Pure-C UNCP-W1 validator/codec ASan/UBSan/libFuzzer clean (>= 1M execs/target, seed fixed)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Scheduled for Gate 2 module M1 implementation and fuzzing after Gate 1 pass and user approval."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-6: Lost-wakeup race stress test and TSan/litmus model test (>= 100,000 completions/events, 128B non-coherent arena, FAULT wakeup)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Scheduled for Gate 2 modules M2/M3 concurrent stress and litmus testing once implementation exists."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-7: Corroborated surprise removal, healthy 0xFFFFFFFFU non-disconnect regression, failed reset, and mid-flight disconnect fault injection",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Scheduled for Gate 2 modules M2/M3 fault-injection testing once implementation exists."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-8: End-to-end UNCP-W1 runtime parity with zero legacy fallback and QEMU-vs-hardware disclaimer",
+      "deferred_from": "gate1",
+      "deferred_to": "gate3",
+      "justification": "Scheduled for Gate 3 modules M4/M5 end-to-end integration parity and final disclaimer audit."
+    }
+  ],
+  "snapshot_id": "6c34e233b57c7065431d8e6c8ec9c7cc78e68382a77a75f191735d6d879fc113",
+  "counts": {
+    "critical": 0,
+    "major": 0,
+    "minor": 3,
+    "triggers_audited": 7,
+    "checklist_items": 7,
+    "acceptance_criteria_items": 8,
+    "verification_commands": 5
+  }
+}

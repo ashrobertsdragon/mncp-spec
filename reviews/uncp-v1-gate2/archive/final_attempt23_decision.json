@@ -1,0 +1,77 @@
+{
+  "gate": "gate2",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "Trigger 'Trigger 4 (Math-vs-Code-vs-Prose Contradiction)' triggered REJECT: Reproduced two verifier-contract/three-way-binding contradictions in scripts/verify_wire_provenance.py: (1) With include/uncp_abi.h untouched (L181 UNCP_W1_REG_PROTO_VERSION '@brief BAR0 Block 0 RO register', L653 UNCP_W1_REG_HOST_POKE_SEQ '@brief BAR0 Block 3 WO register'), mutating access to RW and RO in both docs/uncp-abi-provenance.json and uncp-v1.0.md \u00a73.2 makes full verify() return (True, {'errors': 0}) and direct parse_spec_register_table() return [] because L2656 pins access=='RO' only for UNCP_W1_REG_MAGIC and verify() never cross-checks @brief access mode; (2) direct parse_spec_section_3_10() (L2688) returns [] for '@4 format: uint32_t (2)', 'UNCP_W1_VSEC_BAR_MASK = 0x00000007U (31:0)', and 'UNCP_W1_VSEC_HDR_REV_SHIFT = 16U (31:15)', contradicting its docstring claiming strict validation of bit ranges and struct table.",
+    "Checklist 'CHK-G2-1 Executable math-vs-code and model-vs-assumption fidelity tests pass' triggered REJECT: While make check passed (verify_wire_provenance.py PASS, standalone + negative GCC checks PASS, 156/156 pytest tests PASS), independent hostile probing showed verify() returns PASS (0 errors) when UNCP_W1_REG_PROTO_VERSION and UNCP_W1_REG_HOST_POKE_SEQ access modes are changed from RO/WO to RW/RO in both manifest and \u00a73.2 while include/uncp_abi.h @brief remains RO/WO, and direct parse_spec_register_table()/parse_spec_section_3_10() fail to reject non-MAGIC access flips, uint32_t (2), BAR_MASK (31:0), and HDR_REV_SHIFT (31:15).",
+    "Checklist 'CHK-G2-5 All unit tests, linters, and code-hygiene rules pass cleanly' triggered REJECT: make check (156/156 passed in 39.09s), uv run ruff check (All checks passed!), tokenize comment scan (0 comments in both Python files), Makefile '#' scan (0 lines), include/uncp_abi.h '//' and non-Doxygen '/*' scan (0), and AST deprecated typing.* import scan (0) all passed; however, scripts/verify_wire_provenance.py retains two dead unused private helpers: _is_unescaped (L1985) and _find_code_span_end (L1995) with zero callers in scripts/ or tests/.",
+    "AcceptanceCriterion '[AC-2] Three-way provenance binding' triggered REJECT: Real repository artifacts currently match (2 files, 38 registers, 80 constants, 9 structs, 43 fields, 164 ORIGINAL_UNCP, 8 PCI_SIG_BASELINE with pci_sig_reference iff PCI_SIG_BASELINE, 0 COMPAT_SHIM, exact canonical legal_disclaimer, exact SPDX, 0 @brief access mismatches). However, verify() does not bind register access mode (RO/RW/WO) from include/uncp_abi.h @brief lines against manifest and \u00a73.2: mutating PROTO_VERSION RO->RW and HOST_POKE_SEQ WO->RO in manifest+spec while leaving the header untouched passed verify() with 0 errors.",
+    "AcceptanceCriterion '[AC-3] Adversarial red-team soundness & test suite' triggered REJECT: 712 cached manifest mutations (0 crashes, 0 non-identity false passes), 16 real-GCC header probes, 9 JSON edge probes, 7 CLI probes, and O(n) scaling probes all behaved soundly. However, three defects remain in scripts/verify_wire_provenance.py: (1) Major: RO->RW/WO->RO access bypass across verify() and parse_spec_register_table() (L2656 pins only UNCP_W1_REG_MAGIC); (2) Minor: parse_spec_section_3_10() (L2688, L2816, L2892) skips field type-vs-size_bytes and mask/shift bit_range-vs-value semantic checks; (3) Minor: dead unused helpers _is_unescaped (L1985) and _find_code_span_end (L1995).",
+    "AcceptanceCriterion '[DEF-1] AC-W1-1' triggered REJECT: Real artifacts satisfy 38/80/9/43 bijection, 0 COMPAT_SHIM, 0 copied_from_commercial_standard!=false, 0 // or non-Doxygen /* comments, and 0 orphaned docstrings, but scripts/verify_wire_provenance.py fails to bind register access mode (RO/RW/WO) across include/uncp_abi.h @brief, docs/uncp-abi-provenance.json, and uncp-v1.0.md \u00a73.2.",
+    "AcceptanceCriterion '[DEF-4] AC-W1-4' triggered REJECT: tests/test_wire_v1_provenance.py passes 156/156 tests (covering the 37 baseline cases plus attempts 2..22), but lacks regression tests for the discovered RO->RW/WO->RO three-way access contradiction, non-MAGIC access checks in parse_spec_register_table(), and type-size/mask/shift semantic checks in parse_spec_section_3_10().",
+    "1 MAJOR defect(s) reported."
+  ],
+  "deferred_obligations": [
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 1 (Pareto / Trivial-Win / Truncated Frontier)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred per locked Gate 1 separation; empirical sweep matrix, baseline parity, and abandonment thresholds belong to Gate 3."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 3 (Attribution & Ablation Failure)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred per locked Gate 1 separation; ablations are Gate 3 results-phase obligations."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 6 (Statistical Power, Sample Size & Generalization)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred per locked Gate 1 separation to Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-5] AC-W1-5",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Explicitly deferred to Gate 3 per prompt scope and Gate 1 criterion table."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-6] AC-W1-6",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Explicitly deferred to Gate 3 per prompt scope and Gate 1 criterion table."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-7] AC-W1-7",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Explicitly deferred to Gate 3 per prompt scope and Gate 1 criterion table."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-8] AC-W1-8",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Explicitly deferred to Gate 3 per prompt scope and Gate 1 criterion table."
+    }
+  ],
+  "snapshot_id": "778e5d5d72268c141dd0a42e54546b3fc1799d1985bb05506175e597ae5229e9",
+  "counts": {
+    "critical": 0,
+    "major": 1,
+    "minor": 2,
+    "triggers_audited": 7,
+    "checklist_items": 5,
+    "acceptance_criteria_items": 12,
+    "verification_commands": 6
+  }
+}

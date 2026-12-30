@@ -1,0 +1,72 @@
+{
+  "gate": "gate1",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "Trigger 'Trigger 6 (Statistical Power, Sample Size & Generalization)' triggered REJECT: uncp-v1.0.md:525 specifies >=1,000 warmup and >=10,000 measured iterations across >=5 independent runs with 95% bootstrap CIs (1,000 resamples, PRNG seed 2026) via run-level and non-overlapping 100-iteration block-level resampling. While block-level counts (500 blocks, 500 p99 tail samples) are well powered for within-run estimates, exact combinatorics verified via Python show n=5 runs yields only C(9,5)=126 distinct sorted bootstrap multisets (out of 5^5=3,125 ordered draws), so 1,000 random resamples heavily duplicate identical multisets. Exact 95% percentile bootstrap CI coverage at n=5 across 10,000 N(0,1) trials (seed 2026) is only 83.87% for the mean (11.13 pp below nominal 95%); for the median, P(med*==X[0])=P(med*==X[4])=181/3125=0.0579>0.025, collapsing the CI to [min, max] (93.75% exact theoretical coverage, 94.03% observed). Furthermore, line 525 omits the bootstrap CI method (percentile vs BCa vs bootstrap-t), omits the run-level aggregation estimator for p50/p99, and does not specify whether block resampling is within-run or pooled across runs.",
+    "Checklist 'Domain-Specific Acceptance Criteria Specification: Concrete thresholds and verification methods are explicitly defined for materiality, solver-failure treatment, leakage invariance, statistical estimators, and physical/domain invariant tolerances.' triggered REJECT: AC-W1-1..AC-W1-8 (uncp-v1.0.md:565-572), \u00a73.4-\u00a73.9 failure/quiesce rules, and \u00a74 abandonment criterion cover most thresholds, but two concrete specification defects remain: (1) uncp-v1.0.md:525 under-specifies and under-covers the run-level 95% bootstrap CI at minimum n=5 (C(9,5)=126 multisets, 83.87% exact percentile coverage for mean, omitted CI method, run-level p50/p99 aggregation rule, and within-run vs pooled block rule); (2) uncp-v1.0.md:213-215 omits resp.detail_code==0U from the enumerated host validation checks while normatively requiring detail_code==0U on outcomes 0..11 and stating hosts must not branch protocol control flow on nonzero detail_code.",
+    "1 MAJOR defect(s) reported."
+  ],
+  "deferred_obligations": [
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-1 (Three-way provenance coverage in include/uncp_abi.h, docs/uncp-abi-provenance.json, \u00a73.2 table)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Implementation artifact verification belongs strictly to Gate 2 under Gate 1/2/3 separation policy."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-2 (Compiled C11 probe, 52 _Static_asserts, zero padding, endian guard)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Compiled C11 probe verification belongs strictly to Gate 2 implementation audit."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-4 (36 negative / 37 total mutation tests in tests/test_wire_v1_provenance.py)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Executing pytest mutation suite belongs strictly to Gate 2 implementation audit."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-5 (M1 pure-C validator/codec & ASan/UBSan/libFuzzer -seed=2026 >=1M execs/target)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "M1 code belongs to Gate 2 and empirical fuzz/sanitizer outputs belong to Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-6 (M2/M3 lost-wakeup race stress & TSan/litmus across >=100,000 interleavings, seeds 2026..2041)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "M2/M3 harness code belongs to Gate 2 and empirical stress results belong to Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-7 (M2/M3 corroborated surprise removal, healthy/transient 0xFFFFFFFFU, FLR RESET_EPOCH persistence, fault injection)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "M2/M3 fault-injection implementation belongs to Gate 2 and fault-injection results belong to Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-8 (End-to-end M4/M5 parity, zero legacy fallback, QEMU-vs-HW disclaimer, \u00a74 sweep/CI/ablation/abandonment on silicon)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate3",
+      "justification": "End-to-end parity and physical-hardware evaluation results belong strictly to Gate 3."
+    }
+  ],
+  "snapshot_id": "a6e99795976337a190a875a57c37c83f8869b0b0db4a5750d0041089a812f57a",
+  "counts": {
+    "critical": 0,
+    "major": 1,
+    "minor": 1,
+    "triggers_audited": 7,
+    "checklist_items": 7,
+    "acceptance_criteria_items": 9,
+    "verification_commands": 5
+  }
+}

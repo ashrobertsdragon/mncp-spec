@@ -1,0 +1,78 @@
+{
+  "gate": "gate1",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "Trigger 'Trigger 4 (Math-vs-Code-vs-Prose Contradiction)' triggered REJECT: MINOR prose-vs-pseudocode contradiction at uncp-v1.0.md:216 (\u00a73.4) vs uncp-v1.0.md:332-367 (\u00a73.7): \u00a73.4 states 'post-timeout final drain relying on the prior iteration's T2', whereas in resp_consumer_loop() the post-timeout final drain (lines 361-367) executes inside the SAME loop iteration as its preceding T2 flush read (lines 332-345) before wait_event_timeout() (lines 357-359); on the first iteration no prior iteration exists. All other verified quantities passed programmatically: 38 BAR0 regs, 4096/4096 exact 0x0000..0x0FFF partition, 0 overlap with 11 NVMe and legacy 0x00..0x58/0x1000 offsets, 80 scalars (118 total macros), 9 structs / 43 fields with zero implicit padding, 52 _Static_assert math (9+43), 36 negative tests in AC-W1-4 (1..36), 600000 ms jiffies safety across 32b/64b HZ=100..1000, max_inline_bytes math, wraparound bounds (4097/1025 << 2^32), and seed range 2026..2041 (16 seeds).",
+    "Checklist 'Physical equations, solver formulations, and domain invariants are mathematically consistent and computationally tractable within the target budget.' triggered REJECT: Two MINOR specification defects found: (1) uncp-v1.0.md:216 (\u00a73.4) misidentifies the post-timeout final drain's T2 dependency as 'the prior iteration's T2' rather than the current iteration's preceding T2 (uncp-v1.0.md:332-367); (2) uncp-v1.0.md:252 (\u00a73.6) omits a host validation / forward-compatibility rule for unassigned event->event_kind == 0U and unknown event->event_kind > 5U (cf. uncp-v1.0.md:498, 213, 96). All arithmetic, overflow, alignment, BAR0 partition, struct padding, jiffies, wraparound, and concurrency-ordering invariants passed verification."
+  ],
+  "deferred_obligations": [
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-1 (Gate 2 Impl: 100% bijective three-way provenance across 118 UNCP_W1_* macros, 9 structs, 43 fields, 38 regs; 0 COMPAT_SHIM; 0 non-Doxygen comments).",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "AC-W1-1 requires auditing include/uncp_abi.h, docs/uncp-abi-provenance.json, and executing scripts/verify_wire_provenance.py, which belong strictly to Gate 2 (Implementation)."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-2 (Gate 2 Impl: Compiled C11 sizeof/_Alignof/offsetof and macro-value probe, zero implicit padding, endian guard, 52 _Static_asserts).",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "AC-W1-2 requires inspecting include/uncp_abi.h and running scripts/verify_wire_provenance.py's compiled C11 probe, which belongs strictly to Gate 2 (Implementation)."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-3 (Gate 2 Impl: Automated anti-cribbing verifier and header docstring disclosure check).",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Header docstring verification and scripts/verify_wire_provenance.py execution belong strictly to Gate 2 (Implementation)."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-4 (Gate 2 Impl: 36 negative adversarial mutations / 37 total tests in tests/test_wire_v1_provenance.py).",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "AC-W1-4 requires reading and executing tests/test_wire_v1_provenance.py, which belongs strictly to Gate 2 (Implementation)."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-5 (M1 validator/codec & ASan/UBSan/libFuzzer -seed=2026, >= 1M execs/target).",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "M1 implementation is deferred to Gate 2 and empirical ASan/UBSan/libFuzzer results (>= 1M execs/target, seed 2026) are deferred to Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-6 (M2/M3 lost-wakeup race stress & TSan/litmus >= 100,000 events across seeds 2026..2041).",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "M2/M3 implementation is deferred to Gate 2 and empirical TSan/litmus/stress outputs across seeds 2026..2041 are deferred to Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-7 (M2/M3 corroborated surprise removal, healthy/transient 0xFFFFFFFFU, FLR RESET_EPOCH=0/wrap, reset/disconnect fault injection).",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "M2/M3 fault-injection implementation is deferred to Gate 2 and empirical fault-injection outputs are deferred to Gate 3."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-8 (M4/M5 end-to-end parity, zero legacy fallback, QEMU-vs-HW disclaimer, \u00a74 HW abandonment/sweep/CI/ABL-0..3).",
+      "deferred_from": "gate1",
+      "deferred_to": "gate3",
+      "justification": "End-to-end runtime parity reports, QEMU-vs-hardware disclaimers, and physical-hardware sweep/CI/ablation outputs belong strictly to Gate 3 (Results)."
+    }
+  ],
+  "snapshot_id": "47059ec8f695212063bead3b61aea0439ea5bd3311397cca3ec42ebd6ea3bafc",
+  "counts": {
+    "critical": 0,
+    "major": 0,
+    "minor": 2,
+    "triggers_audited": 7,
+    "checklist_items": 7,
+    "acceptance_criteria_items": 11,
+    "verification_commands": 6
+  }
+}

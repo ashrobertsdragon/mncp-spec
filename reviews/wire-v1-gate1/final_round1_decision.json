@@ -1,0 +1,60 @@
+{
+  "gate": "gate1",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "Trigger 'Trigger 4 (Math-vs-Code-vs-Prose Contradiction)' triggered REJECT: While the current artifacts on disk match across 38 registers, 80 constants, 9 structs, 43 fields, natural alignments, zero implicit padding, \u00a73.2 register table, C11 layout/macro probe, and runtime/uncp_transport.h's 13-hook vtable, two substantive contradictions exist: (1) scripts/verify_wire_provenance.py:343 (_strip_docstrings) ignores C string literals, so '#define UNCP_W1_STR_BYPASS \"/**\"' followed by '#include <stdlib.h>', '#define NVME_REG_NSSR 0x0020U', 'typedef struct nvme_sqe ...', and 'static inline uint16_t bad_fn(...)' plus '/** @brief closing */' yields verify()=(True, errors=[]) while compiling cleanly with gcc -std=c11 -Wall -Wextra -Werror (rc=0); (2) docs/wire-protocol-v1.md:241-253 consumer_loop() never reads BAR0+DEV_STATE, so \u00a73.7 Invariant 3's FAULT wakeup causes the loop to re-read the incremented DEV_RESP_EPOCH, drain zero RESPONSE slots, re-arm the new post-fault epoch, and sleep until timeout_jiffies instead of terminating on FAULT.",
+    "Checklist 'Data provenance is real/traceable with a concrete zero-leakage barrier.' triggered REJECT: The current on-disk header, manifest, and spec pass bijective 3-way provenance verification (38 registers, 80 constants, 9 structs, 43 fields, 0 COMPAT_SHIM, 0 copied_from_commercial_standard!=false, accurate PCI-SIG citations, 0 NVMe/legacy offset overlap, disclosed legacy uncp_vsec shape). However, the executable provenance gate barrier (scripts/verify_wire_provenance.py:343 _strip_docstrings) fails under a valid C11 string-literal parser differential: '#define UNCP_W1_STR_BYPASS \"/**\"' hides '#include <stdlib.h>', '#define NVME_REG_NSSR 0x0020U', 'typedef struct nvme_sqe', and 'static inline uint16_t bad_fn' while verify() returns PASS (errors=[]) and gcc -std=c11 -Wall -Wextra -Werror exits 0.",
+    "Checklist 'Physical equations, solver formulations, and domain invariants are mathematically consistent and computationally tractable within the target budget.' triggered REJECT: Layout math, 64B slot / 128B arena alignment, overflow checks (span <= UINT64_MAX - base; byte_len <= UINT64_MAX - dma_addr; byte_offset <= total_bytes && byte_len > 0 && byte_len <= total_bytes - byte_offset), extent_count=(req_stride-16)/16 (7 at 128B), min resp_stride=128 >= sizeof(uncp_w1_resp_hdr)=24, region refcounting, and little-endian guard are consistent. However, docs/wire-protocol-v1.md:241-253 consumer_loop() omits checking BAR0+DEV_STATE, breaking \u00a73.7 Invariant 3's immediate FAULT wakeup (re-arming the post-fault epoch and sleeping until timeout_jiffies).",
+    "AcceptanceCriterion 'AC-W1-4: Disconfirming mutation suite catches all 30+ adversarial defects.' triggered REJECT: Existing suite passed (33 passed in 1.59s: 1 positive + 32 negative tests). However, independent adversarial probing proved a real parser-differential bypass in scripts/verify_wire_provenance.py:343 (_strip_docstrings): injecting '#define UNCP_W1_STR_BYPASS \"/**\"' (with manifest value '\"') hides '#include <stdlib.h>', '#define NVME_REG_NSSR 0x0020U', 'typedef struct nvme_sqe { uint8_t opcode; uint8_t flags; uint16_t cid; } nvme_sqe_t;', and 'static inline uint16_t bad_fn(uint16_t x) { return (uint16_t)(x << 1); }' before '/** @brief closing */'. verify() returned (True, errors=[]) and gcc -std=c11 -Wall -Wextra -Werror compiled the header with rc=0. Additional weaker mutations (spec reset suffix/unmonitored FEATURES reset to 0x454D564E, widened SHIFT hi_bit 31:16, orphaned COMPAT_SHIM docstring, indented _Static_assert, basename-only files[] match, unknown manifest keys) also returned PASS.",
+    "2 MAJOR defect(s) reported."
+  ],
+  "deferred_obligations": [
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 6 (Statistical Power, Sample Size & Generalization)",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Phase 1 is a deterministic pre-implementation specification and static/C11 layout audit with no empirical sampling; empirical fuzzing, race stress, and fault-injection power checks are scheduled for Gate 2."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-5: Pure-C UNCP-W1 validator/codec handles malformed inputs, overflow, overlap, duplicate request_id, state>=3, nonzero reserved, unauthorized/zero-length slices, and unregister races (ASan/UBSan/libFuzzer >=1M execs/target, fixed seed).",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Implementation and fuzz verification belong strictly to Phase 2 module M1 and Gate 2 audit."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-6: Lost-wakeup race stress and TSan/litmus model test across >=100,000 interleaved completions/events (including FAULT with full event table, DMA-to-CSR reordering, 128B non-coherent arena simulation) with 0 lost wakeups, clobbers, or duplicate completions.",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Concurrency, reordering, and cacheline-simulation stress tests belong strictly to Phase 2 modules M2/M3 and Gate 2 audit."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-7: Corroborated surprise removal, healthy 0xFFFFFFFFU non-disconnect regression, failed reset, and mid-flight disconnect fault-injection tests confirming 0 false -ENODEV, exact once-per-request -ENODEV, and 0 unquiesced DMA unmaps.",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Surprise-removal and DMA-quiesce fault-injection tests belong strictly to Phase 2 modules M2/M3 and Gate 2 audit."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-8: End-to-end UNCP-W1 runtime parity matches reference outputs with zero silent fallback to legacy v0.2/v0.3 transport, plus explicit QEMU-vs-physical-hardware disclaimer.",
+      "deferred_from": "gate1",
+      "deferred_to": "gate3",
+      "justification": "End-to-end runtime parity and final claims audit belong strictly to Phase 2/3 modules M4/M5 and Gate 3."
+    }
+  ],
+  "snapshot_id": "29af624795117e18e2da77f14a8a03638fcbda9567837b7516291a210b719681",
+  "counts": {
+    "critical": 0,
+    "major": 2,
+    "minor": 8,
+    "triggers_audited": 7,
+    "checklist_items": 7,
+    "acceptance_criteria_items": 8,
+    "verification_commands": 7
+  }
+}

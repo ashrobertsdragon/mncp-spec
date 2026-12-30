@@ -1,0 +1,75 @@
+{
+  "gate": "gate2",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "Trigger 'Trigger 4 (Math-vs-Code-vs-Prose Contradiction)' triggered REJECT: Real header/manifest/spec three-way binding passes (38 registers, 80 constants, 9 structs, 43 fields, 52 _Static_asserts, 0 mismatches). However, scripts/verify_wire_provenance.py contradicts its stated contracts in three places: (1) _strip_html_outside_code_spans (lines 2363-2420) violates CommonMark \u00a76.1/\u00a76.5/\u00a76.6 angle-atom precedence, silently deleting visible text inside valid headings such as '### <!-- ` --> 3.2 <!-- ` -->' and '### <a title=\"`\"></a> 3.2 <a title=\"`\"></a>' so _find_section_headings returns []; (2) find_inline_or_nondoc_comments (lines 953, 959) exhibits O(n^2) scaling (136.6x from n=500 to n=8000 on '/**/'*n) and alongside _strip_docstrings (lines 957-962, 991-1000) fails to detect nested '/*' or '/**' inside a Doxygen comment; (3) parse_doc_tags (lines 822-900) states it 'rejects unexpected or nested docstring lines' yet returns errors=[] for interior '/**', interior '*/', blank lines, arbitrary '@file' values, and empty 'SPDX-License-Identifier:' lines.",
+    "Trigger 'Trigger 7 (Hypothesis Protection and Confirmation Bias)' triggered REJECT: Passing make check (162/162 tests) masked reproducible verifier defects exposed by independent disconfirming probes: _strip_html_outside_code_spans erases placeholder tokens embedded between backtick-containing HTML comments/tags (5 distinct valid CommonMark headings returned []); find_inline_or_nondoc_comments scales quadratically on repeated '/**/' and '/*' (0.32ms at n=500 -> 158.72ms at n=16000) and misses nested '/*'/'/**' inside Doxygen comments; parse_doc_tags accepts interior '/**', '*/', blank lines, wrong '@file', and empty SPDX.",
+    "Checklist 'CHK-G2-1 Executable math-vs-code and model-vs-assumption fidelity tests pass' triggered REJECT: Although C11 layout/macro probes and 3-way provenance binding pass on the real repo files, adversarial probes directly against scripts/verify_wire_provenance.py falsified fidelity of _strip_html_outside_code_spans/_find_section_headings on valid CommonMark headings with backticks inside HTML comments/tags, find_inline_or_nondoc_comments linear-time and nested-comment checks, and parse_doc_tags nested/file-doc tag validation.",
+    "Checklist 'CHK-G2-3 Solver accuracy, convergence behavior, and failure telemetry match Gate 1 acceptance criteria without silent fallbacks' triggered REJECT: _strip_html_outside_code_spans silently drops visible heading text (returning '###  ' instead of preserving '3.2'/'3.10') when HTML comments/tags contain backticks, find_inline_or_nondoc_comments silently skips nested '/*'/'/**' inside Doxygen blocks and scales O(n^2) on repeated block comment markers, and parse_doc_tags silently ignores interior '/**'/'*/'/blank lines, wrong '@file', and empty SPDX.",
+    "AcceptanceCriterion '[AC-3] Adversarial red-team soundness & test suite' triggered REJECT: While pytest passes 162/162 and most adversarial probes (scaling up to n=8000 for CommonMark link/heading helpers, JSON duplicate keys/NaN/array/null/bool/float/deep nesting, missing/dir/bad-UTF8 CLI inputs, synced NVMe/legacy magic mutations) are handled cleanly, independent red-teaming uncovered 1 MAJOR defect (_strip_html_outside_code_spans ignores CommonMark \u00a76.1/\u00a76.5/\u00a76.6 angle-atom precedence, erasing visible heading text between backtick-containing HTML comments/tags so _find_section_headings returns []) and 3 MINOR defects (find_inline_or_nondoc_comments O(n^2) newline counting; find_inline_or_nondoc_comments and _strip_docstrings failing to inspect inside Doxygen comments for nested '/*'/'/**'; parse_doc_tags silently accepting interior '/**'/'*/'/blank lines, wrong '@file', and empty SPDX).",
+    "1 MAJOR defect(s) reported."
+  ],
+  "deferred_obligations": [
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 1 (Pareto / Trivial-Win / Truncated Frontier)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 (Results) where Option 1/2/3 latency, bandwidth, and sweep-frontier measurements are evaluated."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 3 (Attribution & Ablation Failure)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 (Results) per strict gate separation."
+    },
+    {
+      "source_section": "Trigger",
+      "label": "Trigger 6 (Statistical Power, Sample Size & Generalization)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 (Results) per strict gate separation."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-5] AC-W1-5",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 per prompt instructions and strict gate separation."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-6] AC-W1-6",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 per prompt instructions and strict gate separation."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-7] AC-W1-7",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 per prompt instructions and strict gate separation."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "[DEF-8] AC-W1-8",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Deferred to Gate 3 per prompt instructions and strict gate separation."
+    }
+  ],
+  "snapshot_id": "b30053b4fa90e8905cceda219a1174b1fc737a5a8865b462fc06a6f1e306e3cd",
+  "counts": {
+    "critical": 0,
+    "major": 1,
+    "minor": 3,
+    "triggers_audited": 7,
+    "checklist_items": 5,
+    "acceptance_criteria_items": 12,
+    "verification_commands": 8
+  }
+}
