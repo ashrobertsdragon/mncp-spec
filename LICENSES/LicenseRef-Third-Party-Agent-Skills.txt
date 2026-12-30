@@ -1,0 +1,28 @@
+Third-Party AI Agent Skill Definitions
+
+The following directories under `.agents/skills/` are vendored third-party
+AI agent skill definitions recorded in `skills-lock.json` that do not carry
+an upstream LICENSE file in-tree:
+
+- `.agents/skills/designing-hardware-products/`
+  Source: https://github.com/telagod/code-abyss
+  Commit: 2544577cf03a67522466450000731e52c64a5184
+
+- `.agents/skills/embedded-architect/`
+- `.agents/skills/embedded-developer/`
+- `.agents/skills/embedded-qa/`
+  Source: https://github.com/brunofbloq/embedded-agent-skills
+  Commit: d8b07ef487b3438a9c1ca4ddf9718f792c026519
+
+- `.agents/skills/fpga/`
+  Source: https://github.com/Mindrally/skills
+  Commit: 7682ca77710e0971eab4e0ae5dddfa281aea0ba5
+
+- `.agents/skills/physics-simulation/`
+  Source: https://github.com/omer-metin/skills-for-antigravity
+  Commit: e8dcf4e8737921a10088bd5c9eb65e81f74c051f
+
+These files are developer tooling only, are not part of the UNCP-W1 wire
+protocol specification or implementation, and are not authored or licensed
+by MNCP/UNCP contributors. Refer to the respective upstream repositories
+and commits above for their terms of use.

@@ -1,36 +1,43 @@
 version = 1
 
 [[annotations]]
-path = ["uncp-v0.2.md", "uncp-v0.3.md", "docs/vendor-implementation-guide.md"]
+path = ["legacy-nvme-tainted/uncp-v0.2.md", "legacy-nvme-tainted/uncp-v0.3.md", "legacy-nvme-tainted/docs/vendor-implementation-guide.md"]
+precedence = "override"
 SPDX-FileCopyrightText = "MNCP/UNCP contributors"
-SPDX-License-Identifier = "Community-Spec-1.0"
+SPDX-License-Identifier = "LicenseRef-Community-Spec-1.0"
 
 [[annotations]]
-path = ["spec.md", "architecture-v0.1.md", "README.md", "INSTALL.md", "docs/partner-brief.md", "examples/minimal/README.md"]
+path = ["uncp-v1.0.md", "spec.md", "architecture-v0.1.md", "README.md", "INSTALL.md", "LICENSE.md", "UNCP-NVMe.md", "feasibility-research.md", "gate1-modeling-plan.md", "prd-prototype.md", "prototype-roadmap.md", "docs/transport-review.md", "docs/transport-candidate-v1.md", "legacy-nvme-tainted/README.md", "legacy-nvme-tainted/docs/model-graph-audit.md", "legacy-nvme-tainted/docs/partner-brief.md", "legacy-nvme-tainted/docs/stage2c-plan.md", "legacy-nvme-tainted/docs/stage2c-verification-report.md", "legacy-nvme-tainted/docs/traceability-matrix.md", "legacy-nvme-tainted/examples/minimal/README.md"]
 SPDX-FileCopyrightText = "MNCP/UNCP contributors"
 SPDX-License-Identifier = "CC-BY-4.0"
 
 [[annotations]]
-path = ["examples/minimal/*.c", "examples/minimal/Makefile"]
+path = [".gitattributes", ".gitignore", "Makefile", "REUSE.toml", "pyproject.toml", "uv.lock", "skills-lock.json", "docker/**", "locks/**", "sims/**", "include/**", "docs/uncp-abi-provenance.json", "scripts/verify_wire_provenance.py", "tests/**", "legacy-nvme-tainted/Makefile", "legacy-nvme-tainted/examples/minimal/*.c", "legacy-nvme-tainted/examples/minimal/Makefile", "legacy-nvme-tainted/include/**", "legacy-nvme-tainted/runtime/**", "legacy-nvme-tainted/backends/**", "legacy-nvme-tainted/conformance/**", "legacy-nvme-tainted/device/**", "legacy-nvme-tainted/fuzz/**", "legacy-nvme-tainted/scripts/**", "legacy-nvme-tainted/sdk/**", "legacy-nvme-tainted/tests/**"]
 SPDX-FileCopyrightText = "MNCP/UNCP contributors"
 SPDX-License-Identifier = "Apache-2.0 OR MIT"
 
 [[annotations]]
-path = ["include/**", "runtime/**"]
-SPDX-FileCopyrightText = "MNCP/UNCP contributors"
-SPDX-License-Identifier = "Apache-2.0 OR MIT"
-
-[[annotations]]
-path = ["driver/linux/**"]
+path = ["legacy-nvme-tainted/driver/linux/**"]
 SPDX-FileCopyrightText = "MNCP/UNCP contributors"
 SPDX-License-Identifier = "GPL-2.0-only"
 
 [[annotations]]
-path = ["qemu/**"]
+path = ["legacy-nvme-tainted/qemu/**"]
 SPDX-FileCopyrightText = "MNCP/UNCP contributors"
 SPDX-License-Identifier = "GPL-2.0-or-later"
 
 [[annotations]]
-path = ["LICENSES/**"]
-SPDX-FileCopyrightText = "Various copyright holders (license texts)"
-SPDX-License-Identifier = "CC0-1.0"
+path = [".agents/skills/castor/**"]
+SPDX-FileCopyrightText = "2026 Danny (github.com/djfksjd/castor)"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = [".agents/skills/designing-hardware-products/**", ".agents/skills/embedded-architect/**", ".agents/skills/embedded-developer/**", ".agents/skills/embedded-qa/**", ".agents/skills/fpga/**", ".agents/skills/physics-simulation/**"]
+SPDX-FileCopyrightText = "Respective upstream authors (see skills-lock.json)"
+SPDX-License-Identifier = "LicenseRef-Third-Party-Agent-Skills"
+
+[[annotations]]
+path = ["reviews/**"]
+precedence = "override"
+SPDX-FileCopyrightText = "MNCP/UNCP contributors"
+SPDX-License-Identifier = "CC-BY-4.0"

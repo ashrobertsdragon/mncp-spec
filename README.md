@@ -2,169 +2,94 @@
 
 # MNCP / UNCP
 
-> MNCP is a proposed open hardware platform for modular, host-attached AI acceleration. Its goal is to bring the upgradeability, interoperability and competitive hardware ecosystem of the personal computer to local AI inference.
+> **Clean-room wire protocol rebuild in progress:** Legacy UNCP v0.2/v0.3
+> files have been quarantined under
+> [legacy-nvme-tainted/](legacy-nvme-tainted/README.md) due to NVMe
+> register and wire-format similarities documented in
+> [UNCP-NVMe.md](UNCP-NVMe.md) and
+> [docs/transport-review.md](docs/transport-review.md). The ground-up
+> replacement specification is [uncp-v1.0.md](uncp-v1.0.md), with
+> clean-room C11 ABI header [include/uncp_abi.h](include/uncp_abi.h),
+> provenance manifest
+> [docs/uncp-abi-provenance.json](docs/uncp-abi-provenance.json), and
+> deterministic verifier
+> [scripts/verify_wire_provenance.py](scripts/verify_wire_provenance.py).
+> Provenance notes and structural anti-cribbing checks are **engineering
+> controls, not legal IP clearance**.
 
-MNCP (Modular Neural Compute Platform) is the proposed peripheral: an
-ATX-baseboard appliance with a Bridge Controller, a socketed compute
-module, and replaceable local memory. UNCP (Universal Neural Compute
-Protocol) is the vendor-neutral inference protocol it speaks — and the
-part designed to outlive any single implementation of the platform.
+MNCP (Modular Neural Compute Platform) is a proposed ATX-baseboard AI
+accelerator appliance with a Bridge Controller, socketed compute module,
+and replaceable local memory. UNCP (Universal Neural Compute Protocol)
+is the vendor-neutral host-link protocol designed to outlive any single
+platform implementation.
 
-A manufacturer with no interest in building a twelve-channel DDR5 box
-can still implement UNCP. That split is deliberate.
-
-## The problem
-
-- **Memory capacity:** local inference is gated by VRAM. Monolithic
-  accelerators force whole-card replacement to grow context or model size.
-- **Proprietary ecosystems:** host software is coupled to per-vendor
-  silicon, toolchains, and interconnects.
-- **Upgradeability and cost:** PCs won by separating CPU, memory, and
-  I/O into replaceable parts with competing suppliers. Local AI
-  acceleration has none of that yet.
-
-## Architecture
-
-```text
-+---------------------------+            +----------------------------------+
-|         HOST PC           |            |        MNCP ATX BASEBOARD        |
-|  llama.cpp / vLLM / App   |            |  +----------------------------+  |
-|        libuncp            |            |  |    Rear Host-Link Stage    |  |
-|  Linux drivers/accel      |            |  |  CopprLink + USB4 retimers |  |
-+-------------+-------------+            |  +-------------+--------------+  |
-              |                          |                |                 |
-              |  CopprLink (PCIe 5/6)    |  +-------------v--------------+  |
-              |  or USB4 (tunneled)      |  |      BRIDGE CONTROLLER     |  |
-              +-------------------------->  |  UNCP queues / DMA engine  |  |
-                                            |  Graph lowering / dispatch |  |
-                                            +-------------+--------------+  |
-                                                          |                 |
-                                            Internal fabric (PCIe / AXI)    |
-                                                          |                 |
-                                            +-------------v--------------+  |
-                                            |   SOCKETED COMPUTE MODULE  |  |
-                                            |   (partner NPU for Gen-1)  |  |
-                                            +-------------+--------------+  |
-                                                          |                 |
-                                            Direct memory channels          |
-                                            (400-1000+ GB/s local)          |
-                                                          |                 |
-                                            +-------------v--------------+  |
-                                            |   REPLACEABLE MEMORY ARRAY |  |
-                                            |   12ch DDR5 RDIMM (Gen-1)  |  |
-                                            +----------------------------+  |
-                                                                          |
-                                          Off-the-shelf ATX PSU / case / cooling
-+----------------------------------+
-```
-
-The Bridge Controller never sits in the NPU's weight-streaming path.
-The host link carries control queues, DMA weight loading, and
-prompt/token traffic; inference runs between the NPU and its local RAM.
-
-## What's already working
-
-Implemented and exercised in this repo (software; physical hardware
-validation is pending Gates 4-5):
-
-- QEMU 8.2 virtual UNCP PCIe device (`qemu/hw/misc/uncp_pci.c`).
-- Linux 6.8 `DRIVER_COMPUTE_ACCEL` PCIe driver with GEM/SGL DMA,
-  MSI-X, and translating IOMMU (`driver/linux/uncp_accel.c`).
-- Dual-transport `libuncp` runtime (`ipc://` and DRM) with 4 MB DMA
-  staging pool and vertical-slice client (`runtime/`).
-- Zero-patch `ggml-uncp` backend plugin for llama.cpp
-  (`backends/ggml-uncp/`).
-- Real-model inference parity: SmolLM2-135M-Instruct Q8_0 with dual
-  IPC/QEMU DRM logit parity (`docs/stage2c-verification-report.md`).
-- Independent FP64 oracles, ABI checks, model graph audit, mutation
-  suite (`conformance/`), plus ASan/UBSan/LSan/TSan, five libFuzzer
-  harnesses, and `qemu-user` aarch64/riscv64 conformance.
-
-## What's theoretical
-
-- Measured silicon throughput, power, and thermals on physical NPU
-  hardware (Gates 4-5 qualification).
-- Physical PCIe Gen5/CopprLink/USB4 PHY behavior, IOMMU/ATS revocation
-  latency, DPC/hot-unplug safety, weak-memory ordering on real
-  aarch64/riscv64 silicon.
-- Manufacturing costs and yields beyond modeled estimates
-  (`sims/outputs/sim6_*`): treat BOM/TCO figures as model outputs,
-  not quotes.
-
-## Try it yourself (five minutes)
-
-Prerequisites: `gcc`, `make`, Python 3 with `numpy`.
-
-```bash
-make
-./build/uncp_vertical_slice   # IPC transport end-to-end slice
-./sdk/verify_sdk.sh           # clean-room rebuild + conformance; expect UNCP_V03_SDK_VERIFY_PASS
-```
-
-New to the repo? Start with [INSTALL.md](INSTALL.md) (clean-machine
-setup) and [examples/minimal/](examples/minimal/README.md) (connect to
-the reference device and print IDENTIFY in under a minute).
-See [sdk/README.md](sdk/README.md) for the vendored SDK layout and
-`docs/stage2c-verification-report.md` for what the verifier covers.
-
-## Documentation index
-
-- Software developers: start with [uncp-v0.3.md](uncp-v0.3.md), then
-  [docs/vendor-implementation-guide.md](docs/vendor-implementation-guide.md),
-  [docs/traceability-matrix.md](docs/traceability-matrix.md), and
-  [sdk/README.md](sdk/README.md).
-- Hardware engineers: start with
-  [architecture-v0.1.md](architecture-v0.1.md), then
-  [spec.md](spec.md), [prd-prototype.md](prd-prototype.md), and
-  [sims/outputs/gate1-v2-report.md](sims/outputs/gate1-v2-report.md).
-- Prospective partners: read "MNCP vs UNCP" below, then
-  [docs/partner-brief.md](docs/partner-brief.md) for the executive
-  summary, [docs/vendor-implementation-guide.md](docs/vendor-implementation-guide.md)
-  for implementation detail, and [LICENSE.md](LICENSE.md) for the
-  commercial licensing picture.
-
-Historical review material lives in `reviews/` (Stage 2C gates) and
-`reviews/historical/` (early modeling critiques). Current normative
-targets are UNCP v0.3 and the Gate 1-locked PRD.
-
-## MNCP vs UNCP: two projects
-
-- **MNCP** is a hardware platform proposal: baseboard, Bridge
-  Controller, compute module, memory array. It answers "what should we
-  build?"
-- **UNCP** is an interoperability standard: queues, DMA, opcodes,
-  device model, driver ABI. It answers "how does any host talk to any
-  accelerator?"
-
-UNCP is specified so an independent silicon vendor can implement a
-compatible device without reproducing the MNCP motherboard. The QEMU
-device, `libuncp`, and `ggml-uncp` are the reference chain that proves
-the standard is implementable in software today.
-
-## Project status
+## Current status (Phase 1 — `UNCP-W1`)
 
 | Capability | State |
 | --- | --- |
-| Gate 1 architecture trade-offs (Sims 1-6) | Modeled, 25/25 pytest gates passing |
-| UNCP v0.3 wire spec, ABI, oracles | Implemented + independently conformed |
-| QEMU device, kernel driver, libuncp, ggml-uncp | Emulated end-to-end, real-model parity |
-| Physical PHY, power/thermal, DPC/surprise-removal | Not validated (Gates 4-5) |
+| `UNCP-W1` planning & specification ([uncp-v1.0.md](uncp-v1.0.md) rev `1.18-draft`) | Gate 1 (planning-only) passed (`0/0/0`) |
+| Clean-room C11 ABI header, manifest, verifier, mutation suite | Phase 1 implementation under Gate 2 review |
+| Phase 2 runtime/driver/bridge modules (`M1..M5`) | **Not started** (gated behind Gate 1, Gate 2, and explicit approval) |
+| Legacy UNCP v0.2/v0.3 software chain (QEMU, driver, `libuncp`, `ggml-uncp`) | **Quarantined** in [legacy-nvme-tainted/](legacy-nvme-tainted/README.md); not active |
+| Physical PCIe/IOMMU/weak-memory silicon, power/thermal, DPC/hot-unplug | **Not validated** (QEMU is not physical hardware qualification) |
+| Gate 1 hardware/platform trade-off models ([sims/outputs/](sims/outputs/gate1-v2-report.md)) | Modeled (`make test-sims`); BOM/TCO figures (`sims/outputs/sim6_*`) are model outputs, not quotes |
+
+## Active repository layout
+
+- [uncp-v1.0.md](uncp-v1.0.md) — Ground-up `UNCP-W1` architecture and protocol specification (Gate 1 locked).
+- [include/uncp_abi.h](include/uncp_abi.h) — Clean-room C11 wire ABI header (`0x0100..0x0413`, `0x0000..0x00FF` reserved zero, 38 registers, 80 constants, 9 structs, 43 fields, 52 `_Static_assert`s).
+- [docs/uncp-abi-provenance.json](docs/uncp-abi-provenance.json) — Machine-readable three-way provenance manifest matching `include/uncp_abi.h` and `uncp-v1.0.md`.
+- [scripts/verify_wire_provenance.py](scripts/verify_wire_provenance.py) — Deterministic provenance, C11 layout/macro probe, header-guard, and anti-cribbing verifier.
+- [tests/test_wire_v1_provenance.py](tests/test_wire_v1_provenance.py) — Positive and adversarial disconfirming mutation suite.
+- [Makefile](Makefile) — Active verification targets (`verify-provenance`, `check-header`, `test-provenance`, `check`, `test-sims`).
+- [UNCP-NVMe.md](UNCP-NVMe.md) — Historical inventory of the 38 NVMe-matching elements in the quarantined v0.2/v0.3 design.
+- [docs/transport-review.md](docs/transport-review.md), [docs/transport-candidate-v1.md](docs/transport-candidate-v1.md) — Historical review documents (superseded by `uncp-v1.0.md`).
+- [legacy-nvme-tainted/](legacy-nvme-tainted/README.md) — Quarantined v0.2/v0.3 specs, QEMU model, Linux driver, runtime, backend, conformance suite, SDK, and examples (retained strictly for provenance history).
+- [reviews/](reviews/) — Immutable review snapshots, audits, decisions, and archived rejected rounds (`reviews/uncp-v1-gate1/`, `reviews/uncp-v1-gate2/`, `reviews/wire-v1-gate1/`).
+
+## Quickstart (Phase 1 verification)
+
+Prerequisites: `gcc`, `make`, and `uv` (Python `3.15` managed by `uv`).
+
+```bash
+make check
+```
+
+Individual targets in [Makefile](Makefile):
+
+```bash
+uv run scripts/verify_wire_provenance.py
+gcc -x c -std=c11 -Wall -Wextra -Werror -Wpedantic -fsyntax-only include/uncp_abi.h
+uv run pytest -p no:cacheprovider tests/test_wire_v1_provenance.py -v
+make test-sims
+```
+
+Note: `_Static_assert` checks inside [include/uncp_abi.h](include/uncp_abi.h)
+are enforced under C11 (`-std=c11` or newer). C99 and C++17 consumers
+must verify layout via the C11 probe above.
+
+## Documentation index
+
+- **Protocol & ABI:** [uncp-v1.0.md](uncp-v1.0.md), [include/uncp_abi.h](include/uncp_abi.h), [docs/uncp-abi-provenance.json](docs/uncp-abi-provenance.json), [scripts/verify_wire_provenance.py](scripts/verify_wire_provenance.py).
+- **Platform hardware:** [architecture-v0.1.md](architecture-v0.1.md), [spec.md](spec.md), [prd-prototype.md](prd-prototype.md), [sims/outputs/gate1-v2-report.md](sims/outputs/gate1-v2-report.md).
+- **Quarantine & history:** [legacy-nvme-tainted/README.md](legacy-nvme-tainted/README.md), [UNCP-NVMe.md](UNCP-NVMe.md), [docs/transport-review.md](docs/transport-review.md), [docs/transport-candidate-v1.md](docs/transport-candidate-v1.md).
+- **Licensing:** [LICENSE.md](LICENSE.md) and [REUSE.toml](REUSE.toml).
+
+## MNCP vs UNCP
+
+- **MNCP** is the proposed hardware platform (baseboard, Bridge
+  Controller, compute module, memory array).
+- **UNCP** is the vendor-neutral host-link wire protocol so independent
+  silicon vendors can interoperate without reproducing the MNCP
+  baseboard.
 
 ## Licensing
 
-Separate tracks; see [LICENSE.md](LICENSE.md) and `REUSE.toml`:
+Separate tracks; see [LICENSE.md](LICENSE.md) and [REUSE.toml](REUSE.toml):
 
-- UNCP spec + vendor guide: Community-Spec-1.0
-- MNCP prose specs: CC-BY-4.0
-- `include/`, `runtime/`: Apache-2.0 OR MIT
-- `driver/linux/`: GPL-2.0-only
-- `qemu/`: GPL-2.0-or-later
-- Future schematics/PCB/RTL: CERN-OHL-W-2.0 (intent)
-
-## Get involved
-
-Useful now: UNCP review from silicon and driver people, additional
-model parity runs through `ggml-uncp`, QEMU/driver edge-case reports,
-and Gate 4 bench-validation partners (FPGA Bridge bring-up over real
-CopprLink/USB4). Open an issue with what you tried, the commit hash,
-and the log.
+- `uncp-v1.0.md`, `spec.md`, `architecture-v0.1.md`, `UNCP-NVMe.md`, prose: `CC-BY-4.0`
+- `Makefile`, `include/`, `docs/uncp-abi-provenance.json`, `scripts/verify_wire_provenance.py`, `tests/test_wire_v1_provenance.py`: `Apache-2.0 OR MIT`
+- Quarantined legacy specs and vendor guide (`legacy-nvme-tainted/`): `LicenseRef-Community-Spec-1.0`
+- Quarantined legacy Linux driver (`legacy-nvme-tainted/driver/linux/`): `GPL-2.0-only`
+- Quarantined legacy QEMU device model (`legacy-nvme-tainted/qemu/`): `GPL-2.0-or-later`
+- Future schematics, PCB, and RTL (no files yet): `CERN-OHL-W-2.0` (intent)

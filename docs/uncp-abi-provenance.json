@@ -1,0 +1,1707 @@
+{
+  "schema_version": "1.1",
+  "protocol_name": "UNCP-W1",
+  "protocol_version": "1.0",
+  "header_path": "include/uncp_abi.h",
+  "spec_path": "uncp-v1.0.md",
+  "legal_disclaimer": "Engineering provenance attestation and structural anti-cribbing metadata only. This manifest is not a legal opinion and does not constitute IP clearance.",
+  "files": [
+    {
+      "path": "include/uncp_abi.h",
+      "spdx_license": "Apache-2.0 OR MIT",
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Ground-up session-and-slot shared-memory wire protocol for UNCP v1.0. Little-endian integers with natural alignment, zero implicit padding, and 64-byte cacheline-sized slot and event records. BAR0 registers occupy 256-byte-aligned blocks at 0x0100, 0x0200, 0x0300, and 0x0400 with zero numeric or semantic overlap with NVMe or legacy UNCP v0.2/v0.3 BAR0 maps. Every register offset, bitfield, constant, struct, and field carries canonical provenance metadata matching docs/uncp-abi-provenance.json. Provenance notes and structural anti-cribbing checks are engineering controls, not legal IP clearance. Compile-time _Static_assert checks are enforced under C11 (-std=c11 or newer); C99 and C++17 consumers must verify layout via the C11 probe.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "path": "uncp-v1.0.md",
+      "spdx_license": "CC-BY-4.0",
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Phase 1 embedded-architect specification and Gate 1 planning criteria defining UNCP-W1 lifecycle, memory ordering, lost-wakeup protocol, failure containment, and all-findings-blocking gate governance.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard; PCI-SIG baseline discovery mechanisms are cited explicitly where referenced."
+    }
+  ],
+  "registers": [
+    {
+      "symbol": "UNCP_W1_REG_MAGIC",
+      "offset": "0x0100",
+      "width_bits": 32,
+      "access": "RO",
+      "block": 0,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Placed at offset 0x0100 inside Block 0 to avoid any numeric overlap with NVMe or legacy BAR0 maps and corroborate surprise removal.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_REG_PROTO_VERSION",
+      "offset": "0x0104",
+      "width_bits": 32,
+      "access": "RO",
+      "block": 0,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Adjacent to MAGIC in Block 0 at 0x0104 so discovery reads identity and version in a single cacheline.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_REG_FEATURES",
+      "offset": "0x0108",
+      "width_bits": 32,
+      "access": "RO",
+      "block": 0,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Distinct 32-bit feature flags register at 0x0108 conveying atomicity, MSI-X, FLR, tunneled link, and DMA coherency properties.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_REG_LIMITS_SLOTS",
+      "offset": "0x010C",
+      "width_bits": 32,
+      "access": "RO",
+      "block": 0,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Packs exact nonzero slot and event capacity bounds directly at 0x010C without zero-based offset arithmetic.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_REG_MAX_REQ_BYTES",
+      "offset": "0x0110",
+      "width_bits": 32,
+      "access": "RO",
+      "block": 0,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Bounds per-slot request allocation size at 0x0110 before the host driver allocates DMA buffers during bootstrap.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_REG_MAX_RESP_BYTES",
+      "offset": "0x0114",
+      "width_bits": 32,
+      "access": "RO",
+      "block": 0,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Bounds per-slot response allocation size at 0x0114 independently from request size for asymmetric compute responses.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_REG_MAX_REGIONS",
+      "offset": "0x0118",
+      "width_bits": 32,
+      "access": "RO",
+      "block": 0,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Advertises fixed device-side region table capacity at 0x0118 so hosts avoid over-registration storms.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_REG_TIMEOUT_MS",
+      "offset": "0x011C",
+      "width_bits": 32,
+      "access": "RO",
+      "block": 0,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Reports bootstrap, quiesce, and reset wait budget directly in milliseconds at 0x011C to eliminate unit scaling bugs.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_REG_MAX_REGION_BYTES_LO",
+      "offset": "0x0120",
+      "width_bits": 32,
+      "access": "RO",
+      "block": 0,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Split 32-bit MMIO pair at 0x0120 guarantees tear-free reads over PCIe links that do not issue atomic 64-bit MMIO transactions.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_REG_MAX_REGION_BYTES_HI",
+      "offset": "0x0124",
+      "width_bits": 32,
+      "access": "RO",
+      "block": 0,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Pairs with MAX_REGION_BYTES_LO at 0x0120 to support regions exceeding 4 GiB safely via 32-bit MMIO.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_REG_DEV_STATE",
+      "offset": "0x0200",
+      "width_bits": 32,
+      "access": "RO",
+      "block": 1,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Isolated in 256-byte Block 1 at 0x0200 to separate dynamic health telemetry from static discovery registers.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_REG_FAULT_REASON",
+      "offset": "0x0204",
+      "width_bits": 32,
+      "access": "RO",
+      "block": 1,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Gives hosts deterministic failure attribution at 0x0204 without scraping device logs or overloading state bits.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_REG_RESET_EPOCH",
+      "offset": "0x0208",
+      "width_bits": 32,
+      "access": "RO",
+      "block": 1,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Initializes to zero at power-on and increments modulo 2^32 on every completed hard reset or FLR at 0x0208.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_REG_ACTIVE_SESSION_LO",
+      "offset": "0x020C",
+      "width_bits": 32,
+      "access": "RO",
+      "block": 1,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Readback register at 0x020C written before DEV_STATE=ACTIVE and cleared to zero before DEV_STATE=IDLE on detach.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_REG_ACTIVE_SESSION_HI",
+      "offset": "0x0210",
+      "width_bits": 32,
+      "access": "RO",
+      "block": 1,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Completes the 64-bit active session readback pair started at 0x020C.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_REG_EVENT_DROPPED",
+      "offset": "0x0214",
+      "width_bits": 32,
+      "access": "RO",
+      "block": 1,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Surfaces event-table overflow explicitly at 0x0214 without wrapping to zero or overwriting undelivered event slots.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_REG_BOOT_SESSION_LO",
+      "offset": "0x0300",
+      "width_bits": 32,
+      "access": "RW",
+      "block": 2,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Placed in 256-byte Block 2 at 0x0300 to keep configuration writes isolated from telemetry and fast-path pokes.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_REG_BOOT_SESSION_HI",
+      "offset": "0x0304",
+      "width_bits": 32,
+      "access": "RW",
+      "block": 2,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Pairs with BOOT_SESSION_LO at 0x0300 to form a 64-bit session token preventing cross-session stale completion aliasing.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_REG_BOOT_SLOT_TBL_LO",
+      "offset": "0x0308",
+      "width_bits": 32,
+      "access": "RW",
+      "block": 2,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Single unified cacheline-sized slot array at 0x0308 replaces separate host submission and completion rings.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_REG_BOOT_SLOT_TBL_HI",
+      "offset": "0x030C",
+      "width_bits": 32,
+      "access": "RW",
+      "block": 2,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Enables full 64-bit IOMMU IOVA addressing via 32-bit MMIO registers.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_REG_BOOT_REQ_ARENA_LO",
+      "offset": "0x0310",
+      "width_bits": 32,
+      "access": "RW",
+      "block": 2,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Separates DMA_TO_DEVICE request payloads from response payloads at 0x0310 for least-privilege IOMMU mappings.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_REG_BOOT_REQ_ARENA_HI",
+      "offset": "0x0314",
+      "width_bits": 32,
+      "access": "RW",
+      "block": 2,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Completes 64-bit IOVA specification for the DMA_TO_DEVICE request payload arena.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_REG_BOOT_RESP_ARENA_LO",
+      "offset": "0x0318",
+      "width_bits": 32,
+      "access": "RW",
+      "block": 2,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Separates DMA_FROM_DEVICE response payloads from request payloads at 0x0318 for least-privilege IOMMU mappings.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_REG_BOOT_RESP_ARENA_HI",
+      "offset": "0x031C",
+      "width_bits": 32,
+      "access": "RW",
+      "block": 2,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Completes 64-bit IOVA specification for the DMA_FROM_DEVICE response payload arena.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_REG_BOOT_EVENT_TBL_LO",
+      "offset": "0x0320",
+      "width_bits": 32,
+      "access": "RW",
+      "block": 2,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Dedicates a bounded host-mapped coherent region at 0x0320 exclusively to device-initiated asynchronous events.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_REG_BOOT_EVENT_TBL_HI",
+      "offset": "0x0324",
+      "width_bits": 32,
+      "access": "RW",
+      "block": 2,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Completes 64-bit IOVA specification for the asynchronous event table.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_REG_BOOT_SLOT_COUNT",
+      "offset": "0x0328",
+      "width_bits": 32,
+      "access": "RW",
+      "block": 2,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Placed at 0x0328; must be in range [1, LIMITS_SLOTS.max_slots] using direct counts without off-by-one confusion.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_REG_BOOT_EVENT_COUNT",
+      "offset": "0x032C",
+      "width_bits": 32,
+      "access": "RW",
+      "block": 2,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Placed at 0x032C; must be in range [1, LIMITS_SLOTS.max_events] to decouple event buffering from request slots.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_REG_BOOT_REQ_STRIDE",
+      "offset": "0x0330",
+      "width_bits": 32,
+      "access": "RW",
+      "block": 2,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Placed at 0x0330; must be nonzero, a multiple of UNCP_W1_PAYLOAD_STRIDE_ALIGN (128B), and at most MAX_REQ_BYTES.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_REG_BOOT_RESP_STRIDE",
+      "offset": "0x0334",
+      "width_bits": 32,
+      "access": "RW",
+      "block": 2,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Placed at 0x0334; must be at least sizeof(struct uncp_w1_resp_hdr), a multiple of 128B, and at most MAX_RESP_BYTES.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_REG_BOOT_MSIX_RESP",
+      "offset": "0x0338",
+      "width_bits": 32,
+      "access": "RW",
+      "block": 2,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Placed at 0x0338; value UNCP_W1_MSIX_DISABLED selects polling mode without separate interrupt-mask registers.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_REG_BOOT_MSIX_EVENT",
+      "offset": "0x033C",
+      "width_bits": 32,
+      "access": "RW",
+      "block": 2,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Placed at 0x033C; separates event interrupts from response interrupts so hosts can prioritize fault events cleanly.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_REG_BOOT_CONTROL",
+      "offset": "0x0340",
+      "width_bits": 32,
+      "access": "RW",
+      "block": 2,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Placed at 0x0340; host writes a BOOT_CTRL command and polls until readback equals NOP before inspecting DEV_STATE and FAULT_REASON.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_REG_HOST_POKE_SEQ",
+      "offset": "0x0400",
+      "width_bits": 32,
+      "access": "WO",
+      "block": 3,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Pure wakeup hint isolated in 256-byte Block 3 at 0x0400; correctness never depends on a 1:1 poke-to-request ratio.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_REG_DEV_RESP_EPOCH",
+      "offset": "0x0404",
+      "width_bits": 32,
+      "access": "RO",
+      "block": 3,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Placed at 0x0404; enables the host to compare observed response progress against the armed epoch without lost wakeups.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_REG_HOST_ARM_RESP_EPOCH",
+      "offset": "0x0408",
+      "width_bits": 32,
+      "access": "RW",
+      "block": 3,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Placed at 0x0408; endpoint atomically triggers MSI-X on any mismatch against DEV_RESP_EPOCH after arm writes or increments.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_REG_DEV_EVENT_EPOCH",
+      "offset": "0x040C",
+      "width_bits": 32,
+      "access": "RO",
+      "block": 3,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Placed at 0x040C; mirror of DEV_RESP_EPOCH dedicated to the independent coherent asynchronous event table.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_REG_HOST_ARM_EVENT_EPOCH",
+      "offset": "0x0410",
+      "width_bits": 32,
+      "access": "RW",
+      "block": 3,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Placed at 0x0410; provides lost-wakeup-free interrupt arming for asynchronous events independent of request completions.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    }
+  ],
+  "bitfields_and_constants": [
+    {
+      "symbol": "UNCP_W1_PCIE_CLASS_ACCEL",
+      "value": "0x120000U",
+      "bit_range": null,
+      "origin": "PCI_SIG_BASELINE",
+      "pci_sig_reference": "PCI Code and ID Assignment Specification, Base Class 12h (Processing Accelerators), Sub-Class 00h, Interface 00h.",
+      "design_note": "Standard PCIe class triplet so host OS discovery identifies the function as an accelerator without reusing any storage class code.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard; adopts only the cited PCI-SIG baseline class identifier."
+    },
+    {
+      "symbol": "UNCP_W1_VSEC_EXT_CAP_ID",
+      "value": "0x000BU",
+      "bit_range": null,
+      "origin": "PCI_SIG_BASELINE",
+      "pci_sig_reference": "PCI Express Base Specification, Vendor-Specific Extended Capability ID 000Bh.",
+      "design_note": "Uses the standard PCIe extended capability container mechanism to advertise the UNCP-W1 BAR index and control window offset.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard; adopts only the cited PCI-SIG baseline capability identifier."
+    },
+    {
+      "symbol": "UNCP_W1_VSEC_EXT_CAP_ID_MASK",
+      "value": "0x0000FFFFU",
+      "bit_range": "15:0",
+      "origin": "PCI_SIG_BASELINE",
+      "pci_sig_reference": "PCI Express Base Specification, Extended Capability Header bits 15:0.",
+      "design_note": "Extracts the standard PCIe extended capability ID dword field without magic literals in discovery code.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard; adopts only the cited PCI-SIG baseline bitfield mask."
+    },
+    {
+      "symbol": "UNCP_W1_VSEC_HDR_ID_MASK",
+      "value": "0x0000FFFFU",
+      "bit_range": "15:0",
+      "origin": "PCI_SIG_BASELINE",
+      "pci_sig_reference": "PCI Express Base Specification, Vendor-Specific Header bits 15:0.",
+      "design_note": "Masks the vendor-assigned 16-bit VSEC identifier field inside the PCIe VSEC header dword.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard; adopts only the cited PCI-SIG baseline bitfield mask."
+    },
+    {
+      "symbol": "UNCP_W1_VSEC_HDR_REV_SHIFT",
+      "value": "16U",
+      "bit_range": "19:16",
+      "origin": "PCI_SIG_BASELINE",
+      "pci_sig_reference": "PCI Express Base Specification, Vendor-Specific Header bits 19:16.",
+      "design_note": "Extracts the 4-bit VSEC revision field during PCIe config-space probing.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard; adopts only the cited PCI-SIG baseline bitfield shift."
+    },
+    {
+      "symbol": "UNCP_W1_VSEC_HDR_LEN_SHIFT",
+      "value": "20U",
+      "bit_range": "31:20",
+      "origin": "PCI_SIG_BASELINE",
+      "pci_sig_reference": "PCI Express Base Specification, Vendor-Specific Header bits 31:20.",
+      "design_note": "Extracts the total VSEC structure byte length field during PCIe config-space probing.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard; adopts only the cited PCI-SIG baseline bitfield shift."
+    },
+    {
+      "symbol": "UNCP_W1_VSEC_ID",
+      "value": "0x5557U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "16-bit integer 0x5557U (little-endian wire bytes 0x57, 0x55), chosen to distinguish UNCP-W1 from the legacy v0.2/v0.3 VSEC identifier 0x554EU.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_VSEC_REV",
+      "value": "1U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Starts at revision 1 for the ground-up UNCP-W1 wire protocol layout.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_VSEC_LEN",
+      "value": "24U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Six 32-bit fields covering PCIe headers plus UNCP-W1 magic, version, BAR selector, and aligned window offset.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_VSEC_BAR_MASK",
+      "value": "0x00000007U",
+      "bit_range": "2:0",
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Encodes PCIe BAR index 0 through 5 in bits 2:0 with higher bits reserved as zero in revision 1.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_MAGIC",
+      "value": "0x31575055U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Unique magic value verified in both PCIe VSEC discovery and BAR0 offset 0x0100 to reject legacy v0.2/v0.3 devices.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_PROTO_VERSION",
+      "value": "0x00010000U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Incompatible major version encoding designed so drivers never fall back silently to legacy UNCP v0.2/v0.3 transports.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_PROTO_MAJOR_SHIFT",
+      "value": "16U",
+      "bit_range": "31:16",
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Places major version in the upper 16 bits for direct unsigned integer comparison.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_PROTO_MINOR_MASK",
+      "value": "0x0000FFFFU",
+      "bit_range": "15:0",
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Separates backward-compatible minor revisions from breaking major revisions.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_BAR0_SIZE",
+      "value": "0x1000U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Single 4 KiB page leaving 0x0000..0x00FF reserved zero and hosting four 256-byte register blocks at 0x0100..0x04FF.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_WINDOW_ALIGN",
+      "value": "0x1000U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "4096-byte alignment matches common IOMMU page granularity and isolates DMA mappings from unrelated host pages.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_PAYLOAD_STRIDE_ALIGN",
+      "value": "128U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "128-byte stride alignment prevents false sharing and cacheline clobbering on ARCH_DMA_MINALIGN=128 AArch64 hosts.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_FEAT_ATOMIC_STATE32",
+      "value": "(1U << 0)",
+      "bit_range": "0:0",
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Explicitly advertises the hardware atomicity prerequisite required before activating shared-memory slot transitions.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_FEAT_MSIX",
+      "value": "(1U << 1)",
+      "bit_range": "1:1",
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Signals whether the host may program MSI-X vectors during bootstrap or must operate in polling mode.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_FEAT_FLR",
+      "value": "(1U << 2)",
+      "bit_range": "2:2",
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Informs the host recovery path whether FLR can be relied on to stop outstanding DMA prior to unmapping.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_FEAT_TUNNELED_LINK",
+      "value": "(1U << 3)",
+      "bit_range": "3:3",
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Allows host runtime policy to select conservative timeout and surprise-removal handling on tunneled links.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_FEAT_COHERENT_DMA",
+      "value": "(1U << 4)",
+      "bit_range": "4:4",
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Lets drivers know whether streaming arenas require explicit cache clean/invalidate maintenance beyond ordering barriers.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_LIMITS_MAX_SLOTS_MASK",
+      "value": "0x0000FFFFU",
+      "bit_range": "15:0",
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Exact unsigned 16-bit maximum count in range 1 through 4096 without off-by-one encoding.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_LIMITS_MAX_EVENTS_SHIFT",
+      "value": "16U",
+      "bit_range": "31:16",
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Places exact event slot ceiling in the upper 16 bits of LIMITS_SLOTS.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_LIMITS_MAX_EVENTS_MASK",
+      "value": "0xFFFF0000U",
+      "bit_range": "31:16",
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Complements UNCP_W1_LIMITS_MAX_SLOTS_MASK across bits 31:16.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_MAX_SLOTS_BOUND",
+      "value": "4096U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Bounds host and device table allocations to prevent arithmetic overflow and denial-of-service sizing.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_MAX_EVENTS_BOUND",
+      "value": "1024U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Bounds device-to-host event table memory while covering bursty health and fault notifications.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_DEV_STATE_OFFLINE",
+      "value": "0U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Initial reset value before internal self-test transitions the device to IDLE.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_DEV_STATE_IDLE",
+      "value": "1U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Ensures no host DMA mappings are active before session parameters are validated.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_DEV_STATE_ACTIVE",
+      "value": "2U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Only state in which the device may access host slot, arena, event, or registered region memory.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_DEV_STATE_QUIESCING",
+      "value": "3U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Explicit barrier state; hosts may unmap session memory only after observing IDLE with DMA quiesce guarantee.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_DEV_STATE_FAULT",
+      "value": "4U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Stops further slot processing cleanly, notifies host epochs, and preserves FAULT_REASON until HARD_RESET or FLR.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_FAULT_NONE",
+      "value": "0U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Default cleared value when device operates nominally or after a valid ATTACH_SESSION transition.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_FAULT_BOOTSTRAP_INVALID",
+      "value": "1U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Pinpoints rejected ATTACH_SESSION requests while keeping the device in IDLE safely.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_FAULT_SLOT_PROTOCOL",
+      "value": "2U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Used when a malformed slot state or header cannot be answered safely inside its bounded response buffer.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_FAULT_DMA_FAULT",
+      "value": "3U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Forces immediate transition to FAULT to halt further potentially corrupt memory accesses.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_FAULT_WATCHDOG",
+      "value": "4U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Ensures hung compute operations transition to a host-observable terminal fault state.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_FAULT_HW_INTERNAL",
+      "value": "5U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Covers ECC uncorrectable errors and internal bridge parity faults outside host protocol violations.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_FAULT_POWER_LOSS",
+      "value": "6U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Reports power-rail collapse prior to host tearing down affected compute contexts.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_MSIX_DISABLED",
+      "value": "0xFFFFFFFFU",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Avoids colliding with valid MSI-X table index 0 while keeping register width 32 bits.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_BOOT_CTRL_NOP",
+      "value": "0U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Idle value written back after command completion or rejection so hosts detect handshake completion unambiguously.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_BOOT_CTRL_ATTACH_SESSION",
+      "value": "1U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Accepted only from IDLE; clears FAULT_REASON and epochs, sets ACTIVE_SESSION before DEV_STATE=ACTIVE, then clears to NOP.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_BOOT_CTRL_QUIESCE_DETACH",
+      "value": "2U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Accepted only from ACTIVE; cancels pending slots, waits for DMA quiesce, clears ACTIVE_SESSION before IDLE, then clears to NOP.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_BOOT_CTRL_HARD_RESET",
+      "value": "3U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Accepted from any state using an integer command code completely independent of legacy ASCII subsystem reset triggers.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_SLOT_FORMAT_V1",
+      "value": "1U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Allows strict rejection of unrecognized slot record revisions prior to interpreting payload metadata.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_SLOT_STATE_FREE",
+      "value": "0U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Initial state and post-consumption release state in the 3-state single-owner slot lifecycle.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_SLOT_STATE_REQUEST",
+      "value": "1U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Published last by the host after DMA release ordering so the device observes consistent request fields.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_SLOT_STATE_RESPONSE",
+      "value": "2U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Published last by the device after DMA write ordering; device cannot touch the slot again until FREE.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_KIND_PING",
+      "value": "0x0001U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Minimal zero-payload round-trip probe for bootstrap verification and latency measurement.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_KIND_QUERY_INFO",
+      "value": "0x0002U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Replaces legacy Identify command naming and fixed 4096-byte storage-style buffer convention.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_KIND_REGION_REGISTER",
+      "value": "0x0003U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Returns an opaque 64-bit token so compute requests never carry raw arbitrary DMA addresses.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_KIND_REGION_UNREGISTER",
+      "value": "0x0004U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Requires device acknowledgment of quiesce before the host unpins or unmaps the underlying pages.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_KIND_CANCEL_REQUEST",
+      "value": "0x0005U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Targets UNCP-W1 64-bit request identifiers; OK confirms request acceptance, not DMA quiesce.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_KIND_CONTEXT_CREATE",
+      "value": "0x0010U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Groups context lifecycle commands cleanly in the 0x001x class range.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_KIND_CONTEXT_DESTROY",
+      "value": "0x0011U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Pairs with CONTEXT_CREATE in the 0x001x class range for explicit multi-process isolation.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_KIND_EXEC_COMMAND",
+      "value": "0x0020U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Decouples tensor and graph semantics completely from wire transport framing and DMA descriptor layout.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_KIND_POWER_CONTROL",
+      "value": "0x0030U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Grouped under the 0x003x device-management class separate from compute execution.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_KIND_TELEMETRY_READ",
+      "value": "0x0031U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Replaces legacy log-page numbering with a general bounded telemetry envelope request.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_OUTCOME_OK",
+      "value": "0U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Flat 32-bit outcome enum replacing bit-packed status words and multi-field status code types.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_OUTCOME_ERR_BAD_FORMAT",
+      "value": "1U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Distinct diagnostic outcome for mismatched slot schema revisions.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_OUTCOME_ERR_UNKNOWN_KIND",
+      "value": "2U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Sequential UNCP-W1 error enum assigned independently from legacy status values.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_OUTCOME_ERR_BAD_LENGTH",
+      "value": "3U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Explicitly catches truncated or oversized request envelopes prior to parsing body fields.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_OUTCOME_ERR_BAD_SESSION",
+      "value": "4U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Defends against stale cross-session requests being accepted silently.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_OUTCOME_ERR_BAD_REGION",
+      "value": "5U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Enforces strict session-scoped token validation before any bulk DMA operation.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_OUTCOME_ERR_ACCESS_DENIED",
+      "value": "6U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Separates permission violations cleanly from missing-token or bounds errors.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_OUTCOME_ERR_OUT_OF_RANGE",
+      "value": "7U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Returned whenever overflow-safe offset or length checks fail or slice length is zero.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_OUTCOME_ERR_NO_RESOURCES",
+      "value": "8U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Enables deterministic backpressure handling without dropping or corrupting existing state.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_OUTCOME_ERR_BUSY",
+      "value": "9U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Prevents unregistering active regions, destroying busy contexts, or accepting duplicate in-flight request IDs.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_OUTCOME_ERR_CANCELLED",
+      "value": "10U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Distinguishes intentional cancellation from unexpected execution failure.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_OUTCOME_ERR_DEVICE_FAULT",
+      "value": "11U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Signals the host to inspect BAR0 DEV_STATE and FAULT_REASON and begin recovery.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_OUTCOME_ERR_EXEC_FAILED",
+      "value": "12U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Carries engine-specific sub-status in struct uncp_w1_resp_hdr.detail_code.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_REGION_ACCESS_DEV_READ",
+      "value": "(1U << 0)",
+      "bit_range": "0:0",
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Explicit directional bit checked on every slice reference to match host IOMMU mapping direction.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_REGION_ACCESS_DEV_WRITE",
+      "value": "(1U << 1)",
+      "bit_range": "1:1",
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Independent write permission bit enforcing least-privilege read-only weight and input buffers.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_EVENT_STATE_EMPTY",
+      "value": "0U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Guarantees undelivered events are never overwritten by the device.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_EVENT_STATE_DELIVERED",
+      "value": "1U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Host consumes the record and resets state to EMPTY to return ownership.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_EVENT_HEALTH_WARNING",
+      "value": "1U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Distinct sequential event class replacing host-posted async event request queues.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_EVENT_THERMAL_THROTTLE",
+      "value": "2U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Reports dynamic clock and power throttling transitions with nanosecond timestamp.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_EVENT_POWER_LIMIT_CHANGE",
+      "value": "3U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Informs host schedulers when external power limits change without a host request.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_EVENT_CONTEXT_FAULT",
+      "value": "4U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Enables per-context teardown without terminating unrelated contexts in the session.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_EVENT_SESSION_FAULT",
+      "value": "5U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Complements BAR0 DEV_STATE=FAULT by recording fault details inside the event stream when an EMPTY slot exists.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    }
+  ],
+  "structs": [
+    {
+      "name": "uncp_w1_vsec",
+      "size_bytes": 24,
+      "alignment_bytes": 4,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Composes two standard PCI-SIG VSEC header dwords with four UNCP-W1 discovery fields in 24 bytes without padding; shares the 24-byte non-NVMe VSEC container shape of legacy UNCP v0.3 struct uncp_vsec at offsets 0..19 while assigning fresh VSEC ID, magic, revision, and window_offset semantics.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard; its first two dwords adopt the cited PCI-SIG VSEC header baseline.",
+      "fields": [
+        {
+          "name": "ext_cap_hdr",
+          "type": "uint32_t",
+          "offset": 0,
+          "size_bytes": 4,
+          "origin": "PCI_SIG_BASELINE",
+          "pci_sig_reference": "PCI Express Base Specification, Extended Capability Header format (32-bit at offset 0x00).",
+          "design_note": "Mandatory container dword linking this record in the PCIe extended capability list.",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard; adopts only the cited PCI-SIG baseline header format."
+        },
+        {
+          "name": "vsec_hdr",
+          "type": "uint32_t",
+          "offset": 4,
+          "size_bytes": 4,
+          "origin": "PCI_SIG_BASELINE",
+          "pci_sig_reference": "PCI Express Base Specification, Vendor-Specific Header format (32-bit at offset 0x04).",
+          "design_note": "Mandatory second dword carrying UNCP_W1_VSEC_ID, UNCP_W1_VSEC_REV, and UNCP_W1_VSEC_LEN.",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard; adopts only the cited PCI-SIG baseline header format."
+        },
+        {
+          "name": "magic",
+          "type": "uint32_t",
+          "offset": 8,
+          "size_bytes": 4,
+          "origin": "ORIGINAL_UNCP",
+          "design_note": "Allows config-space scanners to verify UNCP-W1 before mapping any BAR region.",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+        },
+        {
+          "name": "proto_version",
+          "type": "uint32_t",
+          "offset": 12,
+          "size_bytes": 4,
+          "origin": "ORIGINAL_UNCP",
+          "design_note": "Enables early incompatibility rejection before BAR0 initialization.",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+        },
+        {
+          "name": "bar_and_flags",
+          "type": "uint32_t",
+          "offset": 16,
+          "size_bytes": 4,
+          "origin": "ORIGINAL_UNCP",
+          "design_note": "Decouples hardware BAR placement from fixed BAR0 assumptions while remaining compact.",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+        },
+        {
+          "name": "window_offset",
+          "type": "uint32_t",
+          "offset": 20,
+          "size_bytes": 4,
+          "origin": "ORIGINAL_UNCP",
+          "design_note": "Must be a multiple of UNCP_W1_WINDOW_ALIGN (4096 bytes) so mapping respects MMU page boundaries.",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+        }
+      ]
+    },
+    {
+      "name": "uncp_w1_slot",
+      "size_bytes": 64,
+      "alignment_bytes": 8,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Single-slot ownership record padded explicitly to 64 bytes to isolate adjacent slots per cacheline and replace dual rings, doorbells, and 64B/16B queue entries.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard.",
+      "fields": [
+        {
+          "name": "state",
+          "type": "uint32_t",
+          "offset": 0,
+          "size_bytes": 4,
+          "origin": "ORIGINAL_UNCP",
+          "design_note": "Placed at offset 0 for direct 32-bit atomic release/acquire synchronization between host and device.",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+        },
+        {
+          "name": "format",
+          "type": "uint16_t",
+          "offset": 4,
+          "size_bytes": 2,
+          "origin": "ORIGINAL_UNCP",
+          "design_note": "Lets devices validate slot format explicitly before reading subsequent metadata fields.",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+        },
+        {
+          "name": "kind",
+          "type": "uint16_t",
+          "offset": 6,
+          "size_bytes": 2,
+          "origin": "ORIGINAL_UNCP",
+          "design_note": "16-bit kind space avoids packing flags or opcodes into dense legacy byte encodings.",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+        },
+        {
+          "name": "session_id",
+          "type": "uint64_t",
+          "offset": 8,
+          "size_bytes": 8,
+          "origin": "ORIGINAL_UNCP",
+          "design_note": "Binds every slot transaction explicitly to one session lifetime to catch stale cross-session traffic.",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+        },
+        {
+          "name": "request_id",
+          "type": "uint64_t",
+          "offset": 16,
+          "size_bytes": 8,
+          "origin": "ORIGINAL_UNCP",
+          "design_note": "64-bit width avoids wraparound ambiguity without requiring ring-head correlation.",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+        },
+        {
+          "name": "request_bytes",
+          "type": "uint32_t",
+          "offset": 24,
+          "size_bytes": 4,
+          "origin": "ORIGINAL_UNCP",
+          "design_note": "Bounded length header validated before device reads any bytes from the request payload arena.",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+        },
+        {
+          "name": "response_bytes",
+          "type": "uint32_t",
+          "offset": 28,
+          "size_bytes": 4,
+          "origin": "ORIGINAL_UNCP",
+          "design_note": "Explicit response length checked against BOOT_RESP_STRIDE and sizeof(struct uncp_w1_resp_hdr) before host parsing.",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+        },
+        {
+          "name": "reserved0",
+          "type": "uint64_t",
+          "offset": 32,
+          "size_bytes": 8,
+          "origin": "ORIGINAL_UNCP",
+          "design_note": "Expands struct uncp_w1_slot past 32 bytes to prevent adjacent slot false sharing; rejected if nonzero.",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+        },
+        {
+          "name": "reserved1",
+          "type": "uint64_t",
+          "offset": 40,
+          "size_bytes": 8,
+          "origin": "ORIGINAL_UNCP",
+          "design_note": "Explicit zero-validated word filling bytes 40..47 of the 64-byte slot record without implicit padding.",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+        },
+        {
+          "name": "reserved2",
+          "type": "uint64_t",
+          "offset": 48,
+          "size_bytes": 8,
+          "origin": "ORIGINAL_UNCP",
+          "design_note": "Explicit zero-validated word filling bytes 48..55 of the 64-byte slot record without implicit padding.",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+        },
+        {
+          "name": "reserved3",
+          "type": "uint64_t",
+          "offset": 56,
+          "size_bytes": 8,
+          "origin": "ORIGINAL_UNCP",
+          "design_note": "Completes the 64-byte cacheline-sized slot record with explicit zero validation.",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+        }
+      ]
+    },
+    {
+      "name": "uncp_w1_resp_hdr",
+      "size_bytes": 24,
+      "alignment_bytes": 8,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Echoes session and request identity inside the payload alongside a flat 32-bit outcome code.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard.",
+      "fields": [
+        {
+          "name": "session_id",
+          "type": "uint64_t",
+          "offset": 0,
+          "size_bytes": 8,
+          "origin": "ORIGINAL_UNCP",
+          "design_note": "Redundant payload-level echo lets the host detect torn or cross-session response buffers.",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+        },
+        {
+          "name": "request_id",
+          "type": "uint64_t",
+          "offset": 8,
+          "size_bytes": 8,
+          "origin": "ORIGINAL_UNCP",
+          "design_note": "Verified against the slot header and host tracking table before accepting any response body.",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+        },
+        {
+          "name": "outcome",
+          "type": "uint32_t",
+          "offset": 16,
+          "size_bytes": 4,
+          "origin": "ORIGINAL_UNCP",
+          "design_note": "Eliminates bit-packed status words, phase bits, and retry or more flags from completion encoding.",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+        },
+        {
+          "name": "detail_code",
+          "type": "uint32_t",
+          "offset": 20,
+          "size_bytes": 4,
+          "origin": "ORIGINAL_UNCP",
+          "design_note": "Carries secondary fault details cleanly without overloading the primary outcome enum.",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+        }
+      ]
+    },
+    {
+      "name": "uncp_w1_region_extent",
+      "size_bytes": 16,
+      "alignment_bytes": 8,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Flat address-and-length pair with no chaining bit, reserved bytes, type nibble, or subtype field.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard.",
+      "fields": [
+        {
+          "name": "dma_addr",
+          "type": "uint64_t",
+          "offset": 0,
+          "size_bytes": 8,
+          "origin": "ORIGINAL_UNCP",
+          "design_note": "Accepted only inside REGION_REGISTER; compute requests reference opaque region tokens instead.",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+        },
+        {
+          "name": "byte_len",
+          "type": "uint64_t",
+          "offset": 8,
+          "size_bytes": 8,
+          "origin": "ORIGINAL_UNCP",
+          "design_note": "64-bit width supports large weight and KV allocations without chaining descriptors.",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+        }
+      ]
+    },
+    {
+      "name": "uncp_w1_region_reg_req",
+      "size_bytes": 16,
+      "alignment_bytes": 4,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Precedes extent_count contiguous struct uncp_w1_region_extent entries inside the slot request buffer.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard.",
+      "fields": [
+        {
+          "name": "access_flags",
+          "type": "uint32_t",
+          "offset": 0,
+          "size_bytes": 4,
+          "origin": "ORIGINAL_UNCP",
+          "design_note": "Unknown upper bits must be zero; enforced before issuing any DMA transfer.",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+        },
+        {
+          "name": "context_id",
+          "type": "uint32_t",
+          "offset": 4,
+          "size_bytes": 4,
+          "origin": "ORIGINAL_UNCP",
+          "design_note": "Enables per-context isolation so one context cannot access another context's private registered buffers.",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+        },
+        {
+          "name": "extent_count",
+          "type": "uint32_t",
+          "offset": 8,
+          "size_bytes": 4,
+          "origin": "ORIGINAL_UNCP",
+          "design_note": "Request payload length must equal 16 + extent_count * 16 bytes using checked arithmetic.",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+        },
+        {
+          "name": "reserved",
+          "type": "uint32_t",
+          "offset": 12,
+          "size_bytes": 4,
+          "origin": "ORIGINAL_UNCP",
+          "design_note": "Keeps struct size 16 bytes with explicit zeroing to prevent uninitialized host memory leaks.",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+        }
+      ]
+    },
+    {
+      "name": "uncp_w1_region_reg_resp",
+      "size_bytes": 16,
+      "alignment_bytes": 8,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Returns the opaque session-scoped region handle and validated aggregate byte length.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard.",
+      "fields": [
+        {
+          "name": "region_token",
+          "type": "uint64_t",
+          "offset": 0,
+          "size_bytes": 8,
+          "origin": "ORIGINAL_UNCP",
+          "design_note": "Prevents reuse of stale tokens across unregister or session replacement cycles.",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+        },
+        {
+          "name": "total_bytes",
+          "type": "uint64_t",
+          "offset": 8,
+          "size_bytes": 8,
+          "origin": "ORIGINAL_UNCP",
+          "design_note": "Confirms the device's overflow-checked total size matches the host mapping size.",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+        }
+      ]
+    },
+    {
+      "name": "uncp_w1_region_unreg_req",
+      "size_bytes": 8,
+      "alignment_bytes": 8,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Explicitly requests device release of one opaque region token prior to host unmapping.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard.",
+      "fields": [
+        {
+          "name": "region_token",
+          "type": "uint64_t",
+          "offset": 0,
+          "size_bytes": 8,
+          "origin": "ORIGINAL_UNCP",
+          "design_note": "Device returns ERR_BUSY if active operations still hold a reference to this token.",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+        }
+      ]
+    },
+    {
+      "name": "uncp_w1_region_slice",
+      "size_bytes": 24,
+      "alignment_bytes": 8,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Used by compute and graph payloads instead of raw physical addresses or chained scatter-gather lists.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard.",
+      "fields": [
+        {
+          "name": "region_token",
+          "type": "uint64_t",
+          "offset": 0,
+          "size_bytes": 8,
+          "origin": "ORIGINAL_UNCP",
+          "design_note": "Looked up atomically in the device region table with session, context, and direction authorization checks.",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+        },
+        {
+          "name": "byte_offset",
+          "type": "uint64_t",
+          "offset": 8,
+          "size_bytes": 8,
+          "origin": "ORIGINAL_UNCP",
+          "design_note": "Enables sub-buffer tensor addressing while keeping validation strictly overflow-safe.",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+        },
+        {
+          "name": "byte_len",
+          "type": "uint64_t",
+          "offset": 16,
+          "size_bytes": 8,
+          "origin": "ORIGINAL_UNCP",
+          "design_note": "Checked against remaining region bytes to prohibit zero-length ambiguity and wraparound out-of-bounds DMA.",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+        }
+      ]
+    },
+    {
+      "name": "uncp_w1_event_slot",
+      "size_bytes": 64,
+      "alignment_bytes": 8,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Dedicated bounded coherent event slot table avoiding host-posted async event requests and preventing event overwrite.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard.",
+      "fields": [
+        {
+          "name": "state",
+          "type": "uint32_t",
+          "offset": 0,
+          "size_bytes": 4,
+          "origin": "ORIGINAL_UNCP",
+          "design_note": "Device writes record bytes first and publishes DELIVERED last; host clears to EMPTY after consuming.",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+        },
+        {
+          "name": "event_kind",
+          "type": "uint16_t",
+          "offset": 4,
+          "size_bytes": 2,
+          "origin": "ORIGINAL_UNCP",
+          "design_note": "Identifies the semantic meaning of arg0 through arg3 without overloading request outcomes.",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+        },
+        {
+          "name": "reserved",
+          "type": "uint16_t",
+          "offset": 6,
+          "size_bytes": 2,
+          "origin": "ORIGINAL_UNCP",
+          "design_note": "Keeps event_kind and session_id naturally aligned with explicit zeroing.",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+        },
+        {
+          "name": "session_id",
+          "type": "uint64_t",
+          "offset": 8,
+          "size_bytes": 8,
+          "origin": "ORIGINAL_UNCP",
+          "design_note": "Lets the host discard stale events immediately after session teardown or reset.",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+        },
+        {
+          "name": "event_seq",
+          "type": "uint64_t",
+          "offset": 16,
+          "size_bytes": 8,
+          "origin": "ORIGINAL_UNCP",
+          "design_note": "Lets the host order concurrent event slots and pinpoint exact drop gaps alongside BAR0 EVENT_DROPPED.",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+        },
+        {
+          "name": "timestamp_ns",
+          "type": "uint64_t",
+          "offset": 24,
+          "size_bytes": 8,
+          "origin": "ORIGINAL_UNCP",
+          "design_note": "Provides hardware event ordering context independent of host interrupt latency.",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+        },
+        {
+          "name": "arg0",
+          "type": "uint64_t",
+          "offset": 32,
+          "size_bytes": 8,
+          "origin": "ORIGINAL_UNCP",
+          "design_note": "Generic fixed-width argument slot keeping the event record exactly 64 bytes (one cacheline).",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+        },
+        {
+          "name": "arg1",
+          "type": "uint64_t",
+          "offset": 40,
+          "size_bytes": 8,
+          "origin": "ORIGINAL_UNCP",
+          "design_note": "Generic fixed-width argument slot keeping the event record self-contained without DMA chasing.",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+        },
+        {
+          "name": "arg2",
+          "type": "uint64_t",
+          "offset": 48,
+          "size_bytes": 8,
+          "origin": "ORIGINAL_UNCP",
+          "design_note": "Generic fixed-width argument slot for context IDs, fault addresses, or threshold values.",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+        },
+        {
+          "name": "arg3",
+          "type": "uint64_t",
+          "offset": 56,
+          "size_bytes": 8,
+          "origin": "ORIGINAL_UNCP",
+          "design_note": "Completes the 64-byte cacheline event record with zero implicit padding.",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+        }
+      ]
+    }
+  ]
+}
