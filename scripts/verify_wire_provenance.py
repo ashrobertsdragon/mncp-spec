@@ -34,7 +34,7 @@ ALLOWED_ORIGINAL_NON_COPYING_CONFIRMATIONS: frozenset[str] = frozenset(
     {
         "Confirmed not copied from any commercial standard.",
         "Confirmed not copied from any commercial standard; PCI-SIG baseline discovery mechanisms are cited explicitly where referenced.",
-        "Confirmed not copied from any commercial standard; its first two dwords adopt the cited PCI-SIG VSEC header baseline.",
+        "Confirmed not copied from any commercial standard; its first three dwords adopt the cited PCI-SIG DVSEC header baseline.",
     }
 )
 ALLOWED_PCI_SIG_NON_COPYING_CONFIRMATIONS: frozenset[str] = frozenset(
@@ -56,14 +56,16 @@ PLAIN_NON_COPYING_CONFIRMATION: str = (
 EXPECTED_SPECIAL_NON_COPYING_CONFIRMATIONS: dict[str, str] = {
     "file:uncp-v1.0.md": "Confirmed not copied from any commercial standard; PCI-SIG baseline discovery mechanisms are cited explicitly where referenced.",
     "constant:UNCP_W1_PCIE_CLASS_ACCEL": "Confirmed not copied from any commercial standard; adopts only the cited PCI-SIG baseline class identifier.",
-    "constant:UNCP_W1_VSEC_EXT_CAP_ID": "Confirmed not copied from any commercial standard; adopts only the cited PCI-SIG baseline capability identifier.",
-    "constant:UNCP_W1_VSEC_EXT_CAP_ID_MASK": "Confirmed not copied from any commercial standard; adopts only the cited PCI-SIG baseline bitfield mask.",
-    "constant:UNCP_W1_VSEC_HDR_ID_MASK": "Confirmed not copied from any commercial standard; adopts only the cited PCI-SIG baseline bitfield mask.",
-    "constant:UNCP_W1_VSEC_HDR_REV_SHIFT": "Confirmed not copied from any commercial standard; adopts only the cited PCI-SIG baseline bitfield shift.",
-    "constant:UNCP_W1_VSEC_HDR_LEN_SHIFT": "Confirmed not copied from any commercial standard; adopts only the cited PCI-SIG baseline bitfield shift.",
-    "struct:uncp_w1_vsec": "Confirmed not copied from any commercial standard; its first two dwords adopt the cited PCI-SIG VSEC header baseline.",
-    "field:uncp_w1_vsec.ext_cap_hdr": "Confirmed not copied from any commercial standard; adopts only the cited PCI-SIG baseline header format.",
-    "field:uncp_w1_vsec.vsec_hdr": "Confirmed not copied from any commercial standard; adopts only the cited PCI-SIG baseline header format.",
+    "constant:UNCP_W1_DVSEC_EXT_CAP_ID": "Confirmed not copied from any commercial standard; adopts only the cited PCI-SIG baseline capability identifier.",
+    "constant:UNCP_W1_DVSEC_EXT_CAP_ID_MASK": "Confirmed not copied from any commercial standard; adopts only the cited PCI-SIG baseline bitfield mask.",
+    "constant:UNCP_W1_DVSEC_HDR1_VENDOR_ID_MASK": "Confirmed not copied from any commercial standard; adopts only the cited PCI-SIG baseline bitfield mask.",
+    "constant:UNCP_W1_DVSEC_HDR2_ID_MASK": "Confirmed not copied from any commercial standard; adopts only the cited PCI-SIG baseline bitfield mask.",
+    "constant:UNCP_W1_DVSEC_HDR1_REV_SHIFT": "Confirmed not copied from any commercial standard; adopts only the cited PCI-SIG baseline bitfield shift.",
+    "constant:UNCP_W1_DVSEC_HDR1_LEN_SHIFT": "Confirmed not copied from any commercial standard; adopts only the cited PCI-SIG baseline bitfield shift.",
+    "struct:uncp_w1_dvsec": "Confirmed not copied from any commercial standard; its first three dwords adopt the cited PCI-SIG DVSEC header baseline.",
+    "field:uncp_w1_dvsec.ext_cap_hdr": "Confirmed not copied from any commercial standard; adopts only the cited PCI-SIG baseline header format.",
+    "field:uncp_w1_dvsec.dvsec_hdr1": "Confirmed not copied from any commercial standard; adopts only the cited PCI-SIG baseline header format.",
+    "field:uncp_w1_dvsec.dvsec_hdr2": "Confirmed not copied from any commercial standard; adopts only the cited PCI-SIG baseline header format.",
 }
 ALLOWED_SPEC_NON_ASCII: frozenset[str] = frozenset(
     {"\u00a7", "\u2013", "\u2014", "\u222a", "\u226a"}
@@ -71,13 +73,15 @@ ALLOWED_SPEC_NON_ASCII: frozenset[str] = frozenset(
 EXPECTED_PCI_SIG_BASELINE_ENTRIES: frozenset[str] = frozenset(
     {
         "constant:UNCP_W1_PCIE_CLASS_ACCEL",
-        "constant:UNCP_W1_VSEC_EXT_CAP_ID",
-        "constant:UNCP_W1_VSEC_EXT_CAP_ID_MASK",
-        "constant:UNCP_W1_VSEC_HDR_ID_MASK",
-        "constant:UNCP_W1_VSEC_HDR_REV_SHIFT",
-        "constant:UNCP_W1_VSEC_HDR_LEN_SHIFT",
-        "field:uncp_w1_vsec.ext_cap_hdr",
-        "field:uncp_w1_vsec.vsec_hdr",
+        "constant:UNCP_W1_DVSEC_EXT_CAP_ID",
+        "constant:UNCP_W1_DVSEC_EXT_CAP_ID_MASK",
+        "constant:UNCP_W1_DVSEC_HDR1_VENDOR_ID_MASK",
+        "constant:UNCP_W1_DVSEC_HDR1_REV_SHIFT",
+        "constant:UNCP_W1_DVSEC_HDR1_LEN_SHIFT",
+        "constant:UNCP_W1_DVSEC_HDR2_ID_MASK",
+        "field:uncp_w1_dvsec.ext_cap_hdr",
+        "field:uncp_w1_dvsec.dvsec_hdr1",
+        "field:uncp_w1_dvsec.dvsec_hdr2",
     }
 )
 EXPECTED_FILE_SPDX: dict[str, str] = {
@@ -86,9 +90,9 @@ EXPECTED_FILE_SPDX: dict[str, str] = {
 }
 ALLOWED_EXT_CAP_PCI_SIG_SYMBOLS: frozenset[str] = frozenset(
     {
-        "UNCP_W1_VSEC_EXT_CAP_ID",
-        "UNCP_W1_VSEC_EXT_CAP_ID_MASK",
-        "uncp_w1_vsec.ext_cap_hdr",
+        "UNCP_W1_DVSEC_EXT_CAP_ID",
+        "UNCP_W1_DVSEC_EXT_CAP_ID_MASK",
+        "uncp_w1_dvsec.ext_cap_hdr",
     }
 )
 ALLOWED_INCLUDES: frozenset[str] = frozenset(
@@ -171,32 +175,34 @@ EXPECTED_SPEC_3_10_HEADING: str = (
 )
 EXPECTED_SPEC_3_10_BULLET_LABELS: frozenset[str] = frozenset(
     {
-        "Discovery & alignment (17)",
-        "Feature bits for `UNCP_W1_REG_FEATURES` (5)",
-        "Capacity bounds for `UNCP_W1_REG_LIMITS_SLOTS` (5)",
+        "Discovery & alignment (19)",
+        "Feature bits for `UNCP_W1_REG_FEATURES` (6)",
+        "Capacity bounds (6)",
         "Device states for `UNCP_W1_REG_DEV_STATE` (5)",
         "Fault reasons for `UNCP_W1_REG_FAULT_REASON` (7)",
         "Bootstrap & MSI-X (5)",
         "Slots (4)",
-        "Request kinds (10)",
+        "Request kinds (11)",
         "Response outcomes (13)",
-        "Region access bits (2)",
+        "Region access and part bits (3)",
         "Events (7)",
     }
 )
 EXPECTED_SPEC_3_10_CATEGORY_SYMBOLS: dict[str, frozenset[str]] = {
-    "Discovery & alignment (17)": frozenset(
+    "Discovery & alignment (19)": frozenset(
         {
             "UNCP_W1_PCIE_CLASS_ACCEL",
-            "UNCP_W1_VSEC_EXT_CAP_ID",
-            "UNCP_W1_VSEC_EXT_CAP_ID_MASK",
-            "UNCP_W1_VSEC_HDR_ID_MASK",
-            "UNCP_W1_VSEC_HDR_REV_SHIFT",
-            "UNCP_W1_VSEC_HDR_LEN_SHIFT",
-            "UNCP_W1_VSEC_ID",
-            "UNCP_W1_VSEC_REV",
-            "UNCP_W1_VSEC_LEN",
-            "UNCP_W1_VSEC_BAR_MASK",
+            "UNCP_W1_DVSEC_EXT_CAP_ID",
+            "UNCP_W1_DVSEC_EXT_CAP_ID_MASK",
+            "UNCP_W1_DVSEC_HDR1_VENDOR_ID_MASK",
+            "UNCP_W1_DVSEC_HDR1_REV_SHIFT",
+            "UNCP_W1_DVSEC_HDR1_LEN_SHIFT",
+            "UNCP_W1_DVSEC_HDR2_ID_MASK",
+            "UNCP_W1_DVSEC_VENDOR_ID",
+            "UNCP_W1_DVSEC_ID",
+            "UNCP_W1_DVSEC_REV",
+            "UNCP_W1_DVSEC_LEN",
+            "UNCP_W1_DVSEC_BAR_MASK",
             "UNCP_W1_MAGIC",
             "UNCP_W1_PROTO_VERSION",
             "UNCP_W1_PROTO_MAJOR_SHIFT",
@@ -206,22 +212,24 @@ EXPECTED_SPEC_3_10_CATEGORY_SYMBOLS: dict[str, frozenset[str]] = {
             "UNCP_W1_PAYLOAD_STRIDE_ALIGN",
         }
     ),
-    "Feature bits for `UNCP_W1_REG_FEATURES` (5)": frozenset(
+    "Feature bits for `UNCP_W1_REG_FEATURES` (6)": frozenset(
         {
             "UNCP_W1_FEAT_ATOMIC_STATE32",
             "UNCP_W1_FEAT_MSIX",
             "UNCP_W1_FEAT_FLR",
             "UNCP_W1_FEAT_TUNNELED_LINK",
             "UNCP_W1_FEAT_COHERENT_DMA",
+            "UNCP_W1_FEAT_RECOVERY_SCAN",
         }
     ),
-    "Capacity bounds for `UNCP_W1_REG_LIMITS_SLOTS` (5)": frozenset(
+    "Capacity bounds (6)": frozenset(
         {
             "UNCP_W1_LIMITS_MAX_SLOTS_MASK",
             "UNCP_W1_LIMITS_MAX_EVENTS_SHIFT",
             "UNCP_W1_LIMITS_MAX_EVENTS_MASK",
             "UNCP_W1_MAX_SLOTS_BOUND",
             "UNCP_W1_MAX_EVENTS_BOUND",
+            "UNCP_W1_MIN_REGION_EXTENTS",
         }
     ),
     "Device states for `UNCP_W1_REG_DEV_STATE` (5)": frozenset(
@@ -261,13 +269,14 @@ EXPECTED_SPEC_3_10_CATEGORY_SYMBOLS: dict[str, frozenset[str]] = {
             "UNCP_W1_SLOT_STATE_RESPONSE",
         }
     ),
-    "Request kinds (10)": frozenset(
+    "Request kinds (11)": frozenset(
         {
             "UNCP_W1_KIND_PING",
             "UNCP_W1_KIND_QUERY_INFO",
             "UNCP_W1_KIND_REGION_REGISTER",
             "UNCP_W1_KIND_REGION_UNREGISTER",
             "UNCP_W1_KIND_CANCEL_REQUEST",
+            "UNCP_W1_KIND_REGION_EXTEND",
             "UNCP_W1_KIND_CONTEXT_CREATE",
             "UNCP_W1_KIND_CONTEXT_DESTROY",
             "UNCP_W1_KIND_EXEC_COMMAND",
@@ -292,10 +301,11 @@ EXPECTED_SPEC_3_10_CATEGORY_SYMBOLS: dict[str, frozenset[str]] = {
             "UNCP_W1_OUTCOME_ERR_EXEC_FAILED",
         }
     ),
-    "Region access bits (2)": frozenset(
+    "Region access and part bits (3)": frozenset(
         {
             "UNCP_W1_REGION_ACCESS_DEV_READ",
             "UNCP_W1_REGION_ACCESS_DEV_WRITE",
+            "UNCP_W1_REGION_PART_MORE",
         }
     ),
     "Events (7)": frozenset(
@@ -323,7 +333,7 @@ EXPECTED_SPEC_3_2_HEADER: str = (
 EXPECTED_SPEC_3_2_SEPARATOR: str = "| --- | --- | --- | --- | --- | --- |"
 EXPECTED_SPEC_RESERVED_SENTENCE: str = (
     "Offsets `0x0000..0x00FF`, `0x0128..0x01FF`, `0x0218..0x02FF`, "
-    "`0x0344..0x03FF`, and `0x0414..0x0FFF` are reserved (reads return `0`, writes ignored)."
+    "`0x0344..0x03FF`, and `0x0418..0x0FFF` are reserved (reads return `0`, writes ignored)."
 )
 EXPECTED_REG_RESET_EXACT: dict[str, str] = {
     "UNCP_W1_REG_MAGIC": "`0x31575055`",
@@ -364,6 +374,7 @@ EXPECTED_REG_RESET_EXACT: dict[str, str] = {
     "UNCP_W1_REG_HOST_ARM_RESP_EPOCH": "`0`",
     "UNCP_W1_REG_DEV_EVENT_EPOCH": "`0`",
     "UNCP_W1_REG_HOST_ARM_EVENT_EPOCH": "`0`",
+    "UNCP_W1_REG_POKE_RECOVERED": "`0` (saturating at `UINT32_MAX`)",
 }
 EXPECTED_REG_ACCESS_EXACT: dict[str, str] = {
     "UNCP_W1_REG_MAGIC": "RO",
@@ -404,6 +415,7 @@ EXPECTED_REG_ACCESS_EXACT: dict[str, str] = {
     "UNCP_W1_REG_HOST_ARM_RESP_EPOCH": "RW",
     "UNCP_W1_REG_DEV_EVENT_EPOCH": "RO",
     "UNCP_W1_REG_HOST_ARM_EVENT_EPOCH": "RW",
+    "UNCP_W1_REG_POKE_RECOVERED": "RO",
 }
 C_TYPE_SIZES: dict[str, int] = {
     "uint8_t": 1,
@@ -412,8 +424,8 @@ C_TYPE_SIZES: dict[str, int] = {
     "uint64_t": 8,
 }
 EXPECTED_SHIFT_BIT_RANGES: dict[str, str] = {
-    "UNCP_W1_VSEC_HDR_REV_SHIFT": "19:16",
-    "UNCP_W1_VSEC_HDR_LEN_SHIFT": "31:20",
+    "UNCP_W1_DVSEC_HDR1_REV_SHIFT": "19:16",
+    "UNCP_W1_DVSEC_HDR1_LEN_SHIFT": "31:20",
     "UNCP_W1_PROTO_MAJOR_SHIFT": "31:16",
     "UNCP_W1_LIMITS_MAX_EVENTS_SHIFT": "31:16",
 }
@@ -623,7 +635,7 @@ FORBIDDEN_GLOBAL_LEGACY_CONSTANT_VALUES: frozenset[int] = frozenset(
     {0x554E, 0x00000200, 0x00000300}
 )
 FORBIDDEN_LEGACY_MACRO_VALUES: dict[str, frozenset[int]] = {
-    "UNCP_W1_VSEC_ID": frozenset({0x554E}),
+    "UNCP_W1_DVSEC_ID": frozenset({0x554E}),
     "UNCP_W1_PROTO_VERSION": frozenset({0x00000200, 0x00000300}),
 }
 
@@ -661,7 +673,7 @@ RESERVED_REG_RANGES: tuple[tuple[int, int], ...] = (
     (0x0128, 0x01FF),
     (0x0218, 0x02FF),
     (0x0344, 0x03FF),
-    (0x0414, 0x0FFF),
+    (0x0418, 0x0FFF),
 )
 
 
@@ -2925,11 +2937,11 @@ def parse_spec_section_3_10(
     section = section_match.group(1)
 
     expected_consts_banner = (
-        "**All 80 scalar constants & bitfields (full canonical `UNCP_W1_*` names; "
-        "`38` BAR0 registers + `80` scalar constants = `118` protocol macros):**"
+        "**All 86 scalar constants & bitfields (full canonical `UNCP_W1_*` names; "
+        "`39` BAR0 registers + `86` scalar constants = `125` protocol macros):**"
     )
     expected_structs_banner = (
-        "**All 9 wire structures (43 fields total, zero implicit padding, little-endian):**"
+        "**All 13 wire structures (53 fields total, zero implicit padding, little-endian):**"
     )
     consts_banner_seen = False
     structs_banner_seen = False
@@ -3177,14 +3189,14 @@ def parse_spec_section_3_10(
         )
     if not struct_hdr_seen or not struct_sep_seen:
         errors.append("Spec §3.10 missing struct table header or separator.")
-    if len(spec_structs) != 9:
+    if len(spec_structs) != 13:
         errors.append(
-            f"Spec §3.10 struct table must declare exactly 9 wire structures, found {len(spec_structs)}."
+            f"Spec §3.10 struct table must declare exactly 13 wire structures, found {len(spec_structs)}."
         )
     total_spec_fields = sum(len(s["fields"]) for s in spec_structs.values())
-    if total_spec_fields != 43:
+    if total_spec_fields != 53:
         errors.append(
-            f"Spec §3.10 struct table must declare exactly 43 fields total, found {total_spec_fields}."
+            f"Spec §3.10 struct table must declare exactly 53 fields total, found {total_spec_fields}."
         )
     return spec_consts, spec_const_bit_ranges, spec_structs, errors
 

@@ -1,0 +1,250 @@
+{
+  "recommended_verdict": "REJECT",
+  "trigger_audit": [
+    {
+      "trigger_id": 1,
+      "trigger_name": "Happy-path or truncated matrix",
+      "status": "REJECT",
+      "evidence": "scripts/uncp_w1_reference.py:98-102 checks for 12 available bytes before identifying the capability. A 4096-byte config with a matching DVSEC at 0x100 and a terminating non-DVSEC header at 0xffc produces DiscoveryError: truncated DVSEC header.",
+      "justification": "The reference model rejects a walk whose final non-DVSEC capability has a readable four-byte header. The existing truncated-DVSEC tests cover DVSEC candidates, but not this competing case.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 2,
+      "trigger_name": "Test leakage or mock circularity",
+      "status": "MISSING_EVIDENCE",
+      "evidence": "tests/test_wire_v1_provenance.py collected 180 tests, but its execution failed before collection under the read-only sandbox because pytest could not create a temporary file.",
+      "justification": "Collection does not establish that the adversarial mutations detect the intended defects.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 3,
+      "trigger_name": "Attribution and ablation",
+      "status": "NOT_APPLICABLE",
+      "evidence": "uncp-v1.0.md:619-622 and :641-645 place runtime, stress and hardware comparisons in later implementation milestones.",
+      "justification": "This audit covers Phase 1 reference-model and provenance results, not a deployed performance claim.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 4,
+      "trigger_name": "Specification versus code versus documentation",
+      "status": "REJECT",
+      "evidence": "uncp-v1.0.md:95 requires walking the extended-capability list; scripts/uncp_w1_reference.py:99 rejects a terminal non-DVSEC header at 0xffc despite its complete four-byte capability header. The reproducer reports DiscoveryError.",
+      "justification": "The reference discovery behavior does not conform to the documented walk for the reproduced input.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 5,
+      "trigger_name": "Correctness and invariants",
+      "status": "REJECT",
+      "evidence": "The 4096-byte discovery probe in verification_commands returned DiscoveryError: truncated DVSEC header after a matching DVSEC and a non-DVSEC terminal header.",
+      "justification": "The reference model can reject a matching device because an unrelated capability ends at the configuration-space boundary.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 6,
+      "trigger_name": "Evidence strength and flakiness",
+      "status": "MISSING_EVIDENCE",
+      "evidence": "The reference-model suite passed 67 tests with pytest -s; the requested provenance verifier and mutation execution could not obtain a writable temporary directory.",
+      "justification": "The claimed provenance and mutation results were not independently reproduced in this environment.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 7,
+      "trigger_name": "Failure-mode blindness and confirmation bias",
+      "status": "REJECT",
+      "evidence": "tests/test_uncp_w1_reference_model.py:129-135 tests truncated DVSEC candidates; the distinct non-DVSEC boundary probe returned DiscoveryError despite the earlier match.",
+      "justification": "A plausible capability-list boundary case falsifies the discovery behavior despite the 67 passing reference tests.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "checklist_audit": [
+    {
+      "item": "Cross-check reported results and numbers",
+      "status": "MISSING_EVIDENCE",
+      "evidence": "uncp-v1.0.md:615-618 claims verifier success and 179 negative tests; collection reports 180 total, but verifier and mutation execution could not run to completion.",
+      "justification": "Collection verifies the total count only; it does not establish the stated outcome or classification of every test.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Applicable acceptance criteria and invariants",
+      "status": "REJECT",
+      "evidence": "The discovery boundary probe contradicts the walk behavior described at uncp-v1.0.md:95 and returns DiscoveryError from scripts/uncp_w1_reference.py:99.",
+      "justification": "A Phase 1 reference-model correctness defect remains.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Competing explanations and unfavorable results",
+      "status": "REJECT",
+      "evidence": "The negative non-DVSEC boundary probe failed; pytest -s reported 67 passing reference-model tests.",
+      "justification": "The green suite does not cover the independently constructed counterexample.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Visual inspection of generated charts",
+      "status": "NOT_APPLICABLE",
+      "evidence": "The seven snapshot artifacts are specification, header, provenance, scripts and tests; pre_snapshot_gate3.json lists no generated charts.",
+      "justification": "No generated dashboard, chart or screenshot is included in this Phase 1 artifact set.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Release description matches effects",
+      "status": "MISSING_EVIDENCE",
+      "evidence": "uncp-v1.0.md:615-623 contains Phase 1 criteria; the requested verifier and mutation run could not complete.",
+      "justification": "The current-phase result claims cannot all be reconciled with independently observed results.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Immutable provenance binding",
+      "status": "MISSING_EVIDENCE",
+      "evidence": "The seven artifact hashes and two dependency hashes match pre_snapshot_gate3.json; the snapshot has random_seeds: [] and does not record the compiler version or exact compile flags required by uncp-v1.0.md:608.",
+      "justification": "Matching artifact hashes do not fill the missing required snapshot metadata.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Archive superseded and failed results",
+      "status": "MISSING_EVIDENCE",
+      "evidence": "The user permitted reading only reviews/uncp-v1-phase1-close/pre_snapshot_gate3.json under reviews/; that snapshot does not establish the contents or status metadata of archived runs.",
+      "justification": "The restricted review access prevents verification of the complete historical archive.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "acceptance_criteria_audit": [
+    {
+      "criterion": "AC-W1-1",
+      "status": "MISSING_EVIDENCE",
+      "evidence": "uncp-v1.0.md:615 requires verifier exit 0; the verifier exited 1 with FileNotFoundError: No usable temporary directory.",
+      "justification": "The sandbox prevented the required executable provenance check.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-W1-2",
+      "status": "MISSING_EVIDENCE",
+      "evidence": "gcc -std=c11 -fsyntax-only -Wall -Wextra -Werror include/uncp_abi.h exited 0; scripts/verify_wire_provenance.py:1898 requires a temporary directory for the compiled value and layout probe and did not complete.",
+      "justification": "The syntax check alone does not verify the compiled manifest comparisons.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-W1-3",
+      "status": "MISSING_EVIDENCE",
+      "evidence": "uncp-v1.0.md:617 specifies the provenance verifier as the Gate 2 check; that verifier could not complete because no writable temporary directory was available.",
+      "justification": "The required structural comparison was not independently reproduced.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-W1-4",
+      "status": "MISSING_EVIDENCE",
+      "evidence": "pytest --collect-only -s reported 180 tests; executing tests/test_wire_v1_provenance.py failed at pytest startup due to the read-only temporary-directory restriction.",
+      "justification": "Collected tests are not evidence that the adversarial suite passed or that all 179 nonpositive cases are negative mutations.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-W1-5",
+      "status": "NOT_APPLICABLE",
+      "evidence": "uncp-v1.0.md:619 assigns C validator and fuzz results to M1.",
+      "justification": "The requested audit excludes later-phase runtime and fuzz work.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-W1-6",
+      "status": "NOT_APPLICABLE",
+      "evidence": "uncp-v1.0.md:620 assigns stress and concurrency results to M2 and M3.",
+      "justification": "The requested audit excludes later-phase stress and hardware work.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-W1-7",
+      "status": "NOT_APPLICABLE",
+      "evidence": "uncp-v1.0.md:621 assigns removal and reset fault results to M2 and M3.",
+      "justification": "The requested audit excludes later-phase runtime fault testing.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-W1-8",
+      "status": "NOT_APPLICABLE",
+      "evidence": "uncp-v1.0.md:622 assigns runtime parity to M4 and M5 and hardware comparisons to silicon availability.",
+      "justification": "The requested audit excludes later-phase parity and hardware results.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-W1-9",
+      "status": "REJECT",
+      "evidence": "uncp-v1.0.md:623 requires Phase 1 DVSEC reference-model tests. The 67-test suite passed, but the independent 4096-byte non-DVSEC boundary probe returned DiscoveryError instead of the matching DVSEC offset.",
+      "justification": "The reference model has an uncovered discovery defect. The 0xFFFFU assignment and hardware idle measurements remain Phase 4 matters and are not grounds for this rejection.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "falsification_analysis": {
+    "competing_explanations": [
+      "The truncation guard may reject unrelated capabilities rather than only incomplete DVSEC candidates: scripts/uncp_w1_reference.py:98-102 and the 0xffc probe demonstrate this.",
+      "Collection count may be correct while mutations fail to detect defects: 180 tests collected, but the mutation suite did not execute in this sandbox."
+    ],
+    "disconfirming_tests": [
+      "The 4096-byte configuration probe places a matching DVSEC at 0x100 and a terminating non-DVSEC capability header at 0xffc; it returned DiscoveryError instead of the matching offset.",
+      "The truncated-DVSEC probe returned DiscoveryError: truncated DVSEC header; tests/test_uncp_w1_reference_model.py:129 covers lengths 260, 263 and 267.",
+      "pytest -s -q -p no:cacheprovider tests/test_uncp_w1_reference_model.py reported 67 passed."
+    ],
+    "assumption_audit": "The reference test suite passing does not prove every valid capability-list boundary works. The C probe and mutation suite require writable temporary storage, which this read-only environment did not provide.",
+    "excluded_results_check": "The verifier and standard pytest attempts failed due to unavailable temporary storage and are recorded in verification_commands. Historical red and superseded runs could not be examined because the user prohibited reading other files in reviews/."
+  },
+  "provenance_audit": {
+    "manifest_verified": false,
+    "artifact_revision_id": "5fc558e7d53727c566ad3b7e89922e8e6692a263884e2bbb33fc3a768e06301c",
+    "gaps": [
+      "pre_snapshot_gate3.json records random_seeds as an empty array and omits the compiler version and exact compile flags required by uncp-v1.0.md:608.",
+      "The snapshot records uv-based execution commands, while the independently successful reference run used the direct virtual-environment interpreter and -s; the verifier and mutation suite could not be reproduced under the read-only temporary-directory restriction.",
+      "The status and completeness of archived historical failed or superseded runs could not be verified within the permitted reviews/ access."
+    ]
+  },
+  "critical": [],
+  "major": [
+    {
+      "summary": "Discovery rejects a matching device when a terminal unrelated capability has only its four-byte header available.",
+      "location": "scripts/uncp_w1_reference.py:98-102",
+      "evidence": "The 4096-byte probe in verification_commands returned DiscoveryError: truncated DVSEC header. The 12-byte check occurs before the extended capability ID check; uncp-v1.0.md:95 requires a bounded walk."
+    }
+  ],
+  "minor": [],
+  "verification_commands": [
+    {
+      "command": "git rev-parse HEAD; git status --short",
+      "observed_output": "HEAD 139db698a157709fea6a9d7189691d874549a312. Modified: docs/uncp-abi-provenance.json, include/uncp_abi.h, scripts/verify_wire_provenance.py, tests/test_wire_v1_provenance.py, uncp-v1.0.md. Untracked: reviews/uncp-v1-phase1-close/, scripts/uncp_w1_reference.py, tests/test_uncp_w1_reference_model.py."
+    },
+    {
+      "command": "sha256sum uncp-v1.0.md include/uncp_abi.h docs/uncp-abi-provenance.json scripts/verify_wire_provenance.py scripts/uncp_w1_reference.py tests/test_uncp_w1_reference_model.py tests/test_wire_v1_provenance.py uv.lock pyproject.toml",
+      "observed_output": "In command order: d4d6681713b133aee731d770de4bd48193284db8b43261c91592c5aac2b5b9dc; d1af9ba40e10baa69eb96e8e1b5fa6f7d1df1654e97878cec3eca67ecb9357c7; fc7f6b412c338d2d79091e276dcb3711ec765b1cd106387ec22a87cd3e366844; 9c582ea2e2f215345b5c26c3d0e5ced56cfaa06865ccd0c3113c354b676ea8c4; 931253c9c04dc37838f8d5f8ebc893aa70ef6fe8eaf823ecaad983a400ab275d; 1fc5900bc6a1c8683cdcee17da55a8783a9c723e7d1352dca6de430871644569; 0563130e52ed5a0c319632e6d59fc371cd7a04ff3f0e4786ea907706f26ab008; 92205534ac9bb1775d3cec3d4583c19ffe45cd190dc6c76cde33be1a7653c4fa; 0f600647f34baf9a72d4bac596adbf60150b6cead3a326357bdffaf86466d5bc. All match the snapshot."
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 .venv/bin/python scripts/verify_wire_provenance.py",
+      "observed_output": "Exit 1: FileNotFoundError: No usable temporary directory found; no verifier status was obtained."
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider tests/test_uncp_w1_reference_model.py",
+      "observed_output": "Exit 1 before tests: pytest capture could not create a temporary file."
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -s -q -p no:cacheprovider tests/test_uncp_w1_reference_model.py",
+      "observed_output": "67 passed in 1.62s."
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -s -q -p no:cacheprovider --collect-only tests/test_wire_v1_provenance.py",
+      "observed_output": "180 tests collected in 0.03s."
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider tests/test_wire_v1_provenance.py",
+      "observed_output": "Exit 1 before tests: pytest capture could not create a temporary file."
+    },
+    {
+      "command": "gcc -std=c11 -fsyntax-only -Wall -Wextra -Werror include/uncp_abi.h; gcc --version",
+      "observed_output": "Syntax check exited 0 without diagnostics; gcc (GCC) 16.2.1 20260810."
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -c 'import struct; from scripts.uncp_w1_reference import find_uncp_dvsec, DiscoveryError; b=bytearray(260); struct.pack_into(\"<I\",b,256,0x23); exec(\"try:\\n find_uncp_dvsec(bytes(b), 0x1234)\\nexcept Exception as e:\\n print(type(e).__name__, str(e))\")'",
+      "observed_output": "DiscoveryError truncated DVSEC header"
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -c 'import struct; from scripts.uncp_w1_reference import find_uncp_dvsec,DVSEC_EXT_CAP_ID,DVSEC_ID,DVSEC_LEN,DVSEC_REV; b=bytearray(4096); struct.pack_into(\"<I\",b,256,DVSEC_EXT_CAP_ID | (1<<16) | (4092<<20)); struct.pack_into(\"<I\",b,260,0x1234 | (DVSEC_REV<<16) | (DVSEC_LEN<<20)); struct.pack_into(\"<I\",b,264,DVSEC_ID); struct.pack_into(\"<I\",b,4092,1 | (1<<16)); exec(\"try:\\n print(find_uncp_dvsec(bytes(b),0x1234))\\nexcept Exception as e:\\n print(type(e).__name__,str(e))\")'",
+      "observed_output": "DiscoveryError truncated DVSEC header"
+    }
+  ]
+}

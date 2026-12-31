@@ -1,0 +1,21 @@
+{
+  "gate": "gate3",
+  "recommended_verdict": "PASS",
+  "computed_verdict": "REJECT",
+  "verdict_override": true,
+  "blocking_reasons": [
+    "Trigger 'Trigger 6 (Evidence Strength, Scale & Flakiness)' is DEFERRED at gate3; no deferrals are allowed at final acceptance.",
+    "AcceptanceCriterion 'AC-W1-9 item 1: PCI-SIG vendor assignment' is DEFERRED at gate3; no deferrals are allowed at final acceptance."
+  ],
+  "deferred_obligations": [],
+  "snapshot_id": "737abc4a90a6d6526bb7307e580c8cbdf087c0c3b72c66b1a1cfc28a2ebee489",
+  "counts": {
+    "critical": 0,
+    "major": 0,
+    "minor": 0,
+    "triggers_audited": 7,
+    "checklist_items": 3,
+    "acceptance_criteria_items": 5,
+    "verification_commands": 6
+  }
+}

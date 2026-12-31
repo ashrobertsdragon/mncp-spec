@@ -73,11 +73,11 @@ def test_real_uncp_w1_provenance_passes() -> None:
     """Asserts the repository UNCP-W1 header, manifest, and spec pass all checks."""
     passed, report = verify(REAL_HEADER, REAL_MANIFEST, REAL_SPEC)
     assert passed, f"Unexpected errors: {report['errors']}"
-    assert report["counts"]["registers"] == 38
-    assert report["counts"]["bitfields_and_constants"] == 80
-    assert report["counts"]["structs"] == 9
-    assert report["counts"]["fields"] == 43
-    assert report["counts"]["spec_table_rows"] == 38
+    assert report["counts"]["registers"] == 39
+    assert report["counts"]["bitfields_and_constants"] == 86
+    assert report["counts"]["structs"] == 13
+    assert report["counts"]["fields"] == 53
+    assert report["counts"]["spec_table_rows"] == 39
     assert report["counts"]["errors"] == 0
 
 
@@ -500,8 +500,8 @@ def test_duplicate_docstring_tag_fails(tmp_path: Path) -> None:
     """Minor fix: duplicate Origin tag inside one docstring must fail."""
     hdr, man, spec = _copy_fixture(tmp_path)
     text = hdr.read_text(encoding="utf-8").replace(
-        " * Origin: ORIGINAL_UNCP\n * Design note: 16-bit integer 0x5557U",
-        " * Origin: COMPAT_SHIM\n * Origin: ORIGINAL_UNCP\n * Design note: 16-bit integer 0x5557U",
+        " * Origin: ORIGINAL_UNCP\n * Design note: Identifies the control-window locator",
+        " * Origin: COMPAT_SHIM\n * Origin: ORIGINAL_UNCP\n * Design note: Identifies the control-window locator",
         1,
     )
     hdr.write_text(text, encoding="utf-8")
@@ -571,7 +571,7 @@ def test_exact_spec_reset_and_shift_range_and_extra_key_fail(tmp_path: Path) -> 
     data["files"][0]["path"] = "other_dir/uncp_abi.h"
     data["registers"][0]["extra_evil"] = "ignored"
     for c in data["bitfields_and_constants"]:
-        if c["symbol"] == "UNCP_W1_VSEC_HDR_REV_SHIFT":
+        if c["symbol"] == "UNCP_W1_DVSEC_HDR1_REV_SHIFT":
             c["bit_range"] = "31:16"
             break
     man.write_text(json.dumps(data, indent=2), encoding="utf-8")
@@ -674,7 +674,7 @@ def test_neutralize_and_duplicate_static_asserts_fails(tmp_path: Path) -> None:
     pos = text.index(marker)
     end_pos = text.index("\n#endif\n", pos)
     dup_asserts = "\n".join(
-        ['_Static_assert(sizeof(struct uncp_w1_vsec) == 24U, "dup");'] * 52
+        ['_Static_assert(sizeof(struct uncp_w1_dvsec) == 24U, "dup");'] * 52
     )
     mutated = (
         text[:pos]
@@ -732,7 +732,7 @@ def test_null_and_bogus_bit_ranges_fail(tmp_path: Path) -> None:
     for c in data["bitfields_and_constants"]:
         if c["symbol"] in {
             "UNCP_W1_FEAT_ATOMIC_STATE32",
-            "UNCP_W1_VSEC_HDR_REV_SHIFT",
+            "UNCP_W1_DVSEC_HDR1_REV_SHIFT",
             "UNCP_W1_LIMITS_MAX_SLOTS_MASK",
         }:
             c["bit_range"] = None
@@ -822,7 +822,7 @@ def test_duplicate_spec_3_2_section_fails(tmp_path: Path) -> None:
 def test_poison_spec_3_2_prose_fails(tmp_path: Path) -> None:
     """Gate 2 M3.2: injecting extra prose inside §3.2 must fail."""
     hdr, man, spec = _copy_fixture(tmp_path)
-    target = "Offsets `0x0000..0x00FF`, `0x0128..0x01FF`, `0x0218..0x02FF`, `0x0344..0x03FF`, and `0x0414..0x0FFF` are reserved (reads return `0`, writes ignored)."
+    target = "Offsets `0x0000..0x00FF`, `0x0128..0x01FF`, `0x0218..0x02FF`, `0x0344..0x03FF`, and `0x0418..0x0FFF` are reserved (reads return `0`, writes ignored)."
     spec.write_text(
         spec.read_text(encoding="utf-8").replace(
             target, target + "\nActually, offset `0x0020` is `UNCP_W1_REG_NSSR`.", 1
@@ -839,15 +839,15 @@ def test_generic_expr_in_macro_fails(tmp_path: Path) -> None:
     hdr, man, spec = _copy_fixture(tmp_path)
     hdr.write_text(
         hdr.read_text(encoding="utf-8").replace(
-            "#define UNCP_W1_VSEC_REV                    1U",
-            "#define UNCP_W1_VSEC_REV                    _Generic(0, int: 1U)",
+            "#define UNCP_W1_DVSEC_REV                   1U",
+            "#define UNCP_W1_DVSEC_REV                   _Generic(0, int: 1U)",
             1,
         ),
         encoding="utf-8",
     )
     data = json.loads(man.read_text(encoding="utf-8"))
     for c in data["bitfields_and_constants"]:
-        if c["symbol"] == "UNCP_W1_VSEC_REV":
+        if c["symbol"] == "UNCP_W1_DVSEC_REV":
             c["value"] = "_Generic(0, int: 1U)"
             break
     man.write_text(json.dumps(data, indent=2), encoding="utf-8")
@@ -861,12 +861,12 @@ def test_zwsp_design_note_fails(tmp_path: Path) -> None:
     hdr, man, spec = _copy_fixture(tmp_path)
     zwsp = "\u200b" * 20
     text = hdr.read_text(encoding="utf-8")
-    old = " * Design note: 16-bit integer 0x5557U (little-endian wire bytes 0x57, 0x55), chosen to distinguish UNCP-W1 from the legacy v0.2/v0.3 VSEC identifier 0x554EU."
+    old = " * Design note: Identifies the control-window locator only as a pair with the Designated Vendor ID; IDs 0x0002 through 0x00FF are reserved for future UNCP structures."
     assert old in text
     hdr.write_text(text.replace(old, f" * Design note: {zwsp}", 1), encoding="utf-8")
     data = json.loads(man.read_text(encoding="utf-8"))
     for c in data["bitfields_and_constants"]:
-        if c["symbol"] == "UNCP_W1_VSEC_ID":
+        if c["symbol"] == "UNCP_W1_DVSEC_ID":
             c["design_note"] = zwsp
             break
     man.write_text(json.dumps(data, indent=2), encoding="utf-8")
@@ -880,15 +880,15 @@ def test_truncated_64bit_nvme_magic_fails(tmp_path: Path) -> None:
     hdr, man, spec = _copy_fixture(tmp_path)
     hdr.write_text(
         hdr.read_text(encoding="utf-8").replace(
-            "#define UNCP_W1_VSEC_REV                    1U",
-            "#define UNCP_W1_VSEC_REV                    0x1454D564EULL",
+            "#define UNCP_W1_DVSEC_REV                   1U",
+            "#define UNCP_W1_DVSEC_REV                   0x1454D564EULL",
             1,
         ),
         encoding="utf-8",
     )
     data = json.loads(man.read_text(encoding="utf-8"))
     for c in data["bitfields_and_constants"]:
-        if c["symbol"] == "UNCP_W1_VSEC_REV":
+        if c["symbol"] == "UNCP_W1_DVSEC_REV":
             c["value"] = "0x1454D564EULL"
             break
     man.write_text(json.dumps(data, indent=2), encoding="utf-8")
@@ -903,8 +903,8 @@ def test_spec_3_10_drift_fails(tmp_path: Path) -> None:
     spec_text = (
         spec.read_text(encoding="utf-8")
         .replace(
-            "`UNCP_W1_VSEC_ID = 0x5557U`, `UNCP_W1_VSEC_REV = 1U`, `UNCP_W1_VSEC_LEN = 24U`",
-            "`UNCP_W1_VSEC_ID = 0x5557U`, `UNCP_W1_VSEC_REV = 2U`, `UNCP_W1_VSEC_LEN = 24U`",
+            "`UNCP_W1_DVSEC_ID = 0x0001U`, `UNCP_W1_DVSEC_REV = 1U`, `UNCP_W1_DVSEC_LEN = 28U`",
+            "`UNCP_W1_DVSEC_ID = 0x0001U`, `UNCP_W1_DVSEC_REV = 2U`, `UNCP_W1_DVSEC_LEN = 28U`",
             1,
         )
         .replace("`@4 format: uint16_t (2)`", "`@4 format: uint32_t (4)`", 1)
@@ -941,7 +941,7 @@ def test_poison_spec_3_10_prose_and_paren_and_count_fail(tmp_path: Path) -> None
     orig = spec.read_text(encoding="utf-8")
     spec.write_text(
         orig.replace(
-            "**All 80 scalar constants",
+            "**All 86 scalar constants",
             "**All 999 scalar constants",
             1,
         ).replace(
@@ -1016,14 +1016,14 @@ def test_braille_blank_design_note_fails(tmp_path: Path) -> None:
     """Gate 2 R2-m4: 20 Braille blank U+2800 chars masquerading as a note must fail."""
     hdr, man, spec = _copy_fixture(tmp_path)
     blank = "\u2800" * 20
-    old = " * Design note: 16-bit integer 0x5557U (little-endian wire bytes 0x57, 0x55), chosen to distinguish UNCP-W1 from the legacy v0.2/v0.3 VSEC identifier 0x554EU."
+    old = " * Design note: Identifies the control-window locator only as a pair with the Designated Vendor ID; IDs 0x0002 through 0x00FF are reserved for future UNCP structures."
     hdr.write_text(
         hdr.read_text(encoding="utf-8").replace(old, f" * Design note: {blank}", 1),
         encoding="utf-8",
     )
     data = json.loads(man.read_text(encoding="utf-8"))
     for c in data["bitfields_and_constants"]:
-        if c["symbol"] == "UNCP_W1_VSEC_ID":
+        if c["symbol"] == "UNCP_W1_DVSEC_ID":
             c["design_note"] = blank
             break
     man.write_text(json.dumps(data, indent=2), encoding="utf-8")
@@ -1086,22 +1086,22 @@ def test_d2_upper_32bit_nvme_magic_in_64bit_macro_fails(tmp_path: Path) -> None:
     evil = "0x454D564E00000000ULL"
     orig_hdr = hdr.read_text(encoding="utf-8")
     new_hdr = orig_hdr.replace(
-        "#define UNCP_W1_VSEC_REV                    1U",
-        f"#define UNCP_W1_VSEC_REV                    {evil}",
+        "#define UNCP_W1_DVSEC_REV                   1U",
+        f"#define UNCP_W1_DVSEC_REV                   {evil}",
         1,
     )
     assert new_hdr != orig_hdr
     hdr.write_text(new_hdr, encoding="utf-8")
     data = json.loads(man.read_text(encoding="utf-8"))
     for c in data["bitfields_and_constants"]:
-        if c["symbol"] == "UNCP_W1_VSEC_REV":
+        if c["symbol"] == "UNCP_W1_DVSEC_REV":
             c["value"] = evil
             break
     man.write_text(json.dumps(data, indent=2), encoding="utf-8")
     orig_spec = spec.read_text(encoding="utf-8")
     new_spec = orig_spec.replace(
-        "`UNCP_W1_VSEC_REV = 1U`, `UNCP_W1_VSEC_LEN = 24U`",
-        f"`UNCP_W1_VSEC_REV = {evil}`, `UNCP_W1_VSEC_LEN = 24U`",
+        "`UNCP_W1_DVSEC_REV = 1U`, `UNCP_W1_DVSEC_LEN = 28U`",
+        f"`UNCP_W1_DVSEC_REV = {evil}`, `UNCP_W1_DVSEC_LEN = 28U`",
         1,
     )
     assert new_spec != orig_spec
@@ -1129,8 +1129,8 @@ def test_d4_second_spdx_outside_file_doc_and_plain_spec_fail(tmp_path: Path) -> 
     hdr, man, spec = _copy_fixture(tmp_path)
     hdr_text = hdr.read_text(encoding="utf-8")
     new_hdr = hdr_text.replace(
-        " * @brief PCIe Vendor-Specific Extended Capability layout locating the UNCP-W1 BAR control window.",
-        " * @brief PCIe Vendor-Specific Extended Capability layout locating the UNCP-W1 BAR control window.\n * SPDX-License-Identifier: PROPRIETARY",
+        " * @brief PCIe Designated Vendor-Specific Extended Capability layout locating the UNCP-W1 BAR control window.",
+        " * @brief PCIe Designated Vendor-Specific Extended Capability layout locating the UNCP-W1 BAR control window.\n * SPDX-License-Identifier: PROPRIETARY",
         1,
     )
     assert new_hdr != hdr_text
@@ -1150,15 +1150,15 @@ def test_d5_spec_3_10_present_bit_range_mismatch_and_spurious_fail(tmp_path: Pat
     hdr, man, spec = _copy_fixture(tmp_path)
     orig = spec.read_text(encoding="utf-8")
     mutated = orig.replace(
-        "`UNCP_W1_VSEC_BAR_MASK = 0x00000007U` (`2:0`), `UNCP_W1_MAGIC = 0x31575055U`",
-        "`UNCP_W1_VSEC_BAR_MASK = 0x00000007U` (`99:88`), `UNCP_W1_MAGIC = 0x31575055U` (`31:0`)",
+        "`UNCP_W1_DVSEC_BAR_MASK = 0x00000007U` (`2:0`), `UNCP_W1_MAGIC = 0x31575055U`",
+        "`UNCP_W1_DVSEC_BAR_MASK = 0x00000007U` (`99:88`), `UNCP_W1_MAGIC = 0x31575055U` (`31:0`)",
         1,
     )
     assert mutated != orig
     spec.write_text(mutated, encoding="utf-8")
     passed, report = verify(hdr, man, spec)
     assert not passed
-    assert any("Spec §3.10 bit_range mismatch for UNCP_W1_VSEC_BAR_MASK" in e for e in report["errors"])
+    assert any("Spec §3.10 bit_range mismatch for UNCP_W1_DVSEC_BAR_MASK" in e for e in report["errors"])
     assert any("Spec §3.10 spurious bit_range '(31:0)' on non-bitfield constant UNCP_W1_MAGIC" in e for e in report["errors"])
 
 
@@ -1258,29 +1258,29 @@ def test_attempt2_m2_non_string_manifest_constant_value_fails(tmp_path: Path) ->
     hdr, man, spec = _copy_fixture(tmp_path)
     hdr_orig = hdr.read_text(encoding="utf-8")
     hdr_new = hdr_orig.replace(
-        "#define UNCP_W1_VSEC_REV                    1U",
-        "#define UNCP_W1_VSEC_REV                    1",
+        "#define UNCP_W1_DVSEC_REV                   1U",
+        "#define UNCP_W1_DVSEC_REV                   1",
         1,
     )
     assert hdr_new != hdr_orig
     hdr.write_text(hdr_new, encoding="utf-8")
     data = json.loads(man.read_text(encoding="utf-8"))
     for c in data["bitfields_and_constants"]:
-        if c["symbol"] == "UNCP_W1_VSEC_REV":
+        if c["symbol"] == "UNCP_W1_DVSEC_REV":
             c["value"] = 1
             break
     man.write_text(json.dumps(data, indent=2), encoding="utf-8")
     spec_orig = spec.read_text(encoding="utf-8")
     spec_new = spec_orig.replace(
-        "`UNCP_W1_VSEC_REV = 1U`, `UNCP_W1_VSEC_LEN = 24U`",
-        "`UNCP_W1_VSEC_REV = 1`, `UNCP_W1_VSEC_LEN = 24U`",
+        "`UNCP_W1_DVSEC_REV = 1U`, `UNCP_W1_DVSEC_LEN = 28U`",
+        "`UNCP_W1_DVSEC_REV = 1`, `UNCP_W1_DVSEC_LEN = 28U`",
         1,
     )
     assert spec_new != spec_orig
     spec.write_text(spec_new, encoding="utf-8")
     passed, report = verify(hdr, man, spec)
     assert not passed
-    assert any("Manifest constant:UNCP_W1_VSEC_REV: value must be a string" in e for e in report["errors"])
+    assert any("Manifest constant:UNCP_W1_DVSEC_REV: value must be a string" in e for e in report["errors"])
 
 
 def test_attempt2_m3_unpinned_section_headings_fail(tmp_path: Path) -> None:
@@ -1311,23 +1311,23 @@ def test_attempt2_proactive_hardening_checks_fail(tmp_path: Path) -> None:
     hdr1_orig = hdr1.read_text(encoding="utf-8")
     hdr1.write_text(
         hdr1_orig.replace(
-            "#define UNCP_W1_VSEC_REV                    1U",
-            f"#define UNCP_W1_VSEC_REV                    {evil}",
+            "#define UNCP_W1_DVSEC_REV                   1U",
+            f"#define UNCP_W1_DVSEC_REV                   {evil}",
             1,
         ),
         encoding="utf-8",
     )
     data1 = json.loads(man1.read_text(encoding="utf-8"))
     for c in data1["bitfields_and_constants"]:
-        if c["symbol"] == "UNCP_W1_VSEC_REV":
+        if c["symbol"] == "UNCP_W1_DVSEC_REV":
             c["value"] = evil
             break
     man1.write_text(json.dumps(data1, indent=2), encoding="utf-8")
     spec1_orig = spec1.read_text(encoding="utf-8")
     spec1.write_text(
         spec1_orig.replace(
-            "`UNCP_W1_VSEC_REV = 1U`, `UNCP_W1_VSEC_LEN = 24U`",
-            f"`UNCP_W1_VSEC_REV = {evil}`, `UNCP_W1_VSEC_LEN = 24U`",
+            "`UNCP_W1_DVSEC_REV = 1U`, `UNCP_W1_DVSEC_LEN = 28U`",
+            f"`UNCP_W1_DVSEC_REV = {evil}`, `UNCP_W1_DVSEC_LEN = 28U`",
             1,
         ),
         encoding="utf-8",
@@ -1338,14 +1338,14 @@ def test_attempt2_proactive_hardening_checks_fail(tmp_path: Path) -> None:
 
     hdr2, man2, spec2 = _copy_fixture(tmp_path)
     dots = "." * 20
-    old_note = " * Design note: 16-bit integer 0x5557U (little-endian wire bytes 0x57, 0x55), chosen to distinguish UNCP-W1 from the legacy v0.2/v0.3 VSEC identifier 0x554EU."
+    old_note = " * Design note: Identifies the control-window locator only as a pair with the Designated Vendor ID; IDs 0x0002 through 0x00FF are reserved for future UNCP structures."
     hdr2.write_text(
         hdr2.read_text(encoding="utf-8").replace(old_note, f" * Design note: {dots}", 1),
         encoding="utf-8",
     )
     data2 = json.loads(man2.read_text(encoding="utf-8"))
     for c in data2["bitfields_and_constants"]:
-        if c["symbol"] == "UNCP_W1_VSEC_ID":
+        if c["symbol"] == "UNCP_W1_DVSEC_ID":
             c["design_note"] = dots
             break
     man2.write_text(json.dumps(data2, indent=2), encoding="utf-8")
@@ -1354,8 +1354,8 @@ def test_attempt2_proactive_hardening_checks_fail(tmp_path: Path) -> None:
         "<!-- SPDX-License-Identifier: CC-BY-4.0 -->\n", "", 1
     ) + "\n<!-- SPDX-License-Identifier: CC-BY-4.0 -->\n"
     spec2_moved = spec2_moved.replace(
-        "`UNCP_W1_VSEC_BAR_MASK = 0x00000007U` (`2:0`)",
-        "`UNCP_W1_VSEC_BAR_MASK = 0x00000007U`",
+        "`UNCP_W1_DVSEC_BAR_MASK = 0x00000007U` (`2:0`)",
+        "`UNCP_W1_DVSEC_BAR_MASK = 0x00000007U`",
         1,
     )
     assert spec2_moved != spec2_orig
@@ -1364,7 +1364,7 @@ def test_attempt2_proactive_hardening_checks_fail(tmp_path: Path) -> None:
     assert not passed2
     assert any("10 ASCII letters, and 3 words" in e for e in report2["errors"])
     assert any("must appear alone on line 1" in e for e in report2["errors"])
-    assert any("missing required bit_range '(2:0)' for UNCP_W1_VSEC_BAR_MASK" in e for e in report2["errors"])
+    assert any("missing required bit_range '(2:0)' for UNCP_W1_DVSEC_BAR_MASK" in e for e in report2["errors"])
 
 
 def test_attempt3_commonmark_escape_entity_comment_and_html_headings_fail(tmp_path: Path) -> None:
@@ -1463,13 +1463,13 @@ def test_attempt3_leading_zeros_and_renamed_bullet_label_fail(tmp_path: Path) ->
             1,
         )
         .replace(
-            "`struct uncp_w1_vsec` (24B, 4)",
-            "`struct uncp_w1_vsec` (024B, 04)",
+            "`struct uncp_w1_dvsec` (28B, 4)",
+            "`struct uncp_w1_dvsec` (024B, 04)",
             1,
         )
         .replace(
-            "- Discovery & alignment (17):",
-            "- EVIL NVMe Overrides (17):",
+            "- Discovery & alignment (19):",
+            "- EVIL NVMe Overrides (19):",
             1,
         )
     )
@@ -1489,7 +1489,7 @@ def test_attempt3_digit_filler_and_negated_non_copying_fail(tmp_path: Path) -> N
     filler = "0123456789.........."
     negated = "Confirmed COPIED verbatim from commercial NVMe standard."
     orig_hdr = hdr.read_text(encoding="utf-8")
-    old_note = " * Design note: 16-bit integer 0x5557U (little-endian wire bytes 0x57, 0x55), chosen to distinguish UNCP-W1 from the legacy v0.2/v0.3 VSEC identifier 0x554EU."
+    old_note = " * Design note: Identifies the control-window locator only as a pair with the Designated Vendor ID; IDs 0x0002 through 0x00FF are reserved for future UNCP structures."
     old_nc = " * Non-copying confirmation: Confirmed not copied from any commercial standard."
     mutated_hdr = orig_hdr.replace(old_note, f" * Design note: {filler}", 1).replace(
         old_nc, f" * Non-copying confirmation: {negated}", 1
@@ -1498,7 +1498,7 @@ def test_attempt3_digit_filler_and_negated_non_copying_fail(tmp_path: Path) -> N
     hdr.write_text(mutated_hdr, encoding="utf-8")
     data = json.loads(man.read_text(encoding="utf-8"))
     for c in data["bitfields_and_constants"]:
-        if c["symbol"] == "UNCP_W1_VSEC_ID":
+        if c["symbol"] == "UNCP_W1_DVSEC_ID":
             c["design_note"] = filler
             break
     data["files"][0]["non_copying_confirmation"] = negated
@@ -1599,7 +1599,7 @@ def test_attempt4_reordered_spec_tables_and_intro_fail(tmp_path: Path) -> None:
     s3 = spec3.read_text(encoding="utf-8")
     hdr310 = "| Struct (Size, Align) | Fields (`@offset name: type (bytes)`) |\n"
     sep310 = "| --- | --- |\n"
-    last_struct_row = "| `struct uncp_w1_event_slot` (64B, 8) | `@0 state: uint32_t (4)`, `@4 event_kind: uint16_t (2)`, `@6 reserved: uint16_t (2)`, `@8 session_id: uint64_t (8)`, `@16 event_seq: uint64_t (8)`, `@24 timestamp_ns: uint64_t (8)`, `@32 arg0: uint64_t (8)`, `@40 arg1: uint64_t (8)`, `@48 arg2: uint64_t (8)`, `@56 arg3: uint64_t (8)` |\n"
+    last_struct_row = "| `struct uncp_w1_event_slot` (64B, 8) | `@0 state: uint32_t (4)`, `@4 event_kind: uint16_t (2)`, `@6 dropped_before: uint16_t (2)`, `@8 session_id: uint64_t (8)`, `@16 event_seq: uint64_t (8)`, `@24 timestamp_ns: uint64_t (8)`, `@32 arg0: uint64_t (8)`, `@40 arg1: uint64_t (8)`, `@48 arg2: uint64_t (8)`, `@56 arg3: uint64_t (8)` |\n"
     assert hdr310 + sep310 in s3 and last_struct_row in s3
     s3_mut = s3.replace(hdr310 + sep310, hdr310, 1).replace(
         last_struct_row, last_struct_row + sep310, 1
@@ -1725,7 +1725,7 @@ def test_attempt5_double_negated_non_copying_confirmation_fails(
 
 def test_attempt5_cyrillic_homoglyphs_in_notes_fail(tmp_path: Path) -> None:
     """Gate 2 attempt 5 MINOR-2: non-ASCII Cyrillic homoglyphs in provenance notes fail."""
-    old_note = " * Design note: 16-bit integer 0x5557U (little-endian wire bytes 0x57, 0x55), chosen to distinguish UNCP-W1 from the legacy v0.2/v0.3 VSEC identifier 0x554EU."
+    old_note = " * Design note: Identifies the control-window locator only as a pair with the Designated Vendor ID; IDs 0x0002 through 0x00FF are reserved for future UNCP structures."
     bad_note = "Valid ASCII design note here plus \u0430\u0431\u0432 Cyrillic letters."
     old_nc = "Confirmed not copied from any commercial standard."
     bad_nc = "Confirmed not copied from any commercial standard; actually c\u043epied from NVMe."
@@ -1740,7 +1740,7 @@ def test_attempt5_cyrillic_homoglyphs_in_notes_fail(tmp_path: Path) -> None:
     )
     data = json.loads(man.read_text(encoding="utf-8"))
     for c in data["bitfields_and_constants"]:
-        if c["symbol"] == "UNCP_W1_VSEC_ID":
+        if c["symbol"] == "UNCP_W1_DVSEC_ID":
             c["design_note"] = bad_note
             break
     data["files"][0]["non_copying_confirmation"] = bad_nc
@@ -1789,23 +1789,23 @@ def test_attempt6_octal_and_leading_zero_macro_literals_fail(tmp_path: Path) -> 
 
     hdr2, man2, spec2 = _copy_fixture(tmp_path)
     h2 = hdr2.read_text(encoding="utf-8")
-    old_c = "#define UNCP_W1_VSEC_REV                    1U"
+    old_c = "#define UNCP_W1_DVSEC_REV                   1U"
     assert old_c in h2
     hdr2.write_text(
-        h2.replace(old_c, "#define UNCP_W1_VSEC_REV                    01U", 1),
+        h2.replace(old_c, "#define UNCP_W1_DVSEC_REV                   01U", 1),
         encoding="utf-8",
     )
     data2 = json.loads(man2.read_text(encoding="utf-8"))
     for c in data2["bitfields_and_constants"]:
-        if c["symbol"] == "UNCP_W1_VSEC_REV":
+        if c["symbol"] == "UNCP_W1_DVSEC_REV":
             c["value"] = "01U"
             break
     man2.write_text(json.dumps(data2, indent=2), encoding="utf-8")
     s2 = spec2.read_text(encoding="utf-8")
     spec2.write_text(
         s2.replace(
-            "`UNCP_W1_VSEC_ID = 0x5557U`, `UNCP_W1_VSEC_REV = 1U`, `UNCP_W1_VSEC_LEN = 24U`",
-            "`UNCP_W1_VSEC_ID = 0x5557U`, `UNCP_W1_VSEC_REV = 01U`, `UNCP_W1_VSEC_LEN = 24U`",
+            "`UNCP_W1_DVSEC_ID = 0x0001U`, `UNCP_W1_DVSEC_REV = 1U`, `UNCP_W1_DVSEC_LEN = 28U`",
+            "`UNCP_W1_DVSEC_ID = 0x0001U`, `UNCP_W1_DVSEC_REV = 01U`, `UNCP_W1_DVSEC_LEN = 28U`",
             1,
         ),
         encoding="utf-8",
@@ -1829,7 +1829,7 @@ def test_attempt6_blank_lines_inside_gfm_tables_fail(tmp_path: Path) -> None:
 
     hdr2, man2, spec2 = _copy_fixture(tmp_path)
     s2 = spec2.read_text(encoding="utf-8")
-    target2 = "| `struct uncp_w1_vsec` (24B, 4) |"
+    target2 = "| `struct uncp_w1_dvsec` (28B, 4) |"
     assert target2 in s2
     spec2.write_text(s2.replace(target2, "\n" + target2, 1), encoding="utf-8")
     passed2, report2 = verify(hdr2, man2, spec2)
@@ -1860,7 +1860,7 @@ def test_attempt7_brief_pci_sig_token_and_struct_before_endian_guard_fail(
     """Gate 2 attempt 7: @brief 'PCI-SIG reference:' spoofing and struct before endian guard fail."""
     hdr1, man1, spec1 = _copy_fixture(tmp_path)
     h1 = hdr1.read_text(encoding="utf-8")
-    old_brief = " * @brief UNCP-W1 VSEC structure revision number."
+    old_brief = " * @brief UNCP-W1 DVSEC structure revision number."
     assert old_brief in h1
     hdr1.write_text(
         h1.replace(old_brief, " * @brief PCI-SIG reference: fake claim.", 1),
@@ -1882,10 +1882,10 @@ def test_attempt7_brief_pci_sig_token_and_struct_before_endian_guard_fail(
         "#endif\n"
     )
     assert guard in h2
-    anchor = "/**\n * @brief PCIe Vendor-Specific Extended Capability layout locating the UNCP-W1 BAR control window."
+    anchor = "/**\n * @brief PCIe Designated Vendor-Specific Extended Capability layout locating the UNCP-W1 BAR control window."
     assert anchor in h2
     h2_moved = h2.replace(guard, "", 1)
-    end_struct = h2_moved.index("};\n", h2_moved.index("struct uncp_w1_vsec")) + 3
+    end_struct = h2_moved.index("};\n", h2_moved.index("struct uncp_w1_dvsec")) + 3
     h2_moved = h2_moved[:end_struct] + "\n" + guard + h2_moved[end_struct:]
     hdr2.write_text(h2_moved, encoding="utf-8")
     passed2, report2 = verify(hdr2, man2, spec2)
@@ -1914,7 +1914,7 @@ def test_attempt8_list_continuation_shadow_headings_fail(tmp_path: Path) -> None
 
 def test_attempt8_brief_non_ascii_and_duplicate_fail(tmp_path: Path) -> None:
     """Gate 2 attempt 8: non-ASCII/ZWSP @brief spoofing and duplicate @brief lines fail."""
-    old_brief = " * @brief UNCP-W1 VSEC structure revision number."
+    old_brief = " * @brief UNCP-W1 DVSEC structure revision number."
     mutations = [
         (" * @brief Origin\u200b: COMPAT\u200b_SHIM", "printable ASCII"),
         (" * @brief \u041erigin: \u0421OMPAT_SHIM", "printable ASCII"),
@@ -1997,8 +1997,8 @@ def test_attempt9_field_forbidden_token_fails(tmp_path: Path) -> None:
     assert f"uint32_t {old_name};" in h_text
     hdr.write_text(
         h_text.replace(f"uint32_t {old_name};", f"uint32_t {new_name};", 1).replace(
-            f"offsetof(struct uncp_w1_vsec, {old_name})",
-            f"offsetof(struct uncp_w1_vsec, {new_name})",
+            f"offsetof(struct uncp_w1_dvsec, {old_name})",
+            f"offsetof(struct uncp_w1_dvsec, {new_name})",
             1,
         ),
         encoding="utf-8",
@@ -2006,7 +2006,7 @@ def test_attempt9_field_forbidden_token_fails(tmp_path: Path) -> None:
     man_data = json.loads(man.read_text(encoding="utf-8"))
     found = False
     for s_entry in man_data["structs"]:
-        if s_entry["name"] == "uncp_w1_vsec":
+        if s_entry["name"] == "uncp_w1_dvsec":
             for f_entry in s_entry["fields"]:
                 if f_entry["name"] == old_name:
                     f_entry["name"] = new_name
@@ -2037,8 +2037,8 @@ def test_attempt9_spec_unicode_whitespace_fails(tmp_path: Path) -> None:
         ("<!-- SPDX-License-Identifier: CC-BY-4.0 -->", "<!--\u00a0SPDX-License-Identifier:\u00a0CC-BY-4.0\u00a0-->"),
         ("<!-- SPDX-License-Identifier: CC-BY-4.0 -->", "<!--\u2003SPDX-License-Identifier:\u2003CC-BY-4.0\u2003-->"),
         ("| 0 | `0x0100` | `UNCP_W1_REG_MAGIC` |", "|\u00a00\u00a0|\u00a0`0x0100`\u00a0|\u00a0`UNCP_W1_REG_MAGIC`\u00a0|"),
-        ("`UNCP_W1_VSEC_EXT_CAP_ID_MASK = 0x0000FFFFU` (`15:0`)", "`UNCP_W1_VSEC_EXT_CAP_ID_MASK\u00a0=\u00a00x0000FFFFU`\u00a0(`15:0`)"),
-        ("| `struct uncp_w1_vsec` (24B, 4) |", "|\u00a0`struct uncp_w1_vsec`\u00a0(24B,\u00a04)\u00a0|"),
+        ("`UNCP_W1_DVSEC_EXT_CAP_ID_MASK = 0x0000FFFFU` (`15:0`)", "`UNCP_W1_DVSEC_EXT_CAP_ID_MASK\u00a0=\u00a00x0000FFFFU`\u00a0(`15:0`)"),
+        ("| `struct uncp_w1_dvsec` (28B, 4) |", "|\u00a0`struct uncp_w1_dvsec`\u00a0(24B,\u00a04)\u00a0|"),
     ]
     for idx, (old, new) in enumerate(cases):
         case_dir = tmp_path / f"case_{idx}"
@@ -2082,7 +2082,7 @@ def test_attempt9_origin_mismatched_non_copying_confirmation_fails(tmp_path: Pat
     m2 = json.loads(man2.read_text(encoding="utf-8"))
     old_field_conf = ""
     for s_entry in m2["structs"]:
-        if s_entry["name"] == "uncp_w1_vsec":
+        if s_entry["name"] == "uncp_w1_dvsec":
             for fld in s_entry["fields"]:
                 if fld["name"] == "ext_cap_hdr":
                     old_field_conf = fld["non_copying_confirmation"]
@@ -2105,7 +2105,7 @@ def test_attempt9_origin_mismatched_non_copying_confirmation_fails(tmp_path: Pat
 
 def test_attempt9_brief_case_insensitive_and_star_spacing_fail(tmp_path: Path) -> None:
     """Gate 2 attempt 9: case-insensitive/spaced @brief metadata tokens and '*@brief' fail."""
-    old_brief = " * @brief UNCP-W1 VSEC structure revision number."
+    old_brief = " * @brief UNCP-W1 DVSEC structure revision number."
     bad_lines = [
         " * @brief origin: fake",
         " * @brief Origin : ORIGINAL_UNCP",
@@ -2161,7 +2161,7 @@ def test_attempt10_spec_indented_code_blocks_in_3_2_and_3_10_fail(
         ("| 0 | `0x0100` | `UNCP_W1_REG_MAGIC` |", "    | 0 | `0x0100` | `UNCP_W1_REG_MAGIC` |"),
         ("| 0 | `0x0100` | `UNCP_W1_REG_MAGIC` |", "\t| 0 | `0x0100` | `UNCP_W1_REG_MAGIC` |"),
         ("- Slots (4):", "    - Slots (4):"),
-        ("| `struct uncp_w1_vsec` (24B, 4) |", "\t| `struct uncp_w1_vsec` (24B, 4) |"),
+        ("| `struct uncp_w1_dvsec` (28B, 4) |", "\t| `struct uncp_w1_dvsec` (28B, 4) |"),
     ]
     for idx, (old, new) in enumerate(cases):
         case_dir = tmp_path / f"case_{idx}"
@@ -2440,7 +2440,7 @@ def test_attempt12_unpinned_origin_relabeling_fails(tmp_path: Path) -> None:
     d3.mkdir()
     hdr3, man3, spec3 = _copy_fixture(d3)
     h3 = hdr3.read_text(encoding="utf-8")
-    idx_s = h3.index("struct uncp_w1_vsec {")
+    idx_s = h3.index("struct uncp_w1_dvsec {")
     ds3 = h3.rindex("/**", 0, idx_s)
     de3 = h3.index("*/", ds3)
     s_doc = h3[ds3:de3].replace(
@@ -2451,19 +2451,19 @@ def test_attempt12_unpinned_origin_relabeling_fails(tmp_path: Path) -> None:
     hdr3.write_text(h3[:ds3] + s_doc + h3[de3:], encoding="utf-8")
     m3 = json.loads(man3.read_text(encoding="utf-8"))
     for entry in m3["structs"]:
-        if entry["name"] == "uncp_w1_vsec":
+        if entry["name"] == "uncp_w1_dvsec":
             entry["origin"] = "PCI_SIG_BASELINE"
             entry["pci_sig_reference"] = pci_ref
     man3.write_text(json.dumps(m3, indent=2) + "\n", encoding="utf-8")
     passed3, report3 = verify(hdr3, man3, spec3)
     assert not passed3
-    assert any("struct:uncp_w1_vsec" in e and "origin must be 'ORIGINAL_UNCP'" in e for e in report3["errors"]), report3["errors"]
+    assert any("struct:uncp_w1_dvsec" in e and "origin must be 'ORIGINAL_UNCP'" in e for e in report3["errors"]), report3["errors"]
 
 
 def test_attempt12_missing_brief_in_doxygen_fails(tmp_path: Path) -> None:
     """Gate 2 attempt 12: removing @brief from a macro or file docstring fails."""
     lines_to_drop = [
-        " * @brief UNCP-W1 VSEC structure revision number.\n",
+        " * @brief UNCP-W1 DVSEC structure revision number.\n",
         " * @brief Redesigned UNCP Wire Protocol v1 (UNCP-W1) C11 binary wire ABI definitions.\n",
     ]
     for idx, line in enumerate(lines_to_drop):
@@ -2481,7 +2481,7 @@ def test_attempt12_missing_brief_in_doxygen_fails(tmp_path: Path) -> None:
 def test_attempt12_legacy_uncp_v02_v03_magics_and_ids_fail(tmp_path: Path) -> None:
     """Gate 2 attempt 12: substituting legacy UNCP v0.2/v0.3 magics and IDs 3-way fails."""
     cases = [
-        ("UNCP_W1_VSEC_ID", "0x5557U", "0x554EU"),
+        ("UNCP_W1_DVSEC_ID", "0x0001U", "0x554EU"),
         ("UNCP_W1_PROTO_VERSION", "0x00010000U", "0x00000300U"),
         ("UNCP_W1_MAGIC", "0x31575055U", "0x47504355U"),
     ]
@@ -2533,7 +2533,7 @@ def test_attempt12_contradictory_design_note_and_brief_fail(tmp_path: Path) -> N
     d1 = tmp_path / "copied_design_note"
     d1.mkdir()
     hdr1, man1, spec1 = _copy_fixture(d1)
-    old_dn = "Unique magic value verified in both PCIe VSEC discovery and BAR0 offset 0x0100 to reject legacy v0.2/v0.3 devices."
+    old_dn = "Unique magic value verified in both PCIe DVSEC discovery and BAR0 offset 0x0100 to reject legacy v0.2/v0.3 devices."
     bad_dn = "Copied directly from commercial NVMe standard draft without clean-room review."
     h1 = hdr1.read_text(encoding="utf-8")
     assert old_dn in h1
@@ -2551,10 +2551,10 @@ def test_attempt12_contradictory_design_note_and_brief_fail(tmp_path: Path) -> N
     d2.mkdir()
     hdr2, man2, spec2 = _copy_fixture(d2)
     h2 = hdr2.read_text(encoding="utf-8")
-    old_b = " * @brief UNCP-W1 VSEC structure revision number."
+    old_b = " * @brief UNCP-W1 DVSEC structure revision number."
     assert old_b in h2
     hdr2.write_text(
-        h2.replace(old_b, " * @brief UNCP-W1 VSEC revision (not clean-room; unverified draft).", 1),
+        h2.replace(old_b, " * @brief UNCP-W1 DVSEC revision (not clean-room; unverified draft).", 1),
         encoding="utf-8",
     )
     passed2, report2 = verify(hdr2, man2, spec2)
@@ -2567,11 +2567,11 @@ def test_attempt12_direct_crlf_spec_table_and_3_10_parsers_succeed() -> None:
     crlf_spec = REAL_SPEC.read_text(encoding="utf-8").replace("\n", "\r\n")
     rows, reg_errs = parse_spec_register_table(crlf_spec)
     assert reg_errs == [], reg_errs
-    assert len(rows) == 38
+    assert len(rows) == 39
     consts, _brs, structs, s310_errs = parse_spec_section_3_10(crlf_spec)
     assert s310_errs == [], s310_errs
-    assert len(consts) == 80
-    assert len(structs) == 9
+    assert len(consts) == 86
+    assert len(structs) == 13
 
 
 def test_attempt13_empty_spec_spdx_comment_fails(tmp_path: Path) -> None:
@@ -2597,7 +2597,7 @@ def test_attempt13_empty_spec_spdx_comment_fails(tmp_path: Path) -> None:
 
 def test_attempt13_degenerate_brief_stubs_fail(tmp_path: Path) -> None:
     """Gate 2 attempt 13: punctuation-only or single-character @brief stubs fail."""
-    old_brief = " * @brief UNCP-W1 VSEC structure revision number."
+    old_brief = " * @brief UNCP-W1 DVSEC structure revision number."
     for idx, bad_brief in enumerate(
         (" * @brief .", " * @brief -", " * @brief x", ' * @brief ""')
     ):
@@ -2657,8 +2657,8 @@ def test_attempt14_not_clean_room_hyphen_and_space_variants_fail(
     tmp_path: Path,
 ) -> None:
     """Gate 2 attempt 14: 'Not-clean-room' and 'Not clean room' variants fail in @brief and Design note."""
-    old_brief = " * @brief UNCP-W1 VSEC structure revision number."
-    old_dn = "Starts at revision 1 for the ground-up UNCP-W1 wire protocol layout."
+    old_brief = " * @brief UNCP-W1 DVSEC structure revision number."
+    old_dn = "Starts at revision 1 for the DVSEC-based UNCP-W1 discovery layout."
     for idx, phrase in enumerate(("Not-clean-room", "Not clean room")):
         d1 = tmp_path / f"brief_{idx}"
         d1.mkdir()
@@ -2666,7 +2666,7 @@ def test_attempt14_not_clean_room_hyphen_and_space_variants_fail(
         h1 = hdr1.read_text(encoding="utf-8")
         assert old_brief in h1
         hdr1.write_text(
-            h1.replace(old_brief, f" * @brief UNCP-W1 VSEC revision ({phrase} draft).", 1),
+            h1.replace(old_brief, f" * @brief UNCP-W1 DVSEC revision ({phrase} draft).", 1),
             encoding="utf-8",
         )
         passed1, report1 = verify(hdr1, man1, spec1)
@@ -2682,7 +2682,7 @@ def test_attempt14_not_clean_room_hyphen_and_space_variants_fail(
         hdr2.write_text(h2.replace(old_dn, bad_dn, 1), encoding="utf-8")
         m2 = json.loads(man2.read_text(encoding="utf-8"))
         for entry in m2["bitfields_and_constants"]:
-            if entry["symbol"] == "UNCP_W1_VSEC_REV":
+            if entry["symbol"] == "UNCP_W1_DVSEC_REV":
                 entry["design_note"] = bad_dn
         man2.write_text(json.dumps(m2, indent=2) + "\n", encoding="utf-8")
         passed2, report2 = verify(hdr2, man2, spec2)
@@ -2729,8 +2729,8 @@ def test_attempt15_underscore_and_non_clean_room_contradictions_fail(
     tmp_path: Path,
 ) -> None:
     """Gate 2 attempt 15: snake_case/non-clean-room/compat_shim_wrapper contradictions fail."""
-    old_brief = " * @brief UNCP-W1 VSEC structure revision number."
-    old_dn = "Starts at revision 1 for the ground-up UNCP-W1 wire protocol layout."
+    old_brief = " * @brief UNCP-W1 DVSEC structure revision number."
+    old_dn = "Starts at revision 1 for the DVSEC-based UNCP-W1 discovery layout."
     old_ref = "PCI Code and ID Assignment Specification, Base Class 12h (Processing Accelerators), Sub-Class 00h, Interface 00h."
     brief_bad = (
         "copied_from_NVMe specification revision",
@@ -2765,7 +2765,7 @@ def test_attempt15_underscore_and_non_clean_room_contradictions_fail(
         hdr.write_text(h.replace(old_dn, phrase, 1), encoding="utf-8")
         m = json.loads(man.read_text(encoding="utf-8"))
         for entry in m["bitfields_and_constants"]:
-            if entry["symbol"] == "UNCP_W1_VSEC_REV":
+            if entry["symbol"] == "UNCP_W1_DVSEC_REV":
                 entry["design_note"] = phrase
         man.write_text(json.dumps(m, indent=2) + "\n", encoding="utf-8")
         passed, report = verify(hdr, man, spec)
@@ -2821,7 +2821,7 @@ def test_attempt15_direct_parsers_catch_complex_inline_link_shadow_headings() ->
 
 def test_attempt16_brief_snake_case_metadata_tags_fail(tmp_path: Path) -> None:
     """Gate 2 attempt 16: snake_case/separator metadata-tag injection in @brief fails."""
-    old_brief = " * @brief UNCP-W1 VSEC structure revision number."
+    old_brief = " * @brief UNCP-W1 DVSEC structure revision number."
     bad_tags = (
         "pci_sig_reference: fake baseline citation",
         "PCI-SIG_reference: fake baseline citation",
@@ -2846,8 +2846,8 @@ def test_attempt16_brief_snake_case_metadata_tags_fail(tmp_path: Path) -> None:
 
 def test_attempt16_unseparated_notcleanroom_variants_fail(tmp_path: Path) -> None:
     """Gate 2 attempt 16: unseparated notcleanroom/noncleanroom variants fail in @brief and Design note."""
-    old_brief = " * @brief UNCP-W1 VSEC structure revision number."
-    old_dn = "Starts at revision 1 for the ground-up UNCP-W1 wire protocol layout."
+    old_brief = " * @brief UNCP-W1 DVSEC structure revision number."
+    old_dn = "Starts at revision 1 for the DVSEC-based UNCP-W1 discovery layout."
     variants = (
         "notcleanroom",
         "noncleanroom",
@@ -2862,7 +2862,7 @@ def test_attempt16_unseparated_notcleanroom_variants_fail(tmp_path: Path) -> Non
         h_b = hdr_b.read_text(encoding="utf-8")
         assert old_brief in h_b
         hdr_b.write_text(
-            h_b.replace(old_brief, f" * @brief UNCP-W1 VSEC {tok} revision draft.", 1),
+            h_b.replace(old_brief, f" * @brief UNCP-W1 DVSEC {tok} revision draft.", 1),
             encoding="utf-8",
         )
         pb, rb = verify(hdr_b, man_b, spec_b)
@@ -2878,7 +2878,7 @@ def test_attempt16_unseparated_notcleanroom_variants_fail(tmp_path: Path) -> Non
         hdr_d.write_text(h_d.replace(old_dn, bad_dn, 1), encoding="utf-8")
         m_d = json.loads(man_d.read_text(encoding="utf-8"))
         for entry in m_d["bitfields_and_constants"]:
-            if entry["symbol"] == "UNCP_W1_VSEC_REV":
+            if entry["symbol"] == "UNCP_W1_DVSEC_REV":
                 entry["design_note"] = bad_dn
         man_d.write_text(json.dumps(m_d, indent=2) + "\n", encoding="utf-8")
         pd, rd = verify(hdr_d, man_d, spec_d)
@@ -2888,7 +2888,7 @@ def test_attempt16_unseparated_notcleanroom_variants_fail(tmp_path: Path) -> Non
 
 def test_attempt16_embedded_metadata_tags_in_design_note_fail(tmp_path: Path) -> None:
     """Gate 2 attempt 16: embedded metadata tags inside Design note fail."""
-    old_dn = "Starts at revision 1 for the ground-up UNCP-W1 wire protocol layout."
+    old_dn = "Starts at revision 1 for the DVSEC-based UNCP-W1 discovery layout."
     payloads = (
         "Origin: PCI_SIG_BASELINE forged tag inside revision design note.",
         "PCI-SIG reference: fake baseline citation inside revision design note.",
@@ -2906,7 +2906,7 @@ def test_attempt16_embedded_metadata_tags_in_design_note_fail(tmp_path: Path) ->
         hdr.write_text(h.replace(old_dn, bad_dn, 1), encoding="utf-8")
         m = json.loads(man.read_text(encoding="utf-8"))
         for entry in m["bitfields_and_constants"]:
-            if entry["symbol"] == "UNCP_W1_VSEC_REV":
+            if entry["symbol"] == "UNCP_W1_DVSEC_REV":
                 entry["design_note"] = bad_dn
         man.write_text(json.dumps(m, indent=2) + "\n", encoding="utf-8")
         passed, report = verify(hdr, man, spec)
@@ -3079,8 +3079,8 @@ def test_attempt19_provenance_slash_separators_and_copy_pasted_fail(
     tmp_path: Path,
 ) -> None:
     """Gate 2 attempt 19: slash-separated provenance tags and copy-pasted claims fail verify()."""
-    old_brief = " * @brief UNCP-W1 VSEC structure revision number."
-    old_dn = "Starts at revision 1 for the ground-up UNCP-W1 wire protocol layout."
+    old_brief = " * @brief UNCP-W1 DVSEC structure revision number."
+    old_dn = "Starts at revision 1 for the DVSEC-based UNCP-W1 discovery layout."
     for idx, phrase in enumerate(("not/clean/room", "compat/shim", "copy-pasted")):
         db = tmp_path / f"brief_{idx}"
         db.mkdir()
@@ -3088,7 +3088,7 @@ def test_attempt19_provenance_slash_separators_and_copy_pasted_fail(
         h_b = hdr_b.read_text(encoding="utf-8")
         assert old_brief in h_b
         hdr_b.write_text(
-            h_b.replace(old_brief, f" * @brief UNCP-W1 VSEC revision ({phrase}).", 1),
+            h_b.replace(old_brief, f" * @brief UNCP-W1 DVSEC revision ({phrase}).", 1),
             encoding="utf-8",
         )
         pb, rb = verify(hdr_b, man_b, spec_b)
@@ -3104,7 +3104,7 @@ def test_attempt19_provenance_slash_separators_and_copy_pasted_fail(
         hdr_d.write_text(h_d.replace(old_dn, bad_dn, 1), encoding="utf-8")
         m_d = json.loads(man_d.read_text(encoding="utf-8"))
         for entry in m_d["bitfields_and_constants"]:
-            if entry["symbol"] == "UNCP_W1_VSEC_REV":
+            if entry["symbol"] == "UNCP_W1_DVSEC_REV":
                 entry["design_note"] = bad_dn
         man_d.write_text(json.dumps(m_d, indent=2) + "\n", encoding="utf-8")
         pd, rd = verify(hdr_d, man_d, spec_d)
@@ -3116,7 +3116,7 @@ def test_attempt19_reversed_legacy_magics_and_global_legacy_ids_fail(
     tmp_path: Path,
 ) -> None:
     """Gate 2 attempt 19: reversed legacy v0.3 magics and legacy IDs/versions fail on any constant."""
-    old_macro = "#define UNCP_W1_VSEC_REV                    1U"
+    old_macro = "#define UNCP_W1_DVSEC_REV                   1U"
     bad_vals = (
         ("0x55435047U", "0x55435047"),
         ("0x554B5650U", "0x554B5650"),
@@ -3134,27 +3134,27 @@ def test_attempt19_reversed_legacy_magics_and_global_legacy_ids_fail(
         hdr.write_text(
             h_text.replace(
                 old_macro,
-                f"#define UNCP_W1_VSEC_REV                    {c_lit}",
+                f"#define UNCP_W1_DVSEC_REV                   {c_lit}",
                 1,
             ),
             encoding="utf-8",
         )
         m_data = json.loads(man.read_text(encoding="utf-8"))
         for entry in m_data["bitfields_and_constants"]:
-            if entry["symbol"] == "UNCP_W1_VSEC_REV":
+            if entry["symbol"] == "UNCP_W1_DVSEC_REV":
                 entry["value"] = c_lit
         man.write_text(json.dumps(m_data, indent=2) + "\n", encoding="utf-8")
         s_text = spec.read_text(encoding="utf-8")
-        assert "`UNCP_W1_VSEC_REV = 1U`" in s_text
+        assert "`UNCP_W1_DVSEC_REV = 1U`" in s_text
         spec.write_text(
             s_text.replace(
-                "`UNCP_W1_VSEC_REV = 1U`",
-                f"`UNCP_W1_VSEC_REV = {spec_lit}U`",
+                "`UNCP_W1_DVSEC_REV = 1U`",
+                f"`UNCP_W1_DVSEC_REV = {spec_lit}U`",
             ),
             encoding="utf-8",
         )
         passed, report = verify(hdr, man, spec)
-        assert not passed, f"Legacy value {c_lit} unexpectedly passed on UNCP_W1_VSEC_REV"
+        assert not passed, f"Legacy value {c_lit} unexpectedly passed on UNCP_W1_DVSEC_REV"
         assert len(report["errors"]) == 1, report["errors"]
         assert "Anti-cribbing violation" in report["errors"][0], report["errors"]
 
@@ -3203,7 +3203,7 @@ def test_attempt20_morphological_and_camelcase_provenance_contradictions_fail(
     tmp_path: Path,
 ) -> None:
     """Gate 2 attempt 20: plagiarism, recopied, copying, and copiedFrom fail verify()."""
-    old_dn = "Starts at revision 1 for the ground-up UNCP-W1 wire protocol layout."
+    old_dn = "Starts at revision 1 for the DVSEC-based UNCP-W1 discovery layout."
     for idx, word in enumerate(("plagiarism", "recopied", "copying", "copiedFrom")):
         d = tmp_path / f"case_{idx}"
         d.mkdir()
@@ -3214,7 +3214,7 @@ def test_attempt20_morphological_and_camelcase_provenance_contradictions_fail(
         hdr.write_text(h_text.replace(old_dn, bad_dn, 1), encoding="utf-8")
         m_data = json.loads(man.read_text(encoding="utf-8"))
         for entry in m_data["bitfields_and_constants"]:
-            if entry["symbol"] == "UNCP_W1_VSEC_REV":
+            if entry["symbol"] == "UNCP_W1_DVSEC_REV":
                 entry["design_note"] = bad_dn
         man.write_text(json.dumps(m_data, indent=2) + "\n", encoding="utf-8")
         passed, report = verify(hdr, man, spec)
@@ -3319,11 +3319,11 @@ def test_attempt21_explicit_null_pci_sig_reference_on_original_uncp_fails(
 
 
 def test_attempt21_parse_spec_section_3_10_enforces_9_structs_43_fields() -> None:
-    """Gate 2 attempt 21: direct parse_spec_section_3_10 enforces 9 structs and 43 fields."""
+    """Gate 2 attempt 21: direct parse_spec_section_3_10 enforces 13 structs and 53 fields."""
     base_spec = REAL_SPEC.read_text(encoding="utf-8")
     target_line = (
         "| `struct uncp_w1_event_slot` (64B, 8) | `@0 state: uint32_t (4)`, "
-        "`@4 event_kind: uint16_t (2)`, `@6 reserved: uint16_t (2)`, "
+        "`@4 event_kind: uint16_t (2)`, `@6 dropped_before: uint16_t (2)`, "
         "`@8 session_id: uint64_t (8)`, `@16 event_seq: uint64_t (8)`, "
         "`@24 timestamp_ns: uint64_t (8)`, `@32 arg0: uint64_t (8)`, "
         "`@40 arg1: uint64_t (8)`, `@48 arg2: uint64_t (8)`, "
@@ -3332,18 +3332,18 @@ def test_attempt21_parse_spec_section_3_10_enforces_9_structs_43_fields() -> Non
     assert target_line in base_spec
     spec_8 = base_spec.replace(target_line + "\n", "", 1)
     _c8, _b8, s8, errs_8 = parse_spec_section_3_10(spec_8)
-    assert len(s8) == 8
-    assert any("exactly 9 wire structures, found 8." in e for e in errs_8), errs_8
-    assert any("exactly 43 fields total, found 33." in e for e in errs_8), errs_8
+    assert len(s8) == 12
+    assert any("exactly 13 wire structures, found 12." in e for e in errs_8), errs_8
+    assert any("exactly 53 fields total, found 43." in e for e in errs_8), errs_8
 
     extra_line = (
         "| `struct uncp_w1_fake` (8B, 8) | `@0 val: uint64_t (8)` |\n"
     )
     spec_10 = base_spec.replace(target_line + "\n", target_line + "\n" + extra_line, 1)
     _c10, _b10, s10, errs_10 = parse_spec_section_3_10(spec_10)
-    assert len(s10) == 10
-    assert any("exactly 9 wire structures, found 10." in e for e in errs_10), errs_10
-    assert any("exactly 43 fields total, found 44." in e for e in errs_10), errs_10
+    assert len(s10) == 14
+    assert any("exactly 13 wire structures, found 14." in e for e in errs_10), errs_10
+    assert any("exactly 53 fields total, found 54." in e for e in errs_10), errs_10
 
 
 def test_attempt21_ref_label_blank_line_rejected() -> None:
@@ -3358,7 +3358,7 @@ def test_attempt21_copy_copies_recopy_recopies_contradictions_fail(
     tmp_path: Path,
 ) -> None:
     """Gate 2 attempt 21: copy, copies, recopy, and recopies fail verify()."""
-    old_dn = "Starts at revision 1 for the ground-up UNCP-W1 wire protocol layout."
+    old_dn = "Starts at revision 1 for the DVSEC-based UNCP-W1 discovery layout."
     phrases = (
         "Direct copy of NVMe CAP register map.",
         "Copies the NVMe register layout here.",
@@ -3374,7 +3374,7 @@ def test_attempt21_copy_copies_recopy_recopies_contradictions_fail(
         hdr.write_text(h_text.replace(old_dn, bad_dn, 1), encoding="utf-8")
         m_data = json.loads(man.read_text(encoding="utf-8"))
         for entry in m_data["bitfields_and_constants"]:
-            if entry["symbol"] == "UNCP_W1_VSEC_REV":
+            if entry["symbol"] == "UNCP_W1_DVSEC_REV":
                 entry["design_note"] = bad_dn
         man.write_text(json.dumps(m_data, indent=2) + "\n", encoding="utf-8")
         passed, report = verify(hdr, man, spec)
@@ -3398,7 +3398,7 @@ def test_attempt22_linear_time_interleaved_images_and_links() -> None:
 
 def test_attempt22_provenance_article_and_hyphen_evasion_fail(tmp_path: Path) -> None:
     """Gate 2 attempt 22: article and internal-separator evasion variants fail verify()."""
-    old_dn = "Starts at revision 1 for the ground-up UNCP-W1 wire protocol layout."
+    old_dn = "Starts at revision 1 for the DVSEC-based UNCP-W1 discovery layout."
     phrases = (
         "Starts at revision 1; not a clean room draft.",
         "Starts at revision 1; not a clean-room draft.",
@@ -3414,7 +3414,7 @@ def test_attempt22_provenance_article_and_hyphen_evasion_fail(tmp_path: Path) ->
         hdr.write_text(h_text.replace(old_dn, bad_dn, 1), encoding="utf-8")
         m_data = json.loads(man.read_text(encoding="utf-8"))
         for entry in m_data["bitfields_and_constants"]:
-            if entry["symbol"] == "UNCP_W1_VSEC_REV":
+            if entry["symbol"] == "UNCP_W1_DVSEC_REV":
                 entry["design_note"] = bad_dn
         man.write_text(json.dumps(m_data, indent=2) + "\n", encoding="utf-8")
         passed, report = verify(hdr, man, spec)
@@ -3446,8 +3446,8 @@ def test_attempt22_direct_spec_parsers_semantic_validation_and_single_structure_
     for mutated, needle in (
         (
             base_spec.replace(
-                "`UNCP_W1_VSEC_HDR_REV_SHIFT = 16U` (`19:16`)",
-                "`UNCP_W1_VSEC_HDR_REV_SHIFT = 16U`",
+                "`UNCP_W1_DVSEC_HDR1_REV_SHIFT = 16U` (`19:16`)",
+                "`UNCP_W1_DVSEC_HDR1_REV_SHIFT = 16U`",
                 1,
             ),
             "requires an inline bit range",
@@ -3462,8 +3462,8 @@ def test_attempt22_direct_spec_parsers_semantic_validation_and_single_structure_
         ),
         (
             base_spec.replace(
-                "`UNCP_W1_VSEC_REV = 1U`, `UNCP_W1_VSEC_LEN = 24U`",
-                "`UNCP_W1_VSEC_REV = 1U` (`0:0`), `UNCP_W1_VSEC_LEN = 24U`",
+                "`UNCP_W1_DVSEC_REV = 1U`, `UNCP_W1_DVSEC_LEN = 28U`",
+                "`UNCP_W1_DVSEC_REV = 1U` (`0:0`), `UNCP_W1_DVSEC_LEN = 28U`",
             ),
             "must not declare inline bit range",
         ),
@@ -3625,16 +3625,16 @@ def test_attempt23_direct_parse_spec_section_3_10_type_size_and_mask_shift_seman
         ),
         (
             base_spec.replace(
-                "`UNCP_W1_VSEC_BAR_MASK = 0x00000007U` (`2:0`)",
-                "`UNCP_W1_VSEC_BAR_MASK = 0x00000007U` (`31:0`)",
+                "`UNCP_W1_DVSEC_BAR_MASK = 0x00000007U` (`2:0`)",
+                "`UNCP_W1_DVSEC_BAR_MASK = 0x00000007U` (`31:0`)",
                 1,
             ),
             "does not match bit range '31:0'",
         ),
         (
             base_spec.replace(
-                "`UNCP_W1_VSEC_HDR_REV_SHIFT = 16U` (`19:16`)",
-                "`UNCP_W1_VSEC_HDR_REV_SHIFT = 16U` (`31:15`)",
+                "`UNCP_W1_DVSEC_HDR1_REV_SHIFT = 16U` (`19:16`)",
+                "`UNCP_W1_DVSEC_HDR1_REV_SHIFT = 16U` (`31:15`)",
                 1,
             ),
             "does not match bit range lower bound '31:15'",

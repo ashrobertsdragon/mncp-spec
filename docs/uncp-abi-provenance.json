@@ -394,7 +394,7 @@
       "access": "WO",
       "block": 3,
       "origin": "ORIGINAL_UNCP",
-      "design_note": "Pure wakeup hint isolated in 256-byte Block 3 at 0x0400; correctness never depends on a 1:1 poke-to-request ratio.",
+      "design_note": "Mandatory doorbell at 0x0400 whose latest value tells the device how many REQUEST slots to claim; writes may coalesce because only the newest counter value matters.",
       "copied_from_commercial_standard": false,
       "non_copying_confirmation": "Confirmed not copied from any commercial standard."
     },
@@ -441,6 +441,17 @@
       "design_note": "Placed at 0x0410; provides lost-wakeup-free interrupt arming for asynchronous events independent of request completions.",
       "copied_from_commercial_standard": false,
       "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_REG_POKE_RECOVERED",
+      "offset": "0x0414",
+      "width_bits": 32,
+      "access": "RO",
+      "block": 3,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Placed at 0x0414; exposes late or lost pokes and the recovery scan activity so the mandatory poke path can be validated and its cost measured.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
     }
   ],
   "bitfields_and_constants": [
@@ -455,17 +466,17 @@
       "non_copying_confirmation": "Confirmed not copied from any commercial standard; adopts only the cited PCI-SIG baseline class identifier."
     },
     {
-      "symbol": "UNCP_W1_VSEC_EXT_CAP_ID",
-      "value": "0x000BU",
+      "symbol": "UNCP_W1_DVSEC_EXT_CAP_ID",
+      "value": "0x0023U",
       "bit_range": null,
       "origin": "PCI_SIG_BASELINE",
-      "pci_sig_reference": "PCI Express Base Specification, Vendor-Specific Extended Capability ID 000Bh.",
-      "design_note": "Uses the standard PCIe extended capability container mechanism to advertise the UNCP-W1 BAR index and control window offset.",
+      "pci_sig_reference": "PCI Express Base Specification, Designated Vendor-Specific Extended Capability ID 0023h.",
+      "design_note": "Uses the standard PCIe DVSEC container so the UNCP-W1 identity is scoped beneath a PCI-SIG assigned Designated Vendor ID.",
       "copied_from_commercial_standard": false,
       "non_copying_confirmation": "Confirmed not copied from any commercial standard; adopts only the cited PCI-SIG baseline capability identifier."
     },
     {
-      "symbol": "UNCP_W1_VSEC_EXT_CAP_ID_MASK",
+      "symbol": "UNCP_W1_DVSEC_EXT_CAP_ID_MASK",
       "value": "0x0000FFFFU",
       "bit_range": "15:0",
       "origin": "PCI_SIG_BASELINE",
@@ -475,64 +486,83 @@
       "non_copying_confirmation": "Confirmed not copied from any commercial standard; adopts only the cited PCI-SIG baseline bitfield mask."
     },
     {
-      "symbol": "UNCP_W1_VSEC_HDR_ID_MASK",
+      "symbol": "UNCP_W1_DVSEC_HDR1_VENDOR_ID_MASK",
       "value": "0x0000FFFFU",
       "bit_range": "15:0",
       "origin": "PCI_SIG_BASELINE",
-      "pci_sig_reference": "PCI Express Base Specification, Vendor-Specific Header bits 15:0.",
-      "design_note": "Masks the vendor-assigned 16-bit VSEC identifier field inside the PCIe VSEC header dword.",
+      "pci_sig_reference": "PCI Express Base Specification, Designated Vendor-Specific Header 1 bits 15:0.",
+      "design_note": "Masks the PCI-SIG assigned Designated Vendor ID that gives the DVSEC ID its meaning.",
       "copied_from_commercial_standard": false,
       "non_copying_confirmation": "Confirmed not copied from any commercial standard; adopts only the cited PCI-SIG baseline bitfield mask."
     },
     {
-      "symbol": "UNCP_W1_VSEC_HDR_REV_SHIFT",
+      "symbol": "UNCP_W1_DVSEC_HDR1_REV_SHIFT",
       "value": "16U",
       "bit_range": "19:16",
       "origin": "PCI_SIG_BASELINE",
-      "pci_sig_reference": "PCI Express Base Specification, Vendor-Specific Header bits 19:16.",
-      "design_note": "Extracts the 4-bit VSEC revision field during PCIe config-space probing.",
+      "pci_sig_reference": "PCI Express Base Specification, Designated Vendor-Specific Header 1 bits 19:16.",
+      "design_note": "Extracts the 4-bit DVSEC revision field during PCIe config-space probing.",
       "copied_from_commercial_standard": false,
       "non_copying_confirmation": "Confirmed not copied from any commercial standard; adopts only the cited PCI-SIG baseline bitfield shift."
     },
     {
-      "symbol": "UNCP_W1_VSEC_HDR_LEN_SHIFT",
+      "symbol": "UNCP_W1_DVSEC_HDR1_LEN_SHIFT",
       "value": "20U",
       "bit_range": "31:20",
       "origin": "PCI_SIG_BASELINE",
-      "pci_sig_reference": "PCI Express Base Specification, Vendor-Specific Header bits 31:20.",
-      "design_note": "Extracts the total VSEC structure byte length field during PCIe config-space probing.",
+      "pci_sig_reference": "PCI Express Base Specification, Designated Vendor-Specific Header 1 bits 31:20.",
+      "design_note": "Extracts the total DVSEC structure byte length field during PCIe config-space probing.",
       "copied_from_commercial_standard": false,
       "non_copying_confirmation": "Confirmed not copied from any commercial standard; adopts only the cited PCI-SIG baseline bitfield shift."
     },
     {
-      "symbol": "UNCP_W1_VSEC_ID",
-      "value": "0x5557U",
+      "symbol": "UNCP_W1_DVSEC_HDR2_ID_MASK",
+      "value": "0x0000FFFFU",
+      "bit_range": "15:0",
+      "origin": "PCI_SIG_BASELINE",
+      "pci_sig_reference": "PCI Express Base Specification, Designated Vendor-Specific Header 2 bits 15:0.",
+      "design_note": "Masks the vendor-assigned DVSEC identifier that is meaningful only together with the Designated Vendor ID.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard; adopts only the cited PCI-SIG baseline bitfield mask."
+    },
+    {
+      "symbol": "UNCP_W1_DVSEC_VENDOR_ID",
+      "value": "0xFFFFU",
       "bit_range": null,
       "origin": "ORIGINAL_UNCP",
-      "design_note": "16-bit integer 0x5557U (little-endian wire bytes 0x57, 0x55), chosen to distinguish UNCP-W1 from the legacy v0.2/v0.3 VSEC identifier 0x554EU.",
+      "design_note": "0xFFFFU is never a valid Vendor ID, so the placeholder cannot match a real function; it remains through Phase 1 and its replacement is deferred to Phase 4.",
       "copied_from_commercial_standard": false,
       "non_copying_confirmation": "Confirmed not copied from any commercial standard."
     },
     {
-      "symbol": "UNCP_W1_VSEC_REV",
+      "symbol": "UNCP_W1_DVSEC_ID",
+      "value": "0x0001U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Identifies the control-window locator only as a pair with the Designated Vendor ID; IDs 0x0002 through 0x00FF are reserved for future UNCP structures.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_DVSEC_REV",
       "value": "1U",
       "bit_range": null,
       "origin": "ORIGINAL_UNCP",
-      "design_note": "Starts at revision 1 for the ground-up UNCP-W1 wire protocol layout.",
+      "design_note": "Starts at revision 1 for the DVSEC-based UNCP-W1 discovery layout.",
       "copied_from_commercial_standard": false,
       "non_copying_confirmation": "Confirmed not copied from any commercial standard."
     },
     {
-      "symbol": "UNCP_W1_VSEC_LEN",
-      "value": "24U",
+      "symbol": "UNCP_W1_DVSEC_LEN",
+      "value": "28U",
       "bit_range": null,
       "origin": "ORIGINAL_UNCP",
-      "design_note": "Six 32-bit fields covering PCIe headers plus UNCP-W1 magic, version, BAR selector, and aligned window offset.",
+      "design_note": "Seven 32-bit fields covering three PCIe header dwords plus UNCP-W1 magic, version, BAR selector, and aligned window offset.",
       "copied_from_commercial_standard": false,
       "non_copying_confirmation": "Confirmed not copied from any commercial standard."
     },
     {
-      "symbol": "UNCP_W1_VSEC_BAR_MASK",
+      "symbol": "UNCP_W1_DVSEC_BAR_MASK",
       "value": "0x00000007U",
       "bit_range": "2:0",
       "origin": "ORIGINAL_UNCP",
@@ -545,7 +575,7 @@
       "value": "0x31575055U",
       "bit_range": null,
       "origin": "ORIGINAL_UNCP",
-      "design_note": "Unique magic value verified in both PCIe VSEC discovery and BAR0 offset 0x0100 to reject legacy v0.2/v0.3 devices.",
+      "design_note": "Unique magic value verified in both PCIe DVSEC discovery and BAR0 offset 0x0100 to reject legacy v0.2/v0.3 devices.",
       "copied_from_commercial_standard": false,
       "non_copying_confirmation": "Confirmed not copied from any commercial standard."
     },
@@ -649,6 +679,15 @@
       "non_copying_confirmation": "Confirmed not copied from any commercial standard."
     },
     {
+      "symbol": "UNCP_W1_FEAT_RECOVERY_SCAN",
+      "value": "(1U << 5)",
+      "bit_range": "5:5",
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Advertises the optional safety net for late or lost pokes so hosts can measure its idle cost; the mandatory poke path never depends on it.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
       "symbol": "UNCP_W1_LIMITS_MAX_SLOTS_MASK",
       "value": "0x0000FFFFU",
       "bit_range": "15:0",
@@ -690,6 +729,15 @@
       "bit_range": null,
       "origin": "ORIGINAL_UNCP",
       "design_note": "Bounds device-to-host event table memory while covering bursty health and fault notifications.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
+      "symbol": "UNCP_W1_MIN_REGION_EXTENTS",
+      "value": "1024U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Covers a 4 MiB buffer scattered across 4 KiB pages without relying on IOMMU page merging.",
       "copied_from_commercial_standard": false,
       "non_copying_confirmation": "Confirmed not copied from any commercial standard."
     },
@@ -928,6 +976,15 @@
       "non_copying_confirmation": "Confirmed not copied from any commercial standard."
     },
     {
+      "symbol": "UNCP_W1_KIND_REGION_EXTEND",
+      "value": "0x0006U",
+      "bit_range": null,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Lets scattered buffers exceed the inline extent limit of one slot payload without enlarging every slot stride.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
       "symbol": "UNCP_W1_KIND_CONTEXT_CREATE",
       "value": "0x0010U",
       "bit_range": null,
@@ -1108,6 +1165,15 @@
       "non_copying_confirmation": "Confirmed not copied from any commercial standard."
     },
     {
+      "symbol": "UNCP_W1_REGION_PART_MORE",
+      "value": "(1U << 0)",
+      "bit_range": "0:0",
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Shared by region registration and extension requests so a region becomes ACTIVE only after its final part is acknowledged.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+    },
+    {
       "symbol": "UNCP_W1_EVENT_STATE_EMPTY",
       "value": "0U",
       "bit_range": null,
@@ -1173,13 +1239,13 @@
   ],
   "structs": [
     {
-      "name": "uncp_w1_vsec",
-      "size_bytes": 24,
+      "name": "uncp_w1_dvsec",
+      "size_bytes": 28,
       "alignment_bytes": 4,
       "origin": "ORIGINAL_UNCP",
-      "design_note": "Composes two standard PCI-SIG VSEC header dwords with four UNCP-W1 discovery fields in 24 bytes without padding; shares the 24-byte non-NVMe VSEC container shape of legacy UNCP v0.3 struct uncp_vsec at offsets 0..19 while assigning fresh VSEC ID, magic, revision, and window_offset semantics.",
+      "design_note": "Composes the three standard PCI-SIG DVSEC header dwords with four UNCP-W1 discovery fields in 28 bytes without padding; the Designated Vendor ID and DVSEC ID pair scopes the identity so a bare vendor-specific ID is never trusted.",
       "copied_from_commercial_standard": false,
-      "non_copying_confirmation": "Confirmed not copied from any commercial standard; its first two dwords adopt the cited PCI-SIG VSEC header baseline.",
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard; its first three dwords adopt the cited PCI-SIG DVSEC header baseline.",
       "fields": [
         {
           "name": "ext_cap_hdr",
@@ -1193,20 +1259,31 @@
           "non_copying_confirmation": "Confirmed not copied from any commercial standard; adopts only the cited PCI-SIG baseline header format."
         },
         {
-          "name": "vsec_hdr",
+          "name": "dvsec_hdr1",
           "type": "uint32_t",
           "offset": 4,
           "size_bytes": 4,
           "origin": "PCI_SIG_BASELINE",
-          "pci_sig_reference": "PCI Express Base Specification, Vendor-Specific Header format (32-bit at offset 0x04).",
-          "design_note": "Mandatory second dword carrying UNCP_W1_VSEC_ID, UNCP_W1_VSEC_REV, and UNCP_W1_VSEC_LEN.",
+          "pci_sig_reference": "PCI Express Base Specification, Designated Vendor-Specific Header 1 format (32-bit at offset 0x04).",
+          "design_note": "Mandatory dword carrying UNCP_W1_DVSEC_VENDOR_ID, UNCP_W1_DVSEC_REV, and UNCP_W1_DVSEC_LEN.",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard; adopts only the cited PCI-SIG baseline header format."
+        },
+        {
+          "name": "dvsec_hdr2",
+          "type": "uint32_t",
+          "offset": 8,
+          "size_bytes": 4,
+          "origin": "PCI_SIG_BASELINE",
+          "pci_sig_reference": "PCI Express Base Specification, Designated Vendor-Specific Header 2 format (32-bit at offset 0x08).",
+          "design_note": "Mandatory dword carrying UNCP_W1_DVSEC_ID, meaningful only together with the Designated Vendor ID in dvsec_hdr1.",
           "copied_from_commercial_standard": false,
           "non_copying_confirmation": "Confirmed not copied from any commercial standard; adopts only the cited PCI-SIG baseline header format."
         },
         {
           "name": "magic",
           "type": "uint32_t",
-          "offset": 8,
+          "offset": 12,
           "size_bytes": 4,
           "origin": "ORIGINAL_UNCP",
           "design_note": "Allows config-space scanners to verify UNCP-W1 before mapping any BAR region.",
@@ -1216,7 +1293,7 @@
         {
           "name": "proto_version",
           "type": "uint32_t",
-          "offset": 12,
+          "offset": 16,
           "size_bytes": 4,
           "origin": "ORIGINAL_UNCP",
           "design_note": "Enables early incompatibility rejection before BAR0 initialization.",
@@ -1226,7 +1303,7 @@
         {
           "name": "bar_and_flags",
           "type": "uint32_t",
-          "offset": 16,
+          "offset": 20,
           "size_bytes": 4,
           "origin": "ORIGINAL_UNCP",
           "design_note": "Decouples hardware BAR placement from fixed BAR0 assumptions while remaining compact.",
@@ -1236,7 +1313,7 @@
         {
           "name": "window_offset",
           "type": "uint32_t",
-          "offset": 20,
+          "offset": 24,
           "size_bytes": 4,
           "origin": "ORIGINAL_UNCP",
           "design_note": "Must be a multiple of UNCP_W1_WINDOW_ALIGN (4096 bytes) so mapping respects MMU page boundaries.",
@@ -1488,12 +1565,12 @@
           "non_copying_confirmation": "Confirmed not copied from any commercial standard."
         },
         {
-          "name": "reserved",
+          "name": "reg_flags",
           "type": "uint32_t",
           "offset": 12,
           "size_bytes": 4,
           "origin": "ORIGINAL_UNCP",
-          "design_note": "Keeps struct size 16 bytes with explicit zeroing to prevent uninitialized host memory leaks.",
+          "design_note": "Setting PART_MORE creates an OPEN region completed by later REGION_EXTEND requests; zero registers a sealed single-part region.",
           "copied_from_commercial_standard": false,
           "non_copying_confirmation": "Confirmed not copied from any commercial standard."
         }
@@ -1546,6 +1623,140 @@
           "size_bytes": 8,
           "origin": "ORIGINAL_UNCP",
           "design_note": "Device returns ERR_BUSY if active operations still hold a reference to this token.",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+        }
+      ]
+    },
+    {
+      "name": "uncp_w1_region_extend_req",
+      "size_bytes": 16,
+      "alignment_bytes": 8,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Precedes extent_count contiguous struct uncp_w1_region_extent entries appended to an OPEN region in wire order so large scattered buffers need no oversized slot stride.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard.",
+      "fields": [
+        {
+          "name": "region_token",
+          "type": "uint64_t",
+          "offset": 0,
+          "size_bytes": 8,
+          "origin": "ORIGINAL_UNCP",
+          "design_note": "Identifies the region under construction; unknown, ACTIVE, or tombstoned tokens are rejected.",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+        },
+        {
+          "name": "extent_count",
+          "type": "uint32_t",
+          "offset": 8,
+          "size_bytes": 4,
+          "origin": "ORIGINAL_UNCP",
+          "design_note": "Request payload length must equal 16 + extent_count * 16 bytes using checked arithmetic.",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+        },
+        {
+          "name": "part_flags",
+          "type": "uint32_t",
+          "offset": 12,
+          "size_bytes": 4,
+          "origin": "ORIGINAL_UNCP",
+          "design_note": "Explicit final-part marker so the device never infers sealing from extent counts.",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+        }
+      ]
+    },
+    {
+      "name": "uncp_w1_context_create_req",
+      "size_bytes": 8,
+      "alignment_bytes": 4,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Defines the create request now so context identifiers returned to the host fit the frozen region and isolation rules.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard.",
+      "fields": [
+        {
+          "name": "flags",
+          "type": "uint32_t",
+          "offset": 0,
+          "size_bytes": 4,
+          "origin": "ORIGINAL_UNCP",
+          "design_note": "Reserves room for future context attributes while keeping the request 8 bytes.",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+        },
+        {
+          "name": "reserved",
+          "type": "uint32_t",
+          "offset": 4,
+          "size_bytes": 4,
+          "origin": "ORIGINAL_UNCP",
+          "design_note": "Keeps struct size 8 bytes with explicit zeroing to prevent uninitialized host memory leaks.",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+        }
+      ]
+    },
+    {
+      "name": "uncp_w1_context_create_resp",
+      "size_bytes": 8,
+      "alignment_bytes": 4,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Returns the allocated context identifier to the host; error responses carry only the 24-byte response header.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard.",
+      "fields": [
+        {
+          "name": "context_id",
+          "type": "uint32_t",
+          "offset": 0,
+          "size_bytes": 4,
+          "origin": "ORIGINAL_UNCP",
+          "design_note": "Never reused within a session so stale identifiers cannot alias a later context.",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+        },
+        {
+          "name": "reserved",
+          "type": "uint32_t",
+          "offset": 4,
+          "size_bytes": 4,
+          "origin": "ORIGINAL_UNCP",
+          "design_note": "Keeps struct size 8 bytes with explicit zeroing to prevent uninitialized device memory leaks.",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+        }
+      ]
+    },
+    {
+      "name": "uncp_w1_context_destroy_req",
+      "size_bytes": 8,
+      "alignment_bytes": 4,
+      "origin": "ORIGINAL_UNCP",
+      "design_note": "Passes the identifier returned by CONTEXT_CREATE back to the device for teardown.",
+      "copied_from_commercial_standard": false,
+      "non_copying_confirmation": "Confirmed not copied from any commercial standard.",
+      "fields": [
+        {
+          "name": "context_id",
+          "type": "uint32_t",
+          "offset": 0,
+          "size_bytes": 4,
+          "origin": "ORIGINAL_UNCP",
+          "design_note": "Device returns BUSY while private regions or in-flight executions still reference this context.",
+          "copied_from_commercial_standard": false,
+          "non_copying_confirmation": "Confirmed not copied from any commercial standard."
+        },
+        {
+          "name": "reserved",
+          "type": "uint32_t",
+          "offset": 4,
+          "size_bytes": 4,
+          "origin": "ORIGINAL_UNCP",
+          "design_note": "Keeps struct size 8 bytes with explicit zeroing to prevent uninitialized host memory leaks.",
           "copied_from_commercial_standard": false,
           "non_copying_confirmation": "Confirmed not copied from any commercial standard."
         }
@@ -1622,12 +1833,12 @@
           "non_copying_confirmation": "Confirmed not copied from any commercial standard."
         },
         {
-          "name": "reserved",
+          "name": "dropped_before",
           "type": "uint16_t",
           "offset": 6,
           "size_bytes": 2,
           "origin": "ORIGINAL_UNCP",
-          "design_note": "Keeps event_kind and session_id naturally aligned with explicit zeroing.",
+          "design_note": "Pins each drop to an exact position in the delivered sequence without consuming sequence numbers; the BAR0 dropped counter supplies exact totals when this field saturates.",
           "copied_from_commercial_standard": false,
           "non_copying_confirmation": "Confirmed not copied from any commercial standard."
         },

@@ -1,0 +1,265 @@
+{
+  "recommended_verdict": "REJECT",
+  "trigger_audit": [
+    {
+      "trigger_id": 1,
+      "trigger_name": "Happy-Path / Trivial-Win / Truncated Matrix",
+      "status": "MISSING_EVIDENCE",
+      "evidence": "tests/test_uncp_w1_reference_model.py:58, :212, :620, and :735 cover several adverse cases; the combined provenance and model test command could not run in the read-only environment.",
+      "justification": "The Phase 1 model suite passed independently, but the full due verification matrix was not reproduced. Hardware and later-phase runtime matrices are outside this audit.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 2,
+      "trigger_name": "Test Leakage / Mock Circularity",
+      "status": "REJECT",
+      "evidence": "tests/test_uncp_w1_reference_model.py:735-759 makes a poke automatically wake a sleeping device; scripts/uncp_w1_reference.py:659-661 only evaluates counter equality.",
+      "justification": "The no-lost-wakeup test assumes the wakeup mechanism it needs to establish and does not exercise a poke between a separate predicate check and sleep transition.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 3,
+      "trigger_name": "Attribution & Ablation Failure",
+      "status": "NOT_APPLICABLE",
+      "evidence": "uncp-v1.0.md:623 identifies Phase 1 model tests and defers hardware idle-cost measurements.",
+      "justification": "This phase makes no measured production performance or rollout effect-size claim requiring a production ablation ladder.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 4,
+      "trigger_name": "Spec-vs-Code-vs-Docs Contradiction",
+      "status": "REJECT",
+      "evidence": "uncp-v1.0.md:615 states 38 registers, 9 structs, and 43 fields; tests/test_wire_v1_provenance.py:76-80 asserts 39 registers, 13 structs, and 53 fields. uncp-v1.0.md:618 and :629 claim 37 total provenance tests; pytest collection found 180.",
+      "justification": "The acceptance criteria and explanatory prose retain stale ground truth in the current revision.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 5,
+      "trigger_name": "Correctness / Invariants / Safety & Security",
+      "status": "REJECT",
+      "evidence": "scripts/uncp_w1_reference.py:95-103 reads DVSEC header words without checking their availability. A 260-byte configuration with a DVSEC header at offset 0x100 raises struct.error at line 101 instead of DiscoveryError.",
+      "justification": "The discovery reference model does not consistently reject a truncated DVSEC through its declared discovery-error interface.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 6,
+      "trigger_name": "Evidence Strength, Scale & Flakiness",
+      "status": "MISSING_EVIDENCE",
+      "evidence": "The reference-only run reported 66 passed in 1.56s. Both requested uv commands exited 2 because the read-only filesystem prevented creation of a temporary lock; the direct verifier exited 1 because no temporary directory was usable.",
+      "justification": "The required provenance verifier and combined test results were not independently reproduced; the filesystem failure is an execution limitation rather than evidence of a code failure.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 7,
+      "trigger_name": "Failure-Mode Blindness and Confirmation Bias",
+      "status": "REJECT",
+      "evidence": "tests/test_uncp_w1_reference_model.py:743-759 assumes wakeup on poke, and :116-128 tests truncated capability walks but not truncated DVSEC header reads; scripts/uncp_w1_reference.py:101-102 performs those reads.",
+      "justification": "Plausible counterexamples to discovery error handling and the sleep-wakeup claim are not covered by the current passing model suite.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "checklist_audit": [
+    {
+      "item": "1. Numbers match raw logs, metrics, and test artifacts",
+      "status": "REJECT",
+      "evidence": "uncp-v1.0.md:615 conflicts with tests/test_wire_v1_provenance.py:76-80; uncp-v1.0.md:618 and :629 state 37 total provenance tests while pytest collected 180.",
+      "justification": "Current acceptance and explanatory numbers are stale.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "2. All due criteria hold",
+      "status": "REJECT",
+      "evidence": "The reference model suite passed 66 tests, but the required combined run and verifier could not execute; uncp-v1.0.md:615 contains stale acceptance counts.",
+      "justification": "Due provenance evidence is missing and the current acceptance text contradicts the stated ground truth. Phase 4 assignment and hardware idle measurements are not due.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "3. Competing failures and unfavorable runs evaluated",
+      "status": "REJECT",
+      "evidence": "The direct truncated-DVSEC probe raised struct.error at scripts/uncp_w1_reference.py:101; tests/test_uncp_w1_reference_model.py:748-750 assumes a poke wakes the device.",
+      "justification": "The passing suite does not resolve these competing failure modes, and historical failed-run completeness cannot be verified from the allowed snapshot and git status.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "4. Visual inspection of dashboards, charts, and screenshots",
+      "status": "NOT_APPLICABLE",
+      "evidence": "The specified Phase 1 scope consists of the spec, header, manifest, verifier, model, and tests; the request states that Phase 1 has no generated dashboards or charts.",
+      "justification": "No generated Phase 1 dashboard, chart, or screenshot was supplied for inspection.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "5. Title, PR, and changelog match actual effects",
+      "status": "NOT_APPLICABLE",
+      "evidence": "uncp-v1.0.md:623 describes model tests and explicitly reserves hardware idle-cost measurement for a later phase.",
+      "justification": "No Phase 1 PR description or changelog was supplied as an audit artifact, and no production effect size was claimed in the scoped material examined.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "6. Immutable provenance binding",
+      "status": "MISSING_EVIDENCE",
+      "evidence": "reviews/uncp-v1-phase1-close/pre_snapshot.json names snapshot a4b091823e82ca5b67296ad0a09a1da5655639d7f4f7e67dc645ffbdc5e93662 and hashes five scoped artifacts, but omits scripts/verify_wire_provenance.py and tests/test_wire_v1_provenance.py. uncp-v1.0.md:608 also requires compiler version and exact flags.",
+      "justification": "Current hashes were calculated for all seven artifacts, but two cannot be bound to the supplied pre-audit snapshot; compiler details are absent from that snapshot.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "7. Superseded and failed runs archived",
+      "status": "MISSING_EVIDENCE",
+      "evidence": "git status --short shows five modified tracked files, two untracked Phase 1 files, and an untracked reviews/uncp-v1-phase1-close/ directory; uncp-v1.0.md:609 requires archived failed and superseded runs with status metadata.",
+      "justification": "Dirty state preserves the visible current files but does not establish that all earlier failed or superseded runs were retained. The audit restriction prevents examining prior review records.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "acceptance_criteria_audit": [
+    {
+      "criterion": "AC-W1-1: Three-way provenance",
+      "status": "REJECT",
+      "evidence": "uncp-v1.0.md:615 specifies 38 registers, 9 structs, and 43 fields; tests/test_wire_v1_provenance.py:76-80 specifies 39, 13, and 53. The direct verifier could not create its temporary C probe directory.",
+      "justification": "The criterion contains stale counts and the verifier's zero-error result was not reproduced.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-W1-2: C11 layout and macro probes",
+      "status": "MISSING_EVIDENCE",
+      "evidence": "gcc -std=c11 -fsyntax-only -Wall -Wextra -Werror include/uncp_abi.h exited 0; scripts/verify_wire_provenance.py:1898 requires a temporary directory, unavailable under the read-only sandbox.",
+      "justification": "Header syntax passed, but the required compiled value and layout probe did not run.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-W1-3: Offset and structural non-overlap",
+      "status": "MISSING_EVIDENCE",
+      "evidence": "uncp-v1.0.md:617 assigns the implementation check to scripts/verify_wire_provenance.py; its direct execution stopped at temporary-directory creation.",
+      "justification": "The required verifier result was not independently reproduced.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-W1-4: Provenance adversarial mutations",
+      "status": "MISSING_EVIDENCE",
+      "evidence": "uncp-v1.0.md:618 claims 37 total tests; pytest --collect-only reported 180 tests in tests/test_wire_v1_provenance.py. The requested execution could not acquire a temporary lock.",
+      "justification": "Collection establishes a stale total, but it does not prove that the specified mutations pass.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-W1-5 through AC-W1-8: Runtime, fuzz, stress, fault injection, and parity",
+      "status": "NOT_APPLICABLE",
+      "evidence": "uncp-v1.0.md:619-622 lists M1 through M5 implementation and results obligations; the audit directive assigns these to later phases.",
+      "justification": "These runtime and hardware-related obligations are not due at this Phase 1 results gate.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-W1-9 item 1: PCI-SIG assignment",
+      "status": "PASS",
+      "evidence": "uncp-v1.0.md:96, :100, and :623 and include/uncp_abi.h:96 explicitly retain the 0xFFFFU placeholder through Phase 1 and defer assignment to Phase 4.",
+      "justification": "The Phase 1 placeholder policy is satisfied; assignment and production refusal are Phase 4 obligations, not Phase 1 defects.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-W1-9 item 2: Reference-model tests",
+      "status": "REJECT",
+      "evidence": "The reference-only test run reported 66 passed; tests/test_uncp_w1_reference_model.py:201-224 supplies a concatenation oracle, :300-344 tests multipart registration, :620-663 tests concurrent events, and :735-759 assumes wakeup on poke. A truncated-DVSEC probe raised struct.error at scripts/uncp_w1_reference.py:101.",
+      "justification": "The named tests pass, but the claimed no-lost-wakeup evidence is circular and truncated discovery input escapes the model's discovery-error interface.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-W1-9 item 3: Hardware idle cost",
+      "status": "NOT_APPLICABLE",
+      "evidence": "uncp-v1.0.md:241 defines the optional recovery scan and :623 assigns the idle-cost measurement to Phase 4.",
+      "justification": "Physical hardware measurement is explicitly outside the Phase 1 completion gate.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "falsification_analysis": {
+    "competing_explanations": [
+      "The successful model run may reflect the test's assumed wakeup behavior rather than a correct atomic check-and-sleep mechanism.",
+      "A capability walk can satisfy header-pointer bounds while the following DVSEC identity fields are truncated.",
+      "Three-way verifier assertions can be internally consistent while acceptance prose retains old counts."
+    ],
+    "disconfirming_tests": [
+      "Split predicate evaluation and sleep into separate modeled steps, inject a poke between them, and test both latched and unlatched notification mechanisms.",
+      "Test DVSEC candidates with configuration lengths ending before header 1 and header 2, including candidates near the end of configuration space; require a controlled discovery rejection.",
+      "Run the complete verifier and provenance mutation suite in an environment with writable temporary storage outside the workspace, then compare their output with every current acceptance count."
+    ],
+    "assumption_audit": "The concurrency test relies on Python locks and scheduling, while the wakeup test explicitly wakes the device upon a poke. These demonstrate behavior under the model's assumptions, not hardware atomicity, weak-memory ordering, or a separately implemented notification latch. The region byte-concatenation oracle is a useful independent check of mapping order, but it does not establish runtime DMA safety.",
+    "excluded_results_check": "The current failed uv and direct-verifier attempts are reported in verification_commands. Git status establishes that current dirty files remain present, but it cannot establish that prior red, flaky, or superseded runs were archived; review-history restrictions prevent inspecting those records."
+  },
+  "provenance_audit": {
+    "manifest_verified": false,
+    "artifact_revision_id": "a4b091823e82ca5b67296ad0a09a1da5655639d7f4f7e67dc645ffbdc5e93662",
+    "gaps": [
+      "The supplied pre-audit snapshot hashes five of the seven requested scope artifacts; it does not bind scripts/verify_wire_provenance.py or tests/test_wire_v1_provenance.py.",
+      "The snapshot does not record the compiler version or exact compile flags required by uncp-v1.0.md:608.",
+      "The three-way verifier and combined provenance test run could not execute because writable temporary storage was unavailable.",
+      "Completeness of archived failed and superseded runs could not be verified from git status and the permitted snapshot alone."
+    ]
+  },
+  "critical": [],
+  "major": [
+    {
+      "summary": "Acceptance criteria and explanatory prose contain stale counts.",
+      "location": "uncp-v1.0.md:615",
+      "evidence": "The criterion states 38 registers, 9 structs, and 43 fields, while tests/test_wire_v1_provenance.py:76-80 asserts 39, 13, and 53; uncp-v1.0.md:618 and :629 state 37 total tests while pytest collected 180."
+    },
+    {
+      "summary": "The no-lost-wakeup test assumes that a poke wakes an already sleeping device.",
+      "location": "tests/test_uncp_w1_reference_model.py:743",
+      "evidence": "Lines 748-750 set asleep to false and service work whenever a poke arrives, while the check and sleep transition are modeled as one step at lines 755-756. This cannot falsify a lost wakeup between checking and sleeping."
+    },
+    {
+      "summary": "The supplied snapshot does not bind all scoped audit artifacts.",
+      "location": "reviews/uncp-v1-phase1-close/pre_snapshot.json",
+      "evidence": "Its artifact list contains the spec, header, manifest, reference model, and model tests, but omits the verifier and provenance test file. Their current SHA-256 hashes are 9c582ea2e2f215345b5c26c3d0e5ced56cfaa06865ccd0c3113c354b676ea8c4 and 0563130e52ed5a0c319632e6d59fc371cd7a04ff3f0e4786ea907706f26ab008 respectively."
+    }
+  ],
+  "minor": [
+    {
+      "summary": "A truncated DVSEC leaks struct.error instead of a discovery rejection.",
+      "location": "scripts/uncp_w1_reference.py:101",
+      "evidence": "A 260-byte configuration containing capability ID 0x23 at offset 0x100 caused struct.unpack_from to raise struct.error because header 1 requires at least 264 bytes."
+    }
+  ],
+  "verification_commands": [
+    {
+      "command": "git rev-parse HEAD",
+      "observed_output": "139db698a157709fea6a9d7189691d874549a312"
+    },
+    {
+      "command": "git status --short",
+      "observed_output": "Five modified tracked files: docs/uncp-abi-provenance.json, include/uncp_abi.h, scripts/verify_wire_provenance.py, tests/test_wire_v1_provenance.py, uncp-v1.0.md. Untracked: reviews/uncp-v1-phase1-close/, scripts/uncp_w1_reference.py, tests/test_uncp_w1_reference_model.py."
+    },
+    {
+      "command": "sha256sum uncp-v1.0.md include/uncp_abi.h docs/uncp-abi-provenance.json scripts/verify_wire_provenance.py scripts/uncp_w1_reference.py tests/test_uncp_w1_reference_model.py tests/test_wire_v1_provenance.py",
+      "observed_output": "uncp-v1.0.md 9160ba66cbcacb86e09e847e1a9f01718156dfb60008059860aa040fd1a1d0f2; include/uncp_abi.h d1af9ba40e10baa69eb96e8e1b5fa6f7d1df1654e97878cec3eca67ecb9357c7; docs/uncp-abi-provenance.json fc7f6b412c338d2d79091e276dcb3711ec765b1cd106387ec22a87cd3e366844; scripts/verify_wire_provenance.py 9c582ea2e2f215345b5c26c3d0e5ced56cfaa06865ccd0c3113c354b676ea8c4; scripts/uncp_w1_reference.py 5099715e0b35c8f00d186866ea18717ef01500104fcfa1c69517445a90f150eb; tests/test_uncp_w1_reference_model.py 44a0a22fe984fb9f130361a19b8f2d43e82d344d3e8b21ac33f89d9f392d7180; tests/test_wire_v1_provenance.py 0563130e52ed5a0c319632e6d59fc371cd7a04ff3f0e4786ea907706f26ab008. All five hashes present in the snapshot match."
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 UV_NO_SYNC=1 UV_OFFLINE=1 UV_CACHE_DIR=/tmp uv run scripts/verify_wire_provenance.py",
+      "observed_output": "Exit 2: Could not acquire lock; could not create temporary file because the filesystem is read-only."
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 UV_NO_SYNC=1 UV_OFFLINE=1 UV_CACHE_DIR=/tmp uv run pytest -q -p no:cacheprovider tests/test_wire_v1_provenance.py tests/test_uncp_w1_reference_model.py",
+      "observed_output": "Exit 2: Could not acquire lock; could not create temporary file because the filesystem is read-only."
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 .venv/bin/python scripts/verify_wire_provenance.py",
+      "observed_output": "Exit 1: FileNotFoundError, no usable temporary directory for the C11 probe."
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -s -q -p no:cacheprovider tests/test_uncp_w1_reference_model.py",
+      "observed_output": "66 passed in 1.56s."
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -s --collect-only -q -p no:cacheprovider tests/test_wire_v1_provenance.py",
+      "observed_output": "180 tests collected in 0.03s."
+    },
+    {
+      "command": "gcc -std=c11 -fsyntax-only -Wall -Wextra -Werror include/uncp_abi.h",
+      "observed_output": "Exit 0; no output."
+    },
+    {
+      "command": "rg -n '0x5557U|UNCP_W1_VSEC|38` registers|9` structs|43` fields' uncp-v1.0.md include/uncp_abi.h docs/uncp-abi-provenance.json scripts tests/test_wire_v1_provenance.py tests/test_uncp_w1_reference_model.py",
+      "observed_output": "uncp-v1.0.md:615 contains stale 38-register, 9-struct, and 43-field counts; no 0x5557U or UNCP_W1_VSEC match was returned."
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -c 'import struct; from scripts.uncp_w1_reference import find_uncp_dvsec; b=bytearray(260); struct.pack_into(\"<I\",b,256,0x23); find_uncp_dvsec(bytes(b),0x1234)'",
+      "observed_output": "Exit 1: struct.error at scripts/uncp_w1_reference.py:101; unpack_from requires 264 bytes but the buffer has 260."
+    }
+  ]
+}

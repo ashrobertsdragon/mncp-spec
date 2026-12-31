@@ -1,0 +1,30 @@
+{
+  "gate": "gate3",
+  "recommended_verdict": "REJECT",
+  "computed_verdict": "REJECT",
+  "verdict_override": false,
+  "blocking_reasons": [
+    "Trigger 'Trigger 2 (Test Leakage / Mock Circularity)' has MISSING_EVIDENCE: tests/test_uncp_w1_reference_model.py:229-242 supplies an independent region oracle; pytest --collect-only collected 180 provenance tests, but the provenance mutation suite was not executed in this audit.",
+    "Trigger 'Trigger 4 (Spec-vs-Code-vs-Docs Contradiction)' has MISSING_EVIDENCE: The command PYTHONDONTWRITEBYTECODE=1 .venv/bin/python scripts/verify_wire_provenance.py exited 1 with FileNotFoundError: No usable temporary directory; gcc -std=c11 -fsyntax-only -Wall -Wextra -Werror include/uncp_abi.h exited 0.",
+    "Trigger 'Trigger 5 (Correctness / Invariants / Safety & Security)' has MISSING_EVIDENCE: The reference-model command with -s passed 68 tests, including tests/test_uncp_w1_reference_model.py:752-793; the verifier exited before its C11 probe at scripts/verify_wire_provenance.py:1898.",
+    "Trigger 'Trigger 6 (Evidence Strength, Scale & Flakiness)' has MISSING_EVIDENCE: The reference-model run reported 68 passed in 1.55s; provenance test collection reported 180 tests collected, with no executed mutation-suite result.",
+    "Trigger 'Trigger 7 (Failure-Mode Blindness and Confirmation Bias)' has MISSING_EVIDENCE: tests/test_uncp_w1_reference_model.py:245, 601, 637, 752 and 796 address competing region, ordering and wakeup failures; git status --short --untracked-files=all lists review records but does not establish their contents or completeness.",
+    "Checklist 'Numbers match logs and test artifacts' has MISSING_EVIDENCE: The reference-model run reported 68 passed; collection reported 180 provenance tests; the verifier exited 1 before reporting the required 39 registers, 86 constants, 13 structs, 53 fields and errors [].",
+    "Checklist 'Due acceptance criteria hold with zero due deferred items' has MISSING_EVIDENCE: uncp-v1.0.md:615-618 requires a successful verifier and executed provenance mutation suite; the verifier failed on temporary-directory access and only collection of the mutation suite was observed.",
+    "Checklist 'Superseded and failed runs archived' has MISSING_EVIDENCE: git status --short --untracked-files=all lists round1 and round2 referee files and snapshot files under reviews/uncp-v1-phase1-close/; the permitted snapshot records those names but not the contents or status of all prior runs.",
+    "AcceptanceCriterion 'AC-W1-1 through AC-W1-3: three-way provenance and compiled ABI checks' has MISSING_EVIDENCE: uncp-v1.0.md:615-617 requires a successful verifier; the verifier exited 1 at tempfile.TemporaryDirectory with no usable temporary directory. The header syntax-only GCC command exited 0.",
+    "AcceptanceCriterion 'AC-W1-4: provenance adversarial mutation suite' has MISSING_EVIDENCE: uncp-v1.0.md:618 requires the suite to pass; pytest -s -q -p no:cacheprovider --collect-only tests/test_wire_v1_provenance.py reported 180 tests collected.",
+    "2 MAJOR defect(s) reported."
+  ],
+  "deferred_obligations": [],
+  "snapshot_id": "737abc4a90a6d6526bb7307e580c8cbdf087c0c3b72c66b1a1cfc28a2ebee489",
+  "counts": {
+    "critical": 0,
+    "major": 2,
+    "minor": 0,
+    "triggers_audited": 7,
+    "checklist_items": 7,
+    "acceptance_criteria_items": 5,
+    "verification_commands": 12
+  }
+}

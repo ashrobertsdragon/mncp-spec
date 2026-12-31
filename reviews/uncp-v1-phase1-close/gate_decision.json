@@ -1,0 +1,40 @@
+{
+  "gate": "gate2",
+  "recommended_verdict": "PASS",
+  "computed_verdict": "PASS",
+  "verdict_override": false,
+  "blocking_reasons": [],
+  "deferred_obligations": [
+    {
+      "source_section": "Checklist",
+      "label": "Reliability/latency/failure-injection match Gate 1 criteria",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Hardware-backed reliability belongs to Gate 3; model-level races covered now"
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-9 item 1: PCI-SIG assignment (Phase 4)",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "User directive: DVSEC remains placeholder, non-blocking for Phase 1, task for Phase 4"
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-W1-9 item 3: idle cost measurement",
+      "deferred_from": "gate2",
+      "deferred_to": "gate3",
+      "justification": "Requires physical hardware, belongs to Gate 3"
+    }
+  ],
+  "snapshot_id": "a4b091823e82ca5b67296ad0a09a1da5655639d7f4f7e67dc645ffbdc5e93662",
+  "counts": {
+    "critical": 0,
+    "major": 0,
+    "minor": 0,
+    "triggers_audited": 7,
+    "checklist_items": 5,
+    "acceptance_criteria_items": 4,
+    "verification_commands": 2
+  }
+}

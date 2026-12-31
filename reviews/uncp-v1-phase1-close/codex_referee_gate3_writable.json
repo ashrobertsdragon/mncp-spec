@@ -1,0 +1,158 @@
+{
+  "recommended_verdict": "PASS",
+  "trigger_audit": [
+    {
+      "trigger_id": 1,
+      "trigger_name": "Snapshot and artifact binding",
+      "status": "PASS",
+      "evidence": "reviews/uncp-v1-phase1-close/pre_snapshot_final.json identifies snapshot 737abc4a90a6d6526bb7307e580c8cbdf087c0c3b72c66b1a1cfc28a2ebee489; SHA-256 comparison returned MATCH for all seven scoped artifacts.",
+      "justification": "The current artifact bytes match the supplied snapshot despite the dirty Git worktree.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 2,
+      "trigger_name": "Three-way wire provenance",
+      "status": "PASS",
+      "evidence": "scripts/verify_wire_provenance.py returned PASS: 39 registers, 86 bitfields and constants, 13 structs, 53 fields, errors [].",
+      "justification": "The required verifier counts and error result match the acceptance criteria.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 3,
+      "trigger_name": "DVSEC discovery",
+      "status": "PASS",
+      "evidence": "tests/test_uncp_w1_reference_model.py:129 and :138 cover truncated DVSEC and terminal non-DVSEC boundaries; the combined suite passed 248 tests.",
+      "justification": "The reference model rejects truncated DVSEC headers with DiscoveryError and accepts the tested non-DVSEC boundary case.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 4,
+      "trigger_name": "Region and context rules",
+      "status": "PASS",
+      "evidence": "uncp-v1.0.md:248-278 specifies registration, extent ordering, isolation and context lifecycle; tests/test_uncp_w1_reference_model.py:229, :317, :350 and :380 exercise those rules.",
+      "justification": "The scoped model tests passed, including the independent concatenation oracle and multipart registration cases.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 5,
+      "trigger_name": "Event and poke rules",
+      "status": "PASS",
+      "evidence": "uncp-v1.0.md:288-289 specifies event commit and drop behavior; tests/test_uncp_w1_reference_model.py:491, :637, :683 and :752 cover event ordering, coalescing and the sleep predicate.",
+      "justification": "The scoped model tests passed, including the armed check-then-sleep interleavings and a negative edge-triggered comparison at tests/test_uncp_w1_reference_model.py:796.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 6,
+      "trigger_name": "Phase 1 DVSEC vendor placeholder",
+      "status": "DEFERRED",
+      "evidence": "uncp-v1.0.md:96 explicitly retains 0xFFFFU for Phase 1 and defers PCI-SIG assignment to Phase 4; include/uncp_abi.h:96-99 records the placeholder.",
+      "justification": "Assignment is explicitly non-blocking for this Phase 1 acceptance audit.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 7,
+      "trigger_name": "Hardware and later runtime work",
+      "status": "NOT_APPLICABLE",
+      "evidence": "uncp-v1.0.md:619-623 and :641-645 identify later runtime, stress, hardware and milestone work; the requested scope is Phase 1 results.",
+      "justification": "Hardware idle cost and M1 through M5 runtime results are outside this audit.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "checklist_audit": [
+    {
+      "status": "PASS",
+      "evidence": "uncp-v1.0.md:6 identifies revision 1.19-draft; all seven artifact hashes match the supplied snapshot.",
+      "justification": "The audited revision and artifact set are bound to the requested snapshot."
+    },
+    {
+      "status": "PASS",
+      "evidence": "The required combined pytest command reported 248 passed in 46.76s; separate collection reported 68 reference-model tests and 180 provenance tests.",
+      "justification": "Both requested suites ran with the pytest cache provider disabled."
+    },
+    {
+      "status": "PASS",
+      "evidence": "gcc -std=c11 -fsyntax-only -Wall -Wextra -Werror include/uncp_abi.h produced no diagnostics; gcc reports version 16.2.1 20260810.",
+      "justification": "The header passed the requested strict C11 syntax check."
+    }
+  ],
+  "acceptance_criteria_audit": [
+    {
+      "criterion": "AC-W1-1 through AC-W1-4: scoped provenance and mutation evidence",
+      "status": "PASS",
+      "evidence": "uncp-v1.0.md:615-618; verifier reported 39 registers, 86 constants, 13 structs, 53 fields and errors []; 180 provenance tests were collected and passed in the combined run.",
+      "justification": "The verifier and mutation suite passed on the snapshot-bound artifacts."
+    },
+    {
+      "criterion": "AC-W1-5 through AC-W1-8: M1-M5 runtime and hardware results",
+      "status": "NOT_APPLICABLE",
+      "evidence": "uncp-v1.0.md:619-622 describes later codec, stress, fault-injection and runtime parity evidence.",
+      "justification": "The user expressly excluded Phase 3 hardware and M1-M5 runtime work from this Phase 1 audit."
+    },
+    {
+      "criterion": "AC-W1-9 item 1: PCI-SIG vendor assignment",
+      "status": "DEFERRED",
+      "evidence": "uncp-v1.0.md:96 and :623; include/uncp_abi.h:96-99.",
+      "justification": "The specified Phase 1 placeholder is non-blocking and assignment is deferred to Phase 4.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-W1-9 item 2: reference-model tests",
+      "status": "PASS",
+      "evidence": "68 reference-model tests collected; all 248 combined tests passed. Boundary and wakeup cases are at tests/test_uncp_w1_reference_model.py:129, :138 and :752.",
+      "justification": "The specified current-phase reference-model tests passed."
+    },
+    {
+      "criterion": "AC-W1-9 item 3: physical idle cost",
+      "status": "NOT_APPLICABLE",
+      "evidence": "uncp-v1.0.md:623 calls for hardware measurements; no hardware measurement was requested for this Phase 1 audit.",
+      "justification": "Physical hardware idle cost is outside the specified scope."
+    }
+  ],
+  "falsification_analysis": {
+    "competing_explanations": [
+      "A passing model could encode the same misconception as the specification; tests/test_uncp_w1_reference_model.py:229 uses an independent concatenation oracle for logical region mapping.",
+      "A passing verifier could miss other C constructs or cross-file drift; uncp-v1.0.md:629 limits the claim and the 180-test provenance suite exercises adversarial mutations."
+    ],
+    "disconfirming_tests": [
+      "tests/test_uncp_w1_reference_model.py:129 checks truncated DVSEC headers raise DiscoveryError; :138 checks a terminal non-DVSEC boundary.",
+      "tests/test_uncp_w1_reference_model.py:752 enumerates the modeled check-then-sleep interleavings; :796 demonstrates a lost wakeup in an edge-triggered alternative.",
+      "tests/test_wire_v1_provenance.py contains the 180-test provenance suite, which passed in the combined run."
+    ],
+    "assumption_audit": "The Python interleaving and reference-model results establish behavior within their modeled operations, not physical PCIe ordering, DMA coherency, or later runtime implementation correctness; uncp-v1.0.md:630-635 identifies corresponding later evidence and assumptions.",
+    "excluded_results_check": "The specified Phase 1 review excludes hardware idle measurements and M1-M5 runtime results; uncp-v1.0.md:619-623 and :641-645 identify those later results. The 0xFFFFU vendor placeholder is explicitly non-blocking and deferred to Phase 4 at uncp-v1.0.md:96."
+  },
+  "provenance_audit": {
+    "manifest_verified": true,
+    "artifact_revision_id": "737abc4a90a6d6526bb7307e580c8cbdf087c0c3b72c66b1a1cfc28a2ebee489",
+    "gaps": []
+  },
+  "critical": [],
+  "major": [],
+  "minor": [],
+  "verification_commands": [
+    {
+      "command": "TMPDIR=$(mktemp -d); UV_CACHE_DIR=$(mktemp -d); PYTHONDONTWRITEBYTECODE=1 uv run --no-sync scripts/verify_wire_provenance.py",
+      "observed_output": "{\n  \"status\": \"PASS\",\n  \"header_path\": \"/home/ashlynn/projects/research/aipliance/include/uncp_abi.h\",\n  \"manifest_path\": \"/home/ashlynn/projects/research/aipliance/docs/uncp-abi-provenance.json\",\n  \"spec_path\": \"/home/ashlynn/projects/research/aipliance/uncp-v1.0.md\",\n  \"counts\": {\n    \"registers\": 39,\n    \"bitfields_and_constants\": 86,\n    \"structs\": 13,\n    \"fields\": 53,\n    \"files\": 2,\n    \"spec_table_rows\": 39,\n    \"spec_3_10_constants\": 86,\n    \"spec_3_10_structs\": 13,\n    \"errors\": 0\n  },\n  \"errors\": []\n}"
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 uv run --no-sync -p no:cacheprovider pytest -q -p no:cacheprovider tests/test_uncp_w1_reference_model.py tests/test_wire_v1_provenance.py",
+      "observed_output": "warning: Using incompatible environment (`.venv`) due to `--no-sync` (The project environment's Python version does not satisfy the request: `executable name `no:cacheprovider``)\n........................................................................ [ 29%]\n........................................................................ [ 58%]\n........................................................................ [ 87%]\n................................                                         [100%]\n248 passed in 46.76s"
+    },
+    {
+      "command": "gcc -std=c11 -fsyntax-only -Wall -Wextra -Werror include/uncp_abi.h; gcc --version | head -2",
+      "observed_output": "gcc (GCC) 16.2.1 20260810\nCopyright (C) 2026 Free Software Foundation, Inc."
+    },
+    {
+      "command": "git rev-parse HEAD; git status --short",
+      "observed_output": "139db698a157709fea6a9d7189691d874549a312\n M docs/uncp-abi-provenance.json\n M include/uncp_abi.h\n M scripts/verify_wire_provenance.py\n M tests/test_wire_v1_provenance.py\n M uncp-v1.0.md\n?? reviews/uncp-v1-phase1-close/\n?? scripts/uncp_w1_reference.py\n?? tests/test_uncp_w1_reference_model.py"
+    },
+    {
+      "command": "sha256sum uncp-v1.0.md include/uncp_abi.h docs/uncp-abi-provenance.json scripts/verify_wire_provenance.py scripts/uncp_w1_reference.py tests/test_uncp_w1_reference_model.py tests/test_wire_v1_provenance.py",
+      "observed_output": "d4d6681713b133aee731d770de4bd48193284db8b43261c91592c5aac2b5b9dc  uncp-v1.0.md\nd1af9ba40e10baa69eb96e8e1b5fa6f7d1df1654e97878cec3eca67ecb9357c7  include/uncp_abi.h\nfc7f6b412c338d2d79091e276dcb3711ec765b1cd106387ec22a87cd3e366844  docs/uncp-abi-provenance.json\n9c582ea2e2f215345b5c26c3d0e5ced56cfaa06865ccd0c3113c354b676ea8c4  scripts/verify_wire_provenance.py\n899d91094fd072f9d0b943a530de58ea6e399d55da1cf3629cccf44909f8ad62  scripts/uncp_w1_reference.py\n22e536069152417a5911eaa59a5abf1c63283a6b262d7867332bdafb629bf61b  tests/test_uncp_w1_reference_model.py\n0563130e52ed5a0c319632e6d59fc371cd7a04ff3f0e4786ea907706f26ab008  tests/test_wire_v1_provenance.py"
+    },
+    {
+      "command": ".venv/bin/python -m pytest --collect-only -q -p no:cacheprovider tests/test_uncp_w1_reference_model.py | tail -1; .venv/bin/python -m pytest --collect-only -q -p no:cacheprovider tests/test_wire_v1_provenance.py | tail -1",
+      "observed_output": "68 tests collected in 0.02s\n180 tests collected in 0.03s"
+    }
+  ]
+}

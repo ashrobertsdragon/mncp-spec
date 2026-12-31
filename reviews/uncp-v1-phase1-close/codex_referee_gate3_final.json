@@ -1,0 +1,233 @@
+{
+  "recommended_verdict": "REJECT",
+  "trigger_audit": [
+    {
+      "trigger_id": 1,
+      "trigger_name": "Happy-Path / Trivial-Win / Truncated Matrix",
+      "status": "PASS",
+      "evidence": "tests/test_uncp_w1_reference_model.py:229-242 exhaustively checks slices against a byte-concatenation oracle; tests/test_uncp_w1_reference_model.py:637-680 tests forward and reversed scans with eight producers; 68 reference-model tests passed.",
+      "justification": "The current-phase behavioral scope includes negative cases and competing orderings. Hardware and later-phase qualification are outside this audit.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 2,
+      "trigger_name": "Test Leakage / Mock Circularity",
+      "status": "MISSING_EVIDENCE",
+      "evidence": "tests/test_uncp_w1_reference_model.py:229-242 supplies an independent region oracle; pytest --collect-only collected 180 provenance tests, but the provenance mutation suite was not executed in this audit.",
+      "justification": "Collection establishes neither that the adversarial mutations are detected nor that the positive provenance case passes.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 3,
+      "trigger_name": "Attribution & Ablation Failure",
+      "status": "NOT_APPLICABLE",
+      "evidence": "uncp-v1.0.md:615-623 specifies protocol and test acceptance criteria; no performance effect-size claim is part of the requested Phase 1 results.",
+      "justification": "This audit makes no production rollout or component performance attribution claim.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 4,
+      "trigger_name": "Spec-vs-Code-vs-Docs Contradiction",
+      "status": "MISSING_EVIDENCE",
+      "evidence": "The command PYTHONDONTWRITEBYTECODE=1 .venv/bin/python scripts/verify_wire_provenance.py exited 1 with FileNotFoundError: No usable temporary directory; gcc -std=c11 -fsyntax-only -Wall -Wextra -Werror include/uncp_abi.h exited 0.",
+      "justification": "A syntax-only compile does not substitute for the required compiled three-way provenance comparison.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 5,
+      "trigger_name": "Correctness / Invariants / Safety & Security",
+      "status": "MISSING_EVIDENCE",
+      "evidence": "The reference-model command with -s passed 68 tests, including tests/test_uncp_w1_reference_model.py:752-793; the verifier exited before its C11 probe at scripts/verify_wire_provenance.py:1898.",
+      "justification": "The model checks passed, but the due ABI and provenance invariants were not independently verified.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 6,
+      "trigger_name": "Evidence Strength, Scale & Flakiness",
+      "status": "MISSING_EVIDENCE",
+      "evidence": "The reference-model run reported 68 passed in 1.55s; provenance test collection reported 180 tests collected, with no executed mutation-suite result.",
+      "justification": "The stated current-phase mutation-suite pass criterion lacks observed execution evidence. Later hardware and stress testing are outside Phase 1.",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 7,
+      "trigger_name": "Failure-Mode Blindness and Confirmation Bias",
+      "status": "MISSING_EVIDENCE",
+      "evidence": "tests/test_uncp_w1_reference_model.py:245, 601, 637, 752 and 796 address competing region, ordering and wakeup failures; git status --short --untracked-files=all lists review records but does not establish their contents or completeness.",
+      "justification": "The mutation suite could not be verified as passed, and archival of all unfavorable runs with status metadata cannot be established from filenames alone.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "checklist_audit": [
+    {
+      "item": "Numbers match logs and test artifacts",
+      "status": "MISSING_EVIDENCE",
+      "evidence": "The reference-model run reported 68 passed; collection reported 180 provenance tests; the verifier exited 1 before reporting the required 39 registers, 86 constants, 13 structs, 53 fields and errors [].",
+      "justification": "The required verifier totals could not be compared with a successful observed verifier report.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Due acceptance criteria hold with zero due deferred items",
+      "status": "MISSING_EVIDENCE",
+      "evidence": "uncp-v1.0.md:615-618 requires a successful verifier and executed provenance mutation suite; the verifier failed on temporary-directory access and only collection of the mutation suite was observed.",
+      "justification": "Current-phase evidence is incomplete. The Phase 4 vendor assignment and later hardware obligations are explicitly outside this Phase 1 gate.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Competing failures and assumptions evaluated",
+      "status": "PASS",
+      "evidence": "tests/test_uncp_w1_reference_model.py:229-245, 562-601, 637-680 and 752-796 cover independent mapping, reversed scans, concurrent producers and a lost-wakeup counterexample; 68 tests passed.",
+      "justification": "The model tests exercise concrete alternatives while remaining bounded by their modeled interleavings.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Dashboard visual inspection",
+      "status": "NOT_APPLICABLE",
+      "evidence": "The supplied Gate 3 checklist states that no dashboards exist for these Phase 1 results.",
+      "justification": "There is no dashboard, chart or screenshot in the stated audit scope to inspect.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "PR and changelog effect-size claims",
+      "status": "NOT_APPLICABLE",
+      "evidence": "The supplied Gate 3 checklist identifies no PR or changelog effect-size claim for this audit.",
+      "justification": "No such release claim was supplied as an artifact for this Phase 1 audit.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Provenance binds to snapshot_id",
+      "status": "PASS",
+      "evidence": "Recomputed canonical snapshot SHA-256 was 737abc4a90a6d6526bb7307e580c8cbdf087c0c3b72c66b1a1cfc28a2ebee489; all seven artifact hashes and both dependency-file hashes matched pre_snapshot_final.json; HEAD was 139db698a157709fea6a9d7189691d874549a312.",
+      "justification": "The supplied manifest and current artifact contents bind to the requested snapshot identifier.",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Superseded and failed runs archived",
+      "status": "MISSING_EVIDENCE",
+      "evidence": "git status --short --untracked-files=all lists round1 and round2 referee files and snapshot files under reviews/uncp-v1-phase1-close/; the permitted snapshot records those names but not the contents or status of all prior runs.",
+      "justification": "Git status cannot establish that every failed or superseded result is preserved with status metadata; the audit is prohibited from inspecting those review files.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "acceptance_criteria_audit": [
+    {
+      "criterion": "AC-W1-1 through AC-W1-3: three-way provenance and compiled ABI checks",
+      "status": "MISSING_EVIDENCE",
+      "evidence": "uncp-v1.0.md:615-617 requires a successful verifier; the verifier exited 1 at tempfile.TemporaryDirectory with no usable temporary directory. The header syntax-only GCC command exited 0.",
+      "justification": "The required PASS report and compiled layout and macro probes were not obtained.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-W1-4: provenance adversarial mutation suite",
+      "status": "MISSING_EVIDENCE",
+      "evidence": "uncp-v1.0.md:618 requires the suite to pass; pytest -s -q -p no:cacheprovider --collect-only tests/test_wire_v1_provenance.py reported 180 tests collected.",
+      "justification": "Collecting the 180 tests is not evidence that the positive case or negative mutation cases passed.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-W1-9: Phase 1 reference-model behaviors",
+      "status": "PASS",
+      "evidence": "PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -s -q -p no:cacheprovider tests/test_uncp_w1_reference_model.py reported 68 passed. Relevant tests appear at tests/test_uncp_w1_reference_model.py:58-148, 229-242, 317-446, 491-680 and 683-793.",
+      "justification": "The executed suite covers discovery and truncation, region mapping and sealing, contexts, event order and drop attribution, and poke and sleep interleavings.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "DVSEC vendor assignment",
+      "status": "NOT_APPLICABLE",
+      "evidence": "include/uncp_abi.h:99 defines 0xFFFFU; uncp-v1.0.md:96 and 623 explicitly schedule assignment for Phase 4 and make it non-blocking for Phase 1.",
+      "justification": "The user expressly excludes the Phase 4 assignment from Phase 1 acceptance; the placeholder does not cause this rejection.",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "Hardware idle cost, M1 fuzz, M2/M3 stress and fault tests, and M4/M5 parity",
+      "status": "NOT_APPLICABLE",
+      "evidence": "uncp-v1.0.md:619-623 and 641-649 identify these as later implementation or hardware obligations.",
+      "justification": "The requested gate audits Phase 1 results, not later-phase hardware qualification or implementation.",
+      "deferred_to_gate": ""
+    }
+  ],
+  "falsification_analysis": {
+    "competing_explanations": [
+      "A green reference-model suite could coexist with ABI or spec drift if the three-way verifier or its probes fail.",
+      "A model using serialized operations may conceal device-level DMA ordering or interrupt races; those require later-phase testing.",
+      "An apparently complete set of review filenames may omit an unfavorable run or its status metadata."
+    ],
+    "disconfirming_tests": [
+      "Run the three-way verifier in an authorized environment where its temporary C11 probe can execute and check the full counts and errors array.",
+      "Execute all 180 provenance tests and confirm that the positive case and adversarial mutations pass.",
+      "Inspect an authorized archival inventory and status metadata for superseded and failed runs.",
+      "In later phases, run the specified randomized stress, fault, fuzz and hardware tests."
+    ],
+    "assumption_audit": "The 68 passing model tests establish behavior for their modeled inputs and interleavings, not physical PCIe, DMA or hardware timing. The prescribed Python commands initially failed because this read-only environment has no usable temporary directory; disabling pytest capture permitted the reference tests and collection to run.",
+    "excluded_results_check": "The failing verifier and initial pytest attempts are reported here rather than omitted. Git status lists review filenames, but the restriction on reading reviews prevents independent verification that all earlier failed or superseded runs were archived."
+  },
+  "provenance_audit": {
+    "manifest_verified": true,
+    "artifact_revision_id": "737abc4a90a6d6526bb7307e580c8cbdf087c0c3b72c66b1a1cfc28a2ebee489",
+    "gaps": []
+  },
+  "critical": [],
+  "major": [
+    {
+      "summary": "Required three-way provenance PASS and mutation-suite execution were not verified.",
+      "location": "uncp-v1.0.md:615-618",
+      "evidence": "The verifier exited 1 because no temporary directory was usable; the provenance test command established only that 180 tests collect."
+    },
+    {
+      "summary": "Archival completeness of superseded and failed runs is unverified.",
+      "location": "Gate 3 archival checklist",
+      "evidence": "git status --short --untracked-files=all reports review filenames but cannot establish their status metadata or completeness; review contents were outside the permitted read scope."
+    }
+  ],
+  "minor": [],
+  "verification_commands": [
+    {
+      "command": "ls -la",
+      "observed_output": "Workspace contains project code, including scripts/, tests/ and include/."
+    },
+    {
+      "command": "git rev-parse HEAD",
+      "observed_output": "139db698a157709fea6a9d7189691d874549a312"
+    },
+    {
+      "command": "git status --short; git status --short --untracked-files=all",
+      "observed_output": "Five tracked scope artifacts are modified; the reference model, its tests and review files are untracked. Expanded status lists the recorded review filenames."
+    },
+    {
+      "command": "sha256sum uncp-v1.0.md include/uncp_abi.h docs/uncp-abi-provenance.json scripts/verify_wire_provenance.py scripts/uncp_w1_reference.py tests/test_uncp_w1_reference_model.py tests/test_wire_v1_provenance.py",
+      "observed_output": "All seven SHA-256 hashes matched the corresponding entries in pre_snapshot_final.json."
+    },
+    {
+      "command": "sha256sum uv.lock pyproject.toml",
+      "observed_output": "Both dependency-file hashes matched pre_snapshot_final.json."
+    },
+    {
+      "command": "Canonical SHA-256 recomputation over the snapshot fields specified by gate_enforcer.py:353-366",
+      "observed_output": "737abc4a90a6d6526bb7307e580c8cbdf087c0c3b72c66b1a1cfc28a2ebee489"
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 .venv/bin/python scripts/verify_wire_provenance.py",
+      "observed_output": "Exit 1: FileNotFoundError: No usable temporary directory, while creating the C11 probe temporary directory."
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider tests/test_uncp_w1_reference_model.py",
+      "observed_output": "Exit 1 before collection: pytest capture could not create a temporary file."
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -s -q -p no:cacheprovider tests/test_uncp_w1_reference_model.py",
+      "observed_output": "68 passed in 1.55s."
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider --collect-only tests/test_wire_v1_provenance.py",
+      "observed_output": "Exit 1 before collection: pytest capture could not create a temporary file."
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -s -q -p no:cacheprovider --collect-only tests/test_wire_v1_provenance.py",
+      "observed_output": "180 tests collected in 0.03s; tests were not executed."
+    },
+    {
+      "command": "gcc -std=c11 -fsyntax-only -Wall -Wextra -Werror include/uncp_abi.h",
+      "observed_output": "Exit 0; no output."
+    }
+  ]
+}

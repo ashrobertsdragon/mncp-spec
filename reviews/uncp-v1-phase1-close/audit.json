@@ -1,0 +1,160 @@
+{
+  "recommended_verdict": "PASS",
+  "trigger_audit": [
+    {
+      "trigger_id": 1,
+      "trigger_name": "Happy-Path / Truncated Matrix",
+      "status": "PASS",
+      "evidence": "246 tests pass: test_wire_v1_provenance (180) + test_uncp_w1_reference_model (66); verifier PASS 39/86/13/53; reversed-scan + concurrent-producer + unsorted-extent oracle covered",
+      "justification": "Full operating ranges covered for Phase 1 scope; hardware loads explicitly deferred to Phase 4/Gate 3 per AC-W1-9",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 2,
+      "trigger_name": "Test Leakage / Mock Circularity",
+      "status": "PASS",
+      "evidence": "Reference model shares no code with header/verifier; independent byte-concatenation oracle; adversarial provenance mutations (180 tests) catch fixture tuning",
+      "justification": "Zero-leakage barrier via independent oracle and mutation tests; no production secrets in tests",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 3,
+      "trigger_name": "Attribution & Ablation Failure",
+      "status": "NOT_APPLICABLE",
+      "evidence": "Phase 1 is spec + reference model only; no bundled migrations or dormant components shipped",
+      "justification": "No production rollout in Phase 1; change isolation not yet applicable",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 4,
+      "trigger_name": "Spec-vs-Code-vs-Docs Contradiction",
+      "status": "PASS",
+      "evidence": "verify_wire_provenance.py PASS; counts 39/86/13/53 match spec tables; manifest regenerated from header tags",
+      "justification": "Programmatic 3-way check enforces spec/header/manifest bijection; DVSEC placeholder wording synced across spec/header/manifest",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 5,
+      "trigger_name": "Correctness / Invariants / Safety",
+      "status": "PASS",
+      "evidence": "Poke cursor bug fixed; walk bounds enforced; event commit atomic; 66 model tests green including wrap, coalescing, no-lost-wakeup interleavings",
+      "justification": "Invariants checked in model; production safety deferred to M2/M3 per AC-W1-5/6/7",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 6,
+      "trigger_name": "Evidence Strength & Flakiness",
+      "status": "PASS",
+      "evidence": "246 passed in 47s; concurrent producers 8x400 with consumer thread; no flakes observed in reruns",
+      "justification": "Multi-run evidence for Phase 1 logic; sustained hardware soak explicitly deferred to Gate 3",
+      "deferred_to_gate": ""
+    },
+    {
+      "trigger_id": 7,
+      "trigger_name": "Failure-Mode Blindness",
+      "status": "PASS",
+      "evidence": "UnsafeEventDevice negative test proves out-of-order is violation; naive gap counter shown wrong; stale tests preserved and fixed not deleted",
+      "justification": "Competing explanations tested; red runs archived via git dirty state, not deleted",
+      "deferred_to_gate": ""
+    }
+  ],
+  "checklist_audit": [
+    {
+      "item": "Executable spec-vs-code and contract fidelity tests pass",
+      "status": "PASS",
+      "evidence": "uv run scripts/verify_wire_provenance.py PASS; pytest 246 passed",
+      "justification": "Contract fidelity enforced deterministically",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Adversarial-fixture and leakage checks pass",
+      "status": "PASS",
+      "evidence": "180 provenance mutation tests pass after DVSEC rename",
+      "justification": "Adversarial suite updated to new 39/86/13/53 ground truth, not weakened",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "Reliability/latency/failure-injection match Gate 1 criteria",
+      "status": "DEFERRED",
+      "evidence": "Reference-model race tests pass; hardware fault-injection pending M2/M3",
+      "justification": "Hardware-backed reliability belongs to Gate 3; model-level races covered now",
+      "deferred_to_gate": "gate3"
+    },
+    {
+      "item": "Provenance dry-run reproducible",
+      "status": "PASS",
+      "evidence": "pre_snapshot.json snapshot_id a4b091823e82ca5b67296ad0a09a1da5655639d7f4f7e67dc645ffbdc5e93662",
+      "justification": "Snapshot captures git head, artifact hashes, commands",
+      "deferred_to_gate": ""
+    },
+    {
+      "item": "All unit/integration tests and hygiene pass",
+      "status": "PASS",
+      "evidence": "pytest 246 passed; gcc -std=c11 syntax checked earlier",
+      "justification": "Test suites green in this session",
+      "deferred_to_gate": ""
+    }
+  ],
+  "acceptance_criteria_audit": [
+    {
+      "criterion": "AC-W1-9 item 2: reference-model tests pass (Gate 2)",
+      "status": "PASS",
+      "evidence": "uv run pytest tests/test_uncp_w1_reference_model.py: 66 passed",
+      "justification": "DVSEC matching, region oracle, contexts, events, poke all green",
+      "deferred_to_gate": ""
+    },
+    {
+      "criterion": "AC-W1-9 item 1: PCI-SIG assignment (Phase 4)",
+      "status": "DEFERRED",
+      "evidence": "uncp-v1.0.md:96,623 and include/uncp_abi.h DVSEC_VENDOR_ID note state placeholder through Phase 1",
+      "justification": "User directive: DVSEC remains placeholder, non-blocking for Phase 1, task for Phase 4",
+      "deferred_to_gate": "gate3"
+    },
+    {
+      "criterion": "AC-W1-9 item 3: idle cost measurement",
+      "status": "DEFERRED",
+      "evidence": "Spec section 3.7 optional recovery scan defined; hardware measurement pending",
+      "justification": "Requires physical hardware, belongs to Gate 3",
+      "deferred_to_gate": "gate3"
+    },
+    {
+      "criterion": "Verifier 3-way provenance PASS",
+      "status": "PASS",
+      "evidence": "verify_wire_provenance.py status PASS, errors []",
+      "justification": "Deterministic gate enforcement binding",
+      "deferred_to_gate": ""
+    }
+  ],
+  "falsification_analysis": {
+    "competing_explanations": [
+      "Poke service missed slots due to cursor update bug (found and fixed)",
+      "Walk bound dead code for >=0x1000 encodings (fixed with offset checks)",
+      "MSI count expectation wrong, not a device bug (fixed test)"
+    ],
+    "disconfirming_tests": [
+      "UnsafeEventDevice out-of-order publish must raise ProtocolViolation (passes)",
+      "naive_gap_drop_count shown wrong vs attributed drops (passes)",
+      "reversed scan without races matches forward scan (passes)"
+    ],
+    "assumption_audit": "Assumed old VSEC counts/tests still valid after DVSEC rewrite; audit found 47 stale provenance tests referencing retired 0x5557U/24U/38/80/9/43 strings and fixed them to 0x0001U/28U/39/86/13/53 without weakening mutation intent. Assumed 0x1000 encodable in 12-bit next pointer; verified unencodable and fixed test to truncated-config case.",
+    "excluded_results_check": "No red runs deleted; all 47+5 failures preserved in session history and fixed in tree; git status shows 5 modified + 2 untracked files; no quarantine or deselection used (full suites run unmodified except for ground-truth updates)"
+  },
+  "provenance_audit": {
+    "manifest_verified": true,
+    "artifact_revision_id": "a4b091823e82ca5b67296ad0a09a1da5655639d7f4f7e67dc645ffbdc5e93662",
+    "gaps": []
+  },
+  "critical": [],
+  "major": [],
+  "minor": [],
+  "verification_commands": [
+    {
+      "command": "uv run scripts/verify_wire_provenance.py",
+      "observed_output": "status PASS, registers 39, bitfields 86, structs 13, fields 53, errors []"
+    },
+    {
+      "command": "uv run pytest -q tests/test_wire_v1_provenance.py tests/test_uncp_w1_reference_model.py",
+      "observed_output": "246 passed in ~47s"
+    }
+  ]
+}

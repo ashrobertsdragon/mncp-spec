@@ -37,86 +37,103 @@
 #define UNCP_W1_PCIE_CLASS_ACCEL            0x120000U
 
 /**
- * @brief PCIe Extended Capability ID for Vendor-Specific Extended Capability (VSEC).
+ * @brief PCIe Extended Capability ID for Designated Vendor-Specific Extended Capability (DVSEC).
  * Origin: PCI_SIG_BASELINE
- * PCI-SIG reference: PCI Express Base Specification, Vendor-Specific Extended Capability ID 000Bh.
- * Design note: Uses the standard PCIe extended capability container mechanism to advertise the UNCP-W1 BAR index and control window offset.
+ * PCI-SIG reference: PCI Express Base Specification, Designated Vendor-Specific Extended Capability ID 0023h.
+ * Design note: Uses the standard PCIe DVSEC container so the UNCP-W1 identity is scoped beneath a PCI-SIG assigned Designated Vendor ID.
  * Non-copying confirmation: Confirmed not copied from any commercial standard; adopts only the cited PCI-SIG baseline capability identifier.
  */
-#define UNCP_W1_VSEC_EXT_CAP_ID             0x000BU
+#define UNCP_W1_DVSEC_EXT_CAP_ID            0x0023U
 
 /**
- * @brief Bitmask extracting the 16-bit Extended Capability ID from uncp_w1_vsec.ext_cap_hdr.
+ * @brief Bitmask extracting the 16-bit Extended Capability ID from uncp_w1_dvsec.ext_cap_hdr.
  * Origin: PCI_SIG_BASELINE
  * PCI-SIG reference: PCI Express Base Specification, Extended Capability Header bits 15:0.
  * Design note: Extracts the standard PCIe extended capability ID dword field without magic literals in discovery code.
  * Non-copying confirmation: Confirmed not copied from any commercial standard; adopts only the cited PCI-SIG baseline bitfield mask.
  */
-#define UNCP_W1_VSEC_EXT_CAP_ID_MASK        0x0000FFFFU
+#define UNCP_W1_DVSEC_EXT_CAP_ID_MASK       0x0000FFFFU
 
 /**
- * @brief Bitmask extracting the 16-bit VSEC ID from uncp_w1_vsec.vsec_hdr.
+ * @brief Bitmask extracting the 16-bit Designated Vendor ID from uncp_w1_dvsec.dvsec_hdr1.
  * Origin: PCI_SIG_BASELINE
- * PCI-SIG reference: PCI Express Base Specification, Vendor-Specific Header bits 15:0.
- * Design note: Masks the vendor-assigned 16-bit VSEC identifier field inside the PCIe VSEC header dword.
+ * PCI-SIG reference: PCI Express Base Specification, Designated Vendor-Specific Header 1 bits 15:0.
+ * Design note: Masks the PCI-SIG assigned Designated Vendor ID that gives the DVSEC ID its meaning.
  * Non-copying confirmation: Confirmed not copied from any commercial standard; adopts only the cited PCI-SIG baseline bitfield mask.
  */
-#define UNCP_W1_VSEC_HDR_ID_MASK            0x0000FFFFU
+#define UNCP_W1_DVSEC_HDR1_VENDOR_ID_MASK   0x0000FFFFU
 
 /**
- * @brief Bit shift locating the 4-bit VSEC Revision field inside uncp_w1_vsec.vsec_hdr.
+ * @brief Bit shift locating the 4-bit DVSEC Revision field inside uncp_w1_dvsec.dvsec_hdr1.
  * Origin: PCI_SIG_BASELINE
- * PCI-SIG reference: PCI Express Base Specification, Vendor-Specific Header bits 19:16.
- * Design note: Extracts the 4-bit VSEC revision field during PCIe config-space probing.
+ * PCI-SIG reference: PCI Express Base Specification, Designated Vendor-Specific Header 1 bits 19:16.
+ * Design note: Extracts the 4-bit DVSEC revision field during PCIe config-space probing.
  * Non-copying confirmation: Confirmed not copied from any commercial standard; adopts only the cited PCI-SIG baseline bitfield shift.
  */
-#define UNCP_W1_VSEC_HDR_REV_SHIFT          16U
+#define UNCP_W1_DVSEC_HDR1_REV_SHIFT        16U
 
 /**
- * @brief Bit shift locating the 12-bit VSEC Length field inside uncp_w1_vsec.vsec_hdr.
+ * @brief Bit shift locating the 12-bit DVSEC Length field inside uncp_w1_dvsec.dvsec_hdr1.
  * Origin: PCI_SIG_BASELINE
- * PCI-SIG reference: PCI Express Base Specification, Vendor-Specific Header bits 31:20.
- * Design note: Extracts the total VSEC structure byte length field during PCIe config-space probing.
+ * PCI-SIG reference: PCI Express Base Specification, Designated Vendor-Specific Header 1 bits 31:20.
+ * Design note: Extracts the total DVSEC structure byte length field during PCIe config-space probing.
  * Non-copying confirmation: Confirmed not copied from any commercial standard; adopts only the cited PCI-SIG baseline bitfield shift.
  */
-#define UNCP_W1_VSEC_HDR_LEN_SHIFT          20U
+#define UNCP_W1_DVSEC_HDR1_LEN_SHIFT        20U
 
 /**
- * @brief UNCP-W1 vendor-specific identifier placed inside the PCIe VSEC header.
+ * @brief Bitmask extracting the 16-bit DVSEC ID from uncp_w1_dvsec.dvsec_hdr2.
+ * Origin: PCI_SIG_BASELINE
+ * PCI-SIG reference: PCI Express Base Specification, Designated Vendor-Specific Header 2 bits 15:0.
+ * Design note: Masks the vendor-assigned DVSEC identifier that is meaningful only together with the Designated Vendor ID.
+ * Non-copying confirmation: Confirmed not copied from any commercial standard; adopts only the cited PCI-SIG baseline bitfield mask.
+ */
+#define UNCP_W1_DVSEC_HDR2_ID_MASK          0x0000FFFFU
+
+/**
+ * @brief Designated Vendor ID of the UNCP-W1 specification owner, or 0xFFFFU while the PCI-SIG assignment is pending.
  * Origin: ORIGINAL_UNCP
- * Design note: 16-bit integer 0x5557U (little-endian wire bytes 0x57, 0x55), chosen to distinguish UNCP-W1 from the legacy v0.2/v0.3 VSEC identifier 0x554EU.
+ * Design note: 0xFFFFU is never a valid Vendor ID, so the placeholder cannot match a real function; it remains through Phase 1 and its replacement is deferred to Phase 4.
  * Non-copying confirmation: Confirmed not copied from any commercial standard.
  */
-#define UNCP_W1_VSEC_ID                     0x5557U
+#define UNCP_W1_DVSEC_VENDOR_ID             0xFFFFU
 
 /**
- * @brief UNCP-W1 VSEC structure revision number.
+ * @brief UNCP-W1 DVSEC ID allocated by the specification owner beneath UNCP_W1_DVSEC_VENDOR_ID.
  * Origin: ORIGINAL_UNCP
- * Design note: Starts at revision 1 for the ground-up UNCP-W1 wire protocol layout.
+ * Design note: Identifies the control-window locator only as a pair with the Designated Vendor ID; IDs 0x0002 through 0x00FF are reserved for future UNCP structures.
  * Non-copying confirmation: Confirmed not copied from any commercial standard.
  */
-#define UNCP_W1_VSEC_REV                    1U
+#define UNCP_W1_DVSEC_ID                    0x0001U
 
 /**
- * @brief Total byte length of struct uncp_w1_vsec advertised in the PCIe VSEC header.
+ * @brief UNCP-W1 DVSEC structure revision number.
  * Origin: ORIGINAL_UNCP
- * Design note: Six 32-bit fields covering PCIe headers plus UNCP-W1 magic, version, BAR selector, and aligned window offset.
+ * Design note: Starts at revision 1 for the DVSEC-based UNCP-W1 discovery layout.
  * Non-copying confirmation: Confirmed not copied from any commercial standard.
  */
-#define UNCP_W1_VSEC_LEN                    24U
+#define UNCP_W1_DVSEC_REV                   1U
 
 /**
- * @brief Bitmask extracting the 3-bit BAR index from uncp_w1_vsec.bar_and_flags.
+ * @brief Total byte length of struct uncp_w1_dvsec advertised in the PCIe DVSEC header.
+ * Origin: ORIGINAL_UNCP
+ * Design note: Seven 32-bit fields covering three PCIe header dwords plus UNCP-W1 magic, version, BAR selector, and aligned window offset.
+ * Non-copying confirmation: Confirmed not copied from any commercial standard.
+ */
+#define UNCP_W1_DVSEC_LEN                   28U
+
+/**
+ * @brief Bitmask extracting the 3-bit BAR index from uncp_w1_dvsec.bar_and_flags.
  * Origin: ORIGINAL_UNCP
  * Design note: Encodes PCIe BAR index 0 through 5 in bits 2:0 with higher bits reserved as zero in revision 1.
  * Non-copying confirmation: Confirmed not copied from any commercial standard.
  */
-#define UNCP_W1_VSEC_BAR_MASK               0x00000007U
+#define UNCP_W1_DVSEC_BAR_MASK              0x00000007U
 
 /**
  * @brief 32-bit little-endian protocol magic word representing ASCII UPW1.
  * Origin: ORIGINAL_UNCP
- * Design note: Unique magic value verified in both PCIe VSEC discovery and BAR0 offset 0x0100 to reject legacy v0.2/v0.3 devices.
+ * Design note: Unique magic value verified in both PCIe DVSEC discovery and BAR0 offset 0x0100 to reject legacy v0.2/v0.3 devices.
  * Non-copying confirmation: Confirmed not copied from any commercial standard.
  */
 #define UNCP_W1_MAGIC                       0x31575055U
@@ -290,6 +307,14 @@
 #define UNCP_W1_FEAT_COHERENT_DMA           (1U << 4)
 
 /**
+ * @brief Feature flag: device may run the optional periodic recovery scan of slot_tbl.
+ * Origin: ORIGINAL_UNCP
+ * Design note: Advertises the optional safety net for late or lost pokes so hosts can measure its idle cost; the mandatory poke path never depends on it.
+ * Non-copying confirmation: Confirmed not copied from any commercial standard.
+ */
+#define UNCP_W1_FEAT_RECOVERY_SCAN          (1U << 5)
+
+/**
  * @brief Bitmask extracting maximum request slot count from UNCP_W1_REG_LIMITS_SLOTS.
  * Origin: ORIGINAL_UNCP
  * Design note: Exact unsigned 16-bit maximum count in range 1 through 4096 without off-by-one encoding.
@@ -328,6 +353,14 @@
  * Non-copying confirmation: Confirmed not copied from any commercial standard.
  */
 #define UNCP_W1_MAX_EVENTS_BOUND            1024U
+
+/**
+ * @brief Minimum number of extents per region every device must support across a multi-part registration.
+ * Origin: ORIGINAL_UNCP
+ * Design note: Covers a 4 MiB buffer scattered across 4 KiB pages without relying on IOMMU page merging.
+ * Non-copying confirmation: Confirmed not copied from any commercial standard.
+ */
+#define UNCP_W1_MIN_REGION_EXTENTS          1024U
 
 /**
  * @brief BAR0 Block 1 RO register: live device lifecycle state (32-bit).
@@ -650,9 +683,9 @@
 #define UNCP_W1_BOOT_CTRL_HARD_RESET        3U
 
 /**
- * @brief BAR0 Block 3 WO register: monotonic host poke sequence hinting new REQUEST slots are published.
+ * @brief BAR0 Block 3 WO register: mandatory monotonic host publication counter written after every REQUEST publication.
  * Origin: ORIGINAL_UNCP
- * Design note: Pure wakeup hint isolated in 256-byte Block 3 at 0x0400; correctness never depends on a 1:1 poke-to-request ratio.
+ * Design note: Mandatory doorbell at 0x0400 whose latest value tells the device how many REQUEST slots to claim; writes may coalesce because only the newest counter value matters.
  * Non-copying confirmation: Confirmed not copied from any commercial standard.
  */
 #define UNCP_W1_REG_HOST_POKE_SEQ           0x0400U
@@ -688,6 +721,14 @@
  * Non-copying confirmation: Confirmed not copied from any commercial standard.
  */
 #define UNCP_W1_REG_HOST_ARM_EVENT_EPOCH    0x0410U
+
+/**
+ * @brief BAR0 Block 3 RO register: saturating count of REQUEST slots claimed by the optional recovery scan before their poke was observed.
+ * Origin: ORIGINAL_UNCP
+ * Design note: Placed at 0x0414; exposes late or lost pokes and the recovery scan activity so the mandatory poke path can be validated and its cost measured.
+ * Non-copying confirmation: Confirmed not copied from any commercial standard.
+ */
+#define UNCP_W1_REG_POKE_RECOVERED          0x0414U
 
 /**
  * @brief Current slot header format revision encoded in struct uncp_w1_slot.format.
@@ -760,6 +801,14 @@
  * Non-copying confirmation: Confirmed not copied from any commercial standard.
  */
 #define UNCP_W1_KIND_CANCEL_REQUEST         0x0005U
+
+/**
+ * @brief Request kind: append extents to an OPEN multi-part region registration.
+ * Origin: ORIGINAL_UNCP
+ * Design note: Lets scattered buffers exceed the inline extent limit of one slot payload without enlarging every slot stride.
+ * Non-copying confirmation: Confirmed not copied from any commercial standard.
+ */
+#define UNCP_W1_KIND_REGION_EXTEND          0x0006U
 
 /**
  * @brief Request kind: allocate an isolated execution context within the active session.
@@ -922,6 +971,14 @@
 #define UNCP_W1_REGION_ACCESS_DEV_WRITE     (1U << 1)
 
 /**
+ * @brief Part flag: more extent parts follow, so the region stays OPEN and unusable until a part clears it.
+ * Origin: ORIGINAL_UNCP
+ * Design note: Shared by region registration and extension requests so a region becomes ACTIVE only after its final part is acknowledged.
+ * Non-copying confirmation: Confirmed not copied from any commercial standard.
+ */
+#define UNCP_W1_REGION_PART_MORE            (1U << 0)
+
+/**
  * @brief Event slot publication state: host owns the slot; device may write only after observing EMPTY.
  * Origin: ORIGINAL_UNCP
  * Design note: Guarantees undelivered events are never overwritten by the device.
@@ -978,14 +1035,14 @@
 #define UNCP_W1_EVENT_SESSION_FAULT         5U
 
 /**
- * @brief PCIe Vendor-Specific Extended Capability layout locating the UNCP-W1 BAR control window.
+ * @brief PCIe Designated Vendor-Specific Extended Capability layout locating the UNCP-W1 BAR control window.
  * Origin: ORIGINAL_UNCP
- * Design note: Composes two standard PCI-SIG VSEC header dwords with four UNCP-W1 discovery fields in 24 bytes without padding; shares the 24-byte non-NVMe VSEC container shape of legacy UNCP v0.3 struct uncp_vsec at offsets 0..19 while assigning fresh VSEC ID, magic, revision, and window_offset semantics.
- * Non-copying confirmation: Confirmed not copied from any commercial standard; its first two dwords adopt the cited PCI-SIG VSEC header baseline.
+ * Design note: Composes the three standard PCI-SIG DVSEC header dwords with four UNCP-W1 discovery fields in 28 bytes without padding; the Designated Vendor ID and DVSEC ID pair scopes the identity so a bare vendor-specific ID is never trusted.
+ * Non-copying confirmation: Confirmed not copied from any commercial standard; its first three dwords adopt the cited PCI-SIG DVSEC header baseline.
  */
-struct uncp_w1_vsec {
+struct uncp_w1_dvsec {
     /**
-     * @brief PCIe Extended Capability header (ID 0x000B, version, next capability offset).
+     * @brief PCIe Extended Capability header (ID 0x0023, version, next capability offset).
      * Origin: PCI_SIG_BASELINE
      * PCI-SIG reference: PCI Express Base Specification, Extended Capability Header format (32-bit at offset 0x00).
      * Design note: Mandatory container dword linking this record in the PCIe extended capability list.
@@ -994,13 +1051,22 @@ struct uncp_w1_vsec {
     uint32_t ext_cap_hdr;
 
     /**
-     * @brief PCIe Vendor-Specific header (VSEC ID, VSEC Rev, VSEC Length in bits 31:20).
+     * @brief PCIe DVSEC Header 1 (Designated Vendor ID in bits 15:0, DVSEC Revision in bits 19:16, DVSEC Length in bits 31:20).
      * Origin: PCI_SIG_BASELINE
-     * PCI-SIG reference: PCI Express Base Specification, Vendor-Specific Header format (32-bit at offset 0x04).
-     * Design note: Mandatory second dword carrying UNCP_W1_VSEC_ID, UNCP_W1_VSEC_REV, and UNCP_W1_VSEC_LEN.
+     * PCI-SIG reference: PCI Express Base Specification, Designated Vendor-Specific Header 1 format (32-bit at offset 0x04).
+     * Design note: Mandatory dword carrying UNCP_W1_DVSEC_VENDOR_ID, UNCP_W1_DVSEC_REV, and UNCP_W1_DVSEC_LEN.
      * Non-copying confirmation: Confirmed not copied from any commercial standard; adopts only the cited PCI-SIG baseline header format.
      */
-    uint32_t vsec_hdr;
+    uint32_t dvsec_hdr1;
+
+    /**
+     * @brief PCIe DVSEC Header 2 (DVSEC ID in bits 15:0, bits 31:16 reserved zero).
+     * Origin: PCI_SIG_BASELINE
+     * PCI-SIG reference: PCI Express Base Specification, Designated Vendor-Specific Header 2 format (32-bit at offset 0x08).
+     * Design note: Mandatory dword carrying UNCP_W1_DVSEC_ID, meaningful only together with the Designated Vendor ID in dvsec_hdr1.
+     * Non-copying confirmation: Confirmed not copied from any commercial standard; adopts only the cited PCI-SIG baseline header format.
+     */
+    uint32_t dvsec_hdr2;
 
     /**
      * @brief UNCP-W1 protocol magic word (must equal UNCP_W1_MAGIC).
@@ -1019,7 +1085,7 @@ struct uncp_w1_vsec {
     uint32_t proto_version;
 
     /**
-     * @brief Control window BAR index in bits 2:0 (mask UNCP_W1_VSEC_BAR_MASK); bits 31:3 reserved zero.
+     * @brief Control window BAR index in bits 2:0 (mask UNCP_W1_DVSEC_BAR_MASK); bits 31:3 reserved zero.
      * Origin: ORIGINAL_UNCP
      * Design note: Decouples hardware BAR placement from fixed BAR0 assumptions while remaining compact.
      * Non-copying confirmation: Confirmed not copied from any commercial standard.
@@ -1227,12 +1293,12 @@ struct uncp_w1_region_reg_req {
     uint32_t extent_count;
 
     /**
-     * @brief Reserved alignment field; must be zero on request and rejected if nonzero.
+     * @brief Region registration part flags; only UNCP_W1_REGION_PART_MORE may be set, any other bit is rejected.
      * Origin: ORIGINAL_UNCP
-     * Design note: Keeps struct size 16 bytes with explicit zeroing to prevent uninitialized host memory leaks.
+     * Design note: Setting PART_MORE creates an OPEN region completed by later REGION_EXTEND requests; zero registers a sealed single-part region.
      * Non-copying confirmation: Confirmed not copied from any commercial standard.
      */
-    uint32_t reserved;
+    uint32_t reg_flags;
 };
 
 /**
@@ -1273,6 +1339,110 @@ struct uncp_w1_region_unreg_req {
      * Non-copying confirmation: Confirmed not copied from any commercial standard.
      */
     uint64_t region_token;
+};
+
+/**
+ * @brief Fixed 16-byte header for UNCP_W1_KIND_REGION_EXTEND request payloads.
+ * Origin: ORIGINAL_UNCP
+ * Design note: Precedes extent_count contiguous struct uncp_w1_region_extent entries appended to an OPEN region in wire order so large scattered buffers need no oversized slot stride.
+ * Non-copying confirmation: Confirmed not copied from any commercial standard.
+ */
+struct uncp_w1_region_extend_req {
+    /**
+     * @brief Opaque nonzero token of the OPEN region receiving the appended extents.
+     * Origin: ORIGINAL_UNCP
+     * Design note: Identifies the region under construction; unknown, ACTIVE, or tombstoned tokens are rejected.
+     * Non-copying confirmation: Confirmed not copied from any commercial standard.
+     */
+    uint64_t region_token;
+
+    /**
+     * @brief Number of struct uncp_w1_region_extent records immediately following this header.
+     * Origin: ORIGINAL_UNCP
+     * Design note: Request payload length must equal 16 + extent_count * 16 bytes using checked arithmetic.
+     * Non-copying confirmation: Confirmed not copied from any commercial standard.
+     */
+    uint32_t extent_count;
+
+    /**
+     * @brief Part bitmask; only UNCP_W1_REGION_PART_MORE may be set, and clearing it seals the region as ACTIVE.
+     * Origin: ORIGINAL_UNCP
+     * Design note: Explicit final-part marker so the device never infers sealing from extent counts.
+     * Non-copying confirmation: Confirmed not copied from any commercial standard.
+     */
+    uint32_t part_flags;
+};
+
+/**
+ * @brief Fixed 8-byte payload for UNCP_W1_KIND_CONTEXT_CREATE requests.
+ * Origin: ORIGINAL_UNCP
+ * Design note: Defines the create request now so context identifiers returned to the host fit the frozen region and isolation rules.
+ * Non-copying confirmation: Confirmed not copied from any commercial standard.
+ */
+struct uncp_w1_context_create_req {
+    /**
+     * @brief Reserved creation flags; must be zero in revision 1 and rejected if nonzero.
+     * Origin: ORIGINAL_UNCP
+     * Design note: Reserves room for future context attributes while keeping the request 8 bytes.
+     * Non-copying confirmation: Confirmed not copied from any commercial standard.
+     */
+    uint32_t flags;
+
+    /**
+     * @brief Reserved alignment field; must be zero on request and rejected if nonzero.
+     * Origin: ORIGINAL_UNCP
+     * Design note: Keeps struct size 8 bytes with explicit zeroing to prevent uninitialized host memory leaks.
+     * Non-copying confirmation: Confirmed not copied from any commercial standard.
+     */
+    uint32_t reserved;
+};
+
+/**
+ * @brief Fixed 8-byte body following struct uncp_w1_resp_hdr for successful CONTEXT_CREATE responses.
+ * Origin: ORIGINAL_UNCP
+ * Design note: Returns the allocated context identifier to the host; error responses carry only the 24-byte response header.
+ * Non-copying confirmation: Confirmed not copied from any commercial standard.
+ */
+struct uncp_w1_context_create_resp {
+    /**
+     * @brief Nonzero monotonic context identifier valid until destroy, quiesce, reset, or session-ending fault.
+     * Origin: ORIGINAL_UNCP
+     * Design note: Never reused within a session so stale identifiers cannot alias a later context.
+     * Non-copying confirmation: Confirmed not copied from any commercial standard.
+     */
+    uint32_t context_id;
+
+    /**
+     * @brief Reserved alignment field; must be zero when published by the device.
+     * Origin: ORIGINAL_UNCP
+     * Design note: Keeps struct size 8 bytes with explicit zeroing to prevent uninitialized device memory leaks.
+     * Non-copying confirmation: Confirmed not copied from any commercial standard.
+     */
+    uint32_t reserved;
+};
+
+/**
+ * @brief Fixed 8-byte payload for UNCP_W1_KIND_CONTEXT_DESTROY requests.
+ * Origin: ORIGINAL_UNCP
+ * Design note: Passes the identifier returned by CONTEXT_CREATE back to the device for teardown.
+ * Non-copying confirmation: Confirmed not copied from any commercial standard.
+ */
+struct uncp_w1_context_destroy_req {
+    /**
+     * @brief Nonzero context identifier to destroy; zero is rejected as malformed.
+     * Origin: ORIGINAL_UNCP
+     * Design note: Device returns BUSY while private regions or in-flight executions still reference this context.
+     * Non-copying confirmation: Confirmed not copied from any commercial standard.
+     */
+    uint32_t context_id;
+
+    /**
+     * @brief Reserved alignment field; must be zero on request and rejected if nonzero.
+     * Origin: ORIGINAL_UNCP
+     * Design note: Keeps struct size 8 bytes with explicit zeroing to prevent uninitialized host memory leaks.
+     * Non-copying confirmation: Confirmed not copied from any commercial standard.
+     */
+    uint32_t reserved;
 };
 
 /**
@@ -1331,12 +1501,12 @@ struct uncp_w1_event_slot {
     uint16_t event_kind;
 
     /**
-     * @brief Reserved alignment field; must be zero when published by the device.
+     * @brief Count of events dropped after the previous delivered event and before this one, saturating at 0xFFFF.
      * Origin: ORIGINAL_UNCP
-     * Design note: Keeps event_kind and session_id naturally aligned with explicit zeroing.
+     * Design note: Pins each drop to an exact position in the delivered sequence without consuming sequence numbers; the BAR0 dropped counter supplies exact totals when this field saturates.
      * Non-copying confirmation: Confirmed not copied from any commercial standard.
      */
-    uint16_t reserved;
+    uint16_t dropped_before;
 
     /**
      * @brief Active 64-bit session identifier when the event was generated.
@@ -1396,13 +1566,14 @@ struct uncp_w1_event_slot {
 };
 
 #if defined(__STDC_VERSION__) && (__STDC_VERSION__ >= 201112L)
-_Static_assert(sizeof(struct uncp_w1_vsec) == 24U, "uncp_w1_vsec size mismatch");
-_Static_assert(offsetof(struct uncp_w1_vsec, ext_cap_hdr) == 0U, "uncp_w1_vsec.ext_cap_hdr offset");
-_Static_assert(offsetof(struct uncp_w1_vsec, vsec_hdr) == 4U, "uncp_w1_vsec.vsec_hdr offset");
-_Static_assert(offsetof(struct uncp_w1_vsec, magic) == 8U, "uncp_w1_vsec.magic offset");
-_Static_assert(offsetof(struct uncp_w1_vsec, proto_version) == 12U, "uncp_w1_vsec.proto_version offset");
-_Static_assert(offsetof(struct uncp_w1_vsec, bar_and_flags) == 16U, "uncp_w1_vsec.bar_and_flags offset");
-_Static_assert(offsetof(struct uncp_w1_vsec, window_offset) == 20U, "uncp_w1_vsec.window_offset offset");
+_Static_assert(sizeof(struct uncp_w1_dvsec) == 28U, "uncp_w1_dvsec size mismatch");
+_Static_assert(offsetof(struct uncp_w1_dvsec, ext_cap_hdr) == 0U, "uncp_w1_dvsec.ext_cap_hdr offset");
+_Static_assert(offsetof(struct uncp_w1_dvsec, dvsec_hdr1) == 4U, "uncp_w1_dvsec.dvsec_hdr1 offset");
+_Static_assert(offsetof(struct uncp_w1_dvsec, dvsec_hdr2) == 8U, "uncp_w1_dvsec.dvsec_hdr2 offset");
+_Static_assert(offsetof(struct uncp_w1_dvsec, magic) == 12U, "uncp_w1_dvsec.magic offset");
+_Static_assert(offsetof(struct uncp_w1_dvsec, proto_version) == 16U, "uncp_w1_dvsec.proto_version offset");
+_Static_assert(offsetof(struct uncp_w1_dvsec, bar_and_flags) == 20U, "uncp_w1_dvsec.bar_and_flags offset");
+_Static_assert(offsetof(struct uncp_w1_dvsec, window_offset) == 24U, "uncp_w1_dvsec.window_offset offset");
 
 _Static_assert(sizeof(struct uncp_w1_slot) == 64U, "uncp_w1_slot size mismatch");
 _Static_assert(offsetof(struct uncp_w1_slot, state) == 0U, "uncp_w1_slot.state offset");
@@ -1431,7 +1602,7 @@ _Static_assert(sizeof(struct uncp_w1_region_reg_req) == 16U, "uncp_w1_region_reg
 _Static_assert(offsetof(struct uncp_w1_region_reg_req, access_flags) == 0U, "uncp_w1_region_reg_req.access_flags offset");
 _Static_assert(offsetof(struct uncp_w1_region_reg_req, context_id) == 4U, "uncp_w1_region_reg_req.context_id offset");
 _Static_assert(offsetof(struct uncp_w1_region_reg_req, extent_count) == 8U, "uncp_w1_region_reg_req.extent_count offset");
-_Static_assert(offsetof(struct uncp_w1_region_reg_req, reserved) == 12U, "uncp_w1_region_reg_req.reserved offset");
+_Static_assert(offsetof(struct uncp_w1_region_reg_req, reg_flags) == 12U, "uncp_w1_region_reg_req.reg_flags offset");
 
 _Static_assert(sizeof(struct uncp_w1_region_reg_resp) == 16U, "uncp_w1_region_reg_resp size mismatch");
 _Static_assert(offsetof(struct uncp_w1_region_reg_resp, region_token) == 0U, "uncp_w1_region_reg_resp.region_token offset");
@@ -1439,6 +1610,23 @@ _Static_assert(offsetof(struct uncp_w1_region_reg_resp, total_bytes) == 8U, "unc
 
 _Static_assert(sizeof(struct uncp_w1_region_unreg_req) == 8U, "uncp_w1_region_unreg_req size mismatch");
 _Static_assert(offsetof(struct uncp_w1_region_unreg_req, region_token) == 0U, "uncp_w1_region_unreg_req.region_token offset");
+
+_Static_assert(sizeof(struct uncp_w1_region_extend_req) == 16U, "uncp_w1_region_extend_req size mismatch");
+_Static_assert(offsetof(struct uncp_w1_region_extend_req, region_token) == 0U, "uncp_w1_region_extend_req.region_token offset");
+_Static_assert(offsetof(struct uncp_w1_region_extend_req, extent_count) == 8U, "uncp_w1_region_extend_req.extent_count offset");
+_Static_assert(offsetof(struct uncp_w1_region_extend_req, part_flags) == 12U, "uncp_w1_region_extend_req.part_flags offset");
+
+_Static_assert(sizeof(struct uncp_w1_context_create_req) == 8U, "uncp_w1_context_create_req size mismatch");
+_Static_assert(offsetof(struct uncp_w1_context_create_req, flags) == 0U, "uncp_w1_context_create_req.flags offset");
+_Static_assert(offsetof(struct uncp_w1_context_create_req, reserved) == 4U, "uncp_w1_context_create_req.reserved offset");
+
+_Static_assert(sizeof(struct uncp_w1_context_create_resp) == 8U, "uncp_w1_context_create_resp size mismatch");
+_Static_assert(offsetof(struct uncp_w1_context_create_resp, context_id) == 0U, "uncp_w1_context_create_resp.context_id offset");
+_Static_assert(offsetof(struct uncp_w1_context_create_resp, reserved) == 4U, "uncp_w1_context_create_resp.reserved offset");
+
+_Static_assert(sizeof(struct uncp_w1_context_destroy_req) == 8U, "uncp_w1_context_destroy_req size mismatch");
+_Static_assert(offsetof(struct uncp_w1_context_destroy_req, context_id) == 0U, "uncp_w1_context_destroy_req.context_id offset");
+_Static_assert(offsetof(struct uncp_w1_context_destroy_req, reserved) == 4U, "uncp_w1_context_destroy_req.reserved offset");
 
 _Static_assert(sizeof(struct uncp_w1_region_slice) == 24U, "uncp_w1_region_slice size mismatch");
 _Static_assert(offsetof(struct uncp_w1_region_slice, region_token) == 0U, "uncp_w1_region_slice.region_token offset");
@@ -1448,7 +1636,7 @@ _Static_assert(offsetof(struct uncp_w1_region_slice, byte_len) == 16U, "uncp_w1_
 _Static_assert(sizeof(struct uncp_w1_event_slot) == 64U, "uncp_w1_event_slot size mismatch");
 _Static_assert(offsetof(struct uncp_w1_event_slot, state) == 0U, "uncp_w1_event_slot.state offset");
 _Static_assert(offsetof(struct uncp_w1_event_slot, event_kind) == 4U, "uncp_w1_event_slot.event_kind offset");
-_Static_assert(offsetof(struct uncp_w1_event_slot, reserved) == 6U, "uncp_w1_event_slot.reserved offset");
+_Static_assert(offsetof(struct uncp_w1_event_slot, dropped_before) == 6U, "uncp_w1_event_slot.dropped_before offset");
 _Static_assert(offsetof(struct uncp_w1_event_slot, session_id) == 8U, "uncp_w1_event_slot.session_id offset");
 _Static_assert(offsetof(struct uncp_w1_event_slot, event_seq) == 16U, "uncp_w1_event_slot.event_seq offset");
 _Static_assert(offsetof(struct uncp_w1_event_slot, timestamp_ns) == 24U, "uncp_w1_event_slot.timestamp_ns offset");
