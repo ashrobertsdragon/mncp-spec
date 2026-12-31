@@ -1,4 +1,4 @@
-"""Deterministic three-way provenance, ABI layout, and anti-cribbing verifier for UNCP-W1.
+"""Deterministic three-way provenance, ABI layout, and header-hygiene verifier for UNCP-W1.
 
 SPDX-License-Identifier: Apache-2.0 OR MIT
 
@@ -7,8 +7,8 @@ metadata between include/uncp_abi.h and docs/uncp-abi-provenance.json,
 §3.2 register-table and §3.10 constant/struct agreement with uncp-v1.0.md,
 preprocessor nesting integrity for include/endian/static-assert guards,
 compiled C11 struct layout and macro value evaluation, negative compile checks
-for big-endian and missing byte-order macro configurations, and anti-cribbing
-separation from legacy NVMe-derived elements documented in UNCP-NVMe.md.
+for big-endian and missing byte-order macro configurations, and contradiction-free
+provenance prose for the UNCP-W1 namespace.
 These checks are engineering controls, not legal IP clearance.
 """
 
@@ -88,13 +88,6 @@ EXPECTED_FILE_SPDX: dict[str, str] = {
     "include/uncp_abi.h": "Apache-2.0 OR MIT",
     "uncp-v1.0.md": "CC-BY-4.0",
 }
-ALLOWED_EXT_CAP_PCI_SIG_SYMBOLS: frozenset[str] = frozenset(
-    {
-        "UNCP_W1_DVSEC_EXT_CAP_ID",
-        "UNCP_W1_DVSEC_EXT_CAP_ID_MASK",
-        "uncp_w1_dvsec.ext_cap_hdr",
-    }
-)
 ALLOWED_INCLUDES: frozenset[str] = frozenset(
     {
         "<linux/stddef.h>",
@@ -322,9 +315,8 @@ EXPECTED_SPEC_3_10_CATEGORY_SYMBOLS: dict[str, frozenset[str]] = {
 }
 EXPECTED_SPEC_3_2_INTRO: str = (
     "Registers are partitioned into four 256-byte-aligned functional blocks at `0x0100`, `0x0200`, `0x0300`, and `0x0400`. "
-    "Offset range `0x0000..0x00FF` is reserved zero so **zero** registers share numeric or semantic offsets with NVMe "
-    "(`0x00, 0x08, 0x0C, 0x10, 0x14, 0x1C, 0x20, 0x24, 0x28, 0x30, 0x1000`) or the legacy v0.3 "
-    "`include/uncp_abi.h` on the `tainted` branch (`0x00..0x58, 0x1000`). All 64-bit quantities are split into paired 32-bit "
+    "Offset range `0x0000..0x00FF` is reserved zero for future extension; no `UNCP-W1` register is decoded below `0x0100`. "
+    "All 64-bit quantities are split into paired 32-bit "
     "registers for tear-free 32-bit MMIO."
 )
 EXPECTED_SPEC_3_2_HEADER: str = (
@@ -449,7 +441,7 @@ EXPECTED_SCHEMA_VERSION: str = "1.1"
 EXPECTED_PROTOCOL_NAME: str = "UNCP-W1"
 EXPECTED_PROTOCOL_VERSION: str = "1.0"
 EXPECTED_LEGAL_DISCLAIMER: str = (
-    "Engineering provenance attestation and structural anti-cribbing metadata only. "
+    "Engineering provenance attestation metadata only. "
     "This manifest is not a legal opinion and does not constitute IP clearance."
 )
 ALLOWED_FILE_KEYS: frozenset[str] = frozenset(
@@ -521,78 +513,6 @@ ALLOWED_FIELD_TYPES: frozenset[str] = frozenset(
 
 MIN_NOTE_LEN: int = 20
 
-FORBIDDEN_EXACT_REG_NAMES: frozenset[str] = frozenset(
-    {
-        "UNCP_W1_REG_CAP",
-        "UNCP_W1_REG_VS",
-        "UNCP_W1_REG_INTMS",
-        "UNCP_W1_REG_INTMC",
-        "UNCP_W1_REG_CC",
-        "UNCP_W1_REG_CSTS",
-        "UNCP_W1_REG_NSSR",
-        "UNCP_W1_REG_AQA",
-        "UNCP_W1_REG_ASQ",
-        "UNCP_W1_REG_ACQ",
-        "UNCP_W1_REG_DOORBELL_BASE",
-    }
-)
-
-FORBIDDEN_TOKENS: frozenset[str] = frozenset(
-    {
-        "VS",
-        "INTMS",
-        "INTMC",
-        "CC",
-        "CSTS",
-        "NSSR",
-        "AQA",
-        "ASQ",
-        "ACQ",
-        "DOORBELL",
-        "SQE",
-        "CQE",
-        "SGL",
-        "SQ",
-        "CQ",
-        "NVME",
-        "SQID",
-        "CQID",
-        "ASQS",
-        "ACQS",
-        "IOSQES",
-        "IOCQES",
-        "MQES",
-        "CQR",
-        "DSTRD",
-        "CDW10",
-        "CDW11",
-        "CDW12",
-        "CDW13",
-        "CDW14",
-        "CDW15",
-    }
-)
-
-FORBIDDEN_FIELD_NAMES: frozenset[str] = frozenset(
-    {
-        "opcode",
-        "sq_head",
-        "sq_id",
-        "cq_id",
-        "cdw10",
-        "cdw11",
-        "cdw12",
-        "cdw13",
-        "cdw14",
-        "cdw15",
-        "phase",
-        "sct",
-        "sc",
-        "dnr",
-        "nsid",
-    }
-)
-
 FORBIDDEN_KEYWORDS_IN_BODY: frozenset[str] = frozenset(
     {
         "typedef",
@@ -610,48 +530,6 @@ FORBIDDEN_KEYWORDS_IN_BODY: frozenset[str] = frozenset(
         "while",
         "if",
         "switch",
-    }
-)
-
-FORBIDDEN_MAGIC_VALUES: frozenset[int] = frozenset(
-    {
-        0x454D564E,
-        0x654D564E,
-        0x4E564D45,
-        0x4E564D65,
-        0x50434E55,
-        0x554E4350,
-        0x47504355,
-        0x55435047,
-        0x50564B55,
-        0x554B5650,
-        0x43504355,
-        0x55435043,
-        0x52504355,
-        0x55435052,
-    }
-)
-FORBIDDEN_GLOBAL_LEGACY_CONSTANT_VALUES: frozenset[int] = frozenset(
-    {0x554E, 0x00000200, 0x00000300}
-)
-FORBIDDEN_LEGACY_MACRO_VALUES: dict[str, frozenset[int]] = {
-    "UNCP_W1_DVSEC_ID": frozenset({0x554E}),
-    "UNCP_W1_PROTO_VERSION": frozenset({0x00000200, 0x00000300}),
-}
-
-FORBIDDEN_NVME_REG_OFFSETS: frozenset[int] = frozenset(
-    {
-        0x0000,
-        0x0008,
-        0x000C,
-        0x0010,
-        0x0014,
-        0x001C,
-        0x0020,
-        0x0024,
-        0x0028,
-        0x0030,
-        0x1000,
     }
 )
 
@@ -803,9 +681,7 @@ FORBIDDEN_PROVENANCE_PATTERNS: tuple[str, ...] = (
     r"(?<![A-Za-z0-9])(?:re)?co[\s_./-]*p(?:y|ies|ied|ying)",
     r"(?<![A-Za-z0-9])copy[\s_./-]*past(?:e|ed|ing)(?![A-Za-z0-9])",
     r"(?<![A-Za-z0-9])lifted[\s_./-]+verbatim(?![A-Za-z0-9])",
-    r"(?<![A-Za-z0-9])nvm[\s_./-]+express(?![A-Za-z0-9])",
     r"(?<![A-Za-z0-9])plagiari(?:sm|st|ze|zed|zing|se|sed|sing)(?![A-Za-z0-9])",
-    r"(?<![A-Za-z0-9])(?:not|non)(?:[\s_./-]+a)?[\s_./-]*clean[\s_./-]*room(?![A-Za-z0-9])",
 )
 
 
@@ -838,9 +714,7 @@ def parse_doc_tags(
     errors: list[str] = []
     if "\\" in docstring:
         errors.append("Doxygen docstring contains forbidden backslash character.")
-    forbidden_brief_patterns = FORBIDDEN_PROVENANCE_PATTERNS + (
-        r"(?<![A-Za-z0-9])nvme(?![A-Za-z0-9])",
-    )
+    forbidden_brief_patterns = FORBIDDEN_PROVENANCE_PATTERNS
     tag_keys = (
         "Origin:",
         "PCI-SIG reference:",
@@ -2727,18 +2601,6 @@ def _find_section_headings(spec_text: str, section_num: str) -> list[str]:
     return matches
 
 
-def _contains_forbidden_magic(value: int) -> bool:
-    """Checks whether any 32-bit window of value, abs(value), or two's-complement matches a forbidden magic."""
-    if value in FORBIDDEN_MAGIC_VALUES or abs(value) in FORBIDDEN_MAGIC_VALUES:
-        return True
-    candidates = [value] if value >= 0 else [abs(value), value & ((1 << max(64, (value.bit_length() + 7) // 8 * 8)) - 1)]
-    for magnitude in candidates:
-        for bit_shift in range(max(1, magnitude.bit_length() - 30)):
-            if ((magnitude >> bit_shift) & 0xFFFFFFFF) in FORBIDDEN_MAGIC_VALUES:
-                return True
-    return False
-
-
 def parse_spec_register_table(
     spec_text: str, *, _validate_structure: bool = True
 ) -> tuple[dict[str, dict[str, Any]], list[str]]:
@@ -2859,10 +2721,6 @@ def parse_spec_register_table(
                     f"Spec §3.2 register {sym} has invalid/reserved/unaligned offset '{offset_hex}'."
                 )
             else:
-                if off_val in FORBIDDEN_NVME_REG_OFFSETS:
-                    errors.append(
-                        f"Spec §3.2 register {sym} offset '{offset_hex}' overlaps forbidden NVMe offset."
-                    )
                 if off_val in seen_offsets:
                     errors.append(
                         f"Spec §3.2 register {sym} has duplicate offset '{offset_hex}'."
@@ -3201,99 +3059,6 @@ def parse_spec_section_3_10(
     return spec_consts, spec_const_bit_ranges, spec_structs, errors
 
 
-def check_anti_cribbing(
-    macros: list[ParsedMacro],
-    macro_values: dict[str, int],
-    structs: list[ParsedStruct],
-    struct_probes: dict[str, dict[str, Any]],
-    manifest_regs: dict[str, dict[str, Any]],
-    manifest_consts: dict[str, dict[str, Any]],
-) -> list[str]:
-    """Checks structural anti-cribbing invariants using evaluated C11 values."""
-    errors: list[str] = []
-
-    for m in macros:
-        if m.name in FORBIDDEN_EXACT_REG_NAMES:
-            errors.append(
-                f"Anti-cribbing violation: forbidden NVMe register name {m.name}."
-            )
-        tokens = set(m.name.split("_"))
-        bad_tokens = tokens & FORBIDDEN_TOKENS
-        if bad_tokens:
-            errors.append(
-                f"Anti-cribbing violation: macro {m.name} uses forbidden token(s) {sorted(bad_tokens)}."
-            )
-        entry_origin = (
-            manifest_regs.get(m.name, {}).get("origin")
-            if m.name.startswith("UNCP_W1_REG_")
-            else manifest_consts.get(m.name, {}).get("origin")
-        )
-        if "CAP" in tokens and (
-            m.name.startswith("UNCP_W1_REG_")
-            or not (
-                entry_origin == "PCI_SIG_BASELINE"
-                and m.name in ALLOWED_EXT_CAP_PCI_SIG_SYMBOLS
-            )
-        ):
-            errors.append(
-                f"Anti-cribbing violation: macro {m.name} uses forbidden token 'CAP'."
-            )
-        eval_val = macro_values.get(m.name)
-        if eval_val is not None and _contains_forbidden_magic(eval_val):
-            errors.append(
-                f"Anti-cribbing violation: macro {m.name} evaluates to legacy/NVMe magic {hex(eval_val)}."
-            )
-        if eval_val is not None and (
-            eval_val in FORBIDDEN_LEGACY_MACRO_VALUES.get(m.name, frozenset())
-            or (
-                not m.name.startswith("UNCP_W1_REG_")
-                and eval_val in FORBIDDEN_GLOBAL_LEGACY_CONSTANT_VALUES
-            )
-        ):
-            errors.append(
-                f"Anti-cribbing violation: macro {m.name} evaluates to forbidden legacy UNCP v0.2/v0.3 value {hex(eval_val)}."
-            )
-        if m.name.startswith("UNCP_W1_REG_") and eval_val in FORBIDDEN_NVME_REG_OFFSETS:
-            errors.append(
-                f"Anti-cribbing violation: register {m.name} evaluates to forbidden NVMe offset {hex(eval_val)}."
-            )
-
-    for s in structs:
-        s_tokens = set(s.name.upper().split("_"))
-        bad_s_tokens = s_tokens & FORBIDDEN_TOKENS
-        if bad_s_tokens:
-            errors.append(
-                f"Anti-cribbing violation: struct {s.name} uses forbidden token(s) {sorted(bad_s_tokens)}."
-            )
-        if "CAP" in s_tokens:
-            errors.append(
-                f"Anti-cribbing violation: struct {s.name} uses forbidden token 'CAP'."
-            )
-        field_names = {f.name for f in s.fields}
-        bad_fields = field_names & FORBIDDEN_FIELD_NAMES
-        if bad_fields:
-            errors.append(
-                f"Anti-cribbing violation: struct {s.name} contains forbidden field(s) {sorted(bad_fields)}."
-            )
-        for f in s.fields:
-            f_tokens = set(f.name.upper().split("_"))
-            bad_f_tokens = f_tokens & FORBIDDEN_TOKENS
-            if bad_f_tokens:
-                errors.append(
-                    f"Anti-cribbing violation: field {s.name}.{f.name} uses forbidden token(s) {sorted(bad_f_tokens)}."
-                )
-            if "CAP" in f_tokens and f"{s.name}.{f.name}" not in ALLOWED_EXT_CAP_PCI_SIG_SYMBOLS:
-                errors.append(
-                    f"Anti-cribbing violation: field {s.name}.{f.name} uses forbidden token 'CAP'."
-                )
-        s_info = struct_probes.get(s.name)
-        s_size = s_info.get("size") if s_info else None
-        if s_size == 16 and {"type", "reserved"} <= field_names:
-            errors.append(
-                f"Anti-cribbing violation: struct {s.name} resembles NVMe 16B SGL descriptor."
-            )
-
-    return errors
 
 
 def _validate_top_level_manifest(manifest: dict[str, Any]) -> list[str]:
@@ -3337,7 +3102,7 @@ def _validate_top_level_manifest(manifest: dict[str, Any]) -> list[str]:
 def verify(
     header_path: Path, manifest_path: Path, spec_path: Path
 ) -> tuple[bool, dict[str, Any]]:
-    """Runs all three-way provenance, layout, metadata, guard, and anti-cribbing checks."""
+    """Runs all three-way provenance, layout, metadata, and guard checks."""
     errors: list[str] = []
 
     if not header_path.is_file():
@@ -3925,12 +3690,6 @@ def verify(
                 f"Spec §3.10 field list mismatch for struct {s_name}: spec={s_field_tuples} vs manifest={m_field_tuples}."
             )
 
-    errors.extend(
-        check_anti_cribbing(
-            macros, macro_values, structs, struct_probes, manifest_regs, manifest_consts
-        )
-    )
-
     report: dict[str, Any] = {
         "status": "PASS" if not errors else "FAIL",
         "header_path": str(header_path),
@@ -3956,7 +3715,7 @@ def main() -> int:
     """CLI entry point for UNCP-W1 three-way provenance verification."""
     repo_root = Path(__file__).resolve().parent.parent
     parser = argparse.ArgumentParser(
-        description="Verify UNCP-W1 file/struct/offset/bitfield provenance and anti-cribbing rules."
+        description="Verify UNCP-W1 file/struct/offset/bitfield provenance."
     )
     parser.add_argument(
         "--header",

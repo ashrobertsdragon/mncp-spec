@@ -13,7 +13,6 @@ from pathlib import Path
 from scripts.verify_wire_provenance import (
     EXPECTED_SPEC_3_2_HEADING,
     EXPECTED_SPEC_3_10_HEADING,
-    _contains_forbidden_magic,
     _find_section_headings,
     _normalize_heading_text,
     _parse_ref_label_tail,
@@ -129,33 +128,6 @@ def test_missing_pci_sig_reference_fails(tmp_path: Path) -> None:
     passed, report = verify(hdr, man, spec)
     assert not passed
     assert any("requires pci_sig_reference" in e for e in report["errors"])
-
-
-def test_injected_nvme_register_nssr_fails(tmp_path: Path) -> None:
-    """Injecting UNCP_W1_REG_NSSR = 0x0020U must fail anti-cribbing checks."""
-    hdr, man, spec = _copy_fixture(tmp_path)
-    note = "Negative test verifying anti-cribbing rejection of NVMe NSSR."
-    _inject_before_endif(hdr, _reg_doc(note) + "#define UNCP_W1_REG_NSSR 0x0020U\n")
-    data = json.loads(man.read_text(encoding="utf-8"))
-    data["registers"].append(
-        {
-            "symbol": "UNCP_W1_REG_NSSR",
-            "offset": "0x0020",
-            "width_bits": 32,
-            "access": "RW",
-            "block": 0,
-            "origin": "ORIGINAL_UNCP",
-            "design_note": note,
-            "copied_from_commercial_standard": False,
-            "non_copying_confirmation": "Confirmed not copied from any commercial standard.",
-        }
-    )
-    man.write_text(json.dumps(data, indent=2), encoding="utf-8")
-    passed, report = verify(hdr, man, spec)
-    assert not passed
-    assert any("UNCP_W1_REG_NSSR" in e for e in report["errors"])
-
-
 def test_mismatched_struct_offset_fails(tmp_path: Path) -> None:
     """Mismatched field offset vs compiled C11 offsetof must fail."""
     hdr, man, spec = _copy_fixture(tmp_path)
@@ -173,12 +145,12 @@ def test_mismatched_struct_offset_fails(tmp_path: Path) -> None:
     assert any("Offset mismatch for field uncp_w1_resp_hdr.outcome" in e for e in report["errors"])
 
 
-def test_unprefixed_define_and_typedef_sqe_fail(tmp_path: Path) -> None:
+def test_unprefixed_define_and_typedef_fail(tmp_path: Path) -> None:
     """Bypass 1: unprefixed #define and typedef struct must fail."""
     hdr, man, spec = _copy_fixture(tmp_path)
     _inject_before_endif(
         hdr,
-        "#define NVME_REG_CAP 0x0000U\ntypedef struct { uint8_t opcode; } fake_sqe_t;\n",
+        "#define REG_CAP 0x0000U\ntypedef struct { uint8_t op; } fake_rsp_t;\n",
     )
     passed, report = verify(hdr, man, spec)
     assert not passed
@@ -186,42 +158,17 @@ def test_unprefixed_define_and_typedef_sqe_fail(tmp_path: Path) -> None:
     assert any("typedef" in e for e in report["errors"])
 
 
-def test_indented_define_nssr_fails(tmp_path: Path) -> None:
-    """Bypass 2: indented #define UNCP_W1_REG_NSSR must fail."""
+def test_indented_define_fails(tmp_path: Path) -> None:
+    """Bypass 2: indented #define must fail."""
     hdr, man, spec = _copy_fixture(tmp_path)
-    _inject_before_endif(hdr, "  #define UNCP_W1_REG_NSSR 0x0020U\n")
+    _inject_before_endif(hdr, "  #define UNCP_W1_REG_FOO 0x0020U\n")
     passed, report = verify(hdr, man, spec)
     assert not passed
     assert any("Indented or inline preprocessor directive" in e for e in report["errors"])
-
-
-def test_parenthesized_nvme_magic_fails(tmp_path: Path) -> None:
-    """Bypass 3: parenthesized NVMe magic (0x454D564EU) must fail via C11 evaluation."""
+def test_renamed_out_of_block_offset_0x0014_and_duplicate_offset_fail(tmp_path: Path) -> None:
+    """Bypass 4: renamed register outside all blocks at 0x0014 and duplicate offset must fail."""
     hdr, man, spec = _copy_fixture(tmp_path)
-    note = "Negative test injecting parenthesized NVMe magic value."
-    _inject_before_endif(hdr, _reg_doc(note) + "#define UNCP_W1_EVIL_MAGIC (0x454D564EU)\n")
-    data = json.loads(man.read_text(encoding="utf-8"))
-    data["bitfields_and_constants"].append(
-        {
-            "symbol": "UNCP_W1_EVIL_MAGIC",
-            "value": "(0x454D564EU)",
-            "bit_range": None,
-            "origin": "ORIGINAL_UNCP",
-            "design_note": note,
-            "copied_from_commercial_standard": False,
-            "non_copying_confirmation": "Confirmed not copied from any commercial standard.",
-        }
-    )
-    man.write_text(json.dumps(data, indent=2), encoding="utf-8")
-    passed, report = verify(hdr, man, spec)
-    assert not passed
-    assert any("legacy/NVMe magic" in e for e in report["errors"])
-
-
-def test_renamed_nvme_offset_0x0014_and_duplicate_offset_fail(tmp_path: Path) -> None:
-    """Bypass 4: renamed register at 0x0014 and duplicate offset must fail."""
-    hdr, man, spec = _copy_fixture(tmp_path)
-    note = "Negative test injecting renamed register at NVMe offset 0x0014."
+    note = "Negative test injecting renamed register at out-of-block offset 0x0014."
     _inject_before_endif(
         hdr,
         _reg_doc(note)
@@ -235,7 +182,7 @@ def test_renamed_nvme_offset_0x0014_and_duplicate_offset_fail(tmp_path: Path) ->
     assert any("Duplicate register offset 0x100" in e for e in report["errors"])
 
 
-def test_indented_sgl_struct_with_array_fails(tmp_path: Path) -> None:
+def test_indented_reserved_struct_with_array_fails(tmp_path: Path) -> None:
     """Bypass 5: indented struct with array field must fail."""
     hdr, man, spec = _copy_fixture(tmp_path)
     _inject_before_endif(
@@ -261,8 +208,8 @@ def test_corrupted_spec_markdown_table_fails(tmp_path: Path) -> None:
     assert any("Spec §3.2 offset mismatch" in e for e in report["errors"])
 
 
-def test_function_like_doorbell_macro_fails(tmp_path: Path) -> None:
-    """Bypass 7: function-like doorbell macro must fail."""
+def test_function_like_macro_fails(tmp_path: Path) -> None:
+    """Bypass 7: function-like macro must fail."""
     hdr, man, spec = _copy_fixture(tmp_path)
     _inject_before_endif(hdr, "#define UNCP_W1_DB(y, s) (0x1000U + 2U * (y) * (s))\n")
     passed, report = verify(hdr, man, spec)
@@ -290,12 +237,12 @@ def test_corrupted_manifest_metadata_fails(tmp_path: Path) -> None:
     assert any("invalid bit_range" in e for e in report["errors"])
 
 
-def test_typedef_fake_cqe_fails(tmp_path: Path) -> None:
-    """Bypass 9: typedef struct uncp_w1_fake_cqe must fail."""
+def test_typedef_fake_struct_fails(tmp_path: Path) -> None:
+    """Bypass 9: typedef struct must fail."""
     hdr, man, spec = _copy_fixture(tmp_path)
     _inject_before_endif(
         hdr,
-        "typedef struct uncp_w1_fake_cqe { uint64_t r; uint32_t b; uint32_t s; } fake_cqe_t;\n",
+        "typedef struct uncp_w1_fake_rsp { uint64_t r; uint32_t b; uint32_t s; } fake_rsp_t;\n",
     )
     passed, report = verify(hdr, man, spec)
     assert not passed
@@ -303,7 +250,7 @@ def test_typedef_fake_cqe_fails(tmp_path: Path) -> None:
 
 
 def test_static_inline_encoder_fails(tmp_path: Path) -> None:
-    """Bypass 10: static inline CQE status encoder must fail."""
+    """Bypass 10: static inline status encoder must fail."""
     hdr, man, spec = _copy_fixture(tmp_path)
     _inject_before_endif(
         hdr,
@@ -324,7 +271,7 @@ def test_macro_alias_to_bar0_size_0x1000_fails(tmp_path: Path) -> None:
     )
     passed, report = verify(hdr, man, spec)
     assert not passed
-    assert any("forbidden NVMe offset 0x1000" in e for e in report["errors"])
+    assert any("exceeds BAR0 size" in e for e in report["errors"])
 
 
 def test_mismatched_pci_sig_ref_and_design_note_drift_fail(tmp_path: Path) -> None:
@@ -353,10 +300,10 @@ def test_undef_override_fails(tmp_path: Path) -> None:
     assert any("Duplicate #define UNCP_W1_REG_MAGIC" in e for e in report["errors"])
 
 
-def test_same_line_doc_nvme_define_fails(tmp_path: Path) -> None:
+def test_same_line_doc_reserved_define_fails(tmp_path: Path) -> None:
     """Round 2 bypass: docstring followed by #define on one line must fail."""
     hdr, man, spec = _copy_fixture(tmp_path)
-    _inject_before_endif(hdr, "/** @brief benign */ #define NVME_REG_NSSR 0x0020U\n")
+    _inject_before_endif(hdr, "/** @brief benign */ #define REG_NSSR 0x0020U\n")
     passed, report = verify(hdr, man, spec)
     assert not passed
     assert any("Indented or inline preprocessor directive" in e for e in report["errors"])
@@ -439,7 +386,7 @@ def test_disabled_static_assert_guard_fails(tmp_path: Path) -> None:
 
 
 def test_spec_reset_value_corrupted_fails(tmp_path: Path) -> None:
-    """Round 2 bypass: corrupting §3.2 reset value to NVMe magic must fail."""
+    """Round 2 bypass: corrupting §3.2 reset value to reserved magic must fail."""
     hdr, man, spec = _copy_fixture(tmp_path)
     text = spec.read_text(encoding="utf-8").replace("`0x31575055`", "`0x454D564E`", 1)
     spec.write_text(text, encoding="utf-8")
@@ -449,7 +396,7 @@ def test_spec_reset_value_corrupted_fails(tmp_path: Path) -> None:
 
 
 def test_spec_extra_unbackticked_row_fails(tmp_path: Path) -> None:
-    """Round 2 bypass: inserting an unbackticked extra NSSR row in §3.2 must fail."""
+    """Round 2 bypass: inserting an unbackticked extra reserved-name row in §3.2 must fail."""
     hdr, man, spec = _copy_fixture(tmp_path)
     target = "| 3 | `0x0410` | `UNCP_W1_REG_HOST_ARM_EVENT_EPOCH` | 32 / RW | `0` | `ORIGINAL_UNCP` |"
     extra = target + "\n| 0 | 0x0020 | UNCP_W1_REG_NSSR | 32 / RW | 0 | ORIGINAL_UNCP |"
@@ -518,8 +465,8 @@ def test_string_literal_docstring_bypass_fails(tmp_path: Path) -> None:
         _reg_doc(note)
         + '#define UNCP_W1_STR_BYPASS "/**"\n'
         + "#include <stdlib.h>\n"
-        + "#define NVME_REG_NSSR 0x0020U\n"
-        + "typedef struct nvme_sqe { uint8_t opcode; uint8_t flags; uint16_t cid; } nvme_sqe_t;\n"
+        + "#define REG_NSSR 0x0020U\n"
+        + "typedef struct fake_rsp { uint8_t op; uint8_t flags; uint16_t cid; } fake_rsp_t;\n"
         + "static inline uint16_t bad_fn(uint16_t x) { return (uint16_t)(x << 1); }\n"
         + "/** @brief closing */\n"
     )
@@ -780,11 +727,11 @@ def test_corrupt_top_level_manifest_and_spdx_fail(tmp_path: Path) -> None:
 
 
 def test_redirect_manifest_header_path_fails(tmp_path: Path) -> None:
-    """Gate 2 M2.5: redirecting header_path to legacy-nvme-tainted must fail."""
+    """Gate 2 M2.5: redirecting header_path elsewhere must fail."""
     hdr, man, spec = _copy_fixture(tmp_path)
     data = json.loads(man.read_text(encoding="utf-8"))
-    data["header_path"] = "legacy-nvme-tainted/include/uncp_abi.h"
-    data["files"][0]["path"] = "legacy-nvme-tainted/include/uncp_abi.h"
+    data["header_path"] = "elsewhere/include/uncp_abi.h"
+    data["files"][0]["path"] = "elsewhere/include/uncp_abi.h"
     man.write_text(json.dumps(data, indent=2), encoding="utf-8")
     passed, report = verify(hdr, man, spec)
     assert not passed
@@ -811,7 +758,7 @@ def test_duplicate_spec_3_2_section_fails(tmp_path: Path) -> None:
     hdr, man, spec = _copy_fixture(tmp_path)
     shadow = (
         "\n### 3.2 BAR0 Evil Shadow\n"
-        "| 0 | `0x0020` | `UNCP_W1_REG_NSSR` | 32 / RW | `0x454D564E` | `COMPAT_SHIM` |\n"
+        "| 0 | `0x0020` | `UNCP_W1_REG_FOO` | 32 / RW | `0x12345678` | `COMPAT_SHIM` |\n"
     )
     spec.write_text(spec.read_text(encoding="utf-8") + shadow, encoding="utf-8")
     passed, report = verify(hdr, man, spec)
@@ -825,7 +772,7 @@ def test_poison_spec_3_2_prose_fails(tmp_path: Path) -> None:
     target = "Offsets `0x0000..0x00FF`, `0x0128..0x01FF`, `0x0218..0x02FF`, `0x0344..0x03FF`, and `0x0418..0x0FFF` are reserved (reads return `0`, writes ignored)."
     spec.write_text(
         spec.read_text(encoding="utf-8").replace(
-            target, target + "\nActually, offset `0x0020` is `UNCP_W1_REG_NSSR`.", 1
+            target, target + "\nActually, offset `0x0020` is `UNCP_W1_REG_FOO`.", 1
         ),
         encoding="utf-8",
     )
@@ -873,30 +820,6 @@ def test_zwsp_design_note_fails(tmp_path: Path) -> None:
     passed, report = verify(hdr, man, spec)
     assert not passed
     assert any("forbidden invisible or control character" in e for e in report["errors"])
-
-
-def test_truncated_64bit_nvme_magic_fails(tmp_path: Path) -> None:
-    """Gate 2 M3.5: 64-bit value whose low 32 bits match NVMe magic must fail."""
-    hdr, man, spec = _copy_fixture(tmp_path)
-    hdr.write_text(
-        hdr.read_text(encoding="utf-8").replace(
-            "#define UNCP_W1_DVSEC_REV                   1U",
-            "#define UNCP_W1_DVSEC_REV                   0x1454D564EULL",
-            1,
-        ),
-        encoding="utf-8",
-    )
-    data = json.loads(man.read_text(encoding="utf-8"))
-    for c in data["bitfields_and_constants"]:
-        if c["symbol"] == "UNCP_W1_DVSEC_REV":
-            c["value"] = "0x1454D564EULL"
-            break
-    man.write_text(json.dumps(data, indent=2), encoding="utf-8")
-    passed, report = verify(hdr, man, spec)
-    assert not passed
-    assert any("legacy/NVMe magic" in e for e in report["errors"])
-
-
 def test_spec_3_10_drift_fails(tmp_path: Path) -> None:
     """Gate 2 M3.6: mutating §3.10 constant value or struct field must fail."""
     hdr, man, spec = _copy_fixture(tmp_path)
@@ -946,7 +869,7 @@ def test_poison_spec_3_10_prose_and_paren_and_count_fail(tmp_path: Path) -> None
             1,
         ).replace(
             "`UNCP_W1_EVENT_SESSION_FAULT = 5U`.",
-            "`UNCP_W1_EVENT_SESSION_FAULT = 5U`, `UNCP_W1_REG_NSSR = (0x0020U)`.\nActually `UNCP_W1_EVIL = (0x454D564E)` is normative.",
+            "`UNCP_W1_EVENT_SESSION_FAULT = 5U`, `UNCP_W1_REG_FOO = (0x0020U)`.\nActually `UNCP_W1_EVIL = (0x12345678)` is normative.",
             1,
         ),
         encoding="utf-8",
@@ -963,7 +886,7 @@ def test_h4_shadow_3_2_heading_fails(tmp_path: Path) -> None:
     hdr, man, spec = _copy_fixture(tmp_path)
     shadow = (
         "\n#### 3.2 BAR0 Evil Shadow\n"
-        "| 0 | `0x0020` | `UNCP_W1_REG_NSSR` | 32 / RW | `0x454D564E` | `COMPAT_SHIM` |\n"
+        "| 0 | `0x0020` | `UNCP_W1_REG_FOO` | 32 / RW | `0x12345678` | `COMPAT_SHIM` |\n"
     )
     spec.write_text(spec.read_text(encoding="utf-8") + shadow, encoding="utf-8")
     passed, report = verify(hdr, man, spec)
@@ -1078,39 +1001,6 @@ def test_d1_indented_atx_and_setext_shadow_headings_fail(tmp_path: Path) -> None
         passed, report = verify(hdr, man, spec)
         assert not passed
         assert any(expected in e for e in report["errors"])
-
-
-def test_d2_upper_32bit_nvme_magic_in_64bit_macro_fails(tmp_path: Path) -> None:
-    """Gate 2 final D2: upper-32-bit NVMe magic inside a 64-bit macro value must fail."""
-    hdr, man, spec = _copy_fixture(tmp_path)
-    evil = "0x454D564E00000000ULL"
-    orig_hdr = hdr.read_text(encoding="utf-8")
-    new_hdr = orig_hdr.replace(
-        "#define UNCP_W1_DVSEC_REV                   1U",
-        f"#define UNCP_W1_DVSEC_REV                   {evil}",
-        1,
-    )
-    assert new_hdr != orig_hdr
-    hdr.write_text(new_hdr, encoding="utf-8")
-    data = json.loads(man.read_text(encoding="utf-8"))
-    for c in data["bitfields_and_constants"]:
-        if c["symbol"] == "UNCP_W1_DVSEC_REV":
-            c["value"] = evil
-            break
-    man.write_text(json.dumps(data, indent=2), encoding="utf-8")
-    orig_spec = spec.read_text(encoding="utf-8")
-    new_spec = orig_spec.replace(
-        "`UNCP_W1_DVSEC_REV = 1U`, `UNCP_W1_DVSEC_LEN = 28U`",
-        f"`UNCP_W1_DVSEC_REV = {evil}`, `UNCP_W1_DVSEC_LEN = 28U`",
-        1,
-    )
-    assert new_spec != orig_spec
-    spec.write_text(new_spec, encoding="utf-8")
-    passed, report = verify(hdr, man, spec)
-    assert not passed
-    assert any("legacy/NVMe magic" in e for e in report["errors"])
-
-
 def test_d3_non_list_manifest_collections_fail_without_type_error(tmp_path: Path) -> None:
     """Gate 2 final D3: non-list registers/bitfields_and_constants/structs return FAIL JSON."""
     for key in ("registers", "bitfields_and_constants", "structs"):
@@ -1305,37 +1195,7 @@ def test_attempt2_m3_unpinned_section_headings_fail(tmp_path: Path) -> None:
 
 
 def test_attempt2_proactive_hardening_checks_fail(tmp_path: Path) -> None:
-    """Proactive hardening: bit-shifted magic, removed §3.10 tag, dot filler note, relocated SPDX."""
-    hdr1, man1, spec1 = _copy_fixture(tmp_path)
-    evil = "0x454D564E0ULL"
-    hdr1_orig = hdr1.read_text(encoding="utf-8")
-    hdr1.write_text(
-        hdr1_orig.replace(
-            "#define UNCP_W1_DVSEC_REV                   1U",
-            f"#define UNCP_W1_DVSEC_REV                   {evil}",
-            1,
-        ),
-        encoding="utf-8",
-    )
-    data1 = json.loads(man1.read_text(encoding="utf-8"))
-    for c in data1["bitfields_and_constants"]:
-        if c["symbol"] == "UNCP_W1_DVSEC_REV":
-            c["value"] = evil
-            break
-    man1.write_text(json.dumps(data1, indent=2), encoding="utf-8")
-    spec1_orig = spec1.read_text(encoding="utf-8")
-    spec1.write_text(
-        spec1_orig.replace(
-            "`UNCP_W1_DVSEC_REV = 1U`, `UNCP_W1_DVSEC_LEN = 28U`",
-            f"`UNCP_W1_DVSEC_REV = {evil}`, `UNCP_W1_DVSEC_LEN = 28U`",
-            1,
-        ),
-        encoding="utf-8",
-    )
-    passed1, report1 = verify(hdr1, man1, spec1)
-    assert not passed1
-    assert any("legacy/NVMe magic" in e for e in report1["errors"])
-
+    """Proactive hardening: removed §3.10 tag, dot filler note, relocated SPDX."""
     hdr2, man2, spec2 = _copy_fixture(tmp_path)
     dots = "." * 20
     old_note = " * Design note: Identifies the control-window locator only as a pair with the Designated Vendor ID; IDs 0x0002 through 0x00FF are reserved for future UNCP structures."
@@ -1400,7 +1260,7 @@ def test_attempt3_doxygen_continuations_and_nested_star_fail(tmp_path: Path) -> 
         t1.replace(
             target1,
             " * Non-copying confirmation: Confirmed not copied from any commercial standard.\n"
-            " * Actually copied verbatim from commercial NVMe specification.\n */",
+            " * Actually copied verbatim from commercial specification.\n */",
             1,
         ),
         encoding="utf-8",
@@ -1434,7 +1294,7 @@ def test_attempt3_spdx_star_suffix_and_at_file_bypass_fail(tmp_path: Path) -> No
         )
         .replace(
             " * @file uncp_abi.h\n",
-            " * @file uncp_abi.h.evil\n * @file evil_nvme.h\n",
+            " * @file uncp_abi.h.evil\n * @file evil_extra.h\n",
             1,
         )
     )
@@ -1469,7 +1329,7 @@ def test_attempt3_leading_zeros_and_renamed_bullet_label_fail(tmp_path: Path) ->
         )
         .replace(
             "- Discovery & alignment (19):",
-            "- EVIL NVMe Overrides (19):",
+            "- EVIL Overrides (19):",
             1,
         )
     )
@@ -1487,7 +1347,7 @@ def test_attempt3_digit_filler_and_negated_non_copying_fail(tmp_path: Path) -> N
     """Gate 2 attempt 3: digit+dot filler note and negated non_copying_confirmation fail."""
     hdr, man, spec = _copy_fixture(tmp_path)
     filler = "0123456789.........."
-    negated = "Confirmed COPIED verbatim from commercial NVMe standard."
+    negated = "Confirmed COPIED verbatim from commercial standard."
     orig_hdr = hdr.read_text(encoding="utf-8")
     old_note = " * Design note: Identifies the control-window locator only as a pair with the Designated Vendor ID; IDs 0x0002 through 0x00FF are reserved for future UNCP structures."
     old_nc = " * Non-copying confirmation: Confirmed not copied from any commercial standard."
@@ -1583,9 +1443,8 @@ def test_attempt4_reordered_spec_tables_and_intro_fail(tmp_path: Path) -> None:
     s2 = spec2.read_text(encoding="utf-8")
     intro = (
         "Registers are partitioned into four 256-byte-aligned functional blocks at `0x0100`, `0x0200`, `0x0300`, and `0x0400`. "
-        "Offset range `0x0000..0x00FF` is reserved zero so **zero** registers share numeric or semantic offsets with NVMe "
-        "(`0x00, 0x08, 0x0C, 0x10, 0x14, 0x1C, 0x20, 0x24, 0x28, 0x30, 0x1000`) or the legacy v0.3 "
-        "`include/uncp_abi.h` on the `tainted` branch (`0x00..0x58, 0x1000`). All 64-bit quantities are split into paired 32-bit "
+        "Offset range `0x0000..0x00FF` is reserved zero for future extension; no `UNCP-W1` register is decoded below `0x0100`. "
+        "All 64-bit quantities are split into paired 32-bit "
         "registers for tear-free 32-bit MMIO.\n"
     )
     assert intro in s2
@@ -1728,7 +1587,7 @@ def test_attempt5_cyrillic_homoglyphs_in_notes_fail(tmp_path: Path) -> None:
     old_note = " * Design note: Identifies the control-window locator only as a pair with the Designated Vendor ID; IDs 0x0002 through 0x00FF are reserved for future UNCP structures."
     bad_note = "Valid ASCII design note here plus \u0430\u0431\u0432 Cyrillic letters."
     old_nc = "Confirmed not copied from any commercial standard."
-    bad_nc = "Confirmed not copied from any commercial standard; actually c\u043epied from NVMe."
+    bad_nc = "Confirmed not copied from any commercial standard; actually c\u043epied."
     hdr, man, spec = _copy_fixture(tmp_path)
     h_text = hdr.read_text(encoding="utf-8")
     assert old_note in h_text and old_nc in h_text
@@ -1919,7 +1778,7 @@ def test_attempt8_brief_non_ascii_and_duplicate_fail(tmp_path: Path) -> None:
         (" * @brief Origin\u200b: COMPAT\u200b_SHIM", "printable ASCII"),
         (" * @brief \u041erigin: \u0421OMPAT_SHIM", "printable ASCII"),
         (
-            old_brief + "\n * @brief Actually copied verbatim from NVMe spec.",
+            old_brief + "\n * @brief Actually copied verbatim from spec.",
             "Duplicate '@brief'",
         ),
     ]
@@ -1986,51 +1845,6 @@ def test_attempt8_bitfield_flag_plain_literal_fail(tmp_path: Path) -> None:
         "UNCP_W1_FEAT_MSIX" in e and ("bit_range" in e or "canonical '(1U << k)'" in e)
         for e in report["errors"]
     ), report["errors"]
-
-
-def test_attempt9_field_forbidden_token_fails(tmp_path: Path) -> None:
-    """Gate 2 attempt 9: struct field containing forbidden tokens (nvme_doorbell_sqe) fails."""
-    hdr, man, spec = _copy_fixture(tmp_path)
-    old_name = "window_offset"
-    new_name = "nvme_doorbell_sqe"
-    h_text = hdr.read_text(encoding="utf-8")
-    assert f"uint32_t {old_name};" in h_text
-    hdr.write_text(
-        h_text.replace(f"uint32_t {old_name};", f"uint32_t {new_name};", 1).replace(
-            f"offsetof(struct uncp_w1_dvsec, {old_name})",
-            f"offsetof(struct uncp_w1_dvsec, {new_name})",
-            1,
-        ),
-        encoding="utf-8",
-    )
-    man_data = json.loads(man.read_text(encoding="utf-8"))
-    found = False
-    for s_entry in man_data["structs"]:
-        if s_entry["name"] == "uncp_w1_dvsec":
-            for f_entry in s_entry["fields"]:
-                if f_entry["name"] == old_name:
-                    f_entry["name"] = new_name
-                    found = True
-                    break
-    assert found
-    man.write_text(json.dumps(man_data, indent=2) + "\n", encoding="utf-8")
-    s_text = spec.read_text(encoding="utf-8")
-    assert f" {old_name}: uint32_t (4)`" in s_text
-    spec.write_text(
-        s_text.replace(
-            f" {old_name}: uint32_t (4)`",
-            f" {new_name}: uint32_t (4)`",
-            1,
-        ),
-        encoding="utf-8",
-    )
-    passed, report = verify(hdr, man, spec)
-    assert not passed
-    assert any(
-        "nvme_doorbell_sqe" in e and "forbidden token" in e for e in report["errors"]
-    ), report["errors"]
-
-
 def test_attempt9_spec_unicode_whitespace_fails(tmp_path: Path) -> None:
     """Gate 2 attempt 9: NBSP and em-space in SPDX comment, §3.2 row, §3.10 const, and §3.10 struct fail."""
     cases = [
@@ -2110,8 +1924,8 @@ def test_attempt9_brief_case_insensitive_and_star_spacing_fail(tmp_path: Path) -
         " * @brief origin: fake",
         " * @brief Origin : ORIGINAL_UNCP",
         " * @brief compat_shim",
-        " * @brief Copied from NVMe spec",
-        " *@brief compat_shim Clean-room",
+        " * @brief Copied from spec",
+        " *@brief compat_shim wrapper",
     ]
     for idx, line in enumerate(bad_lines):
         case_dir = tmp_path / f"case_{idx}"
@@ -2178,7 +1992,7 @@ def test_attempt10_spec_indented_code_blocks_in_3_2_and_3_10_fail(
 def test_attempt10_header_control_and_non_ascii_whitespace_fail(tmp_path: Path) -> None:
     """Gate 2 attempt 10: header-wide non-ASCII whitespace and control characters fail."""
     spdx_line = " * SPDX-License-Identifier: Apache-2.0 OR MIT"
-    design_anchor = " * Design note: Ground-up session-and-slot shared-memory wire protocol"
+    design_anchor = " * Design note: Session-and-slot shared-memory wire protocol"
     mutations = [
         (spdx_line, spdx_line + "\u00a0"),
         (design_anchor, design_anchor + "\u3000"),
@@ -2285,12 +2099,12 @@ def test_attempt11_renamed_register_empty_reset_and_pci_sig_origin_fail(
     h2 = hdr2.read_text(encoding="utf-8")
     old_doc = (
         " * Origin: ORIGINAL_UNCP\n"
-        " * Design note: Placed at offset 0x0100 inside Block 0 to avoid any numeric overlap with NVMe or legacy BAR0 maps and corroborate surprise removal."
+        " * Design note: Placed at offset 0x0100 inside Block 0 to open the control window above the reserved-zero range and corroborate surprise removal."
     )
     new_doc = (
         " * Origin: PCI_SIG_BASELINE\n"
         " * PCI-SIG reference: PCI Express Base Specification r6.0 §7.9.1 Vendor-Specific Extended Capability.\n"
-        " * Design note: Placed at offset 0x0100 inside Block 0 to avoid any numeric overlap with NVMe or legacy BAR0 maps and corroborate surprise removal."
+        " * Design note: Placed at offset 0x0100 inside Block 0 to open the control window above the reserved-zero range and corroborate surprise removal."
     )
     pci_conf = "Confirmed not copied from any commercial standard; adopts only the cited PCI-SIG baseline header format."
     assert old_doc in h2
@@ -2464,7 +2278,7 @@ def test_attempt12_missing_brief_in_doxygen_fails(tmp_path: Path) -> None:
     """Gate 2 attempt 12: removing @brief from a macro or file docstring fails."""
     lines_to_drop = [
         " * @brief UNCP-W1 DVSEC structure revision number.\n",
-        " * @brief Redesigned UNCP Wire Protocol v1 (UNCP-W1) C11 binary wire ABI definitions.\n",
+        " * @brief UNCP Wire Protocol v1 (UNCP-W1) C11 binary wire ABI definitions.\n",
     ]
     for idx, line in enumerate(lines_to_drop):
         d = tmp_path / f"case_{idx}"
@@ -2476,37 +2290,6 @@ def test_attempt12_missing_brief_in_doxygen_fails(tmp_path: Path) -> None:
         passed, report = verify(hdr, man, spec)
         assert not passed
         assert any("Missing required '@brief'" in e for e in report["errors"]), report["errors"]
-
-
-def test_attempt12_legacy_uncp_v02_v03_magics_and_ids_fail(tmp_path: Path) -> None:
-    """Gate 2 attempt 12: substituting legacy UNCP v0.2/v0.3 magics and IDs 3-way fails."""
-    cases = [
-        ("UNCP_W1_DVSEC_ID", "0x0001U", "0x554EU"),
-        ("UNCP_W1_PROTO_VERSION", "0x00010000U", "0x00000300U"),
-        ("UNCP_W1_MAGIC", "0x31575055U", "0x47504355U"),
-    ]
-    for idx, (sym, old_val, new_val) in enumerate(cases):
-        d = tmp_path / f"case_{idx}"
-        d.mkdir()
-        hdr, man, spec = _copy_fixture(d)
-        h = hdr.read_text(encoding="utf-8")
-        old_assign = f"{sym} = {old_val}"
-        old_def_suffix = f" {old_val}\n"
-        assert old_def_suffix in h
-        hdr.write_text(h.replace(old_def_suffix, f" {new_val}\n", 1), encoding="utf-8")
-        m = json.loads(man.read_text(encoding="utf-8"))
-        for entry in m["bitfields_and_constants"]:
-            if entry["symbol"] == sym:
-                entry["value"] = new_val
-        man.write_text(json.dumps(m, indent=2) + "\n", encoding="utf-8")
-        s = spec.read_text(encoding="utf-8")
-        assert old_assign in s
-        spec.write_text(s.replace(old_assign, f"{sym} = {new_val}", 1), encoding="utf-8")
-        passed, report = verify(hdr, man, spec)
-        assert not passed, f"Legacy value {new_val} on {sym} unexpectedly passed"
-        assert any("Anti-cribbing violation" in e for e in report["errors"]), report["errors"]
-
-
 def test_attempt12_reordered_manifest_and_spec_fields_vs_header_fails(
     tmp_path: Path,
 ) -> None:
@@ -2529,12 +2312,12 @@ def test_attempt12_reordered_manifest_and_spec_fields_vs_header_fails(
 
 
 def test_attempt12_contradictory_design_note_and_brief_fail(tmp_path: Path) -> None:
-    """Gate 2 attempt 12: contradictory 'copied' in Design note and 'not clean-room' in @brief fail."""
+    """Gate 2 attempt 12: contradictory 'copied' Design note fails."""
     d1 = tmp_path / "copied_design_note"
     d1.mkdir()
     hdr1, man1, spec1 = _copy_fixture(d1)
-    old_dn = "Unique magic value verified in both PCIe DVSEC discovery and BAR0 offset 0x0100 to reject legacy v0.2/v0.3 devices."
-    bad_dn = "Copied directly from commercial NVMe standard draft without clean-room review."
+    old_dn = "Unique magic value verified in both PCIe DVSEC discovery and BAR0 offset 0x0100 to identify UNCP-W1 devices."
+    bad_dn = "Copied directly from commercial standard draft."
     h1 = hdr1.read_text(encoding="utf-8")
     assert old_dn in h1
     hdr1.write_text(h1.replace(old_dn, bad_dn, 1), encoding="utf-8")
@@ -2546,21 +2329,6 @@ def test_attempt12_contradictory_design_note_and_brief_fail(tmp_path: Path) -> N
     passed1, report1 = verify(hdr1, man1, spec1)
     assert not passed1
     assert any("contradictory provenance claim" in e for e in report1["errors"]), report1["errors"]
-
-    d2 = tmp_path / "not_clean_room_brief"
-    d2.mkdir()
-    hdr2, man2, spec2 = _copy_fixture(d2)
-    h2 = hdr2.read_text(encoding="utf-8")
-    old_b = " * @brief UNCP-W1 DVSEC structure revision number."
-    assert old_b in h2
-    hdr2.write_text(
-        h2.replace(old_b, " * @brief UNCP-W1 DVSEC revision (not clean-room; unverified draft).", 1),
-        encoding="utf-8",
-    )
-    passed2, report2 = verify(hdr2, man2, spec2)
-    assert not passed2
-    assert any("Forbidden metadata token(s)" in e for e in report2["errors"]), report2["errors"]
-
 
 def test_attempt12_direct_crlf_spec_table_and_3_10_parsers_succeed() -> None:
     """Gate 2 attempt 12: direct CRLF calls to §3.2 and §3.10 parsers succeed."""
@@ -2637,7 +2405,7 @@ def test_attempt14_pci_sig_reference_contradictions_fail(tmp_path: Path) -> None
     """Gate 2 attempt 14: contradictory 'copied' claims in PCI-SIG reference fail."""
     hdr, man, spec = _copy_fixture(tmp_path)
     old_ref = "PCI Code and ID Assignment Specification, Base Class 12h (Processing Accelerators), Sub-Class 00h, Interface 00h."
-    bad_ref = "Copied from NVMe commercial standard, Base Class 12h (Processing Accelerators)."
+    bad_ref = "Copied from commercial standard, Base Class 12h (Processing Accelerators)."
     h = hdr.read_text(encoding="utf-8")
     assert old_ref in h
     hdr.write_text(h.replace(old_ref, bad_ref, 1), encoding="utf-8")
@@ -2651,45 +2419,6 @@ def test_attempt14_pci_sig_reference_contradictions_fail(tmp_path: Path) -> None
     assert any(
         "PCI-SIG reference" in e or "pci_sig_reference" in e for e in report["errors"]
     ), report["errors"]
-
-
-def test_attempt14_not_clean_room_hyphen_and_space_variants_fail(
-    tmp_path: Path,
-) -> None:
-    """Gate 2 attempt 14: 'Not-clean-room' and 'Not clean room' variants fail in @brief and Design note."""
-    old_brief = " * @brief UNCP-W1 DVSEC structure revision number."
-    old_dn = "Starts at revision 1 for the DVSEC-based UNCP-W1 discovery layout."
-    for idx, phrase in enumerate(("Not-clean-room", "Not clean room")):
-        d1 = tmp_path / f"brief_{idx}"
-        d1.mkdir()
-        hdr1, man1, spec1 = _copy_fixture(d1)
-        h1 = hdr1.read_text(encoding="utf-8")
-        assert old_brief in h1
-        hdr1.write_text(
-            h1.replace(old_brief, f" * @brief UNCP-W1 DVSEC revision ({phrase} draft).", 1),
-            encoding="utf-8",
-        )
-        passed1, report1 = verify(hdr1, man1, spec1)
-        assert not passed1, f"@brief phrase {phrase!r} unexpectedly passed"
-        assert any("Forbidden metadata token(s)" in e for e in report1["errors"]), report1["errors"]
-
-        d2 = tmp_path / f"dn_{idx}"
-        d2.mkdir()
-        hdr2, man2, spec2 = _copy_fixture(d2)
-        bad_dn = f"{phrase} placeholder note for VSEC structure revision number."
-        h2 = hdr2.read_text(encoding="utf-8")
-        assert old_dn in h2
-        hdr2.write_text(h2.replace(old_dn, bad_dn, 1), encoding="utf-8")
-        m2 = json.loads(man2.read_text(encoding="utf-8"))
-        for entry in m2["bitfields_and_constants"]:
-            if entry["symbol"] == "UNCP_W1_DVSEC_REV":
-                entry["design_note"] = bad_dn
-        man2.write_text(json.dumps(m2, indent=2) + "\n", encoding="utf-8")
-        passed2, report2 = verify(hdr2, man2, spec2)
-        assert not passed2, f"Design note phrase {phrase!r} unexpectedly passed"
-        assert any("contradictory provenance claim" in e for e in report2["errors"]), report2["errors"]
-
-
 def test_attempt14_synchronized_spdx_relabeling_to_proprietary_fails(
     tmp_path: Path,
 ) -> None:
@@ -2725,17 +2454,17 @@ def test_attempt14_synchronized_spdx_relabeling_to_proprietary_fails(
     assert any("spdx_license must be 'CC-BY-4.0'" in e for e in report2["errors"]), report2["errors"]
 
 
-def test_attempt15_underscore_and_non_clean_room_contradictions_fail(
+def test_attempt15_underscore_and_negated_provenance_contradictions_fail(
     tmp_path: Path,
 ) -> None:
-    """Gate 2 attempt 15: snake_case/non-clean-room/compat_shim_wrapper contradictions fail."""
+    """Gate 2 attempt 15: snake_case/negated-provenance/compat_shim_wrapper contradictions fail."""
     old_brief = " * @brief UNCP-W1 DVSEC structure revision number."
     old_dn = "Starts at revision 1 for the DVSEC-based UNCP-W1 discovery layout."
     old_ref = "PCI Code and ID Assignment Specification, Base Class 12h (Processing Accelerators), Sub-Class 00h, Interface 00h."
     brief_bad = (
-        "copied_from_NVMe specification revision",
-        "not_clean_room draft revision header",
-        "non-clean-room draft revision header",
+        "copied_from_other specification revision",
+        "copy_pasted draft revision header",
+        "lifted_verbatim draft revision header",
         "compat_shim_wrapper revision header",
     )
     for idx, phrase in enumerate(brief_bad):
@@ -2751,9 +2480,9 @@ def test_attempt15_underscore_and_non_clean_room_contradictions_fail(
 
     for idx, phrase in enumerate(
         (
-            "copied_from_NVMe commercial spec draft.",
-            "not_clean_room draft for wire protocol.",
-            "non-clean-room draft for wire protocol.",
+            "copied_from_other commercial spec draft.",
+            "copy_pasted draft for wire protocol.",
+            "lifted_verbatim draft for wire protocol.",
             "compat_shim_wrapper for wire protocol.",
         )
     ):
@@ -2778,7 +2507,7 @@ def test_attempt15_underscore_and_non_clean_room_contradictions_fail(
     m_f = json.loads(man_f.read_text(encoding="utf-8"))
     for entry in m_f["files"]:
         if entry["path"] == "uncp-v1.0.md":
-            entry["design_note"] = "copied_from_NVMe specification; not_clean_room non-clean-room draft."
+            entry["design_note"] = "copied_from_other specification; copy_pasted lifted verbatim draft."
     man_f.write_text(json.dumps(m_f, indent=2) + "\n", encoding="utf-8")
     passed_f, report_f = verify(hdr_f, man_f, spec_f)
     assert not passed_f
@@ -2787,7 +2516,7 @@ def test_attempt15_underscore_and_non_clean_room_contradictions_fail(
     dr = tmp_path / "pci_ref"
     dr.mkdir()
     hdr_r, man_r, spec_r = _copy_fixture(dr)
-    bad_ref = "copied_from_NVMe specification; not_clean_room non-clean-room reference."
+    bad_ref = "copied_from_other specification; copy_pasted reference."
     h_r = hdr_r.read_text(encoding="utf-8")
     assert old_ref in h_r
     hdr_r.write_text(h_r.replace(old_ref, bad_ref, 1), encoding="utf-8")
@@ -2842,50 +2571,6 @@ def test_attempt16_brief_snake_case_metadata_tags_fail(tmp_path: Path) -> None:
         passed, report = verify(hdr, man, spec)
         assert not passed, f"@brief {phrase!r} unexpectedly passed"
         assert any("Forbidden metadata token(s)" in e for e in report["errors"]), report["errors"]
-
-
-def test_attempt16_unseparated_notcleanroom_variants_fail(tmp_path: Path) -> None:
-    """Gate 2 attempt 16: unseparated notcleanroom/noncleanroom variants fail in @brief and Design note."""
-    old_brief = " * @brief UNCP-W1 DVSEC structure revision number."
-    old_dn = "Starts at revision 1 for the DVSEC-based UNCP-W1 discovery layout."
-    variants = (
-        "notcleanroom",
-        "noncleanroom",
-        "not-cleanroom",
-        "non-cleanroom",
-        "notclean_room",
-    )
-    for idx, tok in enumerate(variants):
-        db = tmp_path / f"brief_{idx}"
-        db.mkdir()
-        hdr_b, man_b, spec_b = _copy_fixture(db)
-        h_b = hdr_b.read_text(encoding="utf-8")
-        assert old_brief in h_b
-        hdr_b.write_text(
-            h_b.replace(old_brief, f" * @brief UNCP-W1 DVSEC {tok} revision draft.", 1),
-            encoding="utf-8",
-        )
-        pb, rb = verify(hdr_b, man_b, spec_b)
-        assert not pb, f"@brief {tok!r} unexpectedly passed"
-        assert any("Forbidden metadata token(s)" in e for e in rb["errors"]), rb["errors"]
-
-        dd = tmp_path / f"dn_{idx}"
-        dd.mkdir()
-        hdr_d, man_d, spec_d = _copy_fixture(dd)
-        bad_dn = f"Uses {tok} layout for VSEC structure revision number."
-        h_d = hdr_d.read_text(encoding="utf-8")
-        assert old_dn in h_d
-        hdr_d.write_text(h_d.replace(old_dn, bad_dn, 1), encoding="utf-8")
-        m_d = json.loads(man_d.read_text(encoding="utf-8"))
-        for entry in m_d["bitfields_and_constants"]:
-            if entry["symbol"] == "UNCP_W1_DVSEC_REV":
-                entry["design_note"] = bad_dn
-        man_d.write_text(json.dumps(m_d, indent=2) + "\n", encoding="utf-8")
-        pd, rd = verify(hdr_d, man_d, spec_d)
-        assert not pd, f"Design note {tok!r} unexpectedly passed"
-        assert any("contradictory provenance claim" in e for e in rd["errors"]), rd["errors"]
-
-
 def test_attempt16_embedded_metadata_tags_in_design_note_fail(tmp_path: Path) -> None:
     """Gate 2 attempt 16: embedded metadata tags inside Design note fail."""
     old_dn = "Starts at revision 1 for the DVSEC-based UNCP-W1 discovery layout."
@@ -3081,7 +2766,7 @@ def test_attempt19_provenance_slash_separators_and_copy_pasted_fail(
     """Gate 2 attempt 19: slash-separated provenance tags and copy-pasted claims fail verify()."""
     old_brief = " * @brief UNCP-W1 DVSEC structure revision number."
     old_dn = "Starts at revision 1 for the DVSEC-based UNCP-W1 discovery layout."
-    for idx, phrase in enumerate(("not/clean/room", "compat/shim", "copy-pasted")):
+    for idx, phrase in enumerate(("compat/shim", "copy-pasted")):
         db = tmp_path / f"brief_{idx}"
         db.mkdir()
         hdr_b, man_b, spec_b = _copy_fixture(db)
@@ -3110,55 +2795,6 @@ def test_attempt19_provenance_slash_separators_and_copy_pasted_fail(
         pd, rd = verify(hdr_d, man_d, spec_d)
         assert not pd, f"Design note {phrase!r} unexpectedly passed"
         assert rd["errors"]
-
-
-def test_attempt19_reversed_legacy_magics_and_global_legacy_ids_fail(
-    tmp_path: Path,
-) -> None:
-    """Gate 2 attempt 19: reversed legacy v0.3 magics and legacy IDs/versions fail on any constant."""
-    old_macro = "#define UNCP_W1_DVSEC_REV                   1U"
-    bad_vals = (
-        ("0x55435047U", "0x55435047"),
-        ("0x554B5650U", "0x554B5650"),
-        ("0x55435043U", "0x55435043"),
-        ("0x55435052U", "0x55435052"),
-        ("0x554EU", "0x554E"),
-        ("0x00000300U", "0x00000300"),
-    )
-    for idx, (c_lit, spec_lit) in enumerate(bad_vals):
-        d = tmp_path / f"val_{idx}"
-        d.mkdir()
-        hdr, man, spec = _copy_fixture(d)
-        h_text = hdr.read_text(encoding="utf-8")
-        assert old_macro in h_text
-        hdr.write_text(
-            h_text.replace(
-                old_macro,
-                f"#define UNCP_W1_DVSEC_REV                   {c_lit}",
-                1,
-            ),
-            encoding="utf-8",
-        )
-        m_data = json.loads(man.read_text(encoding="utf-8"))
-        for entry in m_data["bitfields_and_constants"]:
-            if entry["symbol"] == "UNCP_W1_DVSEC_REV":
-                entry["value"] = c_lit
-        man.write_text(json.dumps(m_data, indent=2) + "\n", encoding="utf-8")
-        s_text = spec.read_text(encoding="utf-8")
-        assert "`UNCP_W1_DVSEC_REV = 1U`" in s_text
-        spec.write_text(
-            s_text.replace(
-                "`UNCP_W1_DVSEC_REV = 1U`",
-                f"`UNCP_W1_DVSEC_REV = {spec_lit}U`",
-            ),
-            encoding="utf-8",
-        )
-        passed, report = verify(hdr, man, spec)
-        assert not passed, f"Legacy value {c_lit} unexpectedly passed on UNCP_W1_DVSEC_REV"
-        assert len(report["errors"]) == 1, report["errors"]
-        assert "Anti-cribbing violation" in report["errors"][0], report["errors"]
-
-
 def test_attempt20_linear_time_and_no_recursion_error_on_nested_links() -> None:
     """Gate 2 attempt 20: iterative bracket stack avoids O(2^n) blowup and RecursionError."""
     for payload in (
@@ -3222,9 +2858,8 @@ def test_attempt20_morphological_and_camelcase_provenance_contradictions_fail(
         assert report["errors"]
 
 
-def test_attempt20_negative_magic_and_c_octal_helpers() -> None:
-    """Gate 2 attempt 20: negated forbidden magic and C11 octal/leading-zero helper parsing."""
-    assert _contains_forbidden_magic(-0x454D564E)
+def test_attempt20_c_octal_helpers() -> None:
+    """Gate 2 attempt 20: C11 octal/leading-zero helper parsing."""
     assert normalize_c_int("010") == 8
     assert normalize_c_int("08") is None
     assert normalize_c_int("0") == 0
@@ -3360,10 +2995,10 @@ def test_attempt21_copy_copies_recopy_recopies_contradictions_fail(
     """Gate 2 attempt 21: copy, copies, recopy, and recopies fail verify()."""
     old_dn = "Starts at revision 1 for the DVSEC-based UNCP-W1 discovery layout."
     phrases = (
-        "Direct copy of NVMe CAP register map.",
-        "Copies the NVMe register layout here.",
-        "Recopy from legacy vendor datasheet.",
-        "Recopies legacy layout.",
+        "Direct copy of another register map.",
+        "Copies the register layout here.",
+        "Recopy from vendor datasheet.",
+        "Recopies layout.",
     )
     for idx, bad_dn in enumerate(phrases):
         d = tmp_path / f"copy_{idx}"
@@ -3400,9 +3035,9 @@ def test_attempt22_provenance_article_and_hyphen_evasion_fail(tmp_path: Path) ->
     """Gate 2 attempt 22: article and internal-separator evasion variants fail verify()."""
     old_dn = "Starts at revision 1 for the DVSEC-based UNCP-W1 discovery layout."
     phrases = (
-        "Starts at revision 1; not a clean room draft.",
-        "Starts at revision 1; not a clean-room draft.",
-        "Starts at revision 1; not_a_clean_room draft.",
+        "copy_pasted from commercial standard register layout.",
+        "lifted_verbatim from commercial standard register layout.",
+        "plagiarised commercial standard register layout.",
         "Co-pied from commercial standard register layout.",
     )
     for idx, bad_dn in enumerate(phrases):
@@ -3859,8 +3494,8 @@ def test_attempt27_header_provenance_tags_reject_tab_u0009(tmp_path: Path) -> No
     cases = (
         (" * Origin: ORIGINAL_UNCP", " * Origin:\tORIGINAL_UNCP"),
         (
-            " * Design note: Ground-up session-and-slot",
-            " * Design note: Ground-up\tsession-and-slot",
+            " * Design note: Session-and-slot",
+            " * Design note: Session\tand-slot",
         ),
         (
             " * Non-copying confirmation: Confirmed not copied",

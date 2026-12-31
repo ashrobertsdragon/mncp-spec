@@ -6,13 +6,13 @@ See also: [spec.md](spec.md), [architecture-v0.1.md](architecture-v0.1.md), and 
 
 ---
 
-## Gate 1: Complete (PRD locked — see [prd-prototype.md](prd-prototype.md))
+## Gate 1: In progress (PRD draft — see [prd-prototype.md](prd-prototype.md))
 
-> Gate 1 locked `12ch-DDR5-RDIMM`, USB4 in v1, NVMe deferred. The four
-> decisions below are resolved; current work is Gate 2 (UNCP v0.3 +
-> QEMU/emulation evidence) and beyond.
+> Gate 1 proposes `12ch-DDR5-RDIMM`, USB4 in v1, NVMe deferred. The four
+> decisions below are proposed, pending reproducible sim evidence; current work is Gate 2 (UNCP-W1 v1.0 +
+> implementation evidence) and beyond.
 
-## Historical Gate 1 directive (resolved): Lock the Prototype PRD & Core Trade-Offs
+## Gate 1 directive (open): Lock the Prototype PRD & Core Trade-Offs
 
 Before specifying a single connector, PCB layer count, or VRM, four concrete hardware decisions must be locked because every downstream electrical, mechanical, and BOM choice depends on them:
 
@@ -37,23 +37,23 @@ Use the local simulations in [gate1-modeling-plan.md](gate1-modeling-plan.md) to
   - Whether **USB4** is populated on Rev 1 or deferred to Rev 2 (CopprLink-only Rev 1).
   - Whether an optional host-enumerated pass-through **M.2 NVMe** slot is included behind a PCIe switch.
 
-### Gate 2: Freeze UNCP v0.2 Wire Spec & Software Emulation (Zero Hardware Cost)
+### Gate 2: Freeze UNCP-W1 Wire Spec & Protocol Implementation (Zero Hardware Cost)
 
 *Complete this before freezing hardware—software bring-up reliably uncovers register, alignment, DMA, and reset edge cases that would otherwise force an expensive PCB/FPGA respin.*
 
-- **Freeze binary wire formats** in `uncp-v0.2.md`:
-  - Exact byte offsets and bitfields for BAR0 registers, 64-byte SQEs, and 16-byte CQEs.
-  - `IDENTIFY` 4 KB capability descriptor layout.
-  - Scatter-Gather List (SGL/PRP) DMA descriptors and buffer handle lifecycle.
-  - `UNCP_LLM_V1` opcodes, `OP_GRAPH_COMPILE` DAG serialization, status/error codes, and Function-Level Reset (FLR) semantics.
-- **Build a QEMU Virtual PCIe Class `0x12` UNCP Device** + initial **Linux `drivers/accel/uncp`** + **`libuncp`** + **`ggml-uncp`** backend in `llama.cpp`.
-- Run a real model end-to-end against the emulated peripheral to validate the protocol, buffer allocator, and graph compiler before locking hardware requirements.
+- **Freeze binary wire formats** in `uncp-v1.0.md` ([UNCP-W1](uncp-v1.0.md)):
+  - Exact byte offsets and bitfields for BAR0 registers (`0x0100..0x04FF`), 64-byte request/response slots, and 64-byte event records.
+  - `QUERY_INFO` capability descriptor layout.
+  - Registered bulk-region DMA descriptors and region-token lifecycle.
+  - `UNCP_W1_KIND_*` request kinds, `UNCP_W1_OUTCOME_*` status codes, and Function-Level Reset (FLR) semantics.
+- **Verify the frozen ABI** with the C11 header (`include/uncp_abi.h`), machine-readable manifest (`docs/uncp-abi-provenance.json`), deterministic verifier (`scripts/verify_wire_provenance.py`), and mutation suite (`tests/test_wire_v1_provenance.py`).
+- **Defer software emulation** (QEMU virtual PCIe device, Linux driver, userspace runtime) to Phase 2 (`M1..M5` in `uncp-v1.0.md` §7); run a real model end-to-end against the emulated peripheral to validate the protocol, buffer allocator, and graph compiler before locking hardware requirements.
 
 ### Gate 3: Component Selection, Supply-Chain & Preliminary BOM
 
 Select exact, purchasable part numbers (verifying lead times, NDA requirements, and prototype MOQs of 5–25 units):
 
-- **Bridge Controller FPGA:** Hardened PCIe Gen5 EP + sufficient transceivers for CopprLink x16 + internal fabric to the NPU + soft/hard RISC-V/ARM core for UNCP queues and supervisor tasks.
+- **Bridge Controller FPGA:** Hardened PCIe Gen5 EP + sufficient transceivers for CopprLink x16 + internal fabric to the NPU + soft/hard RISC-V/ARM core for UNCP slot/event management and supervisor tasks.
 - **Host-Link Silicon & Connectors:** Exact PCI-SIG CopprLink receptacle, PCIe Gen5 redrivers/retimers, compatible off-the-shelf CopprLink cable + desktop PCIe HBA card, plus USB4 controller/retimer and PCIe mux/switch (if included in Rev 1).
 - **Processor Interface Connector / Socket:** Exact high-speed mezzanine connector (e.g., Amphenol / TE / Samtec) for a replaceable Compute Module—or a semi-custom LGA socket quote—verified for 32 GT/s PCIe5 / DDR5 signal integrity and current rating.
 - **Power & Board Support ICs:** Multi-phase PMBus VRMs (sized for inference `di/dt` load transients), `5VSB` standby supervisor MCU, SPI flash (dual/golden image), I2C/SMBus temperature and power monitors, PWM fan controllers, and `100 MHz` PCIe clock buffers/generators.
@@ -63,7 +63,7 @@ Select exact, purchasable part numbers (verifying lead times, NDA requirements, 
 
 *Before committing $50K–$200K+ to a multi-layer prototype board spin, prove the hardest links on off-the-shelf boards:*
 
-- Synthesize the Bridge Controller RTL (PCIe EP + BAR0 + SQ/CQ + scatter-gather DMA) onto an **off-the-shelf PCIe Gen5 FPGA dev kit**.
+- Synthesize the Bridge Controller RTL (PCIe EP + BAR0 + slot/event tables + split DMA arenas) onto an **off-the-shelf PCIe Gen5 FPGA dev kit**.
 - Connect it to a real Linux/Windows PC over an **actual CopprLink HBA/cable** (and USB4 bridge) running the Gate 2 host driver.
 - Measure real DMA throughput, doorbell latency, FLR recovery, and USB4 hot-unplug ("surprise removal") stability.
 

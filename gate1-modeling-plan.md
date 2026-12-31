@@ -99,7 +99,7 @@ Avoid spending Gate 1 time on heavy tools that require finalized 3D CAD or RTL a
 
 - **Full 3D CFD (e.g., OpenFOAM):** Overkill before a physical chassis and heatsink CAD exist; lumped-parameter RC + airflow networks capture 90% of the Gate 1 thermal/acoustic trade-offs in seconds.
 - **3D Full-Wave EM Solvers (e.g., OpenEMS / HFSS):** Only needed in Gate 5 once exact PCB stackup, via anti-pads, and connector footprints are chosen.
-- **Cycle-Accurate RTL Simulation (e.g., Verilator):** Belongs in Gates 2–4 after UNCP v0.2 wire formats are frozen; use QEMU for Gate 2 software validation first.
+- **Cycle-Accurate RTL Simulation (e.g., Verilator):** Belongs in Gates 2–4 after UNCP-W1 wire formats are frozen (`uncp-v1.0.md`); use the UNCP-W1 reference model and verifier for Gate 2 software validation first.
 
 ---
 

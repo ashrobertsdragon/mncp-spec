@@ -1,10 +1,10 @@
 /**
  * @file uncp_abi.h
  * SPDX-License-Identifier: Apache-2.0 OR MIT
- * @brief Redesigned UNCP Wire Protocol v1 (UNCP-W1) C11 binary wire ABI definitions.
+ * @brief UNCP Wire Protocol v1 (UNCP-W1) C11 binary wire ABI definitions.
  *
  * Origin: ORIGINAL_UNCP
- * Design note: Ground-up session-and-slot shared-memory wire protocol for UNCP v1.0. Little-endian integers with natural alignment, zero implicit padding, and 64-byte cacheline-sized slot and event records. BAR0 registers occupy 256-byte-aligned blocks at 0x0100, 0x0200, 0x0300, and 0x0400 with zero numeric or semantic overlap with NVMe or legacy UNCP v0.2/v0.3 BAR0 maps. Every register offset, bitfield, constant, struct, and field carries canonical provenance metadata matching docs/uncp-abi-provenance.json. Provenance notes and structural anti-cribbing checks are engineering controls, not legal IP clearance. Compile-time _Static_assert checks are enforced under C11 (-std=c11 or newer); C99 and C++17 consumers must verify layout via the C11 probe.
+ * Design note: Session-and-slot shared-memory wire protocol for UNCP v1.0. Little-endian integers with natural alignment, zero implicit padding, and 64-byte cacheline-sized slot and event records. BAR0 registers occupy 256-byte-aligned blocks at 0x0100, 0x0200, 0x0300, and 0x0400 with the range 0x0000..0x00FF reserved zero. Every register offset, bitfield, constant, struct, and field carries canonical provenance metadata matching docs/uncp-abi-provenance.json. Provenance notes are engineering controls, not legal IP clearance. Compile-time _Static_assert checks are enforced under C11 (-std=c11 or newer); C99 and C++17 consumers must verify layout via the C11 probe.
  * Non-copying confirmation: Confirmed not copied from any commercial standard.
  */
 
@@ -133,7 +133,7 @@
 /**
  * @brief 32-bit little-endian protocol magic word representing ASCII UPW1.
  * Origin: ORIGINAL_UNCP
- * Design note: Unique magic value verified in both PCIe DVSEC discovery and BAR0 offset 0x0100 to reject legacy v0.2/v0.3 devices.
+ * Design note: Unique magic value verified in both PCIe DVSEC discovery and BAR0 offset 0x0100 to identify UNCP-W1 devices.
  * Non-copying confirmation: Confirmed not copied from any commercial standard.
  */
 #define UNCP_W1_MAGIC                       0x31575055U
@@ -141,7 +141,7 @@
 /**
  * @brief Packed UNCP-W1 protocol version (major 1 in bits 31:16, minor 0 in bits 15:0).
  * Origin: ORIGINAL_UNCP
- * Design note: Incompatible major version encoding designed so drivers never fall back silently to legacy UNCP v0.2/v0.3 transports.
+ * Design note: Incompatible major version encoding designed so drivers bind only to a matching UNCP-W1 major version.
  * Non-copying confirmation: Confirmed not copied from any commercial standard.
  */
 #define UNCP_W1_PROTO_VERSION               0x00010000U
@@ -189,7 +189,7 @@
 /**
  * @brief BAR0 Block 0 RO register: protocol magic word (32-bit, value UNCP_W1_MAGIC).
  * Origin: ORIGINAL_UNCP
- * Design note: Placed at offset 0x0100 inside Block 0 to avoid any numeric overlap with NVMe or legacy BAR0 maps and corroborate surprise removal.
+ * Design note: Placed at offset 0x0100 inside Block 0 to open the control window above the reserved-zero range and corroborate surprise removal.
  * Non-copying confirmation: Confirmed not copied from any commercial standard.
  */
 #define UNCP_W1_REG_MAGIC                   0x0100U
@@ -677,7 +677,7 @@
 /**
  * @brief Bootstrap control command: initiate device-scoped hard reset and increment RESET_EPOCH.
  * Origin: ORIGINAL_UNCP
- * Design note: Accepted from any state using an integer command code completely independent of legacy ASCII subsystem reset triggers.
+ * Design note: Accepted from any state using an integer command code.
  * Non-copying confirmation: Confirmed not copied from any commercial standard.
  */
 #define UNCP_W1_BOOT_CTRL_HARD_RESET        3U
@@ -773,7 +773,7 @@
 /**
  * @brief Request kind: query device capabilities, limits, and transport metadata.
  * Origin: ORIGINAL_UNCP
- * Design note: Replaces legacy Identify command naming and fixed 4096-byte storage-style buffer convention.
+ * Design note: Fixed-size capability query with a bounded response envelope.
  * Non-copying confirmation: Confirmed not copied from any commercial standard.
  */
 #define UNCP_W1_KIND_QUERY_INFO             0x0002U
@@ -845,7 +845,7 @@
 /**
  * @brief Request kind: read bounded device telemetry or health records.
  * Origin: ORIGINAL_UNCP
- * Design note: Replaces legacy log-page numbering with a general bounded telemetry envelope request.
+ * Design note: General bounded telemetry envelope request.
  * Non-copying confirmation: Confirmed not copied from any commercial standard.
  */
 #define UNCP_W1_KIND_TELEMETRY_READ         0x0031U
@@ -869,7 +869,7 @@
 /**
  * @brief Response outcome: request kind value is unsupported or unassigned.
  * Origin: ORIGINAL_UNCP
- * Design note: Sequential UNCP-W1 error enum assigned independently from legacy status values.
+ * Design note: Sequential UNCP-W1 error enum with independently assigned values.
  * Non-copying confirmation: Confirmed not copied from any commercial standard.
  */
 #define UNCP_W1_OUTCOME_ERR_UNKNOWN_KIND    2U
@@ -1127,7 +1127,7 @@ struct uncp_w1_slot {
     /**
      * @brief Request operation class (UNCP_W1_KIND_*).
      * Origin: ORIGINAL_UNCP
-     * Design note: 16-bit kind space avoids packing flags or opcodes into dense legacy byte encodings.
+     * Design note: 16-bit kind space keeps flags and opcodes out of the kind encoding.
      * Non-copying confirmation: Confirmed not copied from any commercial standard.
      */
     uint16_t kind;

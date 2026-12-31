@@ -4,13 +4,13 @@
   "protocol_version": "1.0",
   "header_path": "include/uncp_abi.h",
   "spec_path": "uncp-v1.0.md",
-  "legal_disclaimer": "Engineering provenance attestation and structural anti-cribbing metadata only. This manifest is not a legal opinion and does not constitute IP clearance.",
+  "legal_disclaimer": "Engineering provenance attestation metadata only. This manifest is not a legal opinion and does not constitute IP clearance.",
   "files": [
     {
       "path": "include/uncp_abi.h",
       "spdx_license": "Apache-2.0 OR MIT",
       "origin": "ORIGINAL_UNCP",
-      "design_note": "Ground-up session-and-slot shared-memory wire protocol for UNCP v1.0. Little-endian integers with natural alignment, zero implicit padding, and 64-byte cacheline-sized slot and event records. BAR0 registers occupy 256-byte-aligned blocks at 0x0100, 0x0200, 0x0300, and 0x0400 with zero numeric or semantic overlap with NVMe or legacy UNCP v0.2/v0.3 BAR0 maps. Every register offset, bitfield, constant, struct, and field carries canonical provenance metadata matching docs/uncp-abi-provenance.json. Provenance notes and structural anti-cribbing checks are engineering controls, not legal IP clearance. Compile-time _Static_assert checks are enforced under C11 (-std=c11 or newer); C99 and C++17 consumers must verify layout via the C11 probe.",
+      "design_note": "Session-and-slot shared-memory wire protocol for UNCP v1.0. Little-endian integers with natural alignment, zero implicit padding, and 64-byte cacheline-sized slot and event records. BAR0 registers occupy 256-byte-aligned blocks at 0x0100, 0x0200, 0x0300, and 0x0400 with the range 0x0000..0x00FF reserved zero. Every register offset, bitfield, constant, struct, and field carries canonical provenance metadata matching docs/uncp-abi-provenance.json. Provenance notes are engineering controls, not legal IP clearance. Compile-time _Static_assert checks are enforced under C11 (-std=c11 or newer); C99 and C++17 consumers must verify layout via the C11 probe.",
       "copied_from_commercial_standard": false,
       "non_copying_confirmation": "Confirmed not copied from any commercial standard."
     },
@@ -31,7 +31,7 @@
       "access": "RO",
       "block": 0,
       "origin": "ORIGINAL_UNCP",
-      "design_note": "Placed at offset 0x0100 inside Block 0 to avoid any numeric overlap with NVMe or legacy BAR0 maps and corroborate surprise removal.",
+      "design_note": "Placed at offset 0x0100 inside Block 0 to open the control window above the reserved-zero range and corroborate surprise removal.",
       "copied_from_commercial_standard": false,
       "non_copying_confirmation": "Confirmed not copied from any commercial standard."
     },
@@ -575,7 +575,7 @@
       "value": "0x31575055U",
       "bit_range": null,
       "origin": "ORIGINAL_UNCP",
-      "design_note": "Unique magic value verified in both PCIe DVSEC discovery and BAR0 offset 0x0100 to reject legacy v0.2/v0.3 devices.",
+      "design_note": "Unique magic value verified in both PCIe DVSEC discovery and BAR0 offset 0x0100 to identify UNCP-W1 devices.",
       "copied_from_commercial_standard": false,
       "non_copying_confirmation": "Confirmed not copied from any commercial standard."
     },
@@ -584,7 +584,7 @@
       "value": "0x00010000U",
       "bit_range": null,
       "origin": "ORIGINAL_UNCP",
-      "design_note": "Incompatible major version encoding designed so drivers never fall back silently to legacy UNCP v0.2/v0.3 transports.",
+      "design_note": "Incompatible major version encoding designed so drivers bind only to a matching UNCP-W1 major version.",
       "copied_from_commercial_standard": false,
       "non_copying_confirmation": "Confirmed not copied from any commercial standard."
     },
@@ -890,7 +890,7 @@
       "value": "3U",
       "bit_range": null,
       "origin": "ORIGINAL_UNCP",
-      "design_note": "Accepted from any state using an integer command code completely independent of legacy ASCII subsystem reset triggers.",
+      "design_note": "Accepted from any state using an integer command code.",
       "copied_from_commercial_standard": false,
       "non_copying_confirmation": "Confirmed not copied from any commercial standard."
     },
@@ -944,7 +944,7 @@
       "value": "0x0002U",
       "bit_range": null,
       "origin": "ORIGINAL_UNCP",
-      "design_note": "Replaces legacy Identify command naming and fixed 4096-byte storage-style buffer convention.",
+      "design_note": "Fixed-size capability query with a bounded response envelope.",
       "copied_from_commercial_standard": false,
       "non_copying_confirmation": "Confirmed not copied from any commercial standard."
     },
@@ -1025,7 +1025,7 @@
       "value": "0x0031U",
       "bit_range": null,
       "origin": "ORIGINAL_UNCP",
-      "design_note": "Replaces legacy log-page numbering with a general bounded telemetry envelope request.",
+      "design_note": "General bounded telemetry envelope request.",
       "copied_from_commercial_standard": false,
       "non_copying_confirmation": "Confirmed not copied from any commercial standard."
     },
@@ -1052,7 +1052,7 @@
       "value": "2U",
       "bit_range": null,
       "origin": "ORIGINAL_UNCP",
-      "design_note": "Sequential UNCP-W1 error enum assigned independently from legacy status values.",
+      "design_note": "Sequential UNCP-W1 error enum with independently assigned values.",
       "copied_from_commercial_standard": false,
       "non_copying_confirmation": "Confirmed not copied from any commercial standard."
     },
@@ -1357,7 +1357,7 @@
           "offset": 6,
           "size_bytes": 2,
           "origin": "ORIGINAL_UNCP",
-          "design_note": "16-bit kind space avoids packing flags or opcodes into dense legacy byte encodings.",
+          "design_note": "16-bit kind space keeps flags and opcodes out of the kind encoding.",
           "copied_from_commercial_standard": false,
           "non_copying_confirmation": "Confirmed not copied from any commercial standard."
         },

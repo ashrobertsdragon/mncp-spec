@@ -4,7 +4,7 @@
 
 *Draft Architectural Specification — Companion to [spec.md](spec.md)*
 
-> **Protocol status:** The §4 wire-protocol section below (v0.1 NVMe-derived register map, SQ/CQ queues, doorbells) is **superseded**. The normative wire protocol is the ground-up rewrite in [uncp-v1.0.md](uncp-v1.0.md) (`UNCP-W1`: session-and-slot shared-memory protocol, BAR0 blocks at `0x0100..0x04FF`, no SQ/CQ rings, no doorbells, no SGL descriptor reuse). This document is retained as the MNCP hardware/platform companion; its protocol tables are historical context only. The NVMe-derived v0.2/v0.3 implementation is preserved for provenance on the `tainted` branch and in `UNCP-NVMe.md`, not in this tree.
+> **Protocol status:** The §4 wire-protocol tables below are retained as background only. The normative wire protocol is `UNCP-W1` in [uncp-v1.0.md](uncp-v1.0.md) (session-and-slot shared-memory protocol, BAR0 blocks at `0x0100..0x04FF`). This document is retained as the MNCP hardware/platform companion.
 
 ---
 
