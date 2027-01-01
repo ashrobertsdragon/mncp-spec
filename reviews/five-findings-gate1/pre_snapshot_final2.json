@@ -1,0 +1,66 @@
+{
+  "gate": "gate1",
+  "workspace": "/home/ashlynn/projects/research/aipliance",
+  "git": {
+    "available": true,
+    "head": "cfe470d5a57f4676d4e760559ed6edb890c0b849",
+    "branch": "main",
+    "is_dirty": true,
+    "dirty_count": 4,
+    "dirty_entries": [
+      "?? reviews/five-findings-gate1/plan.md",
+      "?? reviews/five-findings-gate1/pre_snapshot.json",
+      "?? reviews/five-findings-gate1/pre_snapshot_final.json",
+      "?? reviews/five-findings-gate1/pre_snapshot_round2.json"
+    ]
+  },
+  "artifacts": [
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/reviews/five-findings-gate1/plan.md",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/reviews/five-findings-gate1/plan.md",
+      "exists": true,
+      "kind": "file",
+      "sha256": "932397bdbf5d6cedf071e4db75130586216f54024768b31f0a42de66265463cc",
+      "size_bytes": 9558
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/uncp-v1.0.md",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/uncp-v1.0.md",
+      "exists": true,
+      "kind": "file",
+      "sha256": "60e31eb32e0911926c71c07002857b27442819031606691105a56722d93b3c1a",
+      "size_bytes": 120328
+    }
+  ],
+  "configs": [],
+  "datasets": [],
+  "dependency_files": [
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/uv.lock",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/uv.lock",
+      "exists": true,
+      "kind": "file",
+      "sha256": "92205534ac9bb1775d3cec3d4583c19ffe45cd190dc6c76cde33be1a7653c4fa",
+      "size_bytes": 65357
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/pyproject.toml",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/pyproject.toml",
+      "exists": true,
+      "kind": "file",
+      "sha256": "0f600647f34baf9a72d4bac596adbf60150b6cead3a326357bdffaf86466d5bc",
+      "size_bytes": 278
+    }
+  ],
+  "python_version": "3.15.2",
+  "random_seeds": [
+    "2026"
+  ],
+  "execution_commands": [
+    "make check",
+    "uv run pytest -p no:cacheprovider tests/test_wire_v1_provenance.py -q",
+    "uv run pytest -p no:cacheprovider tests/test_uncp_w1_reference_model.py -q"
+  ],
+  "snapshot_id": "2a41cf9114b1dd6bfd9f1255cfc1020c23e35c1e48b01e267a196ae4ccd6c0b2",
+  "captured_at_utc": "2027-01-01T05:18:58.461487+00:00"
+}

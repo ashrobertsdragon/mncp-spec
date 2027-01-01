@@ -1838,7 +1838,7 @@
           "offset": 6,
           "size_bytes": 2,
           "origin": "ORIGINAL_UNCP",
-          "design_note": "Pins each drop to an exact position in the delivered sequence without consuming sequence numbers; the BAR0 dropped counter supplies exact totals when this field saturates.",
+          "design_note": "Pins each drop gap to its position in the delivered sequence without consuming sequence numbers; 0xFFFF is a lower bound and the BAR0 dropped counter supplies the exact aggregate.",
           "copied_from_commercial_standard": false,
           "non_copying_confirmation": "Confirmed not copied from any commercial standard."
         },

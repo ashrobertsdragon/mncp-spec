@@ -1,0 +1,58 @@
+{
+  "gate": "gate1",
+  "workspace": "/home/ashlynn/projects/research/aipliance",
+  "git": {
+    "available": true,
+    "head": "cfe470d5a57f4676d4e760559ed6edb890c0b849",
+    "branch": "main",
+    "is_dirty": true,
+    "dirty_count": 2,
+    "dirty_entries": [
+      "?? reviews/five-findings-gate1/plan.md",
+      "?? reviews/five-findings-gate1/pre_snapshot.json"
+    ]
+  },
+  "artifacts": [
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/reviews/five-findings-gate1/plan.md",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/reviews/five-findings-gate1/plan.md",
+      "exists": true,
+      "kind": "file",
+      "sha256": "235e0f14470725d8f39277f2fcbb463c15cdd209578e5543364dcfba1f97e2e2",
+      "size_bytes": 7370
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/uncp-v1.0.md",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/uncp-v1.0.md",
+      "exists": true,
+      "kind": "file",
+      "sha256": "60e31eb32e0911926c71c07002857b27442819031606691105a56722d93b3c1a",
+      "size_bytes": 120328
+    }
+  ],
+  "configs": [],
+  "datasets": [],
+  "dependency_files": [
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/uv.lock",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/uv.lock",
+      "exists": true,
+      "kind": "file",
+      "sha256": "92205534ac9bb1775d3cec3d4583c19ffe45cd190dc6c76cde33be1a7653c4fa",
+      "size_bytes": 65357
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/pyproject.toml",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/pyproject.toml",
+      "exists": true,
+      "kind": "file",
+      "sha256": "0f600647f34baf9a72d4bac596adbf60150b6cead3a326357bdffaf86466d5bc",
+      "size_bytes": 278
+    }
+  ],
+  "python_version": "3.15.2",
+  "random_seeds": [],
+  "execution_commands": [],
+  "snapshot_id": "6d7b7ac6dd442ec1c7743ae75be11c30cba432366dcfbd19fc1a0276306f5e24",
+  "captured_at_utc": "2027-01-01T05:12:05.453714+00:00"
+}

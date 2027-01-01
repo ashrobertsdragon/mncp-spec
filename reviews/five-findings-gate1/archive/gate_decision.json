@@ -1,0 +1,56 @@
+{
+  "gate": "gate1",
+  "recommended_verdict": "PASS",
+  "computed_verdict": "REJECT",
+  "verdict_override": true,
+  "blocking_reasons": [
+    "ARTIFACT_DRIFT: reviewed artifacts changed during audit (2a41cf9114b1 -> b1cfeeca1aa0)."
+  ],
+  "deferred_obligations": [
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-FIX-1 implementation",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Implementation and 2-slot test belong strictly to Gate 2."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-FIX-2 implementation",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "R2 numeric cases run at Gate 2."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-FIX-3 implementation",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "R3 wire/model cases belong to Gate 2."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-FIX-4 implementation",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Byte-compare R4 belongs to Gate 2."
+    },
+    {
+      "source_section": "AcceptanceCriterion",
+      "label": "AC-FIX-5 implementation",
+      "deferred_from": "gate1",
+      "deferred_to": "gate2",
+      "justification": "Count cross-check belongs to Gate 2."
+    }
+  ],
+  "snapshot_id": "2a41cf9114b1dd6bfd9f1255cfc1020c23e35c1e48b01e267a196ae4ccd6c0b2",
+  "counts": {
+    "critical": 0,
+    "major": 0,
+    "minor": 3,
+    "triggers_audited": 7,
+    "checklist_items": 7,
+    "acceptance_criteria_items": 11,
+    "verification_commands": 8
+  }
+}

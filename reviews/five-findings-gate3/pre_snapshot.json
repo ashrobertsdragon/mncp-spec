@@ -1,0 +1,102 @@
+{
+  "gate": "gate3",
+  "workspace": "/home/ashlynn/projects/research/aipliance",
+  "git": {
+    "available": true,
+    "head": "cfe470d5a57f4676d4e760559ed6edb890c0b849",
+    "branch": "main",
+    "is_dirty": true,
+    "dirty_count": 26,
+    "dirty_entries": [
+      " M Makefile",
+      " M README.md",
+      " M REUSE.toml",
+      " M docs/uncp-abi-provenance.json",
+      " M include/uncp_abi.h",
+      " M scripts/uncp_w1_reference.py",
+      " M tests/test_uncp_w1_reference_model.py",
+      " M uncp-v1.0.md",
+      "?? reviews/five-findings-gate1/archive/gate_decision.json",
+      "?? reviews/five-findings-gate1/archive/post_snapshot_final2.json",
+      "?? reviews/five-findings-gate1/archive/pre_snapshot.json",
+      "?? reviews/five-findings-gate1/archive/pre_snapshot_final.json",
+      "?? reviews/five-findings-gate1/archive/pre_snapshot_round2.json",
+      "?? reviews/five-findings-gate1/final_audit.json",
+      "?? reviews/five-findings-gate1/gate_decision.json",
+      "?? reviews/five-findings-gate1/gate_decision_preonly.json",
+      "?? reviews/five-findings-gate1/plan.md",
+      "?? reviews/five-findings-gate1/pre_snapshot_final2.json",
+      "?? reviews/five-findings-gate2/archive/pre_snapshot.json",
+      "?? reviews/five-findings-gate2/final_audit.json",
+      "?? reviews/five-findings-gate2/gate_decision.json",
+      "?? reviews/five-findings-gate2/pre_snapshot_final.json",
+      "?? reviews/five-findings-gate3/diff_stat.txt",
+      "?? reviews/five-findings-gate3/make_check.log",
+      "?? reviews/five-findings-gate3/reference.log",
+      "?? reviews/five-findings-gate3/wire.log"
+    ]
+  },
+  "artifacts": [
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/reviews/five-findings-gate3/make_check.log",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/reviews/five-findings-gate3/make_check.log",
+      "exists": true,
+      "kind": "file",
+      "sha256": "d71c79e7b4a289fb06eb65cbc7e4d066cf6138fdfe6e6bfbcbb74d4eb7c1219b",
+      "size_bytes": 26572
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/reviews/five-findings-gate3/wire.log",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/reviews/five-findings-gate3/wire.log",
+      "exists": true,
+      "kind": "file",
+      "sha256": "553e0c58556ddd35fe941fd5853e633e6f823db4631ca162ac240486bb5d1e82",
+      "size_bytes": 261
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/reviews/five-findings-gate3/reference.log",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/reviews/five-findings-gate3/reference.log",
+      "exists": true,
+      "kind": "file",
+      "sha256": "b902b063e5f0617a322132273bcba3540664eacfe234cd78f2f11b55cfaa94f2",
+      "size_bytes": 99
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/reviews/five-findings-gate3/diff_stat.txt",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/reviews/five-findings-gate3/diff_stat.txt",
+      "exists": true,
+      "kind": "file",
+      "sha256": "76344b1c2b07ea99b255404f13120e0a50989f5748bcb0f3bac687a9a6e4e443",
+      "size_bytes": 498
+    }
+  ],
+  "configs": [],
+  "datasets": [],
+  "dependency_files": [
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/uv.lock",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/uv.lock",
+      "exists": true,
+      "kind": "file",
+      "sha256": "92205534ac9bb1775d3cec3d4583c19ffe45cd190dc6c76cde33be1a7653c4fa",
+      "size_bytes": 65357
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/pyproject.toml",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/pyproject.toml",
+      "exists": true,
+      "kind": "file",
+      "sha256": "0f600647f34baf9a72d4bac596adbf60150b6cead3a326357bdffaf86466d5bc",
+      "size_bytes": 278
+    }
+  ],
+  "python_version": "3.15.2",
+  "random_seeds": [
+    "2026"
+  ],
+  "execution_commands": [
+    "make check"
+  ],
+  "snapshot_id": "9486a8eff9b12195a209aa6048ced117101411f9780745c58dee004d11f50172",
+  "captured_at_utc": "2027-01-01T05:38:48.739312+00:00"
+}

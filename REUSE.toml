@@ -6,7 +6,7 @@ SPDX-FileCopyrightText = "MNCP/UNCP contributors"
 SPDX-License-Identifier = "CC-BY-4.0"
 
 [[annotations]]
-path = [".gitattributes", ".gitignore", "Makefile", "REUSE.toml", "pyproject.toml", "uv.lock", "skills-lock.json", "docker/**", "locks/**", "sims/**", "include/**", "docs/uncp-abi-provenance.json", "scripts/verify_wire_provenance.py", "tests/**"]
+path = [".gitattributes", ".gitignore", "Makefile", "REUSE.toml", "pyproject.toml", "uv.lock", "skills-lock.json", "docker/**", "locks/**", "sims/**", "include/**", "docs/uncp-abi-provenance.json", "scripts/verify_wire_provenance.py", "scripts/uncp_w1_reference.py", "tests/**"]
 SPDX-FileCopyrightText = "MNCP/UNCP contributors"
 SPDX-License-Identifier = "Apache-2.0 OR MIT"
 

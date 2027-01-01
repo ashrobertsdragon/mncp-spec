@@ -1,0 +1,57 @@
+{
+  "gate": "gate1",
+  "workspace": "/home/ashlynn/projects/research/aipliance",
+  "git": {
+    "available": true,
+    "head": "cfe470d5a57f4676d4e760559ed6edb890c0b849",
+    "branch": "main",
+    "is_dirty": true,
+    "dirty_count": 1,
+    "dirty_entries": [
+      "?? reviews/five-findings-gate1/plan.md"
+    ]
+  },
+  "artifacts": [
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/reviews/five-findings-gate1/plan.md",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/reviews/five-findings-gate1/plan.md",
+      "exists": true,
+      "kind": "file",
+      "sha256": "cbd5f17f30293f9f3c6f86cad34250f47d4a71802ff01ef2027cc7750fbd972b",
+      "size_bytes": 4340
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/uncp-v1.0.md",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/uncp-v1.0.md",
+      "exists": true,
+      "kind": "file",
+      "sha256": "60e31eb32e0911926c71c07002857b27442819031606691105a56722d93b3c1a",
+      "size_bytes": 120328
+    }
+  ],
+  "configs": [],
+  "datasets": [],
+  "dependency_files": [
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/uv.lock",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/uv.lock",
+      "exists": true,
+      "kind": "file",
+      "sha256": "92205534ac9bb1775d3cec3d4583c19ffe45cd190dc6c76cde33be1a7653c4fa",
+      "size_bytes": 65357
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/pyproject.toml",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/pyproject.toml",
+      "exists": true,
+      "kind": "file",
+      "sha256": "0f600647f34baf9a72d4bac596adbf60150b6cead3a326357bdffaf86466d5bc",
+      "size_bytes": 278
+    }
+  ],
+  "python_version": "3.15.2",
+  "random_seeds": [],
+  "execution_commands": [],
+  "snapshot_id": "356a7b11f58e534680afb8806082febf546b1ffc56b929ed47274a14e4c6f7a5",
+  "captured_at_utc": "2027-01-01T05:08:31.993833+00:00"
+}

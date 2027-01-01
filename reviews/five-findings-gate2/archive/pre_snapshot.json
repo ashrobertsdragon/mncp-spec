@@ -1,0 +1,128 @@
+{
+  "gate": "gate2",
+  "workspace": "/home/ashlynn/projects/research/aipliance",
+  "git": {
+    "available": true,
+    "head": "cfe470d5a57f4676d4e760559ed6edb890c0b849",
+    "branch": "main",
+    "is_dirty": true,
+    "dirty_count": 18,
+    "dirty_entries": [
+      " M Makefile",
+      " M README.md",
+      " M REUSE.toml",
+      " M docs/uncp-abi-provenance.json",
+      " M include/uncp_abi.h",
+      " M scripts/uncp_w1_reference.py",
+      " M tests/test_uncp_w1_reference_model.py",
+      " M uncp-v1.0.md",
+      "?? reviews/five-findings-gate1/archive/gate_decision.json",
+      "?? reviews/five-findings-gate1/archive/post_snapshot_final2.json",
+      "?? reviews/five-findings-gate1/archive/pre_snapshot.json",
+      "?? reviews/five-findings-gate1/archive/pre_snapshot_final.json",
+      "?? reviews/five-findings-gate1/archive/pre_snapshot_round2.json",
+      "?? reviews/five-findings-gate1/final_audit.json",
+      "?? reviews/five-findings-gate1/gate_decision.json",
+      "?? reviews/five-findings-gate1/gate_decision_preonly.json",
+      "?? reviews/five-findings-gate1/plan.md",
+      "?? reviews/five-findings-gate1/pre_snapshot_final2.json"
+    ]
+  },
+  "artifacts": [
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/uncp-v1.0.md",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/uncp-v1.0.md",
+      "exists": true,
+      "kind": "file",
+      "sha256": "20fed227e0c6da1c07e3a7f6a57d2d5f849a09dcc4feb1d740331dde00e2fd1c",
+      "size_bytes": 121234
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/include/uncp_abi.h",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/include/uncp_abi.h",
+      "exists": true,
+      "kind": "file",
+      "sha256": "4ac51c19b52a7b23938d146474c55c82cd79f280da5423fdc07db7b3954747c9",
+      "size_bytes": 80768
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/docs/uncp-abi-provenance.json",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/docs/uncp-abi-provenance.json",
+      "exists": true,
+      "kind": "file",
+      "sha256": "588147c563abca434659a25d43fa48340d72e49fe6d48206470fa7e17841288a",
+      "size_bytes": 84055
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/scripts/uncp_w1_reference.py",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/scripts/uncp_w1_reference.py",
+      "exists": true,
+      "kind": "file",
+      "sha256": "b56663be0b03eafcd2835c06994cc4aefffd050899b52af271f861fcbe8609ec",
+      "size_bytes": 27146
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/tests/test_uncp_w1_reference_model.py",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/tests/test_uncp_w1_reference_model.py",
+      "exists": true,
+      "kind": "file",
+      "sha256": "00cef5deb28470ca43688701d3dc3459fba7679b4afaf07af85135b4599dcd03",
+      "size_bytes": 35995
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/README.md",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/README.md",
+      "exists": true,
+      "kind": "file",
+      "sha256": "0bd758ebcbd0ac12bd96e9fbd60b009c547c6a12b51179c12db207f66e770641",
+      "size_bytes": 3978
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/Makefile",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/Makefile",
+      "exists": true,
+      "kind": "file",
+      "sha256": "83894c18fdd831460247eea3010256ca6c7027ba33594bf955cf91b033fed7d1",
+      "size_bytes": 1090
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/REUSE.toml",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/REUSE.toml",
+      "exists": true,
+      "kind": "file",
+      "sha256": "df0d0ed3a266ad651dc31f46be41caedad58b089a5feb760e9afe792b1f1c2e7",
+      "size_bytes": 1403
+    }
+  ],
+  "configs": [],
+  "datasets": [],
+  "dependency_files": [
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/uv.lock",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/uv.lock",
+      "exists": true,
+      "kind": "file",
+      "sha256": "92205534ac9bb1775d3cec3d4583c19ffe45cd190dc6c76cde33be1a7653c4fa",
+      "size_bytes": 65357
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/pyproject.toml",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/pyproject.toml",
+      "exists": true,
+      "kind": "file",
+      "sha256": "0f600647f34baf9a72d4bac596adbf60150b6cead3a326357bdffaf86466d5bc",
+      "size_bytes": 278
+    }
+  ],
+  "python_version": "3.15.2",
+  "random_seeds": [
+    "2026"
+  ],
+  "execution_commands": [
+    "make check",
+    "uv run pytest -p no:cacheprovider tests/test_uncp_w1_reference_model.py -q",
+    "uv run pytest -p no:cacheprovider tests/test_wire_v1_provenance.py -q"
+  ],
+  "snapshot_id": "f1872e780b4fbe23cca3dd681c81697c8aa4b2c6cc266153d4e6d21468b1e887",
+  "captured_at_utc": "2027-01-01T05:26:54.482693+00:00"
+}

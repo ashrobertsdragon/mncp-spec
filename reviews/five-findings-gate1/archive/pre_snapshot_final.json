@@ -1,0 +1,59 @@
+{
+  "gate": "gate1",
+  "workspace": "/home/ashlynn/projects/research/aipliance",
+  "git": {
+    "available": true,
+    "head": "cfe470d5a57f4676d4e760559ed6edb890c0b849",
+    "branch": "main",
+    "is_dirty": true,
+    "dirty_count": 3,
+    "dirty_entries": [
+      "?? reviews/five-findings-gate1/plan.md",
+      "?? reviews/five-findings-gate1/pre_snapshot.json",
+      "?? reviews/five-findings-gate1/pre_snapshot_round2.json"
+    ]
+  },
+  "artifacts": [
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/reviews/five-findings-gate1/plan.md",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/reviews/five-findings-gate1/plan.md",
+      "exists": true,
+      "kind": "file",
+      "sha256": "a5242702f9086f3b553ceb049ae1395f0791112f95acee74fe20bb65128659e5",
+      "size_bytes": 7438
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/uncp-v1.0.md",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/uncp-v1.0.md",
+      "exists": true,
+      "kind": "file",
+      "sha256": "60e31eb32e0911926c71c07002857b27442819031606691105a56722d93b3c1a",
+      "size_bytes": 120328
+    }
+  ],
+  "configs": [],
+  "datasets": [],
+  "dependency_files": [
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/uv.lock",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/uv.lock",
+      "exists": true,
+      "kind": "file",
+      "sha256": "92205534ac9bb1775d3cec3d4583c19ffe45cd190dc6c76cde33be1a7653c4fa",
+      "size_bytes": 65357
+    },
+    {
+      "path": "/home/ashlynn/projects/research/aipliance/pyproject.toml",
+      "resolved_path": "/home/ashlynn/projects/research/aipliance/pyproject.toml",
+      "exists": true,
+      "kind": "file",
+      "sha256": "0f600647f34baf9a72d4bac596adbf60150b6cead3a326357bdffaf86466d5bc",
+      "size_bytes": 278
+    }
+  ],
+  "python_version": "3.15.2",
+  "random_seeds": [],
+  "execution_commands": [],
+  "snapshot_id": "f72c2ec818b26077301717e6b44b2802a326f57458233eb70c10fbc372208980",
+  "captured_at_utc": "2027-01-01T05:15:59.965412+00:00"
+}

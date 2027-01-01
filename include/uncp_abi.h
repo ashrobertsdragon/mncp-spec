@@ -1503,7 +1503,7 @@ struct uncp_w1_event_slot {
     /**
      * @brief Count of events dropped after the previous delivered event and before this one, saturating at 0xFFFF.
      * Origin: ORIGINAL_UNCP
-     * Design note: Pins each drop to an exact position in the delivered sequence without consuming sequence numbers; the BAR0 dropped counter supplies exact totals when this field saturates.
+     * Design note: Pins each drop gap to its position in the delivered sequence without consuming sequence numbers; 0xFFFF is a lower bound and the BAR0 dropped counter supplies the exact aggregate.
      * Non-copying confirmation: Confirmed not copied from any commercial standard.
      */
     uint16_t dropped_before;

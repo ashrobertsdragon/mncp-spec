@@ -620,7 +620,7 @@ def test_wrong_sequence_in_expected_slot_is_a_protocol_violation() -> None:
 
 
 def test_dropped_before_saturates_and_register_supplies_the_excess() -> None:
-    """dropped_before saturates at 0xFFFF; the BAR0 counter still gives the exact total."""
+    """dropped_before saturates at 0xFFFF; the BAR0 counter still gives the exact aggregate."""
     dev = m.EventDevice(1)
     host = m.EventHost(dev)
     dev.commit(1)
@@ -630,7 +630,47 @@ def test_dropped_before_saturates_and_register_supplies_the_excess() -> None:
     dev.commit(1)
     host.drain_forward()
     assert host.consumed[-1].dropped_before == 0xFFFF
+    assert host.saturated_gaps() == 1
+    assert host.drops_accounted == 0xFFFF
     assert host.unattributed_drops() == 70000 - 0xFFFF
+    assert dev.event_dropped == 70000
+
+
+def test_single_saturated_excess_is_not_a_tail_drop() -> None:
+    """65536 drops then one delivery: the 1 unattributed drop precedes delivery."""
+    dev = m.EventDevice(1)
+    host = m.EventHost(dev)
+    dev.commit(1)
+    for _ in range(65536):
+        dev.commit(1)
+    host.drain_forward()
+    dev.commit(1)
+    host.drain_forward()
+    assert host.consumed[-1].dropped_before == 0xFFFF
+    assert dev.event_dropped == 65536
+    assert host.drops_accounted == 0xFFFF
+    assert host.unattributed_drops() == 1
+
+
+def test_two_saturated_gaps_are_indistinguishable_per_gap() -> None:
+    """Gaps of 70000 and 80000 both report 65535; only the 150000 aggregate is exact."""
+    dev = m.EventDevice(1)
+    host = m.EventHost(dev)
+    dev.commit(1)
+    for _ in range(70000):
+        dev.commit(1)
+    host.drain_forward()
+    dev.commit(1)
+    for _ in range(80000):
+        dev.commit(1)
+    host.drain_forward()
+    dev.commit(1)
+    host.drain_forward()
+    assert [e.dropped_before for e in host.consumed[-2:]] == [0xFFFF, 0xFFFF]
+    assert host.saturated_gaps() == 2
+    assert dev.event_dropped == 150000
+    assert host.drops_accounted == 2 * 0xFFFF
+    assert host.unattributed_drops() == 150000 - 2 * 0xFFFF
 
 
 @pytest.mark.parametrize("scan", ["forward", "reversed"])
@@ -834,3 +874,32 @@ def test_recovery_scan_idle_cost_is_one_pass_of_slot_reads() -> None:
     dev.recovery()
     assert dev.slot_reads == 4096
     assert 4096 * 64 * 10 == 2_621_440
+
+
+def test_extend_validates_extents_before_token_lookup() -> None:
+    """Zero-DMA extend with an unknown token fails OUT_OF_RANGE, not BAD_REGION."""
+    table = m.RegionTable()
+    bad = [m.Extent(0, 0x1000)]
+    assert table.extend(0xDEAD, bad).outcome == m.OUTCOME_OUT_OF_RANGE
+    assert (
+        m.handle_region_extend(table, m.pack_region_extend_req(0xDEAD, bad)).outcome
+        == m.OUTCOME_OUT_OF_RANGE
+    )
+
+
+def test_poke_arriving_mid_pass_does_not_fault() -> None:
+    """A publication behind the cursor that pokes mid-pass needs a second pass, not FAULT."""
+    dev = m.PokeDevice(2)
+    host = m.PokeHost(dev)
+    host.publish(1)
+    fired: list[int] = []
+
+    def hook(idx: int) -> None:
+        if idx == 0 and not fired:
+            fired.append(idx)
+            host.publish(0)
+
+    assert dev.service(between_reads=hook) == 2
+    assert fired == [0]
+    assert dev.claimed_total == 2 and not dev.fault
+    assert dev.outstanding() == 0

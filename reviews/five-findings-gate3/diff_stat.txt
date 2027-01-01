@@ -1,0 +1,9 @@
+ Makefile                              |  7 +++-
+ README.md                             |  9 +++--
+ REUSE.toml                            |  2 +-
+ docs/uncp-abi-provenance.json         |  2 +-
+ include/uncp_abi.h                    |  2 +-
+ scripts/uncp_w1_reference.py          | 60 +++++++++++++++++++----------
+ tests/test_uncp_w1_reference_model.py | 71 ++++++++++++++++++++++++++++++++++-
+ uncp-v1.0.md                          | 11 +++---
+ 8 files changed, 130 insertions(+), 34 deletions(-)

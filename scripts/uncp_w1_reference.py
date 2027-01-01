@@ -265,6 +265,9 @@ class RegionTable:
         self, token: int, extents: list[Extent], *, more: bool = False
     ) -> RegionResult:
         """Appends a part to an OPEN region; a failed part changes nothing."""
+        for e in extents:
+            if e.dma_addr == 0 or e.byte_len <= 0 or e.byte_len > U64_MAX - e.dma_addr:
+                return RegionResult(OUTCOME_OUT_OF_RANGE)
         region = self.regions.get(token)
         if region is None or region.state is not RegionState.OPEN:
             return RegionResult(OUTCOME_BAD_REGION)
@@ -619,8 +622,12 @@ class EventHost:
         return taken
 
     def unattributed_drops(self) -> int:
-        """Drops reported by the BAR0 counter but not yet by any delivered event."""
+        """BAR0 total minus consumed dropped_before: tail drops plus saturated excess."""
         return self.device.event_dropped - self.drops_accounted
+
+    def saturated_gaps(self) -> int:
+        """Number of consumed events whose dropped_before is the 0xFFFF lower bound."""
+        return sum(1 for e in self.consumed if e.dropped_before == DROPPED_BEFORE_MAX)
 
 
 def naive_gap_drop_count(seqs: list[int]) -> int:
@@ -662,28 +669,41 @@ class PokeDevice:
         """The sleep predicate is evaluated on the counters, never on an edge."""
         return self.poke_seq == self.claimed_total
 
-    def service(self) -> int:
-        """Claims announced slots from the rotating cursor; faults on an unresolved pass."""
-        claimed = 0
+    def service(
+        self, between_reads: Callable[[int], None] | None = None
+    ) -> int:
+        """Claims announced slots from the rotating cursor; faults on an unresolved pass.
+
+        Each pass snapshots the outstanding count on entry so pokes arriving
+        mid-pass start a further pass instead of faulting the current one.
+        `between_reads` is test-only (defaults None; production calls omit it).
+        """
         if self.outstanding() <= 0:
             return 0
-        self.scans += 1
-        start = self.cursor
-        last_claimed: int | None = None
-        for step in range(self.slot_count):
-            if self.outstanding() <= 0:
+        claimed = 0
+        while self.outstanding() > 0:
+            required = self.outstanding()
+            self.scans += 1
+            start = self.cursor
+            last_claimed: int | None = None
+            for _step in range(self.slot_count):
+                if required <= 0:
+                    break
+                idx = (start + _step) % self.slot_count
+                self.slot_reads += 1
+                if between_reads is not None:
+                    between_reads(idx)
+                if self.slot_state[idx] == 1 and not self.claimed[idx]:
+                    self.claimed[idx] = True
+                    self.claimed_total = (self.claimed_total + 1) & U32_MAX
+                    required -= 1
+                    last_claimed = idx
+                    claimed += 1
+            if last_claimed is not None:
+                self.cursor = (last_claimed + 1) % self.slot_count
+            if required > 0:
+                self.fault = True
                 break
-            idx = (start + step) % self.slot_count
-            self.slot_reads += 1
-            if self.slot_state[idx] == 1 and not self.claimed[idx]:
-                self.claimed[idx] = True
-                self.claimed_total = (self.claimed_total + 1) & U32_MAX
-                last_claimed = idx
-                claimed += 1
-        if last_claimed is not None:
-            self.cursor = (last_claimed + 1) % self.slot_count
-        if self.outstanding() > 0:
-            self.fault = True
         return claimed
 
     def recovery(self) -> int:
