@@ -3,7 +3,7 @@
 **Status:** Gate 1 DRAFT (NOT locked — `12ch-DDR5-RDIMM`, `USB4` in v1, `NVMe` deferred are proposed selections pending reproducible sim evidence)
 **Traceability:** [spec.md](spec.md) | [architecture-v0.1.md](architecture-v0.1.md) | [prototype-roadmap.md](prototype-roadmap.md) | [gate1-modeling-plan.md](gate1-modeling-plan.md) | [Gate 1 Rev 2.3 Report](sims/outputs/gate1-v2-report.md)
 
-Gate 1 simulation evidence is incomplete: 21 sim tests pass, but the Sim 2 fabric suite and the unified runner cannot execute (`make test-sims` fails at collection — `sims/sim_fabric.py` depends on the quarantined `conformance` package, which lives on the `tainted` branch only). The four hardware selections below are therefore PROPOSED, not locked, and define a candidate EVT Rev 1 scope for **Gate 2** (UNCP-W1 v1.0 specification, C11 ABI header, and protocol verifier) once evidence reproduces.
+Gate 1 simulation evidence is incomplete: 21 sim tests pass, but the Sim 2 fabric suite and the unified runner cannot execute (`make test-sims` fails at collection — `sims/sim_fabric.py` depends on the quarantined `conformance` package, which is not available on this branch). The four hardware selections below are therefore PROPOSED, not locked, and define a candidate EVT Rev 1 scope for **Gate 2** (UNCP-W1 v1.0 specification, C11 ABI header, and protocol verifier) once evidence reproduces.
 
 ---
 

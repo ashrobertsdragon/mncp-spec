@@ -18,5 +18,5 @@ make check
 `make check` verifies the UNCP-W1 specification, C11 ABI header, and
 manifest agree (see [README.md](README.md)). `make test-sims` is
 currently broken (the Sim 2 fabric suite depends on the quarantined
-`conformance` package, which lives on the `tainted` branch only); see
+`conformance` package, which is not available on this branch); see
 [prd-prototype.md](prd-prototype.md) for the evidence status.
